@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections import Counter
 from pathlib import Path
 
 from PIL import Image
@@ -21,10 +22,32 @@ from pixelai.grid_reconstruct import render_grid_overlay, two_stage_reconstruct
 SUPPORTED_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp"}
 
 
+def _extract_native_palette(img: Image.Image, max_colors: int = 16) -> dict[str, object]:
+    """Extract dominant opaque RGB hex colors from a 1:1 native RGBA image."""
+    rgba = img.convert("RGBA")
+    counts: Counter[tuple[int, int, int]] = Counter()
+    for r, g, b, a in rgba.getdata():
+        if a >= 128:
+            counts[(r, g, b)] += 1
+
+    limit = max(2, min(64, max_colors if max_colors > 0 else 16))
+    top_rgb = [rgb for rgb, _ in counts.most_common(limit)]
+    # Sort from darkest to lightest by perceived luminance
+    top_rgb.sort(key=lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])
+    hex_colors = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in top_rgb]
+    named = {f"c{i:02d}": hx for i, hx in enumerate(hex_colors)}
+    return {
+        "count": len(hex_colors),
+        "colors": hex_colors,
+        "named": named,
+    }
+
+
 def _process_single(
     src_path: Path,
     out_path: Path | None,
     overlay_path: Path | None,
+    palette_path: Path | None,
     *,
     mode: str,
     force_step: float | None,
@@ -32,6 +55,9 @@ def _process_single(
     colors: int,
     palette_snap: bool,
     dark_stroke: bool,
+    snap_cuts: bool,
+    center_weight: bool,
+    color_mode: str,
     scale: int,
 ) -> dict[str, object]:
     with Image.open(src_path) as im:
@@ -41,18 +67,21 @@ def _process_single(
         detect_s = time.perf_counter() - t0
 
         t1 = time.perf_counter()
-        reconstructed = two_stage_reconstruct(
+        native = two_stage_reconstruct(
             im,
             grid,
             k_colors=colors,
             palette_snap=palette_snap,
             dark_stroke=dark_stroke,
+            snap_cuts=snap_cuts,
+            center_weight=center_weight,
+            color_mode=color_mode,
         )
-        if scale > 1:
-            reconstructed = reconstructed.resize(
-                (reconstructed.width * scale, reconstructed.height * scale),
-                Image.Resampling.NEAREST,
-            )
+        reconstructed = (
+            native.resize((native.width * scale, native.height * scale), Image.Resampling.NEAREST)
+            if scale > 1
+            else native
+        )
         recon_s = time.perf_counter() - t1
 
         if out_path is not None:
@@ -61,14 +90,24 @@ def _process_single(
 
         if overlay_path is not None:
             overlay_path.parent.mkdir(parents=True, exist_ok=True)
-            overlay_img = render_grid_overlay(im, grid)
+            overlay_img = render_grid_overlay(im, grid, snap_cuts=snap_cuts)
             overlay_img.save(overlay_path, "PNG")
+
+        palette_data: dict[str, object] | None = None
+        if palette_path is not None:
+            palette_data = _extract_native_palette(native, max_colors=colors if colors > 0 else 16)
+            palette_data["source"] = str(src_path)
+            palette_path.parent.mkdir(parents=True, exist_ok=True)
+            palette_path.write_text(json.dumps(palette_data, indent=2) + "\n", encoding="utf-8")
 
         info = grid.to_dict()
         info.update({
             "input": str(src_path),
             "source_size": [im.width, im.height],
             "output_size": [reconstructed.width, reconstructed.height],
+            "snap_cuts": snap_cuts,
+            "center_weight": center_weight,
+            "color_mode": color_mode,
             "detect_s": round(detect_s, 3),
             "recon_s": round(recon_s, 3),
         })
@@ -76,6 +115,9 @@ def _process_single(
             info["output"] = str(out_path)
         if overlay_path is not None:
             info["overlay"] = str(overlay_path)
+        if palette_path is not None and palette_data is not None:
+            info["palette"] = str(palette_path)
+            info["palette_colors"] = palette_data["count"]
         return info
 
 
@@ -85,6 +127,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         raise FileNotFoundError(f"Input path not found: {src}")
 
     scale = max(1, int(args.scale))
+    snap_cuts = not bool(args.no_snap_cuts)
+    center_weight = not bool(args.no_center_weight)
 
     if src.is_dir():
         files = sorted(
@@ -95,21 +139,27 @@ def cmd_normalize(args: argparse.Namespace) -> int:
             raise ValueError(f"No supported image files found in directory: {src}")
         out_dir = Path(args.output) if args.output else None
         overlay_dir = Path(args.overlay) if args.overlay else None
+        palette_dir = Path(args.extract_palette) if args.extract_palette else None
 
         results: list[dict[str, object]] = []
         for p in files:
             out_p = (out_dir / f"{p.stem}_native.png") if out_dir else None
             ov_p = (overlay_dir / f"{p.stem}_grid.png") if overlay_dir else None
+            pal_p = (palette_dir / f"{p.stem}_palette.json") if palette_dir else None
             res = _process_single(
                 p,
                 out_p,
                 ov_p,
+                pal_p,
                 mode=args.mode,
                 force_step=args.step,
                 square=args.square,
                 colors=args.colors,
                 palette_snap=args.palette_snap,
                 dark_stroke=args.dark_stroke,
+                snap_cuts=snap_cuts,
+                center_weight=center_weight,
+                color_mode=args.color_mode,
                 scale=scale,
             )
             results.append(res)
@@ -124,16 +174,21 @@ def cmd_normalize(args: argparse.Namespace) -> int:
 
     out_path = Path(args.output) if args.output else None
     overlay_path = Path(args.overlay) if args.overlay else None
+    palette_path = Path(args.extract_palette) if args.extract_palette else None
     res = _process_single(
         src,
         out_path,
         overlay_path,
+        palette_path,
         mode=args.mode,
         force_step=args.step,
         square=args.square,
         colors=args.colors,
         palette_snap=args.palette_snap,
         dark_stroke=args.dark_stroke,
+        snap_cuts=snap_cuts,
+        center_weight=center_weight,
+        color_mode=args.color_mode,
         scale=scale,
     )
     if args.json:
@@ -148,6 +203,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
             print(f"Saved: {out_path}")
         if overlay_path:
             print(f"Overlay: {overlay_path}")
+        if palette_path:
+            print(f"Palette: {palette_path}")
     return 0
 
 
@@ -160,8 +217,9 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         ),
         description=(
             "Detect the underlying pseudo-pixel grid (including fractional scales, blur, "
-            "and JPEG artifacts) and reconstruct true 1:1 native pixel art using two-stage "
-            "structural quantization + original un-quantized color recovery."
+            "drifting boundaries, and JPEG artifacts) and reconstruct true 1:1 native pixel art "
+            "using adaptive cut-snapping, center-weighted structural voting, and un-quantized "
+            "color recovery."
         ),
     )
     p.add_argument(
@@ -175,6 +233,10 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p.add_argument(
         "--overlay",
         help="Optional output PNG path (or directory) for a magenta detected-grid diagnostic overlay.",
+    )
+    p.add_argument(
+        "--extract-palette",
+        help="Optional output JSON path (or directory in batch mode) for the recovered native color palette.",
     )
     p.add_argument(
         "--mode",
@@ -197,7 +259,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--colors",
         type=int,
         default=0,
-        help="Number of structural quantization clusters (default: 0 = auto 24).",
+        help="Number of structural quantization clusters / max extracted palette colors (default: 0 = auto).",
     )
     p.add_argument(
         "--palette-snap",
@@ -208,6 +270,22 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--dark-stroke",
         action="store_true",
         help="Preserve thin 1px dark outlines on blurred or fractional grids.",
+    )
+    p.add_argument(
+        "--color-mode",
+        choices=("median", "mode", "center"),
+        default="median",
+        help="Stage B color recovery mode: 'median' (default), 'mode' (weighted mean), or 'center' (detail-preserving).",
+    )
+    p.add_argument(
+        "--no-snap-cuts",
+        action="store_true",
+        help="Disable adaptive gradient cut-snapping and use a strictly uniform lattice.",
+    )
+    p.add_argument(
+        "--no-center-weight",
+        action="store_true",
+        help="Disable triangular center-weighting inside cells during structural voting.",
     )
     p.add_argument(
         "--scale",
