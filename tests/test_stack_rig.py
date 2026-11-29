@@ -60,6 +60,7 @@ class TestStackRig(unittest.TestCase):
             manifest_path = os.path.join(out_dir, "rig.json")
             viewer_path = os.path.join(tmp, "from_manifest.html")
             bake_path = os.path.join(tmp, "tank_8dir.png")
+            gif_path = os.path.join(tmp, "tank_spin.gif")
             rc = cli_main([
                 "stack",
                 "rig",
@@ -71,12 +72,20 @@ class TestStackRig(unittest.TestCase):
                 bake_path,
                 "--directions",
                 "8",
+                "--gif",
+                gif_path,
+                "--gif-frames",
+                "6",
+                "--animate-hinges",
             ])
             self.assertEqual(rc, 0)
             self.assertTrue(os.path.exists(viewer_path))
             self.assertTrue(os.path.exists(bake_path))
+            self.assertTrue(os.path.exists(gif_path))
             with Image.open(bake_path) as baked:
                 self.assertIsNotNone(baked.getbbox())
+            with Image.open(gif_path) as anim:
+                self.assertEqual(getattr(anim, "n_frames", 1), 6)
 
 
 if __name__ == "__main__":

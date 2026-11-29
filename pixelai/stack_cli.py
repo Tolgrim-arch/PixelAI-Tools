@@ -27,6 +27,7 @@ from pixelai.stack_rig import (
     build_articulated_preset,
     export_articulated_rig,
     generate_rig_viewer_html_from_manifest,
+    render_rig_turntable_gif,
 )
 
 
@@ -398,10 +399,14 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_rig.add_argument("--html", default=None, help="Optional standalone interactive HTML5 rig viewer output path.")
     p_rig.add_argument("--bake", default=None, help="Optional output path to bake a depth-buffered multi-directional rig spritesheet PNG.")
     p_rig.add_argument("--directions", type=int, default=16, help="Direction count when --bake is set (default: 16).")
-    p_rig.add_argument("--squash", type=float, default=0.5, help="Camera pitch squash factor for --bake (default: 0.5).")
-    p_rig.add_argument("--spacing", type=float, default=1.0, help="Vertical slice lift spacing for --bake (default: 1.0).")
-    p_rig.add_argument("--scale", type=int, default=1, help="Nearest-neighbor upscale factor for --bake (default: 1).")
-    p_rig.add_argument("--lineless", action="store_true", help="Use pure lineless style for --bake instead of default 1px external outline.")
+    p_rig.add_argument("--gif", default=None, help="Optional output path for a 360-degree depth-buffered rig turntable GIF.")
+    p_rig.add_argument("--gif-frames", type=int, default=24, help="Frame count for --gif (default: 24).")
+    p_rig.add_argument("--gif-fps", type=int, default=12, help="FPS for --gif (default: 12).")
+    p_rig.add_argument("--animate-hinges", action="store_true", help="Smoothly oscillate hinged parts across --gif frames.")
+    p_rig.add_argument("--squash", type=float, default=0.5, help="Camera pitch squash factor for --bake/--gif (default: 0.5).")
+    p_rig.add_argument("--spacing", type=float, default=1.0, help="Vertical slice lift spacing for --bake/--gif (default: 1.0).")
+    p_rig.add_argument("--scale", type=int, default=1, help="Nearest-neighbor upscale factor for --bake/--gif (default: 1).")
+    p_rig.add_argument("--lineless", action="store_true", help="Use pure lineless style for --bake/--gif instead of default 1px external outline.")
     p_rig.add_argument("--title", default=None, help="Optional HTML viewer title.")
     p_rig.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_rig.set_defaults(func=_cmd_stack_rig)
@@ -429,8 +434,8 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
         )
         rig_json_path = str(result["rig_json"])
 
+    style = "lineless" if args.lineless else "ext_outline"
     if args.bake:
-        style = "lineless" if args.lineless else "ext_outline"
         sheet, bake_meta = bake_rig_directions_sheet(
             rig_json_path,
             directions=args.directions,
@@ -443,6 +448,21 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
         sheet.save(args.bake)
         result["bake"] = args.bake
         result["bake_meta"] = bake_meta
+
+    if args.gif:
+        gif_info = render_rig_turntable_gif(
+            rig_json_path,
+            out_path=args.gif,
+            frames=args.gif_frames,
+            fps=args.gif_fps,
+            squash=args.squash,
+            spacing=args.spacing,
+            scale=max(1, args.scale),
+            style=style,
+            animate_hinges=args.animate_hinges,
+        )
+        result["gif"] = args.gif
+        result["gif_meta"] = gif_info
 
     if args.json:
         print(json.dumps(result, indent=2))
