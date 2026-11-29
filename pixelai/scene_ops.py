@@ -770,5 +770,96 @@ def draw_foliage(
                 canvas.set_pixel(x, y, cols[idx])
 
 
+def draw_surface(
+    canvas: Canvas,
+    op: dict[str, Any],
+    palette: dict[str, RGBA],
+    *,
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Render a general procedural heightfield surface with finite-difference slope lighting.
+
+    Modes: ``fbm`` (default), ``voronoi``, ``ridges``, ``dunes``, ``water``, ``terrace``.
+    Supports optional upward-facing accent colors (``top_colors`` + ``top_threshold``)
+    for moss, snow, or wave-crest foam, and seamless looping animation when ``speed != 0``.
+    """
+    mode = str(op.get("mode", "fbm")).lower()
+    raw_cols = op.get("colors") or op.get("cols") or ["#2a3140", "#455269", "#6c7f99", "#9eb1c7", "#d2dfec"]
+    cols = [parse_color(c, palette) for c in raw_cols]
+    if not cols:
+        return
+
+    top_raw = op.get("top_colors")
+    top_cols = [parse_color(c, palette) for c in top_raw] if top_raw else None
+    top_thresh = float(op.get("top_threshold", 0.72))
+
+    x0 = max(0, int(op.get("x0", op.get("x", 0))))
+    y0 = max(0, int(op.get("y0", op.get("y", 0))))
+    x1 = min(canvas.width, int(op.get("x1", x0 + int(op.get("w", canvas.width - x0)))))
+    y1 = min(canvas.height, int(op.get("y1", y0 + int(op.get("h", canvas.height - y0)))))
+    if x1 <= x0 or y1 <= y0:
+        return
+
+    scale = max(1e-4, float(op.get("scale", 0.08)))
+    relief = float(op.get("relief", 2.2))
+    strip = float(op.get("strip", 0.35))
+    seed = int(op.get("seed", 29))
+    speed = float(op.get("speed", 0.0))
+    steps = max(2, int(op.get("steps", 5)))
+    raw_ld = op.get("light_dir", (-0.6, -0.7, 0.5))
+    lx = float(raw_ld[0])
+    ly = float(raw_ld[1])
+    lz = float(raw_ld[2]) if len(raw_ld) > 2 else 0.55
+    ld_len = max(1e-6, math.sqrt(lx * lx + ly * ly + lz * lz))
+    lx, ly, lz = lx / ld_len, ly / ld_len, lz / ld_len
+
+    t = float(frame_idx)
+    T = float(max(1, total_frames))
+    phase = (2.0 * math.pi * t) / T
+
+    def _height(px: float, py: float) -> float:
+        ux, uy = px * scale, py * scale
+        if mode == "voronoi":
+            f1, f2 = _voronoi_crack(ux, uy, seed=seed)
+            return max(0.0, min(1.0, f2 - f1))
+        if mode == "ridges":
+            n = fbm(ux, uy, octaves=3, seed=seed)
+            return 1.0 - abs(2.0 * n - 1.0)
+        if mode == "dunes":
+            w = math.sin(ux * 2.4 + fbm(ux * 0.7, uy * 0.7, octaves=2, seed=seed) * 3.0)
+            return 0.5 + 0.5 * w
+        if mode == "water":
+            w1 = math.sin(ux * 3.0 + phase * (speed or 1.0) + math.cos(uy * 2.2) * 0.8)
+            w2 = loop_noise(ux * 1.4, uy * 1.8, t, T, speed=(speed or 0.5) * 0.4, octaves=2, seed=seed)
+            return 0.5 + 0.28 * w1 + 0.22 * (w2 * 2.0 - 1.0)
+        if mode == "terrace":
+            n = fbm(ux, uy, octaves=3, seed=seed)
+            return math.floor(n * steps) / float(steps)
+        # default: fbm
+        if speed != 0.0 and total_frames > 1:
+            return loop_noise(ux, uy, t, T, speed=speed * 0.35, octaves=3, seed=seed)
+        return fbm(ux, uy, octaves=3, seed=seed)
+
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            hc = _height(float(x), float(y))
+            hx = (_height(float(x + 1), float(y)) - _height(float(x - 1), float(y))) * relief
+            hy = (_height(float(x), float(y + 1)) - _height(float(x), float(y - 1))) * relief
+            nlen = math.sqrt(hx * hx + hy * hy + 1.0)
+            nx, ny, nz = -hx / nlen, -hy / nlen, 1.0 / nlen
+            ndotl = nx * lx + ny * ly + nz * lz
+            lit = max(0.0, min(1.0, 0.25 + 0.5 * ndotl + 0.25 * hc))
+
+            if top_cols and hc >= top_thresh and ny <= 0.15:
+                t_val = max(0.0, min(1.0, (hc - top_thresh) / max(1e-4, 1.0 - top_thresh) * 0.5 + lit * 0.5))
+                idx = _band_index(t_val, len(top_cols), x, y, strip=strip)
+                canvas.set_pixel(x, y, top_cols[idx])
+            else:
+                idx = _band_index(lit, len(cols), x, y, strip=strip)
+                canvas.set_pixel(x, y, cols[idx])
+
+
+
 
 
