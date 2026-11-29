@@ -980,6 +980,69 @@ def draw_surface(
                 canvas.set_pixel(x, y, cols[idx])
 
 
+def draw_limb(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+) -> None:
+    """Draw a tapered organic limb/branch/trunk segment with cylindrical shading and band-edge dithering."""
+    x0 = float(spec.get("x0", 0.0))
+    y0 = float(spec.get("y0", 0.0))
+    x1 = float(spec.get("x1", x0))
+    y1 = float(spec.get("y1", y0 - 16.0))
+    w0 = max(0.5, float(spec.get("w0", spec.get("width0", 3.0))))
+    w1 = max(0.5, float(spec.get("w1", spec.get("width1", 1.5))))
+    strip = float(spec.get("strip", spec.get("dither_strip", 0.33)))
+    light = spec.get("light_dir", spec.get("light", [-0.7, -0.7]))
+    lx = float(light[0]) if isinstance(light, (list, tuple)) and len(light) >= 2 else -0.7
+    ly = float(light[1]) if isinstance(light, (list, tuple)) and len(light) >= 2 else -0.7
+    llen = math.hypot(lx, ly) or 1.0
+    lx /= llen
+    ly /= llen
+
+    cols = _resolve_colors(
+        spec.get("colors", spec.get("cols", spec.get("bark"))),
+        [(61, 38, 24, 255), (92, 59, 36, 255), (122, 81, 52, 255), (156, 108, 72, 255)],
+        palette,
+    )
+
+    dx = x1 - x0
+    dy = y1 - y0
+    seg_len = math.hypot(dx, dy)
+    if seg_len < 1e-4:
+        tx, ty = 0.0, -1.0
+    else:
+        tx, ty = dx / seg_len, dy / seg_len
+    nx, ny = -ty, tx
+    if nx * lx + ny * ly < 0.0:
+        nx, ny = -nx, -ny
+
+    max_r = max(w0, w1) + 1.0
+    bx0 = max(0, int(math.floor(min(x0, x1) - max_r)))
+    by0 = max(0, int(math.floor(min(y0, y1) - max_r)))
+    bx1 = min(canvas.width - 1, int(math.ceil(max(x0, x1) + max_r)))
+    by1 = min(canvas.height - 1, int(math.ceil(max(y0, y1) + max_r)))
+
+    len_sq = dx * dx + dy * dy
+    for py in range(by0, by1 + 1):
+        for px in range(bx0, bx1 + 1):
+            rx = px - x0
+            ry = py - y0
+            u = 0.0 if len_sq < 1e-6 else max(0.0, min(1.0, (rx * dx + ry * dy) / len_sq))
+            cx = x0 + dx * u
+            cy = y0 + dy * u
+            ox = px - cx
+            oy = py - cy
+            rad = w0 + (w1 - w0) * u
+            dist = math.hypot(ox, oy)
+            if dist <= rad:
+                side = (ox * nx + oy * ny) / max(0.5, rad)
+                v = max(0.0, min(1.0, 0.5 + 0.5 * side))
+                idx = _band_index(v, len(cols), px, py, strip=strip)
+                canvas.set_pixel(px, py, cols[idx])
+
+
+
 
 
 
