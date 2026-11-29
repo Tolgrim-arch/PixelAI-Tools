@@ -170,9 +170,26 @@ def _cmd_sheet(args: Any) -> int:
             items.append((canvas, "" if args.no_labels else lbl))
             label_idx += 1
 
-    if args.loop_seam and len(items) >= 2:
-        first_c = items[0][0]
-        last_c = items[-1][0]
+    all_items = list(items)
+    sample_n = int(getattr(args, "sample", 0) or 0)
+    if sample_n > 0 and len(items) > sample_n:
+        if sample_n == 1:
+            items = [items[0]]
+        else:
+            last_idx = len(items) - 1
+            indices = [round(i * last_idx / (sample_n - 1)) for i in range(sample_n)]
+            items = [items[idx] for idx in indices]
+
+    consec_m = int(getattr(args, "consecutive", 0) or 0)
+    if consec_m > 0 and all_items:
+        for idx in range(min(consec_m, len(all_items))):
+            c, lbl = all_items[idx][0], all_items[idx][1]
+            step_lbl = "" if args.no_labels else (f"STEP {lbl}" if lbl else f"STEP {idx}")
+            items.append((c, step_lbl))
+
+    if args.loop_seam and len(all_items) >= 2:
+        first_c = all_items[0][0]
+        last_c = all_items[-1][0]
         items.append((last_c, "" if args.no_labels else "LAST"))
         items.append((first_c, "" if args.no_labels else "FIRST"))
 
@@ -187,6 +204,11 @@ def _cmd_sheet(args: Any) -> int:
         else:
             first_c, first_lbl = items[0][0], items[0][1]
             items.insert(0, (first_c, "" if args.no_labels else (f"{first_lbl} 1X" if first_lbl else "1X"), 1))
+
+    ref_path = getattr(args, "ref", None)
+    if ref_path:
+        ref_canvas = load_png_as_canvas(ref_path)
+        items.insert(0, (ref_canvas, "" if args.no_labels else "REF"))
 
     cell_bg = parse_color(args.plain_bg) if args.plain_bg else None
     sheet = compose_sheet(
@@ -206,6 +228,9 @@ def _cmd_sheet(args: Any) -> int:
         "height": sheet.height,
         "loop_seam": bool(args.loop_seam),
         "compare_1x": bool(args.compare_1x),
+        "ref": str(ref_path) if ref_path else None,
+        "sample": sample_n,
+        "consecutive": consec_m,
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -450,6 +475,9 @@ def register(subparsers: Any) -> None:
     sheet_p.add_argument("--gap", type=int, default=8, help="Gap between cells in pixels (default: 8).")
     sheet_p.add_argument("--loop-seam", action="store_true", help="Append LAST and FIRST frames side-by-side to inspect loop continuity.")
     sheet_p.add_argument("--compare-1x", action="store_true", help="Include a native 1x cell alongside zoomed previews to verify 1x readability.")
+    sheet_p.add_argument("--ref", default=None, help="Pin a reference image labeled REF as the first cell on the review sheet.")
+    sheet_p.add_argument("--sample", type=int, default=0, help="Evenly sample N frames across a long animation (0 = include all).")
+    sheet_p.add_argument("--consecutive", type=int, default=0, help="Append M consecutive frames from the start to inspect fine step motion.")
     sheet_p.add_argument("--plain-bg", default=None, help="Solid hex background color for cells instead of checkerboard (e.g. '#222226').")
     sheet_p.add_argument("--json", action="store_true", help="Print JSON summary.")
     sheet_p.set_defaults(func=_cmd_sheet)
