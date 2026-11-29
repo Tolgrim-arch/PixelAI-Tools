@@ -79,7 +79,13 @@ class TestStackRender(unittest.TestCase):
         )
         self.assertIn("<!DOCTYPE html>", html)
         self.assertIn("data:image/png;base64,", html)
-        self.assertIn("Export 16-Direction PNG Sheet", html)
+        self.assertIn("Export 16-Dir PNG", html)
+        self.assertIn("Record 360° WebM", html)
+        self.assertIn("modeWind", html)
+        self.assertIn("modeShatter", html)
+        self.assertIn('id="weather"', html)
+        self.assertIn('id="dropZone"', html)
+        self.assertIn('"hasNormals": true', html)
 
     def test_material_strip_specular_render_and_viewer(self):
         mat_strip = self.vol.compute_material_strip()
@@ -101,6 +107,8 @@ class TestStackRender(unittest.TestCase):
             material_strip=mat_strip,
         )
         self.assertIn('"hasMaterials": true', html)
+        self.assertIn("MATERIAL_URI = \"data:image/png;base64,", html)
+        self.assertIn("NORMAL_URI = \"data:image/png;base64,", html)
 
 
 if __name__ == "__main__":
