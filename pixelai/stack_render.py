@@ -387,6 +387,34 @@ def render_check_sheet(
     draw.text((ex_x, y_cur), "EXPLODED", fill=(240, 200, 120, 255))
     canvas.alpha_composite(exploded, (ex_x, y_cur + 14))
 
+    native_1x = render_stack_angle(
+        strip,
+        slice_count=slice_count,
+        angle_deg=35.0,
+        squash=squash,
+        spacing=spacing,
+        scale=1,
+        style=style,
+    )
+    tile_w = max(native_1x.width + 12, 44)
+    tile_h = max(native_1x.height + 12, 44)
+    tile_y = y_cur + 14 + exploded.height + 12
+    if tile_y + tile_h + 18 <= total_h:
+        draw.text((ex_x, tile_y), "1:1 LIGHT / DARK", fill=(180, 195, 215, 255))
+        ty = tile_y + 14
+        draw.rectangle([ex_x, ty, ex_x + tile_w - 1, ty + tile_h - 1], fill=(232, 236, 242, 255))
+        canvas.alpha_composite(
+            native_1x,
+            (ex_x + (tile_w - native_1x.width) // 2, ty + (tile_h - native_1x.height) // 2),
+        )
+        dx = ex_x + tile_w + 8
+        if dx + tile_w <= total_w:
+            draw.rectangle([dx, ty, dx + tile_w - 1, ty + tile_h - 1], fill=(20, 23, 32, 255))
+            canvas.alpha_composite(
+                native_1x,
+                (dx + (tile_w - native_1x.width) // 2, ty + (tile_h - native_1x.height) // 2),
+            )
+
     return canvas
 
 
@@ -405,9 +433,17 @@ def generate_interactive_viewer_html(
     material_strip: Optional[Image.Image] = None,
     title: str = "PixelAI Sprite Stack Viewer",
 ) -> str:
-    """Generate a self-contained HTML5 interactive sprite-stack viewer with 16-dir PNG export."""
+    """Generate a self-contained HTML5 interactive sprite-stack viewer.
+
+    Includes normal/material-aware lighting, Time of Day (Day/Sunset/Night),
+    Weather (Rain/Snow with normZ snow-cap accumulation), Play modes
+    (Turntable, Exploded, Slice Scan, Wind, Shatter), drag-and-drop PNG
+    slice strip loading, 16-direction PNG export, and 360-degree WebM capture.
+    """
     albedo_uri = _img_to_data_uri(strip)
+    normal_uri = _img_to_data_uri(normal_strip) if normal_strip is not None else ""
     emissive_uri = _img_to_data_uri(emissive_strip) if emissive_strip is not None else ""
+    material_uri = _img_to_data_uri(material_strip) if material_strip is not None else ""
     sw = strip.width // slice_count
     sd = strip.height
     meta_json = json.dumps(
@@ -415,8 +451,9 @@ def generate_interactive_viewer_html(
             "sliceWidth": sw,
             "sliceDepth": sd,
             "sliceCount": slice_count,
+            "hasNormals": bool(normal_uri),
             "hasEmissive": bool(emissive_uri),
-            "hasMaterials": material_strip is not None,
+            "hasMaterials": bool(material_uri),
         }
     )
 
@@ -469,60 +506,85 @@ def generate_interactive_viewer_html(
     display: flex;
     flex-direction: column;
     align-items: center;
+    position: relative;
+  }}
+  .stage.dragover {{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.35);
   }}
   canvas {{
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     cursor: grab;
   }}
+  .hint {{
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }}
   .controls {{
     background: var(--panel);
     border: 1px solid #2c3147;
     border-radius: 10px;
     padding: 16px;
-    width: 280px;
+    width: 300px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     font-size: 13px;
   }}
   label {{ display: flex; flex-direction: column; gap: 4px; color: var(--muted); }}
-  .row {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+  .row {{ display: flex; gap: 6px; flex-wrap: wrap; }}
   button {{
     background: #2b3148;
     color: var(--text);
     border: 1px solid #3c4463;
     border-radius: 6px;
-    padding: 7px 10px;
+    padding: 6px 9px;
     cursor: pointer;
     font-size: 12px;
   }}
   button:hover {{ background: #363e5c; }}
   button.primary {{ background: #2b6cb0; border-color: #4299e1; }}
+  button.active {{ background: #3182ce; border-color: #63b3ed; }}
+  select {{
+    background: #141722;
+    color: var(--text);
+    border: 1px solid #3c4463;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }}
 </style>
 </head>
 <body>
 <header>
   <strong>{title}</strong>
-  <span style="color:var(--muted);font-size:12px;">{sw}x{sd}x{slice_count} slices · Drag to rotate</span>
+  <span id="metaInfo" style="color:var(--muted);font-size:12px;">{sw}x{sd}x{slice_count} slices · Drag to rotate · Shift+drag sun</span>
 </header>
 <main>
-  <div class="stage">
-    <canvas id="view" width="420" height="420"></canvas>
+  <div class="stage" id="dropZone">
+    <canvas id="view" width="440" height="440"></canvas>
+    <div class="hint">Drop any horizontal slice-strip PNG here to inspect</div>
   </div>
   <div class="controls">
     <div class="row">
-      <button id="modeSpin" class="primary">Turntable</button>
+      <button id="modeSpin" class="active">Turntable</button>
       <button id="modeExplode">Exploded</button>
       <button id="modeScan">Slice Scan</button>
+      <button id="modeWind">Wind</button>
+      <button id="modeShatter">Shatter</button>
     </div>
-    <label>Angle (<span id="angVal">0</span>°)
+    <label>Angle (<span id="angVal">35</span>°)
       <input id="ang" type="range" min="0" max="360" value="35" />
+    </label>
+    <label>Sun Azimuth (<span id="sunVal">45</span>°)
+      <input id="sun" type="range" min="0" max="360" value="45" />
     </label>
     <label>Pitch / Squash (<span id="sqVal">0.50</span>)
       <input id="squash" type="range" min="0.2" max="1.0" step="0.05" value="0.5" />
     </label>
-    <label>Slice Spacing (<span id="spVal">1.0</span>)
+    <label>Slice Spacing (<span id="spVal">1.00</span>)
       <input id="spacing" type="range" min="0.5" max="4.0" step="0.25" value="1.0" />
     </label>
     <label>Zoom (<span id="zmVal">4</span>x)
@@ -535,49 +597,236 @@ def generate_interactive_viewer_html(
         <option value="night">Night (Emissive Glow)</option>
       </select>
     </label>
+    <label>Weather
+      <select id="weather">
+        <option value="none">Clear</option>
+        <option value="rain">Rain (Streaks &amp; Ripples)</option>
+        <option value="snow">Snow (normZ Accumulation)</option>
+      </select>
+    </label>
     <label><input id="autoSpin" type="checkbox" checked /> Auto-rotate</label>
-    <label><input id="extOutline" type="checkbox" checked /> 1px External Outline</label>
-    <button id="export16" class="primary">Export 16-Direction PNG Sheet</button>
+    <label><input id="groundShadow" type="checkbox" checked /> Projected Ground Shadow</label>
+    <div class="row">
+      <button id="export16" class="primary">Export 16-Dir PNG</button>
+      <button id="recordWebm">Record 360° WebM</button>
+    </div>
   </div>
 </main>
 <script>
 const META = {meta_json};
 const ALBEDO_URI = "{albedo_uri}";
+const NORMAL_URI = "{normal_uri}";
 const EMISSIVE_URI = "{emissive_uri}";
+const MATERIAL_URI = "{material_uri}";
 
 const canvas = document.getElementById("view");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
 const img = new Image();
+const normImg = new Image();
 const emisImg = new Image();
+const matImg = new Image();
+
 let ready = false;
 let mode = "spin";
 let angle = 35;
+let sunDeg = 45;
 let dragging = false;
+let shiftDragging = false;
 let lastX = 0;
 let scanZ = 0;
+let tSec = 0;
+let shatterPhase = 0;
 
-img.onload = () => {{ ready = true; requestAnimationFrame(tick); }};
-img.src = ALBEDO_URI;
-if (EMISSIVE_URI) emisImg.src = EMISSIVE_URI;
+let litCanvas = null;
+let litKey = "";
+let albedoData = null;
+let normalData = null;
+let materialData = null;
 
 const el = (id) => document.getElementById(id);
-el("modeSpin").onclick = () => {{ mode = "spin"; }};
-el("modeExplode").onclick = () => {{ mode = "explode"; }};
-el("modeScan").onclick = () => {{ mode = "scan"; }};
-el("ang").oninput = (e) => {{ angle = parseFloat(e.target.value); }};
 
-canvas.onpointerdown = (e) => {{ dragging = true; lastX = e.clientX; }};
-window.onpointerup = () => {{ dragging = false; }};
+function extractImageData(image) {{
+  const c = document.createElement("canvas");
+  c.width = image.width;
+  c.height = image.height;
+  const cx = c.getContext("2d");
+  cx.drawImage(image, 0, 0);
+  return cx.getImageData(0, 0, c.width, c.height);
+}}
+
+function refreshSourceBuffers() {{
+  albedoData = extractImageData(img);
+  normalData = (META.hasNormals && normImg.complete && normImg.width === img.width) ? extractImageData(normImg) : null;
+  materialData = (META.hasMaterials && matImg.complete && matImg.width === img.width) ? extractImageData(matImg) : null;
+  litKey = "";
+}}
+
+function getLitStrip(sunAngleDeg, tod, weather) {{
+  if (!albedoData || (!normalData && weather !== "snow" && tod === "day")) return img;
+  const qSun = Math.round(sunAngleDeg / 10) * 10;
+  const key = `${{qSun}}_${{tod}}_${{weather}}_${{albedoData.width}}`;
+  if (litCanvas && litKey === key) return litCanvas;
+  litKey = key;
+  if (!litCanvas) litCanvas = document.createElement("canvas");
+  litCanvas.width = albedoData.width;
+  litCanvas.height = albedoData.height;
+  const lctx = litCanvas.getContext("2d");
+  const out = lctx.createImageData(albedoData.width, albedoData.height);
+  const src = albedoData.data;
+  const dst = out.data;
+  const nrm = normalData ? normalData.data : null;
+  const mat = materialData ? materialData.data : null;
+
+  const sRad = (qSun * Math.PI) / 180;
+  const lx = Math.cos(sRad) * 0.72;
+  const ly = Math.sin(sRad) * 0.72;
+  const lz = tod === "sunset" ? 0.35 : 0.68;
+  const ambient = tod === "night" ? 0.36 : (tod === "sunset" ? 0.52 : 0.64);
+  const tintR = tod === "sunset" ? 1.12 : (tod === "night" ? 0.78 : 1.0);
+  const tintG = tod === "sunset" ? 0.92 : (tod === "night" ? 0.85 : 1.0);
+  const tintB = tod === "sunset" ? 0.86 : (tod === "night" ? 1.15 : 1.0);
+
+  for (let i = 0; i < src.length; i += 4) {{
+    const a = src[i + 3];
+    if (a === 0) continue;
+    let r = src[i];
+    let g = src[i + 1];
+    let b = src[i + 2];
+    let nz = 0.7;
+    let shade = 1.0;
+    let spec = 0.0;
+    if (nrm && nrm[i + 3] > 0) {{
+      const nx = (nrm[i] / 255) * 2 - 1;
+      const ny = (nrm[i + 1] / 255) * 2 - 1;
+      nz = (nrm[i + 2] / 255) * 2 - 1;
+      const ndl = Math.max(0, nx * lx + ny * ly + nz * lz);
+      let rough = 0.7;
+      let metal = 0.0;
+      if (mat && mat[i + 3] > 0) {{
+        rough = mat[i + 1] / 255;
+        metal = mat[i + 2] / 255;
+      }}
+      shade = ambient + (1.0 - ambient) * ndl;
+      const hx = lx, hy = ly, hz = lz + 1.0;
+      const hlen = Math.hypot(hx, hy, hz) || 1;
+      const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hlen);
+      const shininess = 4 + (1 - rough) * 28;
+      spec = Math.pow(ndh, shininess) * (0.25 + 0.65 * (1 - rough)) * (1 + metal * 0.6);
+    }}
+    if (weather === "snow" && nz > 0.62) {{
+      const snowMix = Math.min(0.85, (nz - 0.62) * 2.2);
+      r = r * (1 - snowMix) + 242 * snowMix;
+      g = g * (1 - snowMix) + 247 * snowMix;
+      b = b * (1 - snowMix) + 255 * snowMix;
+    }}
+    dst[i] = Math.min(255, Math.max(0, Math.round(r * shade * tintR + spec * 220)));
+    dst[i + 1] = Math.min(255, Math.max(0, Math.round(g * shade * tintG + spec * 220)));
+    dst[i + 2] = Math.min(255, Math.max(0, Math.round(b * shade * tintB + spec * 235)));
+    dst[i + 3] = a;
+  }}
+  lctx.putImageData(out, 0, 0);
+  return litCanvas;
+}}
+
+img.onload = () => {{
+  ready = true;
+  refreshSourceBuffers();
+  requestAnimationFrame(tick);
+}};
+normImg.onload = () => {{ if (ready) refreshSourceBuffers(); }};
+matImg.onload = () => {{ if (ready) refreshSourceBuffers(); }};
+
+img.src = ALBEDO_URI;
+if (NORMAL_URI) normImg.src = NORMAL_URI;
+if (EMISSIVE_URI) emisImg.src = EMISSIVE_URI;
+if (MATERIAL_URI) matImg.src = MATERIAL_URI;
+
+const modeButtons = ["modeSpin", "modeExplode", "modeScan", "modeWind", "modeShatter"];
+function setMode(nextMode, activeId) {{
+  mode = nextMode;
+  if (nextMode === "shatter") shatterPhase = 0;
+  modeButtons.forEach((id) => el(id).classList.toggle("active", id === activeId));
+}}
+el("modeSpin").onclick = () => setMode("spin", "modeSpin");
+el("modeExplode").onclick = () => setMode("explode", "modeExplode");
+el("modeScan").onclick = () => setMode("scan", "modeScan");
+el("modeWind").onclick = () => setMode("wind", "modeWind");
+el("modeShatter").onclick = () => setMode("shatter", "modeShatter");
+el("ang").oninput = (e) => {{ angle = parseFloat(e.target.value); }};
+el("sun").oninput = (e) => {{ sunDeg = parseFloat(e.target.value); }};
+
+canvas.onpointerdown = (e) => {{ dragging = true; shiftDragging = e.shiftKey; lastX = e.clientX; }};
+window.onpointerup = () => {{ dragging = false; shiftDragging = false; }};
 window.onpointermove = (e) => {{
   if (!dragging) return;
-  angle = (angle + (e.clientX - lastX) * 0.8 + 360) % 360;
+  const dx = e.clientX - lastX;
   lastX = e.clientX;
-  el("ang").value = Math.round(angle);
+  if (shiftDragging) {{
+    sunDeg = (sunDeg + dx * 0.9 + 360) % 360;
+    el("sun").value = Math.round(sunDeg);
+  }} else {{
+    angle = (angle + dx * 0.8 + 360) % 360;
+    el("ang").value = Math.round(angle);
+  }}
 }};
 
-function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, maxZ) {{
+const dropZone = el("dropZone");
+dropZone.addEventListener("dragover", (e) => {{ e.preventDefault(); dropZone.classList.add("dragover"); }});
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {{
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => {{
+    const dropped = new Image();
+    dropped.onload = () => {{
+      const guessed = Math.max(1, Math.round(dropped.width / Math.max(1, dropped.height)));
+      META.sliceCount = guessed;
+      META.sliceWidth = Math.max(1, Math.floor(dropped.width / guessed));
+      META.sliceDepth = dropped.height;
+      META.hasNormals = false;
+      META.hasEmissive = false;
+      META.hasMaterials = false;
+      img.src = reader.result;
+      el("metaInfo").textContent = `${{META.sliceWidth}}x${{META.sliceDepth}}x${{META.sliceCount}} slices (dropped)`;
+    }};
+    dropped.src = reader.result;
+  }};
+  reader.readAsDataURL(file);
+}});
+
+function drawWeather(targetCtx, w, h, weather, t) {{
+  if (weather === "rain") {{
+    targetCtx.strokeStyle = "rgba(155, 205, 255, 0.45)";
+    targetCtx.lineWidth = 1;
+    for (let i = 0; i < 42; i++) {{
+      const rx = ((i * 73 + t * 240) % (w + 40)) - 20;
+      const ry = ((i * 97 + t * 480) % (h + 40)) - 20;
+      targetCtx.beginPath();
+      targetCtx.moveTo(rx, ry);
+      targetCtx.lineTo(rx - 4, ry + 12);
+      targetCtx.stroke();
+    }}
+    const rippleR = ((t * 28) % 24) + 4;
+    targetCtx.strokeStyle = "rgba(155, 205, 255, 0.25)";
+    targetCtx.beginPath();
+    targetCtx.ellipse(w * 0.5, h * 0.72, rippleR * 1.8, rippleR * 0.6, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+  }} else if (weather === "snow") {{
+    targetCtx.fillStyle = "rgba(240, 248, 255, 0.85)";
+    for (let i = 0; i < 48; i++) {{
+      const sx = ((i * 59 + Math.sin(t * 1.5 + i) * 18) % w + w) % w;
+      const sy = ((i * 83 + t * 55) % h);
+      targetCtx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+    }}
+  }}
+}}
+
+function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, weather, maxZ, showShadow) {{
   targetCtx.imageSmoothingEnabled = false;
   targetCtx.clearRect(0, 0, w, h);
   if (tod === "night") {{
@@ -590,22 +839,49 @@ function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, maxZ) 
   const sw = META.sliceWidth;
   const sd = META.sliceDepth;
   const cx = Math.floor(w / 2);
-  const cy = Math.floor(h * 0.65);
+  const cy = Math.floor(h * 0.66);
   const rad = (deg * Math.PI) / 180;
   const limit = Math.min(META.sliceCount, maxZ);
+  const stripSource = getLitStrip(sunDeg, tod, weather);
+
+  if (showShadow) {{
+    const sRad = (sunDeg * Math.PI) / 180;
+    const shX = cx - Math.cos(sRad) * 10;
+    const shY = cy + 6;
+    targetCtx.save();
+    targetCtx.fillStyle = tod === "night" ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.28)";
+    targetCtx.beginPath();
+    targetCtx.ellipse(shX, shY, sw * zoom * 0.48, sd * zoom * squash * 0.48, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }}
 
   for (let z = 0; z < limit; z++) {{
+    let ox = 0;
+    let oy = 0;
+    if (mode === "wind") {{
+      const ratio = z / Math.max(1, META.sliceCount - 1);
+      ox = Math.sin(tSec * 3.2 + z * 0.15) * ratio * ratio * zoom * 2.2;
+    }} else if (mode === "shatter") {{
+      const burst = Math.sin(Math.min(Math.PI, shatterPhase));
+      const hash = Math.sin(z * 12.9898) * 43758.5453;
+      const frac = hash - Math.floor(hash);
+      const dir = frac * Math.PI * 2;
+      ox = Math.cos(dir) * burst * zoom * 10;
+      oy = -Math.abs(Math.sin(dir)) * burst * zoom * 12;
+    }}
     targetCtx.save();
-    targetCtx.translate(cx, Math.round(cy - z * spacing * zoom));
+    targetCtx.translate(Math.round(cx + ox), Math.round(cy + oy - z * spacing * zoom));
     targetCtx.scale(zoom, zoom * squash);
     targetCtx.rotate(rad);
-    targetCtx.drawImage(img, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    targetCtx.drawImage(stripSource, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
     if (tod === "night" && META.hasEmissive && emisImg.complete) {{
       targetCtx.globalCompositeOperation = "lighter";
       targetCtx.drawImage(emisImg, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
     }}
     targetCtx.restore();
   }}
+  drawWeather(targetCtx, w, h, weather, tSec);
 }}
 
 el("export16").onclick = () => {{
@@ -621,7 +897,7 @@ el("export16").onclick = () => {{
     const tmp = document.createElement("canvas");
     tmp.width = cell;
     tmp.height = cell;
-    renderToCanvas(tmp.getContext("2d"), cell, cell, i * 22.5, squash, spacing, 2, "day", META.sliceCount);
+    renderToCanvas(tmp.getContext("2d"), cell, cell, i * 22.5, squash, spacing, 2, "day", "none", META.sliceCount, false);
     octx.drawImage(tmp, (i % 4) * cell, Math.floor(i / 4) * cell);
   }}
   const a = document.createElement("a");
@@ -630,8 +906,37 @@ el("export16").onclick = () => {{
   a.click();
 }};
 
+el("recordWebm").onclick = () => {{
+  if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {{
+    alert("WebM recording is not supported in this browser.");
+    return;
+  }}
+  const btn = el("recordWebm");
+  btn.disabled = true;
+  btn.textContent = "Recording 360°...";
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  const recorder = new MediaRecorder(stream, {{ mimeType: "video/webm" }});
+  recorder.ondataavailable = (e) => {{ if (e.data.size > 0) chunks.push(e.data); }};
+  recorder.onstop = () => {{
+    const blob = new Blob(chunks, {{ type: "video/webm" }});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.download = "sprite_stack_360.webm";
+    a.href = url;
+    a.click();
+    URL.revokeObjectURL(url);
+    btn.disabled = false;
+    btn.textContent = "Record 360° WebM";
+  }};
+  recorder.start();
+  setTimeout(() => recorder.stop(), 4000);
+}};
+
 function tick() {{
   if (ready) {{
+    tSec += 0.016;
+    if (mode === "shatter") shatterPhase = (shatterPhase + 0.04) % (Math.PI * 1.4);
     if (el("autoSpin").checked && !dragging) {{
       angle = (angle + 0.8) % 360;
       el("ang").value = Math.round(angle);
@@ -641,7 +946,10 @@ function tick() {{
     const spacing = mode === "explode" ? baseSpacing * 2.5 : baseSpacing;
     const zoom = parseInt(el("zoom").value, 10);
     const tod = el("tod").value;
+    const weather = el("weather").value;
+    const showShadow = el("groundShadow").checked;
     el("angVal").textContent = Math.round(angle);
+    el("sunVal").textContent = Math.round(sunDeg);
     el("sqVal").textContent = squash.toFixed(2);
     el("spVal").textContent = spacing.toFixed(2);
     el("zmVal").textContent = zoom;
@@ -650,7 +958,7 @@ function tick() {{
       scanZ = (scanZ + 0.15) % (META.sliceCount + 4);
       maxZ = Math.max(1, Math.floor(scanZ));
     }}
-    renderToCanvas(ctx, canvas.width, canvas.height, angle, squash, spacing, zoom, tod, maxZ);
+    renderToCanvas(ctx, canvas.width, canvas.height, angle, squash, spacing, zoom, tod, weather, maxZ, showShadow);
   }}
   requestAnimationFrame(tick);
 }}
