@@ -105,6 +105,86 @@ public class SpriteStackRenderer : MonoBehaviour {
 
 ---
 
+## React (`<canvas>` Component)
+
+```tsx
+import { useEffect, useRef } from "react";
+
+export function SpriteStack({
+  src,
+  slices,
+  angleDeg = 35,
+  scale = 4,
+  squash = 0.5,
+  spacing = 1.0,
+}: {
+  src: string;
+  slices: number;
+  angleDeg?: number;
+  scale?: number;
+  squash?: number;
+  spacing?: number;
+}) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = src;
+    img.onload = () => {
+      const canvas = ref.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const sw = img.width / slices;
+      const sh = img.height;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.68;
+      const rad = (angleDeg * Math.PI) / 180;
+      for (let z = 0; z < slices; z++) {
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy - z * spacing * scale));
+        ctx.scale(scale, scale * squash);
+        ctx.rotate(rad);
+        ctx.drawImage(img, z * sw, 0, sw, sh, -sw * 0.5, -sh * 0.5, sw, sh);
+        ctx.restore();
+      }
+    };
+  }, [src, slices, angleDeg, scale, squash, spacing]);
+
+  return <canvas ref={ref} width={256} height={256} style={{ imageRendering: "pixelated" }} />;
+}
+```
+
+---
+
+## Phaser 3 (`Container`)
+
+Load the slice strip as a spritesheet (`frameWidth = stripWidth / sliceCount`, `frameHeight = stripHeight`, `pixelArt: true` in game config):
+
+```javascript
+class StackedProp extends Phaser.GameObjects.Container {
+  constructor(scene, x, y, key, sliceCount, spacing = 1, squash = 0.5) {
+    super(scene, x, y);
+    this.layers = [];
+    for (let z = 0; z < sliceCount; z++) {
+      const sp = scene.add.sprite(0, -z * spacing, key, z);
+      sp.setScale(1, squash);
+      this.add(sp);
+      this.layers.push(sp);
+    }
+    scene.add.existing(this);
+  }
+
+  setHeading(rad) {
+    for (const sp of this.layers) sp.setRotation(rad);
+  }
+}
+```
+
+---
+
 ## Articulated Multi-Part Rigs (`rig.json`)
 
 When rendering multi-part rigs exported via `pixelai stack rig`:

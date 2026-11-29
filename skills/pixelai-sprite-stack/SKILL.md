@@ -67,16 +67,22 @@ pixelai stack rig --from-manifest out/tank_rig/rig.json \
   --gif out/tank_spin.gif --animate-hinges
 ```
 Built-in presets: `tank`, `chest`, `rotorcraft`.
-Python sculpting helpers in `pixelai.stack_core.VoxelVolume`: `fill_box`, `rrect_prism`, `cylinder`, `sphere`, `tube`, `foliage_tuft`, `engrave`, `bevel_edges`, `shade_surface`, and `apply_patina`.
+Python sculpting helpers in `pixelai.stack_core.VoxelVolume`: `fill_box`, `rrect_prism`, `cylinder`, `sphere`, `sphere_compensated` (pitch-squash compensated Z radius), `from_slice_strip`, `tube`, `foliage_tuft`, `engrave`, `bevel_edges`, `shade_surface`, and `apply_patina`.
 
-### 5. Standalone Interactive Viewer & Engine Integration
+### 5. Automated Strip QA (`pixelai stack qa`)
+Before baking or packaging assets for sale, audit any horizontal slice strip for width divisibility, empty layers, off-axis XY centroid drift (which causes rotational wobble), and 1px-thin blinking runs:
+```bash
+pixelai stack qa car_slices.png --slices 14 --strict --json
+```
+
+### 6. Standalone Interactive Viewer & Engine Integration
 ```bash
 pixelai stack view car_slices.png --slices 14 -o car_viewer.html --normals car_normals.png --emissive car_emissive.png --materials car_materials.png
 ```
 The generated `.html` file is 100% self-contained (all PNGs inlined as base64) and includes:
-- **Modes:** Turntable, Exploded, Slice Scan, **Wind** sway, and **Shatter** & rebuild.
+- **Modes:** Turntable, Exploded, Slice Scan, **Wind** sway, **Shatter** & rebuild, **Play (Drive)** (WASD/Arrow keys on an infinite scrolling perspective grid with dust puffs), and **Scene** (multi-prop diorama with `+ Add Prop` PNG loading and unified Y-sorting).
 - **Lighting & Weather:** Real-time normal-map + PBR material diffuse/specular shading, **Time of Day** (Day / Sunset / Night with emissive glow), draggable sun azimuth (`Shift+drag`) with projected ground shadow, and **Weather** (Rain streaks & ripples, Snow with `normZ` snow-cap accumulation).
 - **Drop & Export:** Drag-and-drop any horizontal slice-strip PNG onto the canvas, one-click **Export 16-Dir PNG**, and **Record 360° WebM**.
 - **QA Check Sheet (`--preview`):** Includes 4 extracted views, 8-angle 360° seam sweep, Exploded view, and **1:1 Light / Dark** delivery-size readability tiles.
 
-For runtime integration into **Web Canvas 2D, Godot 4, or Unity**, see `references/engines.md`.
+For runtime integration into **Web Canvas 2D, React, Phaser 3, Godot 4, or Unity**, see `references/engines.md`.
