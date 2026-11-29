@@ -17,7 +17,12 @@ from pathlib import Path
 from PIL import Image
 
 from pixelai.grid_detect import detect_grid
-from pixelai.grid_reconstruct import render_grid_overlay, two_stage_reconstruct
+from pixelai.grid_reconstruct import (
+    clean_flat_background,
+    consolidate_near_colors,
+    render_grid_overlay,
+    two_stage_reconstruct,
+)
 
 SUPPORTED_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp"}
 
@@ -60,6 +65,10 @@ def _process_single(
     snap_cuts: bool,
     center_weight: bool,
     color_mode: str,
+    clean_bg: bool,
+    bg_tol: float,
+    remove_bg: bool,
+    denoise: float,
     trim: bool,
     scale: int,
 ) -> dict[str, object]:
@@ -87,6 +96,18 @@ def _process_single(
             center_weight=center_weight,
             color_mode=color_mode,
         )
+        bg_rgb: tuple[int, int, int] | None = None
+        bg_cleaned_px = 0
+        if clean_bg or remove_bg:
+            native, bg_rgb, bg_cleaned_px = clean_flat_background(
+                native,
+                tolerance=bg_tol,
+                remove_bg=remove_bg,
+            )
+        denoised_colors = 0
+        if denoise > 0.0:
+            native, denoised_colors = consolidate_near_colors(native, tolerance=denoise)
+
         trimmed = False
         if trim:
             bbox = native.getbbox()
@@ -124,10 +145,14 @@ def _process_single(
             "snap_cuts": snap_cuts,
             "center_weight": center_weight,
             "color_mode": color_mode,
+            "bg_cleaned_px": bg_cleaned_px,
+            "denoised_colors": denoised_colors,
             "trimmed": trimmed,
             "detect_s": round(detect_s, 3),
             "recon_s": round(recon_s, 3),
         })
+        if bg_rgb is not None:
+            info["bg_color"] = f"#{bg_rgb[0]:02x}{bg_rgb[1]:02x}{bg_rgb[2]:02x}"
         if out_path is not None:
             info["output"] = str(out_path)
         if overlay_path is not None:
@@ -146,6 +171,7 @@ def cmd_normalize(args: argparse.Namespace) -> int:
     scale = max(1, int(args.scale))
     snap_cuts = not bool(args.no_snap_cuts)
     center_weight = not bool(args.no_center_weight)
+    clean_bg = not bool(args.no_clean_bg)
 
     if src.is_dir():
         files = sorted(
@@ -179,6 +205,10 @@ def cmd_normalize(args: argparse.Namespace) -> int:
                 snap_cuts=snap_cuts,
                 center_weight=center_weight,
                 color_mode=args.color_mode,
+                clean_bg=clean_bg,
+                bg_tol=args.bg_tol,
+                remove_bg=args.remove_bg,
+                denoise=args.denoise,
                 trim=args.trim,
                 scale=scale,
             )
@@ -211,6 +241,10 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         snap_cuts=snap_cuts,
         center_weight=center_weight,
         color_mode=args.color_mode,
+        clean_bg=clean_bg,
+        bg_tol=args.bg_tol,
+        remove_bg=args.remove_bg,
+        denoise=args.denoise,
         trim=args.trim,
         scale=scale,
     )
@@ -241,8 +275,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         description=(
             "Detect the underlying pseudo-pixel grid (including fractional scales, blur, "
             "drifting boundaries, and JPEG artifacts) and reconstruct true 1:1 native pixel art "
-            "using adaptive cut-snapping, center-weighted structural voting, and un-quantized "
-            "color recovery."
+            "using adaptive cut-snapping, center-weighted structural voting, un-quantized "
+            "color recovery, and flat-background halo cleanup."
         ),
     )
     p.add_argument(
@@ -321,6 +355,28 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--no-center-weight",
         action="store_true",
         help="Disable triangular center-weighting inside cells during structural voting.",
+    )
+    p.add_argument(
+        "--no-clean-bg",
+        action="store_true",
+        help="Disable automatic flat-background JPEG halo/ringing cleanup.",
+    )
+    p.add_argument(
+        "--bg-tol",
+        type=float,
+        default=22.0,
+        help="RGB Euclidean distance tolerance for flat-background halo cleanup (default: 22.0).",
+    )
+    p.add_argument(
+        "--remove-bg",
+        action="store_true",
+        help="Convert a detected flat outer background (and its halos) to full transparency.",
+    )
+    p.add_argument(
+        "--denoise",
+        type=float,
+        default=8.0,
+        help="RGB Euclidean tolerance for consolidating near-duplicate JPEG speckle colors (default: 8.0, 0 = off).",
     )
     p.add_argument(
         "--trim",

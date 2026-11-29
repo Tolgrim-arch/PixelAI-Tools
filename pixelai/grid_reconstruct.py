@@ -396,3 +396,166 @@ def render_grid_overlay(
                 )
 
     return rgb
+
+
+def clean_flat_background(
+    img: Image.Image,
+    *,
+    tolerance: float = 22.0,
+    remove_bg: bool = False,
+) -> tuple[Image.Image, tuple[int, int, int] | None, int]:
+    """Eliminate JPEG ringing and anti-aliasing halos on a flat solid background.
+
+    Detects whether the outer 1px border of ``img`` is dominated by a single
+    flat color. If so, flood-fills inward from the border across all pixels
+    within ``tolerance`` (RGB Euclidean distance) of that background color,
+    snapping every halo/ringing pixel to the exact clean background color
+    (or full transparency if ``remove_bg=True``) without touching interior
+    sprite shading.
+
+    Returns ``(cleaned_image, detected_bg_rgb_or_None, pixels_cleaned)``.
+    """
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    if w < 3 or h < 3 or tolerance <= 0.0:
+        return rgba, None, 0
+
+    src_px = rgba.load()
+    border_coords: list[tuple[int, int]] = []
+    for x in range(w):
+        border_coords.append((x, 0))
+        border_coords.append((x, h - 1))
+    for y in range(1, h - 1):
+        border_coords.append((0, y))
+        border_coords.append((w - 1, y))
+
+    opaque_border: list[tuple[int, int, int]] = []
+    for bx, by in border_coords:
+        r, g, b, a = src_px[bx, by]
+        if a >= 128:
+            opaque_border.append((r, g, b))
+
+    if len(opaque_border) < max(4, int(len(border_coords) * 0.60)):
+        return rgba, None, 0
+
+    bg_r = _median_int([c[0] for c in opaque_border])
+    bg_g = _median_int([c[1] for c in opaque_border])
+    bg_b = _median_int([c[2] for c in opaque_border])
+    bg_rgb = (bg_r, bg_g, bg_b)
+
+    border_match = sum(
+        1 for r, g, b in opaque_border
+        if (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= 144
+    )
+    if border_match < int(len(opaque_border) * 0.60):
+        return rgba, None, 0
+
+    tol_sq = tolerance * tolerance
+    out = rgba.copy()
+    dst_px = out.load()
+    visited = bytearray(w * h)
+    queue: list[tuple[int, int]] = []
+
+    for bx, by in border_coords:
+        r, g, b, a = src_px[bx, by]
+        if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
+            idx = by * w + bx
+            if not visited[idx]:
+                visited[idx] = 1
+                queue.append((bx, by))
+
+    replacement = (0, 0, 0, 0) if remove_bg else (bg_r, bg_g, bg_b, 255)
+    cleaned = 0
+    head = 0
+    while head < len(queue):
+        cx, cy = queue[head]
+        head += 1
+        cur = dst_px[cx, cy]
+        if cur != replacement:
+            dst_px[cx, cy] = replacement
+            cleaned += 1
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                nidx = ny * w + nx
+                if not visited[nidx]:
+                    r, g, b, a = src_px[nx, ny]
+                    if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
+                        visited[nidx] = 1
+                        queue.append((nx, ny))
+
+    return out, bg_rgb, cleaned
+
+
+def consolidate_near_colors(
+    img: Image.Image,
+    *,
+    tolerance: float = 10.0,
+) -> tuple[Image.Image, int]:
+    """Merge rare near-duplicate noisy colors into nearby dominant palette colors.
+
+    Iterates opaque colors in descending order of frequency. Any color within
+    ``tolerance`` (RGB Euclidean distance) of an already-accepted more-frequent
+    color is snapped to that dominant color, removing JPEG mosquito speckle on
+    flat pixel-art planes while preserving distinct rare highlights/accents.
+
+    Returns ``(denoised_image, merged_color_count)``.
+    """
+    rgba = img.convert("RGBA")
+    if tolerance <= 0.0:
+        return rgba, 0
+
+    w, h = rgba.size
+    src_px = rgba.load()
+    counts: dict[tuple[int, int, int], int] = defaultdict(int)
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src_px[x, y]
+            if a >= 128:
+                counts[(r, g, b)] += 1
+
+    if len(counts) <= 2:
+        return rgba, 0
+
+    tol_sq = tolerance * tolerance
+    cell_size = max(1, int(math.ceil(tolerance)))
+    sorted_colors = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+    buckets: dict[tuple[int, int, int], list[tuple[int, int, int]]] = defaultdict(list)
+    remap: dict[tuple[int, int, int], tuple[int, int, int]] = {}
+    merged = 0
+
+    for rgb, _cnt in sorted_colors:
+        r, g, b = rgb
+        br, bg_i, bb = r // cell_size, g // cell_size, b // cell_size
+        best_target: tuple[int, int, int] | None = None
+        best_d2 = tol_sq + 1.0
+        for dr in (-1, 0, 1):
+            for dg in (-1, 0, 1):
+                for db in (-1, 0, 1):
+                    cand_list = buckets.get((br + dr, bg_i + dg, bb + db))
+                    if not cand_list:
+                        continue
+                    for kr, kg, kb in cand_list:
+                        d2 = (r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2
+                        if d2 <= tol_sq and d2 < best_d2:
+                            best_d2 = d2
+                            best_target = (kr, kg, kb)
+        if best_target is not None:
+            remap[rgb] = best_target
+            merged += 1
+        else:
+            buckets[(br, bg_i, bb)].append(rgb)
+            remap[rgb] = rgb
+
+    if merged == 0:
+        return rgba, 0
+
+    out = rgba.copy()
+    dst_px = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src_px[x, y]
+            if a >= 128:
+                nr, ng, nb = remap[(r, g, b)]
+                if (nr, ng, nb) != (r, g, b):
+                    dst_px[x, y] = (nr, ng, nb, 255)
+    return out, merged

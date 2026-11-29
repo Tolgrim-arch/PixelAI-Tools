@@ -91,6 +91,58 @@ class TestGridReconstruct(unittest.TestCase):
         )
         self.assertEqual(rec_mode.size, (2, 2))
 
+    def test_clean_flat_background_removes_jpeg_halo_without_touching_interior(self) -> None:
+        from pixelai.grid_reconstruct import clean_flat_background
+
+        # 10x10 flat gray background (150, 150, 160) with a dark-outlined sprite
+        # in the center, a noisy halo ring around it, and a gray interior highlight.
+        bg = (150, 150, 160, 255)
+        halo = (142, 144, 155, 255)
+        outline = (20, 20, 25, 255)
+        interior_gray = (148, 148, 158, 255)
+        img = Image.new("RGBA", (10, 10), bg)
+        px = img.load()
+        # Halo around (3..6, 3..6)
+        for y in range(2, 8):
+            for x in range(2, 8):
+                px[x, y] = halo
+        # Sprite outline
+        for y in range(3, 7):
+            for x in range(3, 7):
+                px[x, y] = outline
+        # Interior gray pixel (must NOT be touched by border flood-fill)
+        px[4, 4] = interior_gray
+
+        cleaned, bg_rgb, n_cleaned = clean_flat_background(img, tolerance=20.0)
+        self.assertEqual(bg_rgb, (150, 150, 160))
+        self.assertGreater(n_cleaned, 0)
+        # Halo pixel snapped to exact flat background
+        self.assertEqual(cleaned.getpixel((2, 2)), bg)
+        # Interior gray pixel preserved untouched
+        self.assertEqual(cleaned.getpixel((4, 4)), interior_gray)
+
+        # remove_bg=True makes background + halo transparent
+        trans, _, _ = clean_flat_background(img, tolerance=20.0, remove_bg=True)
+        self.assertEqual(trans.getpixel((0, 0))[3], 0)
+        self.assertEqual(trans.getpixel((2, 2))[3], 0)
+        self.assertEqual(trans.getpixel((4, 4)), interior_gray)
+
+    def test_consolidate_near_colors_merges_speckle_and_keeps_distinct_accent(self) -> None:
+        from pixelai.grid_reconstruct import consolidate_near_colors
+
+        img = Image.new("RGBA", (8, 8), (100, 120, 140, 255))
+        px = img.load()
+        # Add 2 noisy near-duplicate pixels and 1 distinct bright accent
+        px[1, 1] = (103, 121, 138, 255)
+        px[2, 2] = (98, 118, 142, 255)
+        px[5, 5] = (255, 240, 80, 255)
+
+        out, merged = consolidate_near_colors(img, tolerance=8.0)
+        self.assertEqual(merged, 2)
+        self.assertEqual(out.getpixel((1, 1)), (100, 120, 140, 255))
+        self.assertEqual(out.getpixel((2, 2)), (100, 120, 140, 255))
+        self.assertEqual(out.getpixel((5, 5)), (255, 240, 80, 255))
+
 
 if __name__ == "__main__":
     unittest.main()
