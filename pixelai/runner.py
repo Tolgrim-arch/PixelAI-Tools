@@ -676,6 +676,10 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             from pixelai import scene_ops
 
             scene_ops.draw_branch_tree(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "limb":
+            from pixelai import scene_ops
+
+            scene_ops.draw_limb(canvas, op, palette)
         elif kind == "conifer":
             from pixelai import scene_ops
 
