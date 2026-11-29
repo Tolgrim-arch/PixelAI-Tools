@@ -8,12 +8,14 @@ flames, and smoke plumes in a single command without authoring a JSON spec.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 from typing import Any
 
-from . import exporter, filters
+from . import compose, exporter, filters
 from .canvas import Canvas
 from .organic import draw_flame, draw_smoke
+from .scene_ops import draw_flow
 from .vfx_gem import (
     draw_beams,
     draw_fire_breath,
@@ -23,14 +25,56 @@ from .vfx_gem import (
 )
 
 
-def _export_frames(frames: list[Canvas], output: str, fps: int, scale: int) -> None:
-    out_path = Path(output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+def _export_frames(
+    frames: list[Canvas],
+    args: argparse.Namespace,
+    effect_name: str,
+) -> int:
+    if not args.output and not args.sheet and not args.pack:
+        raise ValueError("Specify at least one of -o/--output, --sheet, or --pack.")
+
+    scale = max(1, int(args.scale))
     scaled = [filters.scale_nearest(f, scale) if scale > 1 else f for f in frames]
-    if out_path.suffix.lower() == ".gif" or len(scaled) > 1:
-        exporter.export_gif(scaled, str(out_path), fps=max(1, fps))
+
+    out_path = str(args.output) if args.output else None
+    if out_path:
+        p = Path(out_path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if p.suffix.lower() == ".gif" or len(scaled) > 1:
+            exporter.export_gif(scaled, str(p), fps=max(1, args.fps))
+        else:
+            exporter.export_png(scaled[0], str(p))
+
+    sheet_path = str(args.sheet) if args.sheet else None
+    if sheet_path:
+        sheet_items = [(f, f"f{i}") for i, f in enumerate(scaled)]
+        sheet_canvas = compose.compose_sheet(sheet_items, cols=args.cols, scale=1)
+        exporter.export_png(sheet_canvas, sheet_path)
+
+    pack_path = str(args.pack) if args.pack else None
+    if pack_path:
+        pack_canvas, _meta = compose.pack_frames(scaled, cols=args.cols)
+        exporter.export_png(pack_canvas, pack_path)
+
+    if args.json:
+        summary: dict[str, Any] = {
+            "ok": True,
+            "effect": effect_name,
+            "frames": len(scaled),
+            "width": scaled[0].width,
+            "height": scaled[0].height,
+        }
+        if out_path:
+            summary["output"] = out_path
+        if sheet_path:
+            summary["sheet"] = sheet_path
+        if pack_path:
+            summary["pack"] = pack_path
+        print(json.dumps(summary, indent=2))
     else:
-        exporter.export_png(scaled[0], str(out_path))
+        dest = out_path or sheet_path or pack_path
+        print(f"Saved {len(scaled)} {effect_name} frame(s) -> {dest}")
+    return 0
 
 
 def _render_sequence(
@@ -64,9 +108,7 @@ def _cmd_gem(args: argparse.Namespace) -> int:
         w, h, args.frames,
         lambda c, i, n: draw_gem(c, spec, {}, frame_idx=i, total_frames=n),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} gem frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "gem")
 
 
 def _cmd_hellfire(args: argparse.Namespace) -> int:
@@ -82,9 +124,7 @@ def _cmd_hellfire(args: argparse.Namespace) -> int:
         w, h, args.frames,
         lambda c, i, n: draw_hellfire(c, spec, {}, frame_idx=i, total_frames=n),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} hellfire frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "hellfire")
 
 
 def _cmd_fire_breath(args: argparse.Namespace) -> int:
@@ -101,9 +141,7 @@ def _cmd_fire_breath(args: argparse.Namespace) -> int:
         w, h, args.frames,
         lambda c, i, n: draw_fire_breath(c, spec, {}, frame_idx=i, total_frames=n),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} fire-breath frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "fire-breath")
 
 
 def _cmd_nova_smoke(args: argparse.Namespace) -> int:
@@ -118,9 +156,7 @@ def _cmd_nova_smoke(args: argparse.Namespace) -> int:
         w, h, args.frames,
         lambda c, i, n: draw_nova_smoke(c, spec, {}, frame_idx=i, total_frames=n),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} nova-smoke frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "nova-smoke")
 
 
 def _cmd_beams(args: argparse.Namespace) -> int:
@@ -137,9 +173,7 @@ def _cmd_beams(args: argparse.Namespace) -> int:
         w, h, args.frames,
         lambda c, i, n: draw_beams(c, spec, {}, frame_idx=i, total_frames=n),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} beams frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "beams")
 
 
 def _cmd_flame(args: argparse.Namespace) -> int:
@@ -156,9 +190,7 @@ def _cmd_flame(args: argparse.Namespace) -> int:
             seed=args.seed,
         ),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} flame frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "flame")
 
 
 def _cmd_smoke(args: argparse.Namespace) -> int:
@@ -175,26 +207,45 @@ def _cmd_smoke(args: argparse.Namespace) -> int:
             seed=args.seed,
         ),
     )
-    _export_frames(frames, args.output, args.fps, args.scale)
-    print(f"Saved {len(frames)} smoke frame(s) -> {args.output}")
-    return 0
+    return _export_frames(frames, args, "smoke")
+
+
+def _cmd_flow(args: argparse.Namespace) -> int:
+    w, h = args.width, args.height
+    spec: dict[str, Any] = {
+        "preset": args.preset,
+        "x": w // 2,
+        "ground": int(h * 0.9),
+        "width": args.flow_width,
+        "height": args.flow_height,
+        "seed": args.seed,
+    }
+    frames = _render_sequence(
+        w, h, args.frames,
+        lambda c, i, n: draw_flow(c, spec, {}, frame_idx=i, total_frames=n),
+    )
+    return _export_frames(frames, args, "flow")
 
 
 def _add_common_args(p: argparse.ArgumentParser, default_w: int = 64, default_h: int = 64) -> None:
-    p.add_argument("-o", "--output", required=True, help="Output .png (static) or .gif (animated) path.")
+    p.add_argument("-o", "--output", default=None, help="Optional output .png (static) or .gif (animated) path.")
+    p.add_argument("--sheet", default=None, help="Optional output PNG path for a labeled contact sheet of all frames.")
+    p.add_argument("--pack", default=None, help="Optional output PNG path for a transparent game spritesheet.")
+    p.add_argument("--cols", type=int, default=0, help="Column count for --sheet or --pack.")
     p.add_argument("--width", type=int, default=default_w, help=f"Canvas width in pixels (default: {default_w}).")
     p.add_argument("--height", type=int, default=default_h, help=f"Canvas height in pixels (default: {default_h}).")
     p.add_argument("--frames", type=int, default=1, help="Number of frames to render (default: 1).")
     p.add_argument("--fps", type=int, default=12, help="Animation FPS when exporting GIF (default: 12).")
     p.add_argument("--scale", type=int, default=1, help="Nearest-neighbor output scale factor (default: 1).")
     p.add_argument("--seed", type=int, default=1, help="Deterministic RNG seed (default: 1).")
+    p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     """Register the ``vfx`` subcommand tree on the main CLI parser."""
     vfx_p = sub.add_parser(
         "vfx",
-        help="Generate procedural VFX and faceted gems (gem, hellfire, fire-breath, nova-smoke, beams, flame, smoke) directly as PNG or GIF.",
+        help="Generate procedural VFX and faceted gems (gem, hellfire, fire-breath, nova-smoke, beams, flame, smoke, flow) directly as PNG, GIF, or spritesheet.",
     )
     vfx_sub = vfx_p.add_subparsers(dest="vfx_cmd", required=True)
 
@@ -241,3 +292,10 @@ def register(sub: argparse._SubParsersAction) -> None:
     p_sm.add_argument("--smoke-width", type=float, default=18.0, help="Plume base width (default: 18).")
     p_sm.add_argument("--smoke-height", type=float, default=38.0, help="Plume height (default: 38).")
     p_sm.set_defaults(func=_cmd_smoke)
+
+    p_fw = vfx_sub.add_parser("flow", help="Render a procedural flow effect (waterfall, steam, aura, geyser).")
+    _add_common_args(p_fw, 48, 64)
+    p_fw.add_argument("--preset", default="waterfall", choices=["waterfall", "steam", "aura", "geyser"], help="Flow preset (default: waterfall).")
+    p_fw.add_argument("--flow-width", type=float, default=16.0, help="Flow width in pixels (default: 16).")
+    p_fw.add_argument("--flow-height", type=float, default=44.0, help="Flow height in pixels (default: 44).")
+    p_fw.set_defaults(func=_cmd_flow)

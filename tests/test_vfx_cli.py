@@ -38,6 +38,38 @@ class TestVfxCli(unittest.TestCase):
                 self.assertTrue(out.exists(), f"Missing output for {cmd}")
                 self.assertGreater(out.stat().st_size, 100)
 
+    def test_vfx_flow_and_sheet_pack_exports(self):
+        import io
+        import json
+        from contextlib import redirect_stdout
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sheet_out = Path(tmp) / "flow_sheet.png"
+            pack_out = Path(tmp) / "flow_pack.png"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = main([
+                    "vfx", "flow",
+                    "--preset", "waterfall",
+                    "--width", "32",
+                    "--height", "40",
+                    "--frames", "4",
+                    "--cols", "2",
+                    "--sheet", str(sheet_out),
+                    "--pack", str(pack_out),
+                    "--json",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertTrue(sheet_out.exists())
+            self.assertTrue(pack_out.exists())
+            data = json.loads(buf.getvalue())
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["effect"], "flow")
+            self.assertEqual(data["frames"], 4)
+            with Image.open(pack_out) as im:
+                self.assertEqual(im.size, (64, 80))
+
 
 if __name__ == "__main__":
     unittest.main()
