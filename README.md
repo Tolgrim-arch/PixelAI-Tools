@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
 [![AI Agent Ready](https://img.shields.io/badge/AI%20Agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-6366F1?style=for-the-badge)](#ai-agent-integration)
 
-*Generate commercial-grade sprites, multi-animation creature packs, isometric buildings, procedural nature, VFX, 2D bone rigs, and rotating fake-3D voxel sprite stacks from a single prompt.*
+*Generate production-ready sprites, multi-animation creature packs, isometric buildings, procedural nature, VFX, 2D bone rigs, and rotating fake-3D voxel sprite stacks from a single prompt.*
 
 <br />
 
@@ -66,17 +66,17 @@ pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
 
 ---
 
-### 2. Commercial Creature & Character Packs (`itch.io` Ready)
-Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, emotes, contact sheets, and animated store banners) in a single command.
+### 2. Multi-Animation Creature & Character Packs
+Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, emotes, contact sheets, and animated showcase banners) in a single command.
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="cow_gifs/itch_showcase_banner.gif" width="380" alt="Cow Pack Itch.io Showcase Banner" /><br />
+      <img src="cow_gifs/itch_showcase_banner.gif" width="380" alt="Cow Pack Showcase Banner" /><br />
       <b>Complete Farm Cow Pack</b> (<code>pixelai pack</code>)
     </td>
     <td align="center" width="50%">
-      <img src="chicken_gifs/itch_showcase_banner.gif" width="380" alt="Chicken Pack Itch.io Showcase Banner" /><br />
+      <img src="chicken_gifs/itch_showcase_banner.gif" width="380" alt="Chicken Pack Showcase Banner" /><br />
       <b>Complete Farm Chicken Pack</b> (<code>pixelai pack</code>)
     </td>
   </tr>
@@ -203,7 +203,7 @@ Run `pixelai --help` or `pixelai <command> --help` for full built-in documentati
 | **Animation & Rigging** | `rig`, `bend`, `gif`, `pack-frames`, `unpack`, `parallax`, `composite` | 2D bone/IK rigging, spine wave deformation, frame packing/unpacking, parallax scrolling, and multi-layer compositing. |
 | **VFX & Polish** | `vfx`, `fx`, `filter`, `palette` | Procedural VFX/gems, reusable motion FX (`sheen_sweep`, `wind_sway`, `aura_glow`), pixel filters, and hue-shifted color ramps. |
 | **Reference & Style DNA** | `style`, `pixelate`, `normalize` | Extract Style DNA from reference images, pixelate photos/art, and recover 1:1 native pixel grids from upscaled/AI images. |
-| **Commercial QA & Packs** | `pack`, `showcase`, `qa`, `inspect`, `diff`, `tilecheck`, `uicheck`, `sheet` | One-command itch.io packs, contact sheets, 11-point commercial QA, pixel-level diffing, Wang-16 tile seam checks, and 9-slice UI verification. |
+| **Quality Assurance & Packs** | `pack`, `showcase`, `qa`, `inspect`, `diff`, `tilecheck`, `uicheck`, `sheet` | One-command animation packs, contact sheets, 11-point sprite QA, pixel-level diffing, Wang-16 tile seam checks, and 9-slice UI verification. |
 
 ---
 
