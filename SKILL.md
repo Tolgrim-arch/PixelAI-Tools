@@ -75,6 +75,9 @@ identical frames can be intentional pauses.
   - `pixelai rig <sprite.png> --rig rig.json --poses poses.json -o walk.gif --sheet walk_sheet.png --pack walk_pack.png --fps 10` (2D bone rig with owner-map inspection, 2-bone IK targets in poses, and direct multi-frame GIF/sheet/pack export).
   - `pixelai bend <sprite.png> --rest spine.json -o wave.gif --frames 8 --amp 3 --wavelength 20` (spine polyline deformation & wave animation).
   - `pixelai palette ramp --hue 110 -n 5 -o swatch.png --dither-strip --save-json ramp.json` (hue-shifted ramps with banded-dither gradient preview and JSON export).
-  - `pixelai vfx <gem|hellfire|fire-breath|nova-smoke|beams|flame|smoke> -o fx.gif --frames 12` (procedural VFX & faceted gems directly from CLI).
+  - `pixelai palette swap <sprite.png|anim.gif> -o variant.png --hue-shift 120` (recolor PNG sprites or animated GIFs via `--map`, `--hue-shift`, `--palette`, or `--palette-file`).
+  - `pixelai vfx <gem|hellfire|fire-breath|nova-smoke|beams|flame|smoke|flow> -o fx.gif --frames 12` (procedural VFX & faceted gems directly from CLI).
+  - `pixelai parallax --layer sky.png:0.25 --layer hills.png:0.75 --layer fg.png:1.5 --frames 16 --scale 2 -o bg.gif` (seamless multi-layer parallax scrolling GIFs and spritesheets with smooth sub-pixel upscaled motion).
+  - `pixelai composite --layer bg.png --layer fx.gif:align=center --layer hero.png:align=bottom-center -o scene.gif` (stack and alpha-blend PNG and animated GIF layers back-to-front with offsets, alignment, opacity, and flips).
   - `surface` op (`mode: "fbm|voronoi|ridges|dunes|water|terrace|rock"`, optional `ao` ambient occlusion and `top_colors` for moss/snow/foam).
 
