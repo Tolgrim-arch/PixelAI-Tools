@@ -220,6 +220,38 @@ def draw_rock_surface(canvas: Canvas, spec: dict[str, Any], palette: dict[str, R
                 canvas.set_pixel(px, py, cols[max(0, min(n_cols - 1, int(v * n_cols)))])
 
 
+def generate_leaf_flicker_frames(
+    still: Canvas,
+    moved: Canvas,
+    frames: int = 8,
+    density: float = 0.35,
+    max_y: int | None = None,
+    seed: int = 9,
+) -> list[Canvas]:
+    """Generate ``frames`` subtle edge-only wind-flicker canvases between ``still`` and ``moved``.
+
+    Only pixels that differ between ``still`` and ``moved`` (and have ``y <= max_y`` when
+    ``max_y`` is set) flicker, keeping trunks and interior foliage rock-solid.
+    """
+    n_frames = max(1, int(frames))
+    w, h = still.width, still.height
+    y_limit = h - 1 if max_y is None else int(max_y)
+    out_frames: list[Canvas] = []
+    for f_idx in range(n_frames):
+        frame = Canvas(w, h)
+        for y in range(h):
+            for x in range(w):
+                sp = still.pixels[y * w + x]
+                mp = moved.pixels[y * moved.width + x] if (x < moved.width and y < moved.height) else sp
+                px = sp
+                if y <= y_limit and sp != mp and _hash2d(x * 13 + f_idx * 7, y * 19 + seed) < density:
+                    px = mp
+                if px[3] > 0:
+                    frame.set_pixel(x, y, px)
+        out_frames.append(frame)
+    return out_frames
+
+
 def draw_leaf_flicker(
     canvas: Canvas,
     spec: dict[str, Any],
@@ -238,6 +270,8 @@ def draw_leaf_flicker(
     oy = int(spec.get("y", 0))
     density = float(spec.get("density", 0.35))
     seed = int(spec.get("seed", 9))
+    max_y_raw = spec.get("max_y")
+    y_limit = still.height - 1 if max_y_raw is None else int(max_y_raw)
 
     w, h = still.width, still.height
     for y in range(h):
@@ -245,7 +279,7 @@ def draw_leaf_flicker(
             sp = still.pixels[y * w + x]
             mp = moved.pixels[y * moved.width + x] if (moved and x < moved.width and y < moved.height) else sp
             px = sp
-            if sp != mp and _hash2d(x * 13 + frame_idx * 7, y * 19 + seed) < density:
+            if y <= y_limit and sp != mp and _hash2d(x * 13 + frame_idx * 7, y * 19 + seed) < density:
                 px = mp
             if px[3] > 0:
                 canvas.set_pixel(ox + x, oy + y, px)
