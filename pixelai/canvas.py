@@ -219,6 +219,45 @@ class Canvas:
                     self.draw_line(prev[0], prev[1], px, py, color)
                 prev = (px, py)
 
+    def draw_blob(
+        self, cx: int, cy: int, r: float, color: RGBA, softness: float = 0.5
+    ) -> None:
+        """Draw a soft Bayer-dithered circular blob centered at (cx, cy) with radius r."""
+        if r <= 0:
+            return
+        from pixelai.color import bayer_threshold
+
+        r_int = int(math.ceil(r))
+        soft = max(0.05, min(1.0, float(softness)))
+        for py in range(cy - r_int, cy + r_int + 1):
+            for px in range(cx - r_int, cx + r_int + 1):
+                d = math.hypot(px - cx, py - cy) / r
+                if d >= 1.0:
+                    continue
+                if d <= 1.0 - soft:
+                    self.set_pixel(px, py, color)
+                else:
+                    falloff = (1.0 - d) / soft
+                    if falloff > bayer_threshold(px, py):
+                        self.set_pixel(px, py, color)
+
+    def draw_ring(
+        self, cx: int, cy: int, r_outer: float, r_inner: float, color: RGBA
+    ) -> None:
+        """Draw a hollow pixel-art ring (annulus) between r_inner and r_outer."""
+        if r_outer <= 0 or r_outer <= r_inner:
+            return
+        r_int = int(math.ceil(r_outer))
+        ro2 = r_outer * r_outer
+        ri2 = max(0.0, r_inner) ** 2
+        for py in range(cy - r_int, cy + r_int + 1):
+            dy = py - cy
+            for px in range(cx - r_int, cx + r_int + 1):
+                dx = px - cx
+                d2 = dx * dx + dy * dy
+                if ri2 <= d2 <= ro2:
+                    self.set_pixel(px, py, color)
+
     def draw_bezier(
         self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1
     ) -> None:
