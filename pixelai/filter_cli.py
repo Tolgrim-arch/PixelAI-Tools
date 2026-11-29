@@ -27,13 +27,13 @@ def load_image_frames(path: str | Path) -> tuple[list[Canvas], list[int], int]:
             for frame in ImageSequence.Iterator(img):
                 rgba = frame.convert("RGBA")
                 c = Canvas(rgba.width, rgba.height)
-                c.pixels = list(rgba.getdata())
+                c.pixels = list(rgba.get_flattened_data()) if hasattr(rgba, "get_flattened_data") else list(rgba.getdata())
                 frames.append(c)
                 durations.append(max(20, int(frame.info.get("duration", img.info.get("duration", 100)))))
         else:
             rgba = img.convert("RGBA")
             c = Canvas(rgba.width, rgba.height)
-            c.pixels = list(rgba.getdata())
+            c.pixels = list(rgba.get_flattened_data()) if hasattr(rgba, "get_flattened_data") else list(rgba.getdata())
             frames.append(c)
             durations.append(100)
     return frames, durations, loop
