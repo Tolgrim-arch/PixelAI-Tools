@@ -1006,6 +1006,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_composite(sub)
     from pixelai.normalize_cli import register as register_normalize
     register_normalize(sub)
+    from pixelai.stack_cli import register as register_stack
+    register_stack(sub)
     return parser
 
 
