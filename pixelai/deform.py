@@ -559,6 +559,25 @@ def _parse_polyline(raw: str) -> list[Point2D]:
     return [(float(p[0]), float(p[1])) for p in data]
 
 
+def _parse_polylines(raw: str) -> list[list[Point2D]]:
+    import json
+    from pathlib import Path
+
+    text = raw.strip()
+    if not text.startswith("[") and Path(text).is_file():
+        data = json.loads(Path(text).read_text(encoding="utf-8"))
+    else:
+        data = json.loads(text)
+    if not isinstance(data, list) or len(data) < 1:
+        raise ValueError("Poses must be a JSON list of at least 1 polyline")
+    polylines: list[list[Point2D]] = []
+    for item in data:
+        if not isinstance(item, list) or len(item) < 2:
+            raise ValueError("Each pose polyline must be a list of at least 2 [x, y] points")
+        polylines.append([(float(p[0]), float(p[1])) for p in item])
+    return polylines
+
+
 def draw_spine_overlay(
     canvas: Canvas,
     polyline: list[Point2D],
@@ -582,6 +601,7 @@ def draw_spine_overlay(
 def _cmd_bend(args) -> int:
     import json
     from . import compose, exporter, filters
+    from .color import parse_color
     from .pixelate import load_image_canvas
 
     if not args.output and not args.sheet and not args.pack:
@@ -590,10 +610,13 @@ def _cmd_bend(args) -> int:
     src = load_image_canvas(args.sprite)
     rest = _parse_polyline(args.rest)
     scale = max(1, int(args.scale))
+    outline_rgba = parse_color(args.outline) if getattr(args, "outline", None) else None
 
     frames: list[Canvas] = []
     poses: list[list[Point2D]] = []
-    if args.pose:
+    if getattr(args, "poses", None):
+        poses = _parse_polylines(args.poses)
+    elif args.pose:
         pose = _parse_polyline(args.pose)
         poses.append(pose)
     else:
@@ -612,10 +635,27 @@ def _cmd_bend(args) -> int:
 
     for pose in poses:
         c = bend_canvas(src, rest, pose, reach=args.reach)
+        if getattr(args, "cleanup", False):
+            c = filters.cleanup(c)
+        if getattr(args, "smooth_edge", False):
+            c = filters.smooth_edge(c)
+        if outline_rgba is not None:
+            c = filters.outline(
+                c,
+                color=outline_rgba,
+                selout=bool(getattr(args, "selout", False)),
+            )
+        draw_pose = pose
+        if getattr(args, "flip", False):
+            native_w = c.width
+            flipped = Canvas(c.width, c.height)
+            flipped.blit(c, 0, 0, flip_x=True)
+            c = flipped
+            draw_pose = [(native_w - 1 - x, y) for x, y in pose]
         if scale > 1:
             c = filters.scale(c, scale)
         if args.draw_spine:
-            draw_spine_overlay(c, pose, scale=scale)
+            draw_spine_overlay(c, draw_pose, scale=scale)
         frames.append(c)
 
     out_path = str(args.output) if args.output else None
@@ -662,7 +702,7 @@ def register_bend(sub) -> None:
     """Register the ``bend`` CLI subcommand."""
     p = sub.add_parser(
         "bend",
-        help="Deform a PNG sprite along a spine polyline (static pose PNG or animated wave GIF).",
+        help="Deform a PNG sprite along a spine polyline (static pose PNG, custom poses GIF, or animated wave GIF).",
     )
     p.add_argument("sprite", help="Path to the source PNG sprite.")
     p.add_argument(
@@ -675,10 +715,20 @@ def register_bend(sub) -> None:
         default=None,
         help="Optional target pose polyline JSON/file (omit to generate a traveling sine wave).",
     )
+    p.add_argument(
+        "--poses",
+        default=None,
+        help="Optional JSON array of target pose polylines (string or file) for multi-frame keyframe animation.",
+    )
     p.add_argument("-o", "--output", default=None, help="Optional output PNG or GIF path.")
     p.add_argument("--sheet", default=None, help="Optional output PNG path for a labeled contact sheet of all frames.")
     p.add_argument("--pack", default=None, help="Optional output PNG path for a transparent game spritesheet.")
     p.add_argument("--cols", type=int, default=0, help="Column count for --sheet or --pack.")
+    p.add_argument("--cleanup", action="store_true", help="Remove stray 1px warp speckles on bent frames.")
+    p.add_argument("--smooth-edge", action="store_true", help="Smooth jagged warped silhouette edges on bent frames.")
+    p.add_argument("--outline", default=None, help="Apply 1px external outline hex color after bending.")
+    p.add_argument("--selout", action="store_true", help="Use selective tinted outline (selout) when --outline is set.")
+    p.add_argument("--flip", action="store_true", help="Flip bent sprite horizontally.")
     p.add_argument("--draw-spine", action="store_true", help="Overlay the posed spine polyline and vertices on output.")
     p.add_argument("--frames", type=int, default=8, help="Frame count for wave animation (default: 8).")
     p.add_argument("--amp", type=float, default=3.0, help="Wave amplitude in native pixels (default: 3.0).")
