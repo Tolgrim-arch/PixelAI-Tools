@@ -231,6 +231,51 @@ def _cmd_pack_frames(args: Any) -> int:
     return 0
 
 
+def export_mp4(frames: list[Canvas], output_path: str | Path, fps: int = 24) -> int:
+    """Export frames as a crisp nearest-neighbor H.264 MP4 using ffmpeg.
+
+    Returns the resulting file size in bytes. Raises RuntimeError if ffmpeg is unavailable.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError(
+            "ffmpeg is required for --mp4 export but was not found on PATH."
+        )
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        for idx, frame in enumerate(frames):
+            export_png(frame, tmp_dir / f"frame_{idx:05d}.png")
+        cmd = [
+            ffmpeg,
+            "-y",
+            "-framerate",
+            str(max(1, int(fps))),
+            "-i",
+            str(tmp_dir / "frame_%05d.png"),
+            "-vf",
+            "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            "-sws_flags",
+            "neighbor",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(out),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"ffmpeg failed ({res.returncode}): {res.stderr.strip()}")
+    return out.stat().st_size
+
+
 def _cmd_gif(args: Any) -> int:
     frames = [load_png_as_canvas(p) for p in args.inputs]
     if args.scale and args.scale > 1:
@@ -250,9 +295,11 @@ def _cmd_gif(args: Any) -> int:
         durations = durations + durations[-2:0:-1]
 
     export_gif(frames, args.output, durations_ms=durations, loop=args.loop)
-    payload = {
+    gif_size = Path(args.output).stat().st_size
+    payload: dict[str, Any] = {
         "ok": True,
         "output": str(args.output),
+        "file_size_bytes": gif_size,
         "frames": len(frames),
         "width": frames[0].width,
         "height": frames[0].height,
@@ -261,10 +308,21 @@ def _cmd_gif(args: Any) -> int:
         "loop": args.loop,
         "scale": args.scale,
     }
+    if getattr(args, "mp4", None):
+        avg_ms = sum(durations) / max(1, len(durations))
+        mp4_fps = int(args.mp4_fps) if getattr(args, "mp4_fps", None) else max(1, round(1000.0 / max(1.0, avg_ms)))
+        mp4_size = export_mp4(frames, args.mp4, fps=mp4_fps)
+        payload["mp4_output"] = str(args.mp4)
+        payload["mp4_fps"] = mp4_fps
+        payload["mp4_size_bytes"] = mp4_size
+
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        print(f"Saved GIF ({len(frames)} frames, {frames[0].width}x{frames[0].height}): {args.output}")
+        print(
+            f"Saved GIF ({len(frames)} frames, {frames[0].width}x{frames[0].height}, "
+            f"{gif_size} bytes): {args.output}"
+        )
     return 0
 
 
@@ -419,6 +477,8 @@ def register(subparsers: Any) -> None:
     gif_p.add_argument("--ping-pong", action="store_true", help="Append reversed interior frames for a bounce loop.")
     gif_p.add_argument("--scale", type=int, default=1, help="Integer nearest-neighbor upscale factor (default: 1).")
     gif_p.add_argument("--loop", type=int, default=0, help="GIF loop count (0 = infinite, default: 0).")
+    gif_p.add_argument("--mp4", default=None, help="Optional crisp nearest-neighbor H.264 MP4 output path (requires ffmpeg).")
+    gif_p.add_argument("--mp4-fps", type=int, default=None, help="Override FPS for --mp4 export (default: derived from --delay).")
     gif_p.add_argument("--json", action="store_true", help="Print JSON summary.")
     gif_p.set_defaults(func=_cmd_gif)
 
