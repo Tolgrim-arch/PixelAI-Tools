@@ -73,6 +73,38 @@ class TestNormalizeCli(unittest.TestCase):
                 with Image.open(out_file) as im_out:
                     self.assertEqual(im_out.size, (40, 40))
 
+    def test_extract_palette_and_color_mode_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            native = _make_synthetic_pixel_art(16, 16, seed=33)
+            src = td / "ref.png"
+            out = td / "ref_native.png"
+            pal = td / "ref_palette.json"
+            native.resize((16 * 5, 16 * 5), Image.Resampling.NEAREST).save(src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "normalize",
+                    str(src), "-o", str(out),
+                    "--extract-palette", str(pal),
+                    "--color-mode", "center",
+                    "--no-snap-cuts",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertFalse(payload["snap_cuts"])
+            self.assertEqual(payload["color_mode"], "center")
+            self.assertTrue(pal.exists())
+            pal_json = json.loads(pal.read_text(encoding="utf-8"))
+            self.assertGreaterEqual(pal_json["count"], 2)
+            self.assertEqual(len(pal_json["colors"]), pal_json["count"])
+            self.assertTrue(all(c.startswith("#") and len(c) == 7 for c in pal_json["colors"]))
+
 
 if __name__ == "__main__":
     unittest.main()
