@@ -572,12 +572,17 @@ def _cmd_rig(args) -> int:
 
     if args.owner_map:
         s = max(1, int(args.scale))
-        omap_scaled = filters.scale(rig.owner_map(), s)
-        rig.draw_bones(omap_scaled, 0, 0, {}, scale=s)
+        if getattr(args, "ruler", False):
+            from pixelai.inspect_tool import render_ruler
+            omap_base = rig.owner_map()
+            omap_scaled = render_ruler(omap_base, scale=s, step=max(2, int(getattr(args, "ruler_step", 8))))
+        else:
+            omap_scaled = filters.scale(rig.owner_map(), s)
+            rig.draw_bones(omap_scaled, 0, 0, {}, scale=s)
         leg = rig.legend(scale=max(1, min(3, s // 2 or 1)))
         sheet = compose.compose_sheet(
             [
-                (omap_scaled, "OWNER MAP + BONES"),
+                (omap_scaled, "OWNER MAP + RULER" if getattr(args, "ruler", False) else "OWNER MAP + BONES"),
                 (leg, "BONE LEGEND"),
             ],
             cols=2,
@@ -593,6 +598,10 @@ def _cmd_rig(args) -> int:
         for pose in poses:
             out_c = Canvas(sprite.width, sprite.height)
             rig.draw(out_c, ox=0, oy=0, pose=pose, flip=args.flip, draw_bones=args.draw_bones)
+            if getattr(args, "cleanup", False):
+                out_c = filters.cleanup(out_c)
+            if getattr(args, "smooth_edge", False):
+                out_c = filters.smooth_edge(out_c, fill=True)
             if args.scale > 1:
                 out_c = filters.scale(out_c, args.scale)
             rendered_frames.append(out_c)
@@ -648,6 +657,10 @@ def register(sub) -> None:
     p.add_argument("--cols", type=int, default=None, help="Column count for --sheet or --pack.")
     p.add_argument("--fps", type=int, default=8, help="Animation FPS when exporting a .gif (default: 8).")
     p.add_argument("--owner-map", default=None, help="Optional output PNG path for the owner-map + bone-legend inspection sheet.")
+    p.add_argument("--ruler", action="store_true", help="Overlay a pixel coordinate ruler on --owner-map for joint placement.")
+    p.add_argument("--ruler-step", type=int, default=8, help="Coordinate grid step for --ruler (default: 8).")
+    p.add_argument("--cleanup", action="store_true", help="Remove stray 1px rotation speckles on posed frames.")
+    p.add_argument("--smooth-edge", action="store_true", help="Smooth jagged rotated silhouette edges on posed frames.")
     p.add_argument("--flip", action="store_true", help="Flip posed sprite horizontally.")
     p.add_argument("--draw-bones", action="store_true", help="Overlay bone lines on the posed output.")
     p.add_argument("--scale", type=int, default=4, help="Upscale factor for owner-map and output (default: 4).")
