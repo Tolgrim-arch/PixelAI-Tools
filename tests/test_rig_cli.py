@@ -84,6 +84,74 @@ class TestRigCli(unittest.TestCase):
             self.assertTrue(omap_png.exists())
             self.assertTrue(posed_png.exists())
 
+    def test_rig_cli_multiframe_gif_sheet_and_pack(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            sprite_png = tmp_dir / "sprite.png"
+            rig_json = tmp_dir / "rig.json"
+            out_gif = tmp_dir / "walk.gif"
+            out_sheet = tmp_dir / "walk_sheet.png"
+            out_pack = tmp_dir / "walk_pack.png"
+
+            c = Canvas(24, 24)
+            c.draw_rect(8, 6, 8, 14, (220, 140, 90, 255), filled=True)
+            exporter.export_png(c, sprite_png)
+
+            rig_json.write_text(
+                json.dumps(
+                    {
+                        "joint": 2.0,
+                        "bones": [
+                            {"name": "body", "parent": None, "x": 12, "y": 18, "ex": 12, "ey": 12},
+                            {"name": "head", "parent": "body", "x": 12, "y": 12, "ex": 12, "ey": 6},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            poses = json.dumps([{"head": -0.25}, {"head": 0.0}, {"head": 0.25}])
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pixelai",
+                    "rig",
+                    str(sprite_png),
+                    "--rig",
+                    str(rig_json),
+                    "--poses",
+                    poses,
+                    "-o",
+                    str(out_gif),
+                    "--sheet",
+                    str(out_sheet),
+                    "--pack",
+                    str(out_pack),
+                    "--fps",
+                    "10",
+                    "--scale",
+                    "2",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(res.stdout)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["frame_count"], 3)
+            self.assertTrue(out_gif.exists())
+            self.assertTrue(out_sheet.exists())
+            self.assertTrue(out_pack.exists())
+
+            with Image.open(out_gif) as im:
+                self.assertEqual(getattr(im, "n_frames", 1), 3)
+            with Image.open(out_pack) as im:
+                self.assertEqual(im.size, (24 * 2 * 3, 24 * 2))
+
 
 if __name__ == "__main__":
     unittest.main()
