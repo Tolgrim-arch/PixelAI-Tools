@@ -559,57 +559,102 @@ def _parse_polyline(raw: str) -> list[Point2D]:
     return [(float(p[0]), float(p[1])) for p in data]
 
 
+def draw_spine_overlay(
+    canvas: Canvas,
+    polyline: list[Point2D],
+    scale: int = 1,
+) -> None:
+    """Overlay a spine polyline and its control vertices onto *canvas* for debugging."""
+    s = max(1, int(scale))
+    line_col = (0, 235, 255, 255)
+    node_col = (255, 220, 40, 255)
+    root_col = (255, 70, 70, 255)
+    pts = [(int(round(x * s)), int(round(y * s))) for x, y in polyline]
+    for i in range(len(pts) - 1):
+        canvas.draw_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], line_col)
+    for idx, (px, py) in enumerate(pts):
+        col = root_col if idx == 0 else node_col
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                canvas.set_pixel(px + dx, py + dy, col)
+
+
 def _cmd_bend(args) -> int:
     import json
-    from . import exporter, filters
+    from . import compose, exporter, filters
     from .pixelate import load_image_canvas
+
+    if not args.output and not args.sheet and not args.pack:
+        raise ValueError("Specify at least one of -o/--output, --sheet, or --pack.")
 
     src = load_image_canvas(args.sprite)
     rest = _parse_polyline(args.rest)
+    scale = max(1, int(args.scale))
 
     frames: list[Canvas] = []
+    poses: list[list[Point2D]] = []
     if args.pose:
         pose = _parse_polyline(args.pose)
-        c = bend_canvas(src, rest, pose, reach=args.reach)
-        if args.scale > 1:
-            c = filters.scale(c, args.scale)
-        frames.append(c)
+        poses.append(pose)
     else:
         n_frames = max(1, int(args.frames))
         for i in range(n_frames):
             t = i / float(n_frames)
-            pose = wave_polyline(
-                rest,
-                t=t,
-                amp=args.amp,
-                wavelength=args.wavelength,
-                anchor_from=args.anchor_from,
+            poses.append(
+                wave_polyline(
+                    rest,
+                    t=t,
+                    amp=args.amp,
+                    wavelength=args.wavelength,
+                    anchor_from=args.anchor_from,
+                )
             )
-            c = bend_canvas(src, rest, pose, reach=args.reach)
-            if args.scale > 1:
-                c = filters.scale(c, args.scale)
-            frames.append(c)
 
-    out_path = str(args.output)
-    if out_path.lower().endswith(".gif") or len(frames) > 1:
-        exporter.export_gif(frames, out_path, fps=args.fps)
-    else:
-        exporter.export_png(frames[0], out_path)
+    for pose in poses:
+        c = bend_canvas(src, rest, pose, reach=args.reach)
+        if scale > 1:
+            c = filters.scale(c, scale)
+        if args.draw_spine:
+            draw_spine_overlay(c, pose, scale=scale)
+        frames.append(c)
+
+    out_path = str(args.output) if args.output else None
+    if out_path:
+        if out_path.lower().endswith(".gif") or len(frames) > 1:
+            exporter.export_gif(frames, out_path, fps=args.fps)
+        else:
+            exporter.export_png(frames[0], out_path)
+
+    sheet_path = str(args.sheet) if args.sheet else None
+    if sheet_path:
+        sheet_items = [(f, f"f{i}") for i, f in enumerate(frames)]
+        sheet_canvas = compose.compose_sheet(
+            sheet_items,
+            cols=args.cols,
+            scale=1,
+        )
+        exporter.export_png(sheet_canvas, sheet_path)
+
+    pack_path = str(args.pack) if args.pack else None
+    if pack_path:
+        pack_canvas, _meta = compose.pack_frames(frames, cols=args.cols)
+        exporter.export_png(pack_canvas, pack_path)
 
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "ok": True,
-                    "sprite": str(args.sprite),
-                    "output": out_path,
-                    "frames": len(frames),
-                    "width": frames[0].width,
-                    "height": frames[0].height,
-                },
-                indent=2,
-            )
-        )
+        summary: dict[str, Any] = {
+            "ok": True,
+            "sprite": str(args.sprite),
+            "frames": len(frames),
+            "width": frames[0].width,
+            "height": frames[0].height,
+        }
+        if out_path:
+            summary["output"] = out_path
+        if sheet_path:
+            summary["sheet"] = sheet_path
+        if pack_path:
+            summary["pack"] = pack_path
+        print(json.dumps(summary, indent=2))
     return 0
 
 
@@ -630,7 +675,11 @@ def register_bend(sub) -> None:
         default=None,
         help="Optional target pose polyline JSON/file (omit to generate a traveling sine wave).",
     )
-    p.add_argument("-o", "--output", required=True, help="Output PNG or GIF path.")
+    p.add_argument("-o", "--output", default=None, help="Optional output PNG or GIF path.")
+    p.add_argument("--sheet", default=None, help="Optional output PNG path for a labeled contact sheet of all frames.")
+    p.add_argument("--pack", default=None, help="Optional output PNG path for a transparent game spritesheet.")
+    p.add_argument("--cols", type=int, default=0, help="Column count for --sheet or --pack.")
+    p.add_argument("--draw-spine", action="store_true", help="Overlay the posed spine polyline and vertices on output.")
     p.add_argument("--frames", type=int, default=8, help="Frame count for wave animation (default: 8).")
     p.add_argument("--amp", type=float, default=3.0, help="Wave amplitude in native pixels (default: 3.0).")
     p.add_argument("--wavelength", type=float, default=20.0, help="Wave length in native pixels (default: 20.0).")

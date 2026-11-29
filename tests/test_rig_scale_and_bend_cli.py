@@ -78,3 +78,49 @@ def test_bend_cli_static_png_and_wave_gif(tmp_path: Path) -> None:
     with Image.open(out_gif) as im:
         assert getattr(im, "n_frames", 1) == 4
         assert im.size == (64, 32)
+
+
+def test_bend_cli_sheet_pack_and_draw_spine(tmp_path: Path, capsys) -> None:
+    import json
+
+    src = Canvas(32, 16)
+    src.draw_rect(4, 6, 24, 4, (80, 200, 120, 255), filled=True)
+    src_path = tmp_path / "ribbon.png"
+    exporter.export_png(src, src_path)
+
+    sheet_path = tmp_path / "wave_sheet.png"
+    pack_path = tmp_path / "wave_pack.png"
+    rc = cli.main(
+        [
+            "bend",
+            str(src_path),
+            "--rest",
+            "[[4,8],[12,8],[20,8],[28,8]]",
+            "--frames",
+            "4",
+            "--cols",
+            "2",
+            "--draw-spine",
+            "--sheet",
+            str(sheet_path),
+            "--pack",
+            str(pack_path),
+            "--json",
+        ]
+    )
+    assert rc == 0
+    assert sheet_path.exists()
+    assert pack_path.exists()
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["frames"] == 4
+    assert payload["sheet"] == str(sheet_path)
+    assert payload["pack"] == str(pack_path)
+
+    with Image.open(pack_path) as im:
+        assert im.size == (64, 32)
+        # Verify spine debug overlay drew cyan/red pixels
+        px = im.convert("RGBA").getpixel((4, 8))
+        assert px == (255, 70, 70, 255)
+
