@@ -70,3 +70,11 @@ identical frames can be intentional pauses.
   - Universal silhouette masks: `"inside": true` (clips internal shading to opaque silhouette) and `"outline": false` (excludes floating emotes/particles/shadows from external outline).
 - **Isometric & Ortho Tilemaps:** `{"op": "tilemap", "mode": "iso|ortho", "tile_w": 16, "tile_h": 16, "rows": [...]}`
 - **Exporters, Showcase & Introspection:** `.png` (with embedded `pixelai_spec` metadata), `.gif` (`--fps`), Spritesheet + JSON (`--sheet --meta`), Godot 4 `.tres` (`--godot`), Itch.io Showcase (`pixelai showcase <dir> -o showcase.png --scale 4`), `pixelai extract <img.png>`, and multi-frame `pixelai inspect <img.png|anim.gif> --ascii --all-frames --ruler ruler.png` (reports `edge_quality` nubs/strips/holes and exports a numbered coordinate grid).
+- **Direct CLI Pipelines for AI Agents:**
+  - `pixelai pixelate <ref.png> -o out.png --remove-bg --trim --width 64 --colors 16 --smooth-edge --pixel-perfect --outline #21181b` (reference-to-pixel-art pipeline with `--palette-file` / `--save-palette` for locked multi-frame palettes).
+  - `pixelai rig <sprite.png> --rig rig.json --poses poses.json -o walk.gif --sheet walk_sheet.png --pack walk_pack.png --fps 10` (2D bone rig with owner-map inspection, 2-bone IK targets in poses, and direct multi-frame GIF/sheet/pack export).
+  - `pixelai bend <sprite.png> --rest spine.json -o wave.gif --frames 8 --amp 3 --wavelength 20` (spine polyline deformation & wave animation).
+  - `pixelai palette ramp --hue 110 -n 5 -o swatch.png --dither-strip --save-json ramp.json` (hue-shifted ramps with banded-dither gradient preview and JSON export).
+  - `pixelai vfx <gem|hellfire|fire-breath|nova-smoke|beams|flame|smoke> -o fx.gif --frames 12` (procedural VFX & faceted gems directly from CLI).
+  - `surface` op (`mode: "fbm|voronoi|ridges|dunes|water|terrace|rock"`, optional `ao` ambient occlusion and `top_colors` for moss/snow/foam).
+
