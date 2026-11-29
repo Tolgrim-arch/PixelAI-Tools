@@ -54,13 +54,17 @@ pixelai stack bake car_slices.png --slices 14 -o car_16dir.png \
 ```
 
 ### 4. Multi-Part Articulated Rigs (`pixelai stack rig`)
-For rotating turrets over hulls, hinged chests, or spinning rotors, export a multi-part rig (`rig.json` + per-part albedo/normal/emissive/material strips + optional 2D `DecalSpec` planes + interactive rig viewer) or bake a depth-buffered multi-directional spritesheet directly from a preset or custom `rig.json` manifest:
+For rotating turrets over hulls, hinged chests, or spinning rotors, export a multi-part rig (`rig.json` + per-part albedo/normal/emissive/material strips + optional 2D `DecalSpec` planes + interactive rig viewer), bake a depth-buffered multi-directional spritesheet, or render an animated 360° turntable GIF directly from a preset or custom `rig.json` manifest:
 ```bash
-# Export preset + viewer + depth-buffered 16-direction spritesheet
-pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html --bake out/tank_16dir.png --directions 16
+# Export preset + viewer + depth-buffered 16-direction spritesheet + animated GIF
+pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html \
+  --bake out/tank_16dir.png --directions 16 \
+  --gif out/tank_spin.gif --gif-frames 24 --animate-hinges
 
-# View or bake any custom rig.json manifest
-pixelai stack rig --from-manifest out/tank_rig/rig.json --html out/tank_rig/viewer.html --bake out/tank_16dir.png
+# View, bake, or animate any custom rig.json manifest
+pixelai stack rig --from-manifest out/tank_rig/rig.json \
+  --html out/tank_rig/viewer.html --bake out/tank_16dir.png \
+  --gif out/tank_spin.gif --animate-hinges
 ```
 Built-in presets: `tank`, `chest`, `rotorcraft`.
 Python sculpting helpers in `pixelai.stack_core.VoxelVolume`: `fill_box`, `rrect_prism`, `cylinder`, `sphere`, `tube`, `foliage_tuft`, `engrave`, `bevel_edges`, `shade_surface`, and `apply_patina`.
@@ -69,6 +73,10 @@ Python sculpting helpers in `pixelai.stack_core.VoxelVolume`: `fill_box`, `rrect
 ```bash
 pixelai stack view car_slices.png --slices 14 -o car_viewer.html --normals car_normals.png --emissive car_emissive.png --materials car_materials.png
 ```
-The generated `.html` file is 100% self-contained (all PNGs inlined as base64) with Turntable, Exploded, and Slice Scan modes, Time of Day lighting, and one-click 16-direction PNG spritesheet export.
+The generated `.html` file is 100% self-contained (all PNGs inlined as base64) and includes:
+- **Modes:** Turntable, Exploded, Slice Scan, **Wind** sway, and **Shatter** & rebuild.
+- **Lighting & Weather:** Real-time normal-map + PBR material diffuse/specular shading, **Time of Day** (Day / Sunset / Night with emissive glow), draggable sun azimuth (`Shift+drag`) with projected ground shadow, and **Weather** (Rain streaks & ripples, Snow with `normZ` snow-cap accumulation).
+- **Drop & Export:** Drag-and-drop any horizontal slice-strip PNG onto the canvas, one-click **Export 16-Dir PNG**, and **Record 360° WebM**.
+- **QA Check Sheet (`--preview`):** Includes 4 extracted views, 8-angle 360° seam sweep, Exploded view, and **1:1 Light / Dark** delivery-size readability tiles.
 
 For runtime integration into **Web Canvas 2D, Godot 4, or Unity**, see `references/engines.md`.
