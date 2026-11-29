@@ -104,6 +104,40 @@ class TestGridDetect(unittest.TestCase):
         self.assertEqual(fast.cols, 20)
         self.assertEqual(fast.rows, 20)
 
+    def test_variance_minimizing_phase_fallback_recovers_shifted_grid(self) -> None:
+        from pixelai.grid_detect import _estimate_phase_offset, _extract_luminance
+
+        # Create a 6px-cell checkerboard shifted by +3px along X, then feed a flat
+        # gradient profile so comb strength is ~1.0 and variance fallback triggers.
+        w, h = 72, 36
+        img = Image.new("RGB", (w, h))
+        px = img.load()
+        for y in range(h):
+            for x in range(w):
+                cell_x = (x - 3) // 6
+                cell_y = y // 6
+                val = 230 if (cell_x + cell_y) % 2 == 0 else 25
+                px[x, y] = (val, val, val)
+        lum, _, _ = _extract_luminance(img)
+        flat_prof = [[1.0] * (w - 1)]
+        off = _estimate_phase_offset(flat_prof, 6.0, lum=lum, axis="x")
+        # Optimal phase should land near 3.0 (modulo 6.0)
+        dist = min(abs(off - 3.0), 6.0 - abs(off - 3.0))
+        self.assertLessEqual(dist, 0.75)
+
+    def test_heavy_jpeg_6x_resists_8x8_block_lattice(self) -> None:
+        native = _make_synthetic_pixel_art(24, 24, seed=9)
+        up = native.resize((24 * 6, 24 * 6), Image.Resampling.NEAREST)
+        buf = io.BytesIO()
+        up.save(buf, format="JPEG", quality=35)
+        buf.seek(0)
+        jpg = Image.open(buf)
+        res = detect_grid(jpg)
+        self.assertAlmostEqual(res.step_x, 6.0, delta=0.4)
+        self.assertAlmostEqual(res.step_y, 6.0, delta=0.4)
+        self.assertLessEqual(abs(res.cols - 24), 1)
+        self.assertLessEqual(abs(res.rows - 24), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
