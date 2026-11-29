@@ -462,6 +462,12 @@ def _cmd_pixelate(args) -> int:
 
     canvas = load_image_canvas(args.input)
 
+    if getattr(args, "crop", None):
+        parts = [int(p.strip()) for p in str(args.crop).split(",")]
+        if len(parts) != 4:
+            raise ValueError("--crop must be 'X,Y,W,H' (4 comma-separated integers)")
+        canvas = filters.crop(canvas, parts[0], parts[1], parts[2], parts[3])
+
     if args.remove_bg:
         canvas = remove_bg(
             canvas,
@@ -517,6 +523,9 @@ def _cmd_pixelate(args) -> int:
 
     if args.smooth_edge:
         canvas = smooth_edge(canvas)
+
+    if getattr(args, "pixel_perfect", False):
+        canvas = filters.pixel_perfect(canvas)
 
     light_dir = (-1, -1)
     if getattr(args, "light_dir", None):
@@ -587,6 +596,7 @@ def register(sub) -> None:
     )
     p.add_argument("input", help="Path to the source reference image.")
     p.add_argument("-o", "--output", required=True, help="Output PNG path.")
+    p.add_argument("--crop", default=None, help="Crop source region 'X,Y,W,H' before processing.")
     p.add_argument("--remove-bg", action="store_true", help="Remove plain/solid background.")
     p.add_argument("--bg-tol", type=float, default=48.0, help="Background color tolerance (default: 48).")
     p.add_argument("--bg-color", default=None, help="Explicit background hex color (auto-detected from borders if omitted).")
@@ -607,6 +617,7 @@ def register(sub) -> None:
     p.add_argument("--cleanup-tol", type=float, default=20.0, help="Cleanup color tolerance (default: 20).")
     p.add_argument("--keep-lone", action="store_true", help="Keep isolated single pixels (e.g. floating sparks) during --cleanup.")
     p.add_argument("--smooth-edge", action="store_true", help="Clean silhouette bumps, 1px strips, 2px nubs, and 1px holes.")
+    p.add_argument("--pixel-perfect", action="store_true", help="Remove L-shaped double-pixel diagonal jaggies from the silhouette.")
     p.add_argument("--rim-light", action="store_true", help="Apply top-left rim light before outline.")
     p.add_argument("--outline", default=None, help="Add 1px external outline with hex color.")
     p.add_argument("--selout", action="store_true", help="Use selective outline (selout) when --outline is set.")

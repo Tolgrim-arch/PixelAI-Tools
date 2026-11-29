@@ -243,7 +243,7 @@ OP_SPECS["ui_rig"]["notes"] = [
 
 
 POST_OP_SPECS: dict[str, dict[str, Any]] = {
-    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies"]},
+    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir"]},
     "recolor_material": {"required": ["material"], "optional": ["target_colors", "reflectance", "recolor_outline"]},
     "drop_shadow": {"required": [], "optional": ["dx", "dy", "color"]},
     "pad": {"required": [], "optional": ["size"]},
@@ -254,6 +254,7 @@ POST_OP_SPECS: dict[str, dict[str, Any]] = {
     "remove_bg": {"required": [], "optional": ["tol", "color", "flood", "erode"]},
     "erode": {"required": [], "optional": ["n"]},
     "trim": {"required": [], "optional": ["pad"]},
+    "crop": {"required": ["x", "y", "width", "height"], "optional": []},
     "quantize": {"required": [], "optional": ["n", "colors", "palette", "dither"]},
     "smooth_edge": {"required": [], "optional": ["fill"]},
     "scale": {"required": ["factor"], "optional": []},
