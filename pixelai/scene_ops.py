@@ -702,4 +702,73 @@ def draw_field(
             canvas.set_pixel(x, y, cols[idx])
 
 
+def draw_foliage(
+    canvas: Canvas,
+    op: dict[str, Any],
+    palette: dict[str, RGBA],
+    *,
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw multi-cluster shaded foliage canopies with directional light and band-edge dithering.
+
+    Accepts explicit ``clusters`` as ``[[cx, cy, r], ...]`` or generates organic
+    overlapping clusters from ``cx``, ``cy``, ``radius``, ``count``, and ``seed``.
+    """
+    raw_cols = op.get("colors") or op.get("cols") or ["#1b3b24", "#2d5e34", "#4a8a44", "#78b85a", "#b0db7e"]
+    cols = [parse_color(c, palette) for c in raw_cols]
+    if not cols:
+        return
+
+    seed = int(op.get("seed", 17))
+    strip = float(op.get("strip", 0.35))
+    raw_ld = op.get("light_dir", (-0.65, -0.75))
+    ld_len = max(1e-6, math.hypot(float(raw_ld[0]), float(raw_ld[1])))
+    lx, ly = float(raw_ld[0]) / ld_len, float(raw_ld[1]) / ld_len
+
+    wind = float(op.get("wind", 0.0))
+    phase = (2.0 * math.pi * float(frame_idx)) / float(max(1, total_frames))
+
+    clusters: list[tuple[float, float, float]] = []
+    if op.get("clusters"):
+        for item in op["clusters"]:
+            if isinstance(item, dict):
+                clusters.append((float(item["cx"]), float(item["cy"]), max(1.0, float(item.get("r", 6.0)))))
+            else:
+                clusters.append((float(item[0]), float(item[1]), max(1.0, float(item[2]))))
+    else:
+        cx0 = float(op.get("cx", canvas.width * 0.5))
+        cy0 = float(op.get("cy", canvas.height * 0.45))
+        rad = max(2.0, float(op.get("radius", min(canvas.width, canvas.height) * 0.25)))
+        count = max(1, int(op.get("count", 7)))
+        for i in range(count):
+            ang = (2.0 * math.pi * i) / count + (_hash2d(i, 1, seed) - 0.5) * 0.6
+            dist = rad * (0.25 + 0.45 * _hash2d(i, 2, seed)) if i > 0 else 0.0
+            cr = rad * (0.42 + 0.25 * _hash2d(i, 3, seed))
+            clusters.append((cx0 + math.cos(ang) * dist, cy0 + math.sin(ang) * dist * 0.78, cr))
+
+    for ci, (cx, cy, r) in enumerate(clusters):
+        sway = math.sin(phase + ci * 0.9) * wind
+        ccx = cx + sway
+        x0 = max(0, int(math.floor(ccx - r - 2)))
+        x1 = min(canvas.width, int(math.ceil(ccx + r + 2)))
+        y0 = max(0, int(math.floor(cy - r - 2)))
+        y1 = min(canvas.height, int(math.ceil(cy + r + 2)))
+        depth_bias = (ci / max(1, len(clusters) - 1)) * 0.12 if len(clusters) > 1 else 0.0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                dx = (x - ccx) / r
+                dy = (y - cy) / r
+                n = fbm(x * 0.18, y * 0.18, octaves=2, seed=seed + ci * 7)
+                dist2 = dx * dx + dy * dy + (n - 0.5) * 0.35
+                if dist2 > 1.0:
+                    continue
+                z = math.sqrt(max(0.0, 1.0 - min(1.0, dx * dx + dy * dy)))
+                ndotl = dx * lx + dy * ly + z * 0.55
+                val = max(0.0, min(1.0, 0.42 + ndotl * 0.45 + (n - 0.5) * 0.22 + depth_bias))
+                idx = _band_index(val, len(cols), x, y, strip=strip)
+                canvas.set_pixel(x, y, cols[idx])
+
+
+
 

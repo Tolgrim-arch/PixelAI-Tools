@@ -22,10 +22,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "pixel", "x": 4, "y": 4, "color": "ink"},
     },
     "line": {
-        "summary": "Draw a 1px Bresenham line from (x0, y0) to (x1, y1).",
+        "summary": "Draw a Bresenham line from (x0, y0) to (x1, y1) with optional pixel thickness.",
         "required": ["x0", "y0", "x1", "y1", "color"],
-        "optional": [],
-        "example": {"op": "line", "x0": 2, "y0": 2, "x1": 14, "y1": 10, "color": "wood"},
+        "optional": ["width"],
+        "example": {"op": "line", "x0": 2, "y0": 2, "x1": 14, "y1": 10, "color": "wood", "width": 2},
     },
     "rect": {
         "summary": "Draw a filled or outlined rectangle with optional bevel or recessed lip.",
@@ -186,6 +186,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "flow": {"summary": "General-purpose animated procedural flow effect (waterfall, steam, aura, geyser) with translucent alpha bands.", "required": [], "optional": ["preset", "x", "ground", "y", "height", "width", "speed", "warp", "calm", "sway", "direction", "alpha", "colors", "cols", "seed"], "example": {"op": "flow", "preset": "waterfall", "x": 32, "ground": 60, "height": 48, "width": 14}},
     "field": {"summary": "Evaluate a procedural scalar field (radial, linear, wave, rings, fbm, voronoi) with band-edge Bayer 4x4 dithering.", "required": [], "optional": ["mode", "x0", "y0", "x1", "y1", "x", "y", "w", "h", "cx", "cy", "radius", "freq", "speed", "band_width", "strip", "colors", "cols", "seed"], "example": {"op": "field", "mode": "radial", "colors": ["#182040", "#305694", "#68a8d6", "#ceeefc"]}},
     "parallax_blit": {"summary": "Horizontally wrapped parallax layer blit with optional integer scaling and smooth fractional sub-pixel scrolling.", "required": ["def"], "optional": ["shift_x", "speed_x", "scale", "y"], "example": {"op": "parallax_blit", "def": "hills", "speed_x": 0.5, "scale": 2, "y": 16}},
+    "foliage": {"summary": "Multi-cluster organic foliage canopy with directional lighting, depth shading, wind sway, and band-edge Bayer 4x4 dithering.", "required": [], "optional": ["clusters", "cx", "cy", "radius", "count", "colors", "cols", "light_dir", "strip", "wind", "seed"], "example": {"op": "foliage", "cx": 32, "cy": 28, "radius": 18, "count": 7}},
 }
 
 # Generator fields are explicit so ignored agent inventions cannot masquerade
