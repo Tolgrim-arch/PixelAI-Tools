@@ -1002,6 +1002,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_filter(sub)
     from pixelai.parallax_cli import register as register_parallax
     register_parallax(sub)
+    from pixelai.composite_cli import register as register_composite
+    register_composite(sub)
     return parser
 
 
