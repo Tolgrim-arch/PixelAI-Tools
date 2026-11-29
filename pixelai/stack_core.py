@@ -234,6 +234,54 @@ class VoxelVolume:
                     if nx * nx + ny * ny + nz * nz <= 1.0:
                         self.set(x, y, z, color, material=material, emissive=emissive)
 
+    def sphere_compensated(
+        self,
+        cx: float,
+        cy: float,
+        cz: float,
+        r_xy: float,
+        color: RGBA,
+        squash: float = 0.5,
+        spacing: float = 1.0,
+        material: int = MAT_MATTE,
+        emissive: bool = False,
+    ) -> float:
+        """Fill a sphere whose Z radius is compensated for pitch squash and slice spacing.
+
+        Uses the projection factor ``r_z = r_xy * sqrt(1 - squash^2) / spacing`` so
+        spheres/domes read as circular rather than vertically stretched eggs.
+        Returns the computed ``r_z``.
+        """
+        sq = max(0.05, min(0.99, float(squash)))
+        sp = max(0.1, float(spacing))
+        r_z = max(1.0, float(r_xy) * math.sqrt(max(0.01, 1.0 - sq * sq)) / sp)
+        self.sphere(cx, cy, cz, r_xy, r_xy, r_z, color, material=material, emissive=emissive)
+        return r_z
+
+    @classmethod
+    def from_slice_strip(cls, strip: Image.Image, slice_count: int) -> "VoxelVolume":
+        """Reconstruct a VoxelVolume from a horizontal slice-strip RGBA image."""
+        if slice_count <= 0:
+            raise ValueError("slice_count must be positive.")
+        rgba = strip.convert("RGBA")
+        if rgba.width % slice_count != 0:
+            raise ValueError(
+                f"Slice strip width ({rgba.width}) is not divisible by slice_count ({slice_count})."
+            )
+        sw = rgba.width // slice_count
+        sd = rgba.height
+        vol = cls(sw, sd, slice_count)
+        px = rgba.load()
+        for z in range(slice_count):
+            x_off = z * sw
+            for y in range(sd):
+                for x in range(sw):
+                    r, g, b, a = px[x_off + x, y]
+                    if a >= 128:
+                        vol.set(x, y, z, (r, g, b, a))
+        return vol
+
+
     def engrave(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> None:
         """Carve out (clear) a rectangular recess for vents, seams, or windows."""
         self.fill_box(x0, y0, z0, x1, y1, z1, None)
@@ -1173,3 +1221,112 @@ def generate_ortho_sheet(
         x_cur += v.width + pad
 
     return sheet
+
+
+def validate_slice_strip(
+    strip: Image.Image,
+    slice_count: int,
+    max_centroid_offset: float = 1.5,
+) -> Dict[str, object]:
+    """Audit a horizontal slice-strip PNG for common sprite-stacking defects.
+
+    Checks:
+    - Width divisibility by ``slice_count``
+    - Empty slices (completely transparent layers)
+    - Off-axis XY centroid drift (causes visible wobble during 360-degree rotation)
+    - 1px-thin vertical runs that blink in and out while rotating
+    - Palette size and solid voxel count
+    """
+    issues: List[str] = []
+    warnings: List[str] = []
+
+    rgba = strip.convert("RGBA")
+    if slice_count <= 0:
+        return {
+            "ok": False,
+            "issues": ["slice_count must be a positive integer."],
+            "warnings": [],
+        }
+
+    if rgba.width % slice_count != 0:
+        issues.append(
+            f"Strip width ({rgba.width}) is not divisible by slice_count ({slice_count}); "
+            "slices will shear mid-frame."
+        )
+        return {
+            "ok": False,
+            "strip_width": rgba.width,
+            "strip_height": rgba.height,
+            "slices": slice_count,
+            "issues": issues,
+            "warnings": warnings,
+        }
+
+    vol = VoxelVolume.from_slice_strip(rgba, slice_count)
+    sw, sd, sh = vol.width, vol.depth, vol.height
+
+    empty_slices: List[int] = []
+    unique_colors = set()
+    sum_x = 0.0
+    sum_y = 0.0
+    solid_total = 0
+
+    for z in range(sh):
+        slice_solid = 0
+        for y in range(sd):
+            for x in range(sw):
+                c = vol.get(x, y, z)
+                if c is not None:
+                    slice_solid += 1
+                    solid_total += 1
+                    sum_x += x
+                    sum_y += y
+                    unique_colors.add((c[0], c[1], c[2]))
+        if slice_solid == 0:
+            empty_slices.append(z)
+
+    if solid_total == 0:
+        issues.append("Slice strip contains zero opaque pixels.")
+        centroid_dx = 0.0
+        centroid_dy = 0.0
+    else:
+        cx_center = (sw - 1) * 0.5
+        cy_center = (sd - 1) * 0.5
+        centroid_dx = round((sum_x / solid_total) - cx_center, 3)
+        centroid_dy = round((sum_y / solid_total) - cy_center, 3)
+        offset_dist = math.hypot(centroid_dx, centroid_dy)
+        if offset_dist > max_centroid_offset:
+            warnings.append(
+                f"Off-axis centroid drift ({centroid_dx:+.2f}, {centroid_dy:+.2f} px; "
+                f"dist={offset_dist:.2f}px > {max_centroid_offset:.2f}px) may cause wobble during rotation; "
+                "re-center the object in its views."
+            )
+
+    if empty_slices:
+        warnings.append(
+            f"{len(empty_slices)} empty slice(s) detected (indices: {empty_slices[:8]}"
+            f"{'...' if len(empty_slices) > 8 else ''})."
+        )
+
+    thin_runs = detect_thin_runs(vol)
+    for z0, z1 in thin_runs:
+        warnings.append(
+            f"Slices {z0}..{z1} contain 1px-thin geometry that may blink during rotation; widen to >=2px."
+        )
+
+    return {
+        "ok": len(issues) == 0,
+        "strip_width": rgba.width,
+        "strip_height": rgba.height,
+        "slice_width": sw,
+        "slice_depth": sd,
+        "slices": sh,
+        "solid_voxels": solid_total,
+        "unique_colors": len(unique_colors),
+        "empty_slices": empty_slices,
+        "centroid_offset": {"dx": centroid_dx, "dy": centroid_dy},
+        "thin_runs": [[z0, z1] for z0, z1 in thin_runs],
+        "issues": issues,
+        "warnings": warnings,
+    }
+

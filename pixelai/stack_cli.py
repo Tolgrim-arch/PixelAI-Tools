@@ -15,6 +15,7 @@ from pixelai.stack_core import (
     detect_thin_runs,
     extract_four_views,
     generate_ortho_sheet,
+    validate_slice_strip,
 )
 from pixelai.stack_render import (
     bake_directions_sheet,
@@ -410,6 +411,48 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_rig.add_argument("--title", default=None, help="Optional HTML viewer title.")
     p_rig.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_rig.set_defaults(func=_cmd_stack_rig)
+
+    # pixelai stack qa
+    p_qa = stack_sub.add_parser(
+        "qa",
+        help="Audit a horizontal slice-strip PNG for width divisibility, off-axis centroid drift, empty slices, and 1px blinking runs.",
+    )
+    p_qa.add_argument("input", help="Input horizontal slice-strip PNG.")
+    p_qa.add_argument("--slices", type=int, required=True, help="Expected number of horizontal slices in the strip.")
+    p_qa.add_argument(
+        "--max-centroid-offset",
+        type=float,
+        default=1.5,
+        help="Maximum allowed XY centroid offset in pixels before warning (default: 1.5).",
+    )
+    p_qa.add_argument("--strict", action="store_true", help="Exit with code 1 if any warnings are found.")
+    p_qa.add_argument("--json", action="store_true", help="Print JSON report.")
+    p_qa.set_defaults(func=_cmd_stack_qa)
+
+
+def _cmd_stack_qa(args: argparse.Namespace) -> int:
+    strip = Image.open(args.input).convert("RGBA")
+    report = validate_slice_strip(
+        strip,
+        slice_count=args.slices,
+        max_centroid_offset=args.max_centroid_offset,
+    )
+    report["input"] = args.input
+    passed = bool(report.get("ok")) and (not args.strict or not report.get("warnings"))
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        status = "PASS" if passed else "FAIL"
+        sw = report.get("slice_width", "?")
+        sd = report.get("slice_depth", "?")
+        sh = report.get("slices", args.slices)
+        print(f"Stack QA [{status}]: {args.input} ({sw}x{sd}x{sh}, {report.get('solid_voxels', 0)} voxels)")
+        for issue in report.get("issues", []):
+            print(f"  ERROR: {issue}", file=sys.stderr)
+        for warning in report.get("warnings", []):
+            print(f"  WARN: {warning}", file=sys.stderr)
+    return 0 if passed else 1
+
 
 
 def _cmd_stack_rig(args: argparse.Namespace) -> int:

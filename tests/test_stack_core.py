@@ -125,6 +125,36 @@ class TestStackCore(unittest.TestCase):
         self.assertEqual(vol.get(6, 6, 10), (255, 220, 80, 255))
         self.assertIsNotNone(before_non_emis)
 
+    def test_sphere_compensated_and_validate_slice_strip(self):
+        from pixelai.stack_core import VoxelVolume, validate_slice_strip
+
+        vol = VoxelVolume(16, 16, 16)
+        r_z = vol.sphere_compensated(7.5, 7.5, 7.5, r_xy=5.0, color=(90, 160, 230, 255), squash=0.5, spacing=1.0)
+        self.assertAlmostEqual(r_z, 5.0 * (0.75 ** 0.5), places=3)
+        self.assertGreater(vol.solid_count(), 100)
+
+        strip = vol.to_slice_strip()
+        reloaded = VoxelVolume.from_slice_strip(strip, slice_count=16)
+        self.assertEqual(reloaded.solid_count(), vol.solid_count())
+
+        # Centered sphere should pass QA with near-zero centroid drift
+        report = validate_slice_strip(strip, slice_count=16)
+        self.assertTrue(report["ok"])
+        self.assertLess(abs(report["centroid_offset"]["dx"]), 0.5)
+        self.assertLess(abs(report["centroid_offset"]["dy"]), 0.5)
+
+        # Misaligned width should fail QA
+        bad_report = validate_slice_strip(strip, slice_count=7)
+        self.assertFalse(bad_report["ok"])
+        self.assertTrue(bad_report["issues"])
+
+        # Off-center volume should trigger centroid drift warning
+        off = VoxelVolume(16, 16, 8)
+        off.fill_box(0, 0, 0, 4, 4, 8, (200, 80, 80, 255))
+        off_report = validate_slice_strip(off.to_slice_strip(), slice_count=8, max_centroid_offset=1.5)
+        self.assertTrue(off_report["ok"])
+        self.assertTrue(any("centroid drift" in w for w in off_report["warnings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

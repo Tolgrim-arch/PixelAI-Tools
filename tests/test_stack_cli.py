@@ -96,6 +96,12 @@ class TestStackCLI(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertTrue(os.path.exists(view2_path))
 
+            # 5. Strip QA audit subcommand
+            rc = main(["stack", "qa", slices_path, "--slices", "10", "--json"])
+            self.assertEqual(rc, 0)
+            rc_bad = main(["stack", "qa", slices_path, "--slices", "7"])
+            self.assertEqual(rc_bad, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
