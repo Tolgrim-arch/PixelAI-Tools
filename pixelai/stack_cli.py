@@ -23,8 +23,10 @@ from pixelai.stack_render import (
     render_turntable_gif,
 )
 from pixelai.stack_rig import (
+    bake_rig_directions_sheet,
     build_articulated_preset,
     export_articulated_rig,
+    generate_rig_viewer_html_from_manifest,
 )
 
 
@@ -388,29 +390,68 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     # pixelai stack rig
     p_rig = stack_sub.add_parser(
         "rig",
-        help="Build and export a multi-part articulated sprite-stack rig (slice strips + rig.json + HTML viewer).",
+        help="Build, view, or bake a multi-part articulated sprite-stack rig (slice strips + rig.json + HTML viewer).",
     )
-    p_rig.add_argument("preset", choices=["tank", "chest", "rotorcraft"], help="Built-in articulated rig preset.")
-    p_rig.add_argument("-o", "--out-dir", required=True, help="Output directory for part strips and rig.json.")
+    p_rig.add_argument("preset", nargs="?", choices=["tank", "chest", "rotorcraft"], help="Built-in articulated rig preset.")
+    p_rig.add_argument("--from-manifest", default=None, help="Existing rig.json manifest path to view or bake.")
+    p_rig.add_argument("-o", "--out-dir", default=None, help="Output directory for part strips and rig.json (required with preset).")
     p_rig.add_argument("--html", default=None, help="Optional standalone interactive HTML5 rig viewer output path.")
+    p_rig.add_argument("--bake", default=None, help="Optional output path to bake a depth-buffered multi-directional rig spritesheet PNG.")
+    p_rig.add_argument("--directions", type=int, default=16, help="Direction count when --bake is set (default: 16).")
+    p_rig.add_argument("--squash", type=float, default=0.5, help="Camera pitch squash factor for --bake (default: 0.5).")
+    p_rig.add_argument("--spacing", type=float, default=1.0, help="Vertical slice lift spacing for --bake (default: 1.0).")
+    p_rig.add_argument("--scale", type=int, default=1, help="Nearest-neighbor upscale factor for --bake (default: 1).")
+    p_rig.add_argument("--lineless", action="store_true", help="Use pure lineless style for --bake instead of default 1px external outline.")
     p_rig.add_argument("--title", default=None, help="Optional HTML viewer title.")
     p_rig.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_rig.set_defaults(func=_cmd_stack_rig)
 
 
 def _cmd_stack_rig(args: argparse.Namespace) -> int:
-    parts = build_articulated_preset(args.preset)
-    result = export_articulated_rig(
-        name=args.preset,
-        parts=parts,
-        out_dir=args.out_dir,
-        html_path=args.html,
-        title=args.title,
-    )
+    if args.from_manifest:
+        rig_json_path = args.from_manifest
+        result: dict = {"ok": True, "rig_json": rig_json_path, "html": args.html}
+        if args.html:
+            html = generate_rig_viewer_html_from_manifest(rig_json_path, title=args.title)
+            _ensure_parent(args.html)
+            with open(args.html, "w", encoding="utf-8") as fh:
+                fh.write(html)
+    else:
+        if not args.preset or not args.out_dir:
+            raise SystemExit("pixelai stack rig requires either a preset + -o OUT_DIR or --from-manifest PATH.")
+        parts = build_articulated_preset(args.preset)
+        result = export_articulated_rig(
+            name=args.preset,
+            parts=parts,
+            out_dir=args.out_dir,
+            html_path=args.html,
+            title=args.title,
+        )
+        rig_json_path = str(result["rig_json"])
+
+    if args.bake:
+        style = "lineless" if args.lineless else "ext_outline"
+        sheet, bake_meta = bake_rig_directions_sheet(
+            rig_json_path,
+            directions=args.directions,
+            squash=args.squash,
+            spacing=args.spacing,
+            scale=args.scale,
+            style=style,
+        )
+        _ensure_parent(args.bake)
+        sheet.save(args.bake)
+        result["bake"] = args.bake
+        result["bake_meta"] = bake_meta
+
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        print(
-            f"Exported articulated rig ({args.preset}, {len(parts)} parts) -> {result['rig_json']}"
-        )
+        if args.from_manifest:
+            print(f"Processed articulated rig manifest -> {rig_json_path}")
+        else:
+            print(
+                f"Exported articulated rig ({args.preset}, {len(result['parts'])} parts) -> {rig_json_path}"
+            )
     return 0
+

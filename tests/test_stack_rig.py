@@ -40,6 +40,45 @@ class TestStackRig(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(out_dir, "rig.json")))
             self.assertTrue(os.path.exists(html_path))
 
+    def test_decals_and_manifest_viewer_and_bake(self):
+        from PIL import Image
+        from pixelai.stack_rig import DecalSpec
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = os.path.join(tmp, "tank_decals")
+            parts = build_articulated_preset("tank")
+            decal_img = Image.new("RGBA", (6, 6), (255, 220, 60, 255))
+            res = export_articulated_rig(
+                "tank",
+                parts,
+                out_dir,
+                decals=[DecalSpec(name="emblem", image=decal_img, part="hull", position=(0.0, 4.0, 2.0))],
+            )
+            self.assertEqual(len(res["decals"]), 1)
+            self.assertTrue(os.path.exists(os.path.join(out_dir, "emblem_decal.png")))
+
+            manifest_path = os.path.join(out_dir, "rig.json")
+            viewer_path = os.path.join(tmp, "from_manifest.html")
+            bake_path = os.path.join(tmp, "tank_8dir.png")
+            rc = cli_main([
+                "stack",
+                "rig",
+                "--from-manifest",
+                manifest_path,
+                "--html",
+                viewer_path,
+                "--bake",
+                bake_path,
+                "--directions",
+                "8",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertTrue(os.path.exists(viewer_path))
+            self.assertTrue(os.path.exists(bake_path))
+            with Image.open(bake_path) as baked:
+                self.assertIsNotNone(baked.getbbox())
+
 
 if __name__ == "__main__":
     unittest.main()
+
