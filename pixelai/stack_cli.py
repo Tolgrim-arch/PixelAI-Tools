@@ -22,6 +22,10 @@ from pixelai.stack_render import (
     render_check_sheet,
     render_turntable_gif,
 )
+from pixelai.stack_rig import (
+    build_articulated_preset,
+    export_articulated_rig,
+)
 
 
 def _ensure_parent(path: str) -> None:
@@ -372,3 +376,33 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_view.add_argument("--title", default="PixelAI Sprite Stack Viewer", help="Viewer page title.")
     p_view.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_view.set_defaults(func=_cmd_stack_view)
+
+    # pixelai stack rig
+    p_rig = stack_sub.add_parser(
+        "rig",
+        help="Build and export a multi-part articulated sprite-stack rig (slice strips + rig.json + HTML viewer).",
+    )
+    p_rig.add_argument("preset", choices=["tank", "chest", "rotorcraft"], help="Built-in articulated rig preset.")
+    p_rig.add_argument("-o", "--out-dir", required=True, help="Output directory for part strips and rig.json.")
+    p_rig.add_argument("--html", default=None, help="Optional standalone interactive HTML5 rig viewer output path.")
+    p_rig.add_argument("--title", default=None, help="Optional HTML viewer title.")
+    p_rig.add_argument("--json", action="store_true", help="Print JSON summary.")
+    p_rig.set_defaults(func=_cmd_stack_rig)
+
+
+def _cmd_stack_rig(args: argparse.Namespace) -> int:
+    parts = build_articulated_preset(args.preset)
+    result = export_articulated_rig(
+        name=args.preset,
+        parts=parts,
+        out_dir=args.out_dir,
+        html_path=args.html,
+        title=args.title,
+    )
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(
+            f"Exported articulated rig ({args.preset}, {len(parts)} parts) -> {result['rig_json']}"
+        )
+    return 0

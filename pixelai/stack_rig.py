@@ -1,0 +1,382 @@
+"""Multi-part articulated sprite-stack rig builder and interactive HTML5 viewer.
+
+Supports building and exporting articulated fake-3D pixel-art assets (e.g.
+turret over hull, hinged chest lid, spinning rotor over fuselage) as:
+- Per-part horizontal slice strips (`<part>_slices.png`, `<part>_normals.png`,
+  `<part>_emissive.png`, `<part>_materials.png`).
+- A declarative `rig.json` manifest with shared parent ground Y, `z_base`,
+  pivot coordinates, and hinge limits.
+- A standalone self-contained HTML5 interactive rig viewer with body yaw and
+  per-part articulation controls.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+from pixelai.stack_core import (
+    MAT_CHROME,
+    MAT_GLASS,
+    MAT_MATTE,
+    MAT_SATIN,
+    VoxelVolume,
+)
+from pixelai.stack_render import _img_to_data_uri
+
+
+@dataclass
+class RigPartSpec:
+    """Metadata describing one articulated part inside a sprite-stack rig."""
+
+    name: str
+    volume: VoxelVolume
+    parent: Optional[str] = None
+    z_base: int = 0
+    pivot: Tuple[float, float] = (0.0, 0.0)
+    hinge_axis: str = "yaw"  # "yaw" (spin around Z) or "pitch" (hinged lid)
+    default_deg: float = 0.0
+    min_deg: float = -180.0
+    max_deg: float = 180.0
+    offset: Tuple[float, float] = (0.0, 0.0)
+
+
+@dataclass
+class ExportedRigPart:
+    """Serialized manifest entry for an exported rig part."""
+
+    name: str
+    slices_path: str
+    normals_path: str
+    emissive_path: str
+    materials_path: str
+    width: int
+    depth: int
+    slices: int
+    parent: Optional[str] = None
+    z_base: int = 0
+    pivot: List[float] = field(default_factory=lambda: [0.0, 0.0])
+    hinge_axis: str = "yaw"
+    default_deg: float = 0.0
+    min_deg: float = -180.0
+    max_deg: float = 180.0
+    offset: List[float] = field(default_factory=lambda: [0.0, 0.0])
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "name": self.name,
+            "slices_path": self.slices_path,
+            "normals_path": self.normals_path,
+            "emissive_path": self.emissive_path,
+            "materials_path": self.materials_path,
+            "width": self.width,
+            "depth": self.depth,
+            "slices": self.slices,
+            "parent": self.parent,
+            "z_base": self.z_base,
+            "pivot": self.pivot,
+            "hinge_axis": self.hinge_axis,
+            "default_deg": self.default_deg,
+            "min_deg": self.min_deg,
+            "max_deg": self.max_deg,
+            "offset": self.offset,
+        }
+
+
+def export_rig_part(part: RigPartSpec, out_dir: str) -> ExportedRigPart:
+    """Export all slice strips (albedo, normals, emissive, materials) for a rig part."""
+    os.makedirs(out_dir, exist_ok=True)
+    slices_file = f"{part.name}_slices.png"
+    normals_file = f"{part.name}_normals.png"
+    emissive_file = f"{part.name}_emissive.png"
+    materials_file = f"{part.name}_materials.png"
+
+    part.volume.to_slice_strip().save(os.path.join(out_dir, slices_file))
+    part.volume.compute_normal_strip().save(os.path.join(out_dir, normals_file))
+    part.volume.compute_emissive_strip().save(os.path.join(out_dir, emissive_file))
+    part.volume.compute_material_strip().save(os.path.join(out_dir, materials_file))
+
+    return ExportedRigPart(
+        name=part.name,
+        slices_path=slices_file,
+        normals_path=normals_file,
+        emissive_path=emissive_file,
+        materials_path=materials_file,
+        width=part.volume.width,
+        depth=part.volume.depth,
+        slices=part.volume.height,
+        parent=part.parent,
+        z_base=part.z_base,
+        pivot=[float(part.pivot[0]), float(part.pivot[1])],
+        hinge_axis=part.hinge_axis,
+        default_deg=float(part.default_deg),
+        min_deg=float(part.min_deg),
+        max_deg=float(part.max_deg),
+        offset=[float(part.offset[0]), float(part.offset[1])],
+    )
+
+
+def build_articulated_preset(preset: str) -> List[RigPartSpec]:
+    """Build deterministic multi-part VoxelVolume presets for articulated sprite stacks."""
+    if preset == "tank":
+        hull = VoxelVolume(18, 24, 10)
+        # Tracks
+        hull.fill_box(1, 2, 0, 5, 22, 5, (48, 52, 58, 255), material=MAT_MATTE)
+        hull.fill_box(13, 2, 0, 17, 22, 5, (48, 52, 58, 255), material=MAT_MATTE)
+        # Main armored hull
+        hull.rrect_prism(3, 3, 2, 15, 21, 9, radius=2.0, color=(86, 114, 78, 255), material=MAT_SATIN)
+        # Headlights (emissive)
+        hull.fill_box(4, 20, 5, 6, 22, 7, (255, 240, 150, 255), material=MAT_GLASS, emissive=True)
+        hull.fill_box(12, 20, 5, 14, 22, 7, (255, 240, 150, 255), material=MAT_GLASS, emissive=True)
+        hull.shade_surface()
+
+        turret = VoxelVolume(14, 22, 7)
+        turret.rrect_prism(3, 4, 0, 11, 13, 6, radius=2.0, color=(98, 128, 88, 255), material=MAT_SATIN)
+        # Cannon barrel extending toward +Y (front)
+        turret.tube((7.0, 12.0, 3.0), (7.0, 21.0, 3.0), radius=1.3, color=(70, 82, 76, 255), material=MAT_CHROME)
+        turret.shade_surface()
+
+        return [
+            RigPartSpec(
+                name="hull",
+                volume=hull,
+                parent=None,
+                z_base=0,
+                pivot=(8.5, 11.5),
+            ),
+            RigPartSpec(
+                name="turret",
+                volume=turret,
+                parent="hull",
+                z_base=9,
+                pivot=(6.5, 8.5),
+                hinge_axis="yaw",
+                default_deg=0.0,
+                min_deg=-180.0,
+                max_deg=180.0,
+            ),
+        ]
+
+    if preset == "chest":
+        base = VoxelVolume(16, 12, 8)
+        base.rrect_prism(1, 1, 0, 15, 11, 8, radius=1.5, color=(138, 88, 48, 255), material=MAT_MATTE)
+        # Hollow interior + gold coins
+        base.fill_box(3, 3, 4, 13, 9, 8, (245, 202, 68, 255), material=MAT_CHROME, emissive=True)
+        # Brass lock plate on front
+        base.fill_box(6, 10, 4, 10, 12, 7, (218, 178, 66, 255), material=MAT_CHROME)
+        base.shade_surface()
+
+        lid = VoxelVolume(16, 12, 5)
+        lid.rrect_prism(1, 1, 0, 15, 11, 5, radius=1.5, color=(154, 100, 56, 255), material=MAT_MATTE)
+        lid.fill_box(1, 1, 0, 3, 11, 5, (196, 158, 58, 255), material=MAT_CHROME)
+        lid.fill_box(13, 1, 0, 15, 11, 5, (196, 158, 58, 255), material=MAT_CHROME)
+        lid.shade_surface()
+
+        return [
+            RigPartSpec(name="base", volume=base, parent=None, z_base=0, pivot=(7.5, 5.5)),
+            RigPartSpec(
+                name="lid",
+                volume=lid,
+                parent="base",
+                z_base=8,
+                pivot=(7.5, 1.0),
+                hinge_axis="pitch",
+                default_deg=0.0,
+                min_deg=0.0,
+                max_deg=75.0,
+            ),
+        ]
+
+    if preset == "rotorcraft":
+        body = VoxelVolume(16, 22, 12)
+        body.rrect_prism(3, 4, 2, 13, 19, 10, radius=2.5, color=(74, 120, 168, 255), material=MAT_SATIN)
+        # Cockpit canopy
+        body.rrect_prism(4, 14, 5, 12, 19, 9, radius=1.5, color=(150, 220, 245, 255), material=MAT_GLASS)
+        # Tail boom
+        body.tube((8.0, 4.0, 6.0), (8.0, 1.0, 8.0), radius=1.4, color=(64, 102, 144, 255), material=MAT_SATIN)
+        # Skids
+        body.tube((4.0, 6.0, 0.5), (4.0, 17.0, 0.5), radius=0.8, color=(56, 60, 66, 255), material=MAT_CHROME)
+        body.tube((12.0, 6.0, 0.5), (12.0, 17.0, 0.5), radius=0.8, color=(56, 60, 66, 255), material=MAT_CHROME)
+        body.shade_surface()
+
+        rotor = VoxelVolume(20, 20, 3)
+        rotor.fill_box(9, 9, 0, 11, 11, 3, (90, 96, 104, 255), material=MAT_CHROME)
+        rotor.fill_box(1, 9, 1, 19, 11, 2, (46, 50, 56, 255), material=MAT_SATIN)
+        rotor.fill_box(9, 1, 1, 11, 19, 2, (46, 50, 56, 255), material=MAT_SATIN)
+        rotor.shade_surface()
+
+        return [
+            RigPartSpec(name="fuselage", volume=body, parent=None, z_base=0, pivot=(7.5, 10.5)),
+            RigPartSpec(
+                name="rotor",
+                volume=rotor,
+                parent="fuselage",
+                z_base=11,
+                pivot=(9.5, 9.5),
+                hinge_axis="yaw",
+                default_deg=0.0,
+                min_deg=-180.0,
+                max_deg=180.0,
+            ),
+        ]
+
+    raise ValueError(f"Unknown articulated rig preset '{preset}'. Choose from: tank, chest, rotorcraft.")
+
+
+def export_articulated_rig(
+    name: str,
+    parts: List[RigPartSpec],
+    out_dir: str,
+    html_path: Optional[str] = None,
+    title: Optional[str] = None,
+) -> Dict[str, object]:
+    """Export a multi-part articulated rig directory (`rig.json` + slice strips + optional HTML viewer)."""
+    os.makedirs(out_dir, exist_ok=True)
+    exported = [export_rig_part(p, out_dir) for p in parts]
+    manifest: Dict[str, object] = {
+        "schema": "pixelai.stack_rig.v1",
+        "name": name,
+        "parts": [e.to_dict() for e in exported],
+    }
+    rig_json_path = os.path.join(out_dir, "rig.json")
+    with open(rig_json_path, "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2)
+
+    if html_path:
+        html = generate_rig_viewer_html(parts, title=title or f"PixelAI Rig Viewer — {name}")
+        parent_dir = os.path.dirname(os.path.abspath(html_path))
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+        with open(html_path, "w", encoding="utf-8") as fh:
+            fh.write(html)
+
+    return {
+        "ok": True,
+        "name": name,
+        "out_dir": out_dir,
+        "rig_json": rig_json_path,
+        "parts": [e.to_dict() for e in exported],
+        "html": html_path,
+    }
+
+
+def generate_rig_viewer_html(parts: List[RigPartSpec], title: str = "PixelAI Articulated Rig Viewer") -> str:
+    """Generate a standalone self-contained HTML5 viewer for an articulated multi-part sprite stack."""
+    embedded_parts = []
+    for p in parts:
+        embedded_parts.append(
+            {
+                "name": p.name,
+                "parent": p.parent,
+                "z_base": p.z_base,
+                "width": p.volume.width,
+                "depth": p.volume.depth,
+                "slices": p.volume.height,
+                "pivot": [p.pivot[0], p.pivot[1]],
+                "hinge_axis": p.hinge_axis,
+                "default_deg": p.default_deg,
+                "min_deg": p.min_deg,
+                "max_deg": p.max_deg,
+                "strip": _img_to_data_uri(p.volume.to_slice_strip()),
+            }
+        )
+    parts_json = json.dumps(embedded_parts)
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{title}</title>
+<style>
+  body {{ margin:0; background:#141820; color:#e6ecf5; font-family:system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; padding:16px; }}
+  h1 {{ font-size:18px; margin:0 0 12px; }}
+  canvas {{ background:#1d2430; border:1px solid #303a4b; image-rendering:pixelated; }}
+  .controls {{ display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; max-width:640px; justify-content:center; }}
+  label {{ font-size:13px; display:flex; align-items:center; gap:6px; background:#1d2430; padding:6px 10px; border-radius:6px; }}
+</style>
+</head>
+<body>
+<h1>{title}</h1>
+<canvas id="cv" width="384" height="384"></canvas>
+<div class="controls" id="controls">
+  <label>Body Yaw <input id="yaw" type="range" min="-180" max="180" value="35" /></label>
+  <label>Pitch <input id="squash" type="range" min="25" max="100" value="55" /></label>
+  <label><input id="spin" type="checkbox" checked /> Auto-Spin</label>
+</div>
+<script>
+const PARTS = {parts_json};
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const controls = document.getElementById('controls');
+const yawEl = document.getElementById('yaw');
+const squashEl = document.getElementById('squash');
+const spinEl = document.getElementById('spin');
+
+const partAngles = {{}};
+const images = {{}};
+let loaded = 0;
+
+PARTS.forEach(p => {{
+  partAngles[p.name] = p.default_deg || 0;
+  if (p.parent) {{
+    const lbl = document.createElement('label');
+    lbl.textContent = p.name + ' (' + p.hinge_axis + ') ';
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.min = p.min_deg;
+    inp.max = p.max_deg;
+    inp.value = p.default_deg;
+    inp.oninput = () => {{ partAngles[p.name] = Number(inp.value); }};
+    lbl.appendChild(inp);
+    controls.appendChild(lbl);
+  }}
+  const img = new Image();
+  img.onload = () => {{ loaded++; }};
+  img.src = p.strip;
+  images[p.name] = img;
+}});
+
+let autoYaw = 35;
+function draw() {{
+  requestAnimationFrame(draw);
+  if (loaded < PARTS.length) return;
+  if (spinEl.checked) {{
+    autoYaw = (autoYaw + 0.6) % 360;
+    yawEl.value = ((autoYaw + 180) % 360) - 180;
+  }} else {{
+    autoYaw = Number(yawEl.value);
+  }}
+  const bodyRad = autoYaw * Math.PI / 180;
+  const squash = Number(squashEl.value) / 100;
+  const scale = 6;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // Sort parts by z_base ascending so child parts render cleanly above parents
+  const ordered = [...PARTS].sort((a, b) => a.z_base - b.z_base);
+  const cx = cv.width / 2;
+  const cy = cv.height * 0.65;
+
+  ordered.forEach(p => {{
+    const img = images[p.name];
+    const extraRad = (partAngles[p.name] || 0) * Math.PI / 180;
+    const rad = p.hinge_axis === 'yaw' ? (bodyRad + extraRad) : bodyRad;
+    const liftPitch = p.hinge_axis === 'pitch' ? (partAngles[p.name] || 0) * 0.04 : 0;
+    for (let z = 0; z < p.slices; z++) {{
+      const totalZ = p.z_base + z + liftPitch * (z / Math.max(1, p.slices));
+      ctx.save();
+      ctx.translate(cx, cy - totalZ * scale);
+      ctx.scale(scale, scale * squash);
+      ctx.rotate(rad);
+      ctx.drawImage(img, z * p.width, 0, p.width, p.depth, -p.pivot[0], -p.pivot[1], p.width, p.depth);
+      ctx.restore();
+    }}
+  }});
+}}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
+"""
