@@ -13,9 +13,12 @@ turret over hull, hinged chest lid, spinning rotor over fuselage) as:
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from PIL import Image
 
 from pixelai.stack_core import (
     MAT_CHROME,
@@ -24,7 +27,41 @@ from pixelai.stack_core import (
     MAT_SATIN,
     VoxelVolume,
 )
-from pixelai.stack_render import _img_to_data_uri
+from pixelai.stack_render import (
+    DEFAULT_OUTLINE_COLOR,
+    _apply_external_outline,
+    _img_to_data_uri,
+    _split_strip,
+)
+
+
+@dataclass
+class DecalSpec:
+    """Crisp 2D decal plane attached to a rig part (screens, dials, logos)."""
+
+    name: str
+    image: Image.Image
+    part: str
+    position: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+    normal: Tuple[float, float, float] = (0.0, 1.0, 0.0)
+    width_vox: float = 4.0
+    height_vox: float = 4.0
+
+
+def export_decal(decal: DecalSpec, out_dir: str) -> Dict[str, Any]:
+    """Save a crisp 2D decal PNG and return its manifest dictionary entry."""
+    os.makedirs(out_dir, exist_ok=True)
+    decal_file = f"{decal.name}_decal.png"
+    decal.image.convert("RGBA").save(os.path.join(out_dir, decal_file))
+    return {
+        "name": decal.name,
+        "path": decal_file,
+        "part": decal.part,
+        "position": [float(decal.position[0]), float(decal.position[1]), float(decal.position[2])],
+        "normal": [float(decal.normal[0]), float(decal.normal[1]), float(decal.normal[2])],
+        "width_vox": float(decal.width_vox),
+        "height_vox": float(decal.height_vox),
+    }
 
 
 @dataclass
@@ -231,14 +268,17 @@ def export_articulated_rig(
     out_dir: str,
     html_path: Optional[str] = None,
     title: Optional[str] = None,
+    decals: Optional[List[DecalSpec]] = None,
 ) -> Dict[str, object]:
-    """Export a multi-part articulated rig directory (`rig.json` + slice strips + optional HTML viewer)."""
+    """Export a multi-part articulated rig directory (`rig.json` + slice strips + optional decals & HTML viewer)."""
     os.makedirs(out_dir, exist_ok=True)
     exported = [export_rig_part(p, out_dir) for p in parts]
+    exported_decals = [export_decal(d, out_dir) for d in (decals or [])]
     manifest: Dict[str, object] = {
         "schema": "pixelai.stack_rig.v1",
         "name": name,
         "parts": [e.to_dict() for e in exported],
+        "decals": exported_decals,
     }
     rig_json_path = os.path.join(out_dir, "rig.json")
     with open(rig_json_path, "w", encoding="utf-8") as fh:
@@ -258,8 +298,197 @@ def export_articulated_rig(
         "out_dir": out_dir,
         "rig_json": rig_json_path,
         "parts": [e.to_dict() for e in exported],
+        "decals": exported_decals,
         "html": html_path,
     }
+
+
+def load_rig_manifest(manifest_path: str) -> Tuple[Dict[str, Any], str]:
+    """Load a rig.json manifest and return (manifest_dict, base_dir)."""
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    return data, os.path.dirname(os.path.abspath(manifest_path))
+
+
+def render_rig_angle_from_manifest(
+    manifest_path: str,
+    angle_deg: float = 0.0,
+    part_angles: Optional[Dict[str, float]] = None,
+    squash: float = 0.5,
+    spacing: float = 1.0,
+    scale: int = 1,
+    style: str = "ext_outline",
+    canvas_size: Optional[Tuple[int, int]] = None,
+) -> Image.Image:
+    """Render all parts of a rig.json into one shared depth-buffered 1x pass before tracing a single outer 1px outline."""
+    manifest, base_dir = load_rig_manifest(manifest_path)
+    parts_meta = manifest.get("parts", [])
+    if not parts_meta:
+        raise ValueError("Rig manifest contains no parts.")
+
+    overrides = part_angles or {}
+    max_w = max(int(p["width"]) for p in parts_meta)
+    max_d = max(int(p["depth"]) for p in parts_meta)
+    max_z = max(int(p.get("z_base", 0)) + int(p["slices"]) for p in parts_meta)
+
+    if canvas_size is None:
+        diag = int(math.ceil(math.hypot(max_w, max_d))) + 6
+        fw = diag + 6
+        fh = int(math.ceil(diag * max(0.2, squash) + max_z * spacing)) + 12
+    else:
+        fw, fh = canvas_size
+
+    # Shared depth buffer (stores highest world_z written per pixel)
+    color_buf: List[Tuple[int, int, int, int]] = [(0, 0, 0, 0)] * (fw * fh)
+    depth_buf: List[float] = [-1e9] * (fw * fh)
+
+    diag_f = math.hypot(max_w, max_d)
+    base_cx = fw * 0.5
+    base_cy = fh - (diag_f * max(0.15, squash)) * 0.5 - 3.0
+
+    # Collect all slices across all parts sorted by world_z (bottom-to-top)
+    draw_ops: List[Tuple[int, Image.Image, float, float, float]] = []
+    for p in parts_meta:
+        strip_path = os.path.join(base_dir, p["slices_path"])
+        with Image.open(strip_path) as im:
+            strip = im.convert("RGBA")
+        slice_count = int(p["slices"])
+        z_base = int(p.get("z_base", 0))
+        local_deg = float(overrides.get(p["name"], p.get("default_deg", 0.0)))
+        part_yaw = angle_deg + (local_deg if p.get("hinge_axis", "yaw") == "yaw" else 0.0)
+        off_x, off_y = p.get("offset", [0.0, 0.0])
+        slices = _split_strip(strip, slice_count)
+        for z_idx, sl in enumerate(slices):
+            if sl.getbbox() is None:
+                continue
+            draw_ops.append((z_base + z_idx, sl, part_yaw, float(off_x), float(off_y)))
+
+    draw_ops.sort(key=lambda item: item[0])
+
+    for world_z, sl, part_yaw, off_x, off_y in draw_ops:
+        rot = sl.rotate(part_yaw, resample=Image.Resampling.NEAREST, expand=True)
+        rw, rh = rot.size
+        sq_h = max(1, int(round(rh * max(0.15, squash))))
+        squashed = rot.resize((rw, sq_h), Image.Resampling.NEAREST)
+        paste_x = int(round(base_cx - rw * 0.5 + off_x))
+        paste_y = int(round(base_cy - sq_h * 0.5 - world_z * spacing + off_y))
+        px = squashed.load()
+        for sy in range(sq_h):
+            ty = paste_y + sy
+            if ty < 0 or ty >= fh:
+                continue
+            row_off = ty * fw
+            for sx in range(rw):
+                tx = paste_x + sx
+                if tx < 0 or tx >= fw:
+                    continue
+                r, g, b, a = px[sx, sy]
+                if a < 128:
+                    continue
+                # Depth combines world_z and screen-space y so front-facing slices win
+                d_val = world_z * 1000.0 + sy
+                idx = row_off + tx
+                if d_val >= depth_buf[idx]:
+                    depth_buf[idx] = d_val
+                    color_buf[idx] = (r, g, b, a)
+
+    frame = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+    frame.putdata(color_buf)
+
+    if style == "ext_outline":
+        frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR)
+
+    if scale > 1:
+        frame = frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST)
+    return frame
+
+
+def bake_rig_directions_sheet(
+    manifest_path: str,
+    directions: int = 16,
+    cols: Optional[int] = None,
+    part_angles: Optional[Dict[str, float]] = None,
+    squash: float = 0.5,
+    spacing: float = 1.0,
+    scale: int = 1,
+    style: str = "ext_outline",
+) -> Tuple[Image.Image, Dict[str, Any]]:
+    """Bake a multi-directional spritesheet PNG from a rig.json manifest using shared depth buffering."""
+    n = max(1, int(directions))
+    grid_cols = cols if (cols is not None and cols > 0) else int(math.ceil(math.sqrt(n)))
+    grid_rows = int(math.ceil(n / float(grid_cols)))
+
+    frames: List[Image.Image] = []
+    angles: List[float] = []
+    base_size: Optional[Tuple[int, int]] = None
+    for i in range(n):
+        ang = (360.0 * i) / float(n)
+        angles.append(round(ang, 2))
+        fr = render_rig_angle_from_manifest(
+            manifest_path,
+            angle_deg=ang,
+            part_angles=part_angles,
+            squash=squash,
+            spacing=spacing,
+            scale=scale,
+            style=style,
+            canvas_size=base_size,
+        )
+        if base_size is None:
+            base_size = (fr.width // max(1, scale), fr.height // max(1, scale))
+        frames.append(fr)
+
+    fw, fh = frames[0].size
+    sheet = Image.new("RGBA", (fw * grid_cols, fh * grid_rows), (0, 0, 0, 0))
+    for i, fr in enumerate(frames):
+        r = i // grid_cols
+        c = i % grid_cols
+        sheet.paste(fr, (c * fw, r * fh), fr)
+
+    meta: Dict[str, Any] = {
+        "directions": n,
+        "cols": grid_cols,
+        "rows": grid_rows,
+        "frame_width": fw,
+        "frame_height": fh,
+        "squash": squash,
+        "spacing": spacing,
+        "scale": scale,
+        "style": style,
+        "angles_deg": angles,
+    }
+    return sheet, meta
+
+
+def generate_rig_viewer_html_from_manifest(
+    manifest_path: str,
+    title: Optional[str] = None,
+) -> str:
+    """Generate a standalone self-contained HTML5 viewer directly from a rig.json manifest on disk."""
+    manifest, base_dir = load_rig_manifest(manifest_path)
+    embedded_parts = []
+    for p in manifest.get("parts", []):
+        strip_path = os.path.join(base_dir, p["slices_path"])
+        with Image.open(strip_path) as im:
+            strip_uri = _img_to_data_uri(im.convert("RGBA"))
+        embedded_parts.append(
+            {
+                "name": p["name"],
+                "parent": p.get("parent"),
+                "z_base": int(p.get("z_base", 0)),
+                "width": int(p["width"]),
+                "depth": int(p["depth"]),
+                "slices": int(p["slices"]),
+                "pivot": p.get("pivot", [0.0, 0.0]),
+                "hinge_axis": p.get("hinge_axis", "yaw"),
+                "default_deg": float(p.get("default_deg", 0.0)),
+                "min_deg": float(p.get("min_deg", -180.0)),
+                "max_deg": float(p.get("max_deg", 180.0)),
+                "strip": strip_uri,
+            }
+        )
+    rig_name = str(manifest.get("name", "Rig"))
+    return _render_rig_viewer_from_embedded(embedded_parts, title=title or f"PixelAI Rig Viewer — {rig_name}")
 
 
 def generate_rig_viewer_html(parts: List[RigPartSpec], title: str = "PixelAI Articulated Rig Viewer") -> str:
@@ -282,6 +511,10 @@ def generate_rig_viewer_html(parts: List[RigPartSpec], title: str = "PixelAI Art
                 "strip": _img_to_data_uri(p.volume.to_slice_strip()),
             }
         )
+    return _render_rig_viewer_from_embedded(embedded_parts, title=title)
+
+
+def _render_rig_viewer_from_embedded(embedded_parts: List[Dict[str, Any]], title: str) -> str:
     parts_json = json.dumps(embedded_parts)
 
     return f"""<!DOCTYPE html>
