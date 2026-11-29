@@ -1,0 +1,78 @@
+"""End-to-end CLI tests for `pixelai normalize`."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from tests.test_grid_detect import _make_synthetic_pixel_art
+
+
+class TestNormalizeCli(unittest.TestCase):
+    def test_single_image_normalize_overlay_and_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            native = _make_synthetic_pixel_art(24, 24, seed=11)
+            src = td / "upscaled.png"
+            out = td / "native.png"
+            ov = td / "overlay.png"
+            native.resize((24 * 6, 24 * 6), Image.Resampling.BILINEAR).save(src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "normalize",
+                    str(src), "-o", str(out), "--overlay", str(ov),
+                    "--dark-stroke", "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["cols"], 24)
+            self.assertEqual(payload["rows"], 24)
+            self.assertTrue(out.exists())
+            self.assertTrue(ov.exists())
+            with Image.open(out) as im_out:
+                self.assertEqual(im_out.size, (24, 24))
+            with Image.open(ov) as im_ov:
+                self.assertEqual(im_ov.size, (144, 144))
+
+    def test_batch_folder_and_scale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            in_dir = td / "in"
+            out_dir = td / "out"
+            in_dir.mkdir()
+            for idx in (1, 2):
+                native = _make_synthetic_pixel_art(20, 20, seed=idx + 20)
+                native.resize((100, 100), Image.Resampling.NEAREST).save(in_dir / f"s{idx}.png")
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "normalize",
+                    str(in_dir), "-o", str(out_dir), "--scale", "2", "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["count"], 2)
+            for idx in (1, 2):
+                out_file = out_dir / f"s{idx}_native.png"
+                self.assertTrue(out_file.exists())
+                with Image.open(out_file) as im_out:
+                    self.assertEqual(im_out.size, (40, 40))
+
+
+if __name__ == "__main__":
+    unittest.main()
