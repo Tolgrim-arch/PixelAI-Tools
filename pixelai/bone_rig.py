@@ -66,6 +66,39 @@ def _canvas_bbox(canvas: Canvas) -> tuple[int, int, int, int] | None:
     return (x0, y0, x1, y1) if x1 >= 0 else None
 
 
+def solve_ik(
+    hx: float,
+    hy: float,
+    fx: float,
+    fy: float,
+    l1: float,
+    l2: float,
+    bend_dir: float = 1.0,
+) -> tuple[float, float]:
+    """Solve 2-bone analytic inverse kinematics in 2D.
+
+    Given a root joint ``(hx, hy)``, target end-effector ``(fx, fy)``,
+    upper segment length ``l1``, lower segment length ``l2``, and bend
+    direction ``bend_dir`` (``+1.0`` or ``-1.0``), returns the middle
+    joint ``(jx, jy)`` (knee or elbow).
+    """
+    l1 = max(1e-4, float(l1))
+    l2 = max(1e-4, float(l2))
+    dx = fx - hx
+    dy = fy - hy
+    d = math.hypot(dx, dy)
+    base = math.atan2(dy, dx) if d > 1e-8 else 0.0
+    min_d = abs(l1 - l2) + 1e-4
+    max_d = l1 + l2 - 1e-4
+    d = max(min_d, min(max_d, d))
+    cos_a = (l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d)
+    cos_a = max(-1.0, min(1.0, cos_a))
+    a = math.acos(cos_a)
+    sign = 1.0 if bend_dir >= 0 else -1.0
+    ang = base - sign * a
+    return (hx + math.cos(ang) * l1, hy + math.sin(ang) * l1)
+
+
 @dataclass
 class Bone:
     name: str
@@ -163,7 +196,81 @@ class BoneRig:
         self._bound = True
         return self
 
+    def resolve_ik(
+        self,
+        pose: dict[str, Any],
+        ik_targets: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Resolve 2-bone IK targets into local bone angles on a copy of ``pose``.
+
+        Each target entry specifies ``upper`` (bone name), ``lower`` (child bone
+        name), ``target`` (``[tx, ty]`` or ``x``/``y``), and optional ``dir``
+        (``+1.0`` or ``-1.0`` bend direction).
+        """
+        targets = ik_targets if ik_targets is not None else pose.get("ik")
+        if not targets:
+            return pose
+        out = dict(pose)
+        out.pop("ik", None)
+        for item in targets:
+            upper_name = str(item["upper"])
+            lower_name = str(item["lower"])
+            if upper_name not in self._bone_index or lower_name not in self._bone_index:
+                raise ValueError(f"IK target references unknown bone(s): {upper_name!r}, {lower_name!r}")
+            uidx = self._bone_index[upper_name]
+            lidx = self._bone_index[lower_name]
+            ub = self.bones[uidx]
+            lb = self.bones[lidx]
+            if "target" in item:
+                tx, ty = float(item["target"][0]), float(item["target"][1])
+            else:
+                tx, ty = float(item["x"]), float(item["y"])
+            bend_dir = float(item.get("dir", 1.0))
+
+            # Compute current world transforms to locate upper bone root & parent angle.
+            xforms = self._world_transforms_fk(out)
+            hx, hy = xforms[uidx][0], xforms[uidx][1]
+            parent_wa = xforms[self._bone_index[ub.parent]][2] if ub.parent is not None else 0.0
+
+            # Segment lengths in rest space.
+            l1 = math.hypot(lb.x - ub.x, lb.y - ub.y)
+            if l1 < 1e-4:
+                l1 = math.hypot(ub.end_x - ub.x, ub.end_y - ub.y)
+            l2 = math.hypot(lb.end_x - lb.x, lb.end_y - lb.y)
+
+            jx, jy = solve_ik(hx, hy, tx, ty, l1, l2, bend_dir=bend_dir)
+
+            rest_a1 = math.atan2(lb.y - ub.y, lb.x - ub.x) if math.hypot(lb.x - ub.x, lb.y - ub.y) >= 1e-4 else math.atan2(ub.end_y - ub.y, ub.end_x - ub.x)
+            rest_a2 = math.atan2(lb.end_y - lb.y, lb.end_x - lb.x)
+
+            desired_wa1 = math.atan2(jy - hy, jx - hx) - rest_a1
+            desired_wa2 = math.atan2(ty - jy, tx - jx) - rest_a2
+
+            local_a1 = desired_wa1 - parent_wa
+            local_a2 = desired_wa2 - desired_wa1
+
+            if isinstance(out.get(upper_name), dict):
+                up_entry = dict(out[upper_name])
+                up_entry["a"] = local_a1
+                out[upper_name] = up_entry
+            else:
+                out[upper_name] = local_a1
+
+            if isinstance(out.get(lower_name), dict):
+                lo_entry = dict(out[lower_name])
+                lo_entry["a"] = local_a2
+                out[lower_name] = lo_entry
+            else:
+                out[lower_name] = local_a2
+        return out
+
     def _world_transforms(
+        self, pose: dict[str, Any]
+    ) -> list[tuple[float, float, float, float, float, float, float]]:
+        resolved = self.resolve_ik(pose) if pose and "ik" in pose else pose
+        return self._world_transforms_fk(resolved)
+
+    def _world_transforms_fk(
         self, pose: dict[str, Any]
     ) -> list[tuple[float, float, float, float, float, float, float]]:
         res: list[tuple[float, float, float, float, float, float, float]] = []
@@ -209,7 +316,7 @@ class BoneRig:
 
     def bone_color(self, name: str) -> RGBA:
         """Return the debug RGBA color assigned to the named bone."""
-        idx = self._name_to_idx.get(name, 0)
+        idx = self._bone_index.get(name, 0)
         return BONE_DEBUG_COLORS[idx % len(BONE_DEBUG_COLORS)]
 
     def legend(self, scale: int = 2) -> Canvas:
