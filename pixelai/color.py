@@ -306,3 +306,92 @@ def hue_ramp(
     return ramp
 
 
+def rgba_to_hsl(c: RGBA) -> tuple[float, float, float]:
+    """Convert an RGBA tuple to (hue_degrees, saturation, lightness)."""
+    r = c[0] / 255.0
+    g = c[1] / 255.0
+    b = c[2] / 255.0
+    mx = max(r, g, b)
+    mn = min(r, g, b)
+    d = mx - mn
+    l_val = (mx + mn) * 0.5
+    if d == 0.0:
+        return (0.0, 0.0, l_val)
+    s_val = d / (1.0 - abs(2.0 * l_val - 1.0)) if (1.0 - abs(2.0 * l_val - 1.0)) > 1e-9 else 0.0
+    if mx == r:
+        h_val = ((g - b) / d + (6.0 if g < b else 0.0)) * 60.0
+    elif mx == g:
+        h_val = ((b - r) / d + 2.0) * 60.0
+    else:
+        h_val = ((r - g) / d + 4.0) * 60.0
+    return (h_val % 360.0, max(0.0, min(1.0, s_val)), max(0.0, min(1.0, l_val)))
+
+
+def rgba_to_hex(c: RGBA) -> str:
+    """Format an RGBA tuple as a lowercase #rrggbb hex string (or #rrggbbaa if translucent)."""
+    if c[3] == 255:
+        return f"#{c[0]:02x}{c[1]:02x}{c[2]:02x}"
+    return f"#{c[0]:02x}{c[1]:02x}{c[2]:02x}{c[3]:02x}"
+
+
+def hue_ramp_from(
+    colors: list[RGBA],
+    n: int = 5,
+    shift: float = 60.0,
+    sat_drop: float = 0.35,
+) -> list[RGBA]:
+    """Derive an n-step hue-shifted pixel-art ramp from a list of sampled RGBA colors.
+
+    Computes the dominant circular hue (weighted by saturation), median saturation,
+    and lightness span from opaque input colors, then builds a clean hue-shifted ramp.
+    """
+    import math
+
+    opaque = [c for c in colors if c[3] > 0]
+    if not opaque:
+        return hue_ramp(n, shift=shift, sat_drop=sat_drop)
+
+    hsls = [rgba_to_hsl(c) for c in opaque]
+    sin_sum = sum(math.sin(math.radians(h)) * (s + 0.05) for h, s, _ in hsls)
+    cos_sum = sum(math.cos(math.radians(h)) * (s + 0.05) for h, s, _ in hsls)
+    main_hue = math.degrees(math.atan2(sin_sum, cos_sum)) % 360.0
+
+    sats = sorted(s for _, s, _ in hsls)
+    lights = sorted(l for _, _, l in hsls)
+    mid_sat = sats[len(sats) // 2]
+    # Use 5th and 95th percentile lightness to ignore single-pixel outliers
+    lo_idx = max(0, int(len(lights) * 0.05))
+    hi_idx = min(len(lights) - 1, int(len(lights) * 0.95))
+    l0 = max(0.08, min(0.45, lights[lo_idx]))
+    l1 = max(l0 + 0.15, min(0.90, lights[hi_idx]))
+    return hue_ramp(
+        n,
+        hue=main_hue,
+        shift=shift,
+        sat=max(0.10, min(0.92, mid_sat)),
+        sat_drop=sat_drop,
+        light=(l0, l1),
+    )
+
+
+def color_usage(pixels: list[RGBA]) -> list[dict[str, object]]:
+    """Return opaque color frequency statistics sorted descending by pixel count."""
+    counts: dict[RGBA, int] = {}
+    total = 0
+    for c in pixels:
+        if c[3] == 0:
+            continue
+        counts[c] = counts.get(c, 0) + 1
+        total += 1
+    if total == 0:
+        return []
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [
+        {
+            "hex": rgba_to_hex(c),
+            "rgba": list(c),
+            "count": cnt,
+            "share": round(cnt / total, 4),
+        }
+        for c, cnt in ordered
+    ]

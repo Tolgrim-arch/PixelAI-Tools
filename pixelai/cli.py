@@ -948,6 +948,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_tileqa(sub)
     from pixelai.pixelate import register as register_pixelate
     register_pixelate(sub)
+    from pixelai.palette_cli import register as register_palette
+    register_palette(sub)
     return parser
 
 
