@@ -573,9 +573,12 @@ def _cmd_rig(args) -> int:
     if args.owner_map:
         s = max(1, int(args.scale))
         if getattr(args, "ruler", False):
-            from pixelai.inspect_tool import render_ruler
+            from pixelai.inspect_tool import bitmap_text_width, render_ruler
             omap_base = rig.owner_map()
             omap_scaled = render_ruler(omap_base, scale=s, step=max(2, int(getattr(args, "ruler_step", 8))))
+            ml = bitmap_text_width(str(max(omap_base.width, omap_base.height)), scale=1) + 4
+            mt = 9
+            rig.draw_bones(omap_scaled, ml, mt, {}, scale=s)
         else:
             omap_scaled = filters.scale(rig.owner_map(), s)
             rig.draw_bones(omap_scaled, 0, 0, {}, scale=s)
@@ -594,17 +597,61 @@ def _cmd_rig(args) -> int:
 
     rendered_frames: list[Canvas] | None = None
     if args.output or args.sheet or args.pack:
+        from .color import parse_color
+        from .pixelate import quantize_canvas, resize_pixel
+
+        pix_w = getattr(args, "pixelate_width", None)
+        pix_h = getattr(args, "pixelate_height", None)
+        pix_colors = getattr(args, "pixelate_colors", None)
+        pix_mode = bool(getattr(args, "pixelate_mode", False))
+        pix_dither = bool(getattr(args, "pixelate_dither", True))
+        outline_hex = getattr(args, "outline", None)
+        use_selout = bool(getattr(args, "selout", False))
+        outline_col = parse_color(outline_hex, {}) if outline_hex else None
+
+        shared_pal: list[RGBA] | None = None
         rendered_frames = []
-        for pose in poses:
+        for idx, pose in enumerate(poses):
             out_c = Canvas(sprite.width, sprite.height)
             rig.draw(out_c, ox=0, oy=0, pose=pose, flip=args.flip, draw_bones=args.draw_bones)
+
+            # High-res rig -> shared-palette pixelation pipeline
+            if pix_mode and pix_colors:
+                out_c, extracted = quantize_canvas(
+                    out_c,
+                    n=int(pix_colors),
+                    palette=shared_pal,
+                    dither=pix_dither,
+                )
+                if idx == 0 and shared_pal is None and extracted:
+                    shared_pal = extracted
+
+            if pix_w or pix_h:
+                tw = pix_w or max(1, round(out_c.width * (pix_h / max(1, out_c.height))))
+                out_c = resize_pixel(out_c, w=tw, h=pix_h, mode=pix_mode)
+
+            if not pix_mode and pix_colors:
+                out_c, extracted = quantize_canvas(
+                    out_c,
+                    n=int(pix_colors),
+                    palette=shared_pal,
+                    dither=pix_dither,
+                )
+                if idx == 0 and shared_pal is None and extracted:
+                    shared_pal = extracted
+
             if getattr(args, "cleanup", False):
                 out_c = filters.cleanup(out_c)
             if getattr(args, "smooth_edge", False):
                 out_c = filters.smooth_edge(out_c, fill=True)
+            if outline_col is not None:
+                out_c = filters.outline(out_c, outline_col, selout=use_selout, auto_pad=True)
             if args.scale > 1:
                 out_c = filters.scale(out_c, args.scale)
             rendered_frames.append(out_c)
+
+        if shared_pal is not None:
+            out_summary["palette_colors"] = len(shared_pal)
 
     if args.output and rendered_frames is not None:
         out_path = Path(args.output)
@@ -659,8 +706,16 @@ def register(sub) -> None:
     p.add_argument("--owner-map", default=None, help="Optional output PNG path for the owner-map + bone-legend inspection sheet.")
     p.add_argument("--ruler", action="store_true", help="Overlay a pixel coordinate ruler on --owner-map for joint placement.")
     p.add_argument("--ruler-step", type=int, default=8, help="Coordinate grid step for --ruler (default: 8).")
+    p.add_argument("--pixelate-width", type=int, default=None, help="Downscale each posed frame to this pixel-art width (ideal for rigging high-res sprites).")
+    p.add_argument("--pixelate-height", type=int, default=None, help="Downscale each posed frame to this pixel-art height.")
+    p.add_argument("--pixelate-colors", type=int, default=None, help="Quantize posed frames to N colors using a shared palette locked from frame 0.")
+    p.add_argument("--pixelate-mode", action="store_true", help="Quantize at full size first then downscale by most-common color per cell.")
+    p.add_argument("--pixelate-dither", action="store_true", default=True, help="Enable Bayer dithering during --pixelate-colors (default: on).")
+    p.add_argument("--no-pixelate-dither", dest="pixelate_dither", action="store_false", help="Disable dithering during --pixelate-colors.")
     p.add_argument("--cleanup", action="store_true", help="Remove stray 1px rotation speckles on posed frames.")
     p.add_argument("--smooth-edge", action="store_true", help="Smooth jagged rotated silhouette edges on posed frames.")
+    p.add_argument("--outline", default=None, help="Apply 1px external outline hex color after posing/pixelation.")
+    p.add_argument("--selout", action="store_true", help="Use selective outline (selout) when --outline is set.")
     p.add_argument("--flip", action="store_true", help="Flip posed sprite horizontally.")
     p.add_argument("--draw-bones", action="store_true", help="Overlay bone lines on the posed output.")
     p.add_argument("--scale", type=int, default=4, help="Upscale factor for owner-map and output (default: 4).")
