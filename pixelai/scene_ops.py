@@ -412,3 +412,166 @@ def draw_branch_tree(
                 sy = int(round(ty + s))
                 canvas.set_pixel(sx, sy, leaf_cols[max(0, min(len(leaf_cols) - 1, 1 + (s % 2)))])
 
+
+def draw_conifer(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw a parametric pine/conifer tree with tiered boughs, bark trunk, wind sway, and optional distance haze."""
+    cx = float(spec.get("x", canvas.width // 2))
+    base_y = int(spec.get("base", canvas.height - 4))
+    height = max(10, int(spec.get("height", spec.get("h", max(20, int(canvas.height * 0.65))))))
+    rx = max(4.0, float(spec.get("rx", height * 0.32)))
+    tiers = max(3, int(spec.get("tiers", max(4, height // 8))))
+    wind = float(spec.get("wind", 0.0))
+    haze = max(0.0, min(1.0, float(spec.get("haze", 0.0))))
+    seed = int(spec.get("seed", 31))
+
+    bark_cols = _resolve_colors(
+        spec.get("bark"),
+        [(56, 36, 22, 255), (84, 54, 34, 255), (110, 74, 48, 255)],
+        palette,
+    )
+    leaf_cols = _resolve_colors(
+        spec.get("colors", spec.get("cols")),
+        [(20, 56, 38, 255), (34, 86, 54, 255), (56, 124, 72, 255), (96, 162, 92, 255)],
+        palette,
+    )
+    haze_col = parse_color(spec["haze_col"], palette) if "haze_col" in spec else (168, 192, 214, 255)
+
+    def _apply_haze(c: RGBA) -> RGBA:
+        if haze <= 0.0:
+            return c
+        return _blend_rgba(c, haze_col, haze)
+
+    phase = (2.0 * math.pi * frame_idx) / max(1, total_frames)
+    trunk_h = max(3, int(height * 0.18))
+    trunk_w = max(2, int(rx * 0.22))
+    # Draw visible trunk base
+    for y in range(base_y - trunk_h, base_y + 1):
+        for dx in range(-trunk_w // 2, trunk_w // 2 + 1):
+            c_idx = 0 if dx > 0 else (len(bark_cols) - 1 if dx < 0 else len(bark_cols) // 2)
+            canvas.set_pixel(int(round(cx + dx)), y, _apply_haze(bark_cols[c_idx]))
+
+    crown_bottom = base_y - trunk_h + 2
+    crown_top = base_y - height
+    crown_h = max(6, crown_bottom - crown_top)
+
+    for y in range(crown_top, crown_bottom + 1):
+        u = (y - crown_top) / max(1, crown_h)  # 0 at tip, 1 at base
+        tier_pos = (u * tiers) % 1.0
+        # Sawtooth bough profile: widens along each tier, steps inward at next tier
+        bough = 0.55 + 0.45 * tier_pos
+        half_w = max(1.0, rx * (0.12 + 0.88 * u) * bough)
+        sway_x = math.sin(phase + (1.0 - u) * 1.4) * wind * (1.0 - u)
+        x_start = int(math.floor(cx + sway_x - half_w))
+        x_end = int(math.ceil(cx + sway_x + half_w))
+        for x in range(x_start, x_end + 1):
+            nx = (x - (cx + sway_x)) / max(1.0, half_w)
+            n = _hash2d(x + seed, y * 3 + seed)
+            if abs(nx) > 0.82 and n < 0.35:
+                continue
+            # Top-left light + slight tier shadow under each bough lip
+            tier_shadow = -0.18 if tier_pos < 0.22 else 0.0
+            shade = 0.56 - nx * 0.28 + (1.0 - u) * 0.20 + tier_shadow + (n - 0.5) * 0.16
+            shade = max(0.0, min(0.999, shade))
+            c_idx = min(len(leaf_cols) - 1, int(shade * len(leaf_cols)))
+            canvas.set_pixel(x, y, _apply_haze(leaf_cols[c_idx]))
+
+
+def draw_flow(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw a general-purpose animated procedural flow (waterfall, steam, aura, geyser, or custom)."""
+    preset = str(spec.get("preset", "steam")).lower()
+    cx = float(spec.get("x", canvas.width // 2))
+    ground = int(spec.get("ground", spec.get("y", canvas.height - 2)))
+    height = max(6, int(spec.get("height", max(16, int(canvas.height * 0.7)))))
+    width = max(3.0, float(spec.get("width", max(8.0, canvas.width * 0.22))))
+    speed = float(spec.get("speed", 2.0))
+    warp = float(spec.get("warp", 0.35 if preset in ("steam", "aura") else 0.15))
+    calm = max(0.0, min(1.0, float(spec.get("calm", 0.25 if preset == "steam" else 0.5))))
+    sway = float(spec.get("sway", 3.0 if preset == "steam" else 1.0))
+    direction = str(spec.get("direction", "down" if preset == "waterfall" else "up")).lower()
+    seed = int(spec.get("seed", 41))
+
+    preset_defaults: dict[str, list[RGBA]] = {
+        "waterfall": [(48, 108, 178, 255), (86, 158, 224, 255), (156, 214, 248, 255), (235, 248, 255, 255)],
+        "steam": [(150, 158, 170, 255), (195, 202, 214, 255), (232, 236, 244, 255)],
+        "aura": [(80, 42, 168, 255), (138, 76, 230, 255), (196, 146, 255, 255), (242, 226, 255, 255)],
+        "geyser": [(66, 138, 198, 255), (134, 198, 238, 255), (218, 242, 255, 255)],
+    }
+    cols = _resolve_colors(
+        spec.get("colors", spec.get("cols")),
+        preset_defaults.get(preset, preset_defaults["steam"]),
+        palette,
+    )
+
+    raw_alphas = spec.get("alpha")
+    if isinstance(raw_alphas, list) and raw_alphas:
+        alphas = [max(0.0, min(1.0, float(a))) for a in raw_alphas]
+    elif preset == "steam":
+        alphas = [0.28, 0.52, 0.78]
+    elif preset == "aura":
+        alphas = [0.35, 0.60, 0.82, 0.95]
+    else:
+        alphas = [0.75, 0.88, 0.96, 1.0]
+
+    t = float(frame_idx)
+    T = float(max(1, total_frames))
+    flow_sign = -1.0 if direction == "down" else 1.0
+
+    for step_y in range(height):
+        h = step_y / max(1, height - 1)  # 0 at origin, 1 at far end
+        y = (ground - step_y) if direction != "down" else (ground - height + 1 + step_y)
+        if y < 0 or y >= canvas.height:
+            continue
+
+        # Width profile per preset
+        if preset == "waterfall":
+            half_w = width * (0.48 + 0.08 * math.sin(h * math.pi))
+        elif preset == "geyser":
+            half_w = width * (0.28 + 0.52 * (h ** 0.7))
+        elif preset == "aura":
+            half_w = width * (0.55 * math.sin(h * math.pi) ** 0.55 + 0.15 * (1.0 - h))
+        else:  # steam / custom
+            half_w = width * (0.22 + 0.65 * (h ** 0.85)) * (1.0 - 0.25 * (h ** 3))
+
+        if half_w <= 0.5:
+            continue
+
+        sway_off = math.sin((2.0 * math.pi * t) / T + h * 3.1) * sway * h
+        x0 = int(math.floor(cx + sway_off - half_w - 1))
+        x1 = int(math.ceil(cx + sway_off + half_w + 1))
+
+        for x in range(max(0, x0), min(canvas.width, x1 + 1)):
+            dx = (x - (cx + sway_off)) / max(1.0, half_w)
+            if abs(dx) > 1.15:
+                continue
+            wx = x * 0.12 + warp * h * math.sin(h * 5.0 + (2.0 * math.pi * t) / T)
+            wy = y * 0.12 + flow_sign * (t / T) * speed
+            n = loop_noise(wx, wy, t, T, speed=speed * 0.25, octaves=3, seed=seed)
+            noise_weight = calm + (1.0 - calm) * h
+            base_val = (1.0 - dx * dx) * (1.0 - 0.45 * (h ** 1.6))
+            val = base_val + (n - 0.5) * 0.65 * noise_weight
+            if val <= 0.18:
+                continue
+            norm = max(0.0, min(0.999, (val - 0.18) / 0.82))
+            c_idx = min(len(cols) - 1, int(norm * len(cols)))
+            a_idx = min(len(alphas) - 1, int(norm * len(alphas)))
+            a = alphas[a_idx]
+            dst = canvas.get_pixel(x, y)
+            if dst[3] == 0:
+                c = cols[c_idx]
+                canvas.set_pixel(x, y, (c[0], c[1], c[2], max(1, int(round(255 * a)))))
+            else:
+                canvas.set_pixel(x, y, _blend_rgba(dst, cols[c_idx], a))
+
+
