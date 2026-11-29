@@ -299,6 +299,7 @@ def quantize_canvas(
     n: int = 16,
     palette: Iterable[RGBA | str] | None = None,
     dither: bool = True,
+    dither_width: float = 0.40,
 ) -> tuple[Canvas, list[RGBA]]:
     """Quantize ``canvas`` to ``n`` colors or map to a given ``palette``."""
     w, h = canvas.width, canvas.height
@@ -315,6 +316,11 @@ def quantize_canvas(
     if not pal_rgb:
         return canvas.copy(), []
 
+    dw = max(0.0, min(1.0, float(dither_width)))
+    use_dither = bool(dither) and dw > 0.0 and len(pal_rgb) > 1
+    low = max(0.0, 0.5 - dw * 0.5)
+    span = max(1e-6, dw)
+
     pal_rgba: list[RGBA] = [(r, g, b, 255) for (r, g, b) in pal_rgb]
     out = Canvas(w, h)
     for y in range(h):
@@ -324,7 +330,7 @@ def quantize_canvas(
             if px[3] < 128:
                 continue
             rgb = (px[0], px[1], px[2])
-            if not dither or len(pal_rgb) == 1:
+            if not use_dither:
                 best = min(range(len(pal_rgb)), key=lambda i: _rgb_dist_weighted2(rgb, pal_rgb[i]))
                 out.pixels[row_off + x] = pal_rgba[best]
             else:
@@ -341,7 +347,7 @@ def quantize_canvas(
                 s2 = math.sqrt(d2)
                 denom = s1 + s2
                 t = (s1 / denom) if denom > 1e-6 else 0.0
-                if t > 0.30 and bayer_threshold(x, y) < (t - 0.30) / 0.40:
+                if t > low and bayer_threshold(x, y) < (t - low) / span:
                     out.pixels[row_off + x] = pal_rgba[i2]
                 else:
                     out.pixels[row_off + x] = pal_rgba[i1]
@@ -455,12 +461,15 @@ def hue_ramp_from(
     return ramp
 
 
-def _cmd_pixelate(args) -> int:
-    import json
+def _pixelate_single(
+    in_path: str | Path,
+    out_path: str | Path,
+    args,
+    pal_rgba: list[RGBA] | None,
+) -> tuple[dict[str, Any], list[RGBA]]:
     from . import exporter, filters
-    from .palettes import get_palette
 
-    canvas = load_image_canvas(args.input)
+    canvas = load_image_canvas(in_path)
 
     if getattr(args, "crop", None):
         parts = [int(p.strip()) for p in str(args.crop).split(",")]
@@ -482,15 +491,7 @@ def _cmd_pixelate(args) -> int:
     if args.trim:
         canvas = trim_canvas(canvas, pad=args.pad)
 
-    pal_rgba: list[RGBA] | None = None
-    if getattr(args, "palette_file", None):
-        raw_pal = json.loads(Path(args.palette_file).read_text(encoding="utf-8"))
-        hex_list = raw_pal.get("palette", raw_pal) if isinstance(raw_pal, dict) else raw_pal
-        pal_rgba = [parse_color(c, {}) for c in hex_list]
-        pal_rgba = [c for c in pal_rgba if c[3] > 0]
-    elif args.palette:
-        pal_dict = get_palette(args.palette)
-        pal_rgba = [c for c in pal_dict.values() if c[3] > 0]
+    dither_width = getattr(args, "dither_width", 0.40)
 
     # If mode=True and colors/palette requested, quantize before mode-resize
     extracted_pal: list[RGBA] = []
@@ -500,6 +501,7 @@ def _cmd_pixelate(args) -> int:
             n=args.colors or len(pal_rgba or []) or 16,
             palette=pal_rgba,
             dither=args.dither,
+            dither_width=dither_width,
         )
 
     if args.width or args.height:
@@ -512,6 +514,7 @@ def _cmd_pixelate(args) -> int:
             n=args.colors or len(pal_rgba or []) or 16,
             palette=pal_rgba,
             dither=args.dither,
+            dither_width=dither_width,
         )
 
     if args.cleanup:
@@ -560,30 +563,87 @@ def _cmd_pixelate(args) -> int:
     if args.scale > 1:
         canvas = filters.scale(canvas, args.scale)
 
-    exporter.export_png(canvas, args.output)
+    exporter.export_png(canvas, out_path)
 
     used_colors = list(dict.fromkeys(px for px in canvas.pixels if px[3] > 0))
-    pal_hex = [_rgba_to_hex(c) for c in (extracted_pal or used_colors[:32])]
+    pal_used = extracted_pal or used_colors[:32]
+    pal_hex = [_rgba_to_hex(c) for c in pal_used]
+    report = {
+        "ok": True,
+        "input": str(in_path),
+        "output": str(out_path),
+        "width": canvas.width,
+        "height": canvas.height,
+        "unique_colors": len(used_colors),
+        "palette": pal_hex,
+        "hue_ramp_5": hue_ramp_from(pal_used, n=5),
+    }
+    return report, pal_used
 
+
+def _cmd_pixelate(args) -> int:
+    import json
+    from .palettes import get_palette
+
+    pal_rgba: list[RGBA] | None = None
+    if getattr(args, "palette_file", None):
+        raw_pal = json.loads(Path(args.palette_file).read_text(encoding="utf-8"))
+        hex_list = raw_pal.get("palette", raw_pal) if isinstance(raw_pal, dict) else raw_pal
+        pal_rgba = [parse_color(c, {}) for c in hex_list]
+        pal_rgba = [c for c in pal_rgba if c[3] > 0]
+    elif args.palette:
+        pal_dict = get_palette(args.palette)
+        pal_rgba = [c for c in pal_dict.values() if c[3] > 0]
+
+    inputs: list[str] = args.input if isinstance(args.input, list) else [args.input]
+    batch_mode = len(inputs) > 1 or Path(args.output).is_dir()
+
+    if batch_mode:
+        out_dir = Path(args.output)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        reports: list[dict[str, Any]] = []
+        shared_pal = pal_rgba
+        for idx, src in enumerate(inputs):
+            out_file = out_dir / f"{Path(src).stem}.png"
+            rep, extracted = _pixelate_single(src, out_file, args, shared_pal)
+            reports.append(rep)
+            if idx == 0 and shared_pal is None and extracted:
+                shared_pal = extracted
+        first_pal_hex = reports[0]["palette"] if reports else []
+        first_ramp = reports[0]["hue_ramp_5"] if reports else []
+        if getattr(args, "save_palette", None):
+            out_pal = Path(args.save_palette)
+            out_pal.parent.mkdir(parents=True, exist_ok=True)
+            out_pal.write_text(
+                json.dumps({"palette": first_pal_hex, "hue_ramp_5": first_ramp}, indent=2),
+                encoding="utf-8",
+            )
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "ok": True,
+                        "batch": True,
+                        "count": len(reports),
+                        "output_dir": str(out_dir),
+                        "palette": first_pal_hex,
+                        "hue_ramp_5": first_ramp,
+                        "items": reports,
+                    },
+                    indent=2,
+                )
+            )
+        return 0
+
+    report, _extracted = _pixelate_single(inputs[0], args.output, args, pal_rgba)
     if getattr(args, "save_palette", None):
         out_pal = Path(args.save_palette)
         out_pal.parent.mkdir(parents=True, exist_ok=True)
         out_pal.write_text(
-            json.dumps({"palette": pal_hex, "hue_ramp_5": hue_ramp_from(extracted_pal or used_colors, n=5)}, indent=2),
+            json.dumps({"palette": report["palette"], "hue_ramp_5": report["hue_ramp_5"]}, indent=2),
             encoding="utf-8",
         )
-
     if args.json:
-        report = {
-            "ok": True,
-            "input": str(args.input),
-            "output": str(args.output),
-            "width": canvas.width,
-            "height": canvas.height,
-            "unique_colors": len(used_colors),
-            "palette": pal_hex,
-            "hue_ramp_5": hue_ramp_from(extracted_pal or used_colors, n=5),
-        }
         print(json.dumps(report, indent=2))
     return 0
 
@@ -594,8 +654,8 @@ def register(sub) -> None:
         "pixelate",
         help="Convert a reference image (PNG/JPG/WEBP) into clean pixel art (remove-bg, trim, resize, quantize, smooth-edge, outline).",
     )
-    p.add_argument("input", help="Path to the source reference image.")
-    p.add_argument("-o", "--output", required=True, help="Output PNG path.")
+    p.add_argument("input", nargs="+", help="Path(s) to source reference image(s). Multiple inputs run in batch mode with a shared palette.")
+    p.add_argument("-o", "--output", required=True, help="Output PNG path (or output directory when processing multiple inputs).")
     p.add_argument("--crop", default=None, help="Crop source region 'X,Y,W,H' before processing.")
     p.add_argument("--remove-bg", action="store_true", help="Remove plain/solid background.")
     p.add_argument("--bg-tol", type=float, default=48.0, help="Background color tolerance (default: 48).")
@@ -613,6 +673,7 @@ def register(sub) -> None:
     p.add_argument("--save-palette", default=None, help="Save extracted hex palette to a JSON file for reuse on other frames.")
     p.add_argument("--dither", action="store_true", default=True, help="Enable band-edge Bayer 4x4 dithering (default: on).")
     p.add_argument("--no-dither", dest="dither", action="store_false", help="Disable dithering during quantization.")
+    p.add_argument("--dither-width", type=float, default=0.40, help="Band-edge Bayer dither strip width in [0.0..1.0] (0=flat bands, default: 0.40).")
     p.add_argument("--cleanup", action="store_true", help="Remove stray/orphan pixels.")
     p.add_argument("--cleanup-tol", type=float, default=20.0, help="Cleanup color tolerance (default: 20).")
     p.add_argument("--keep-lone", action="store_true", help="Keep isolated single pixels (e.g. floating sparks) during --cleanup.")

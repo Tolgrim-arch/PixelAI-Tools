@@ -112,6 +112,53 @@ class TestPixelateEnhancements(unittest.TestCase):
             self.assertTrue(data2["ok"])
             self.assertTrue(out2_png.exists())
 
+    def test_pixelate_dither_width_and_batch_shared_palette(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            f0 = tmp_path / "f0.png"
+            f1 = tmp_path / "f1.png"
+            out_dir = tmp_path / "out_frames"
+
+            # Create two gradient frames
+            img0 = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+            img1 = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+            for y in range(16):
+                for x in range(16):
+                    v = int((x / 15) * 255)
+                    img0.putpixel((x, y), (v, 60, 255 - v, 255))
+                    img1.putpixel((x, y), (min(255, v + 20), 60, max(0, 235 - v), 255))
+            img0.save(f0)
+            img1.save(f1)
+
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pixelai",
+                    "pixelate",
+                    str(f0),
+                    str(f1),
+                    "-o",
+                    str(out_dir),
+                    "--colors",
+                    "4",
+                    "--dither-width",
+                    "0.25",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(res.stdout)
+            self.assertTrue(data["ok"])
+            self.assertTrue(data["batch"])
+            self.assertEqual(data["count"], 2)
+            self.assertTrue((out_dir / "f0.png").exists())
+            self.assertTrue((out_dir / "f1.png").exists())
+            # Both frames share the exact same palette extracted from f0
+            self.assertEqual(data["items"][0]["palette"], data["items"][1]["palette"])
+
 
 if __name__ == "__main__":
     unittest.main()
