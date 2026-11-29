@@ -645,3 +645,20 @@ Drop [SKILL.md](SKILL.md) into your project or let your agent run `python -m pix
 
 ## License
 MIT
+## Native Pixel Grid Recovery (`pixelai normalize`)
+
+Recover crisp, true 1:1 native pixel art from upscaled, blurry, bilinearly resampled, JPEG-compressed, Pinterest, or AI-generated pixel-art images.
+
+```bash
+# Recover native 1:1 pixel art, save a diagnostic grid overlay, and extract the native palette
+pixelai normalize blurry_ref.png -o native.png --overlay grid.png --extract-palette ref_palette.json --dark-stroke --json
+
+# Batch-normalize a folder of reference sprites
+pixelai normalize refs_dir/ -o native_dir/ --extract-palette palettes_dir/ --json
+```
+
+Key capabilities:
+- **Multi-detector consensus + arbitration:** Combines banded autocorrelation, boundary run-length combs, and shift self-similarity, with within-cell variance contrast and round-trip distillability arbitration for fractional scales, blur, and JPEG 8x8 block interference.
+- **Adaptive gradient cut-snapping:** Snaps interior grid boundaries to local luminance gradient maxima within ±30% of cell size (with sliver protection) so slightly warped or drifting pseudo-pixel grids lock cleanly onto real cells.
+- **Center-weighted two-stage reconstruction:** Votes on structural labels with triangular center-weighting to suppress border bleed, then recovers un-quantized colors (`--color-mode median|mode|center`) from original pixels so rare highlights and 1px accents are preserved.
+- **Reference-style palette extraction (`--extract-palette`):** Exports the recovered native sprite's dominant hex palette as JSON so AI agents can inspect true proportions and immediately reuse the exact color ramp.
