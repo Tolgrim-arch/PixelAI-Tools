@@ -998,6 +998,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_bend(sub)
     from pixelai.vfx_cli import register as register_vfx
     register_vfx(sub)
+    from pixelai.filter_cli import register as register_filter
+    register_filter(sub)
     return parser
 
 
