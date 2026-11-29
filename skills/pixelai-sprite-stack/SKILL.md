@@ -49,20 +49,25 @@ Key flags:
 ```bash
 pixelai stack bake car_slices.png --slices 14 -o car_16dir.png \
   --directions 16 --cols 4 --squash 0.5 --spacing 1.0 --scale 2 \
-  --normals car_normals.png --emissive car_emissive.png \
+  --normals car_normals.png --emissive car_emissive.png --materials car_materials.png \
   --meta car_16dir.json --gif car_spin.gif --html car_viewer.html
 ```
 
 ### 4. Multi-Part Articulated Rigs (`pixelai stack rig`)
-For rotating turrets over hulls, hinged chests, or spinning rotors, export a multi-part rig (`rig.json` + per-part albedo/normal/emissive/material strips + interactive rig viewer):
+For rotating turrets over hulls, hinged chests, or spinning rotors, export a multi-part rig (`rig.json` + per-part albedo/normal/emissive/material strips + optional 2D `DecalSpec` planes + interactive rig viewer) or bake a depth-buffered multi-directional spritesheet directly from a preset or custom `rig.json` manifest:
 ```bash
-pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
+# Export preset + viewer + depth-buffered 16-direction spritesheet
+pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html --bake out/tank_16dir.png --directions 16
+
+# View or bake any custom rig.json manifest
+pixelai stack rig --from-manifest out/tank_rig/rig.json --html out/tank_rig/viewer.html --bake out/tank_16dir.png
 ```
 Built-in presets: `tank`, `chest`, `rotorcraft`.
+Python sculpting helpers in `pixelai.stack_core.VoxelVolume`: `fill_box`, `rrect_prism`, `cylinder`, `sphere`, `tube`, `foliage_tuft`, `engrave`, `bevel_edges`, `shade_surface`, and `apply_patina`.
 
 ### 5. Standalone Interactive Viewer & Engine Integration
 ```bash
-pixelai stack view car_slices.png --slices 14 -o car_viewer.html --emissive car_emissive.png
+pixelai stack view car_slices.png --slices 14 -o car_viewer.html --normals car_normals.png --emissive car_emissive.png --materials car_materials.png
 ```
 The generated `.html` file is 100% self-contained (all PNGs inlined as base64) with Turntable, Exploded, and Slice Scan modes, Time of Day lighting, and one-click 16-direction PNG spritesheet export.
 
