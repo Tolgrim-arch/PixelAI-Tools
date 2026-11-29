@@ -268,7 +268,7 @@ def _cmd_filter(args: Any) -> int:
     else:
         export_png(processed[0], out_path)
 
-    result = {
+    result: dict[str, Any] = {
         "ok": True,
         "input": str(in_path),
         "output": str(out_path),
@@ -276,6 +276,46 @@ def _cmd_filter(args: Any) -> int:
         "width": processed[0].width,
         "height": processed[0].height,
     }
+
+    compare_out = getattr(args, "compare_outlines", None)
+    if compare_out:
+        from pixelai.compose import compose_sheet
+
+        base = processed[0]
+        ld_raw = str(getattr(args, "light_dir", "-1,-1") or "-1,-1").split(",")
+        ld = (int(float(ld_raw[0])), int(float(ld_raw[1]))) if len(ld_raw) >= 2 else (-1, -1)
+        out_col = parse_color(args.outline) if getattr(args, "outline", None) else (26, 18, 24, 255)
+        lit_col = parse_color(args.selout_lit) if getattr(args, "selout_lit", None) else None
+        shade_col = parse_color(args.selout_shade) if getattr(args, "selout_shade", None) else None
+
+        sel_v = flt.outline(
+            base,
+            color=out_col,
+            selout=True,
+            directional_selout=True,
+            selout_lit=lit_col,
+            selout_shade=shade_col,
+            auto_pad=True,
+        )
+        rim_base = flt.rim_light(base, direction=ld)
+        rim_sel_v = flt.outline(
+            rim_base,
+            color=out_col,
+            selout=True,
+            directional_selout=True,
+            selout_lit=lit_col,
+            selout_shade=shade_col,
+            auto_pad=True,
+        )
+        sheet = compose_sheet(
+            [(base, "LINELESS"), (sel_v, "SELOUT"), (rim_sel_v, "RIM+SELOUT")],
+            cols=3,
+            fit=192,
+            gap=8,
+        )
+        export_png(sheet, compare_out)
+        result["compare_outlines"] = str(compare_out)
+
     if getattr(args, "json", False):
         print(json.dumps(result, indent=2))
     else:
@@ -331,5 +371,10 @@ def register(subparsers: Any) -> None:
     p.add_argument("--wrap", action="store_true", help="Wrap pixels around edges when using --shift (ideal for seamless tiles).")
     p.add_argument("--pad", type=int, default=0, help="Add N pixels of transparent padding on all sides.")
     p.add_argument("--scale", type=int, default=1, help="Nearest-neighbor integer upscale factor (default: 1).")
+    p.add_argument(
+        "--compare-outlines",
+        default=None,
+        help="Optional PNG path to export a 3-up review sheet comparing LINELESS, SELOUT, and RIM+SELOUT.",
+    )
     p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
     p.set_defaults(func=_cmd_filter)
