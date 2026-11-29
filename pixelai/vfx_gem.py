@@ -394,6 +394,60 @@ def draw_nova_smoke(
             canvas.set_pixel(px, py, cols[idx])
 
 
+def volley_beams(
+    width_px: int,
+    height_px: int,
+    count: int = 3,
+    *,
+    t0: float = 0.0,
+    gap: float = 0.12,
+    beam_width: float = 4.0,
+    warn_dur: float = 0.35,
+    fire_dur: float = 0.50,
+    origin_x: float | None = None,
+    origin_y: float | None = None,
+    target_x: float | None = None,
+    target_y: float | None = None,
+    spread: float = 0.0,
+    seed: int = 7,
+) -> list[dict[str, float]]:
+    """Build a staggered multi-beam volley schedule for ``draw_beams``.
+
+    If ``origin_x``/``origin_y`` or ``target_x``/``target_y`` are given, beams fan
+    around the anchor using ``spread`` (in pixels); otherwise beams are distributed
+    evenly across the canvas width from top to bottom.
+    """
+    n = max(1, int(count))
+    out: list[dict[str, float]] = []
+    for i in range(n):
+        frac = (i + 0.5) / n if n > 1 else 0.5
+        jitter = (math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453) % 1.0 - 0.5
+        offset = (frac - 0.5) * spread + jitter * (spread * 0.15)
+        if origin_x is not None or origin_y is not None or target_x is not None or target_y is not None:
+            bx0 = (origin_x if origin_x is not None else width_px * frac) + (offset if origin_x is None else 0.0)
+            by0 = origin_y if origin_y is not None else 0.0
+            bx1 = (target_x if target_x is not None else width_px * frac) + offset
+            by1 = target_y if target_y is not None else float(height_px - 1)
+        else:
+            bx0 = (i + 1) * width_px / (n + 1) + offset
+            by0 = 0.0
+            bx1 = bx0
+            by1 = float(height_px - 1)
+        out.append(
+            {
+                "x0": bx0,
+                "y0": by0,
+                "x1": bx1,
+                "y1": by1,
+                "width": float(beam_width),
+                "t0": float(t0) + i * float(gap),
+                "warn_dur": float(warn_dur),
+                "fire_dur": float(fire_dur),
+            }
+        )
+    return out
+
+
 def draw_beams(
     canvas: Canvas,
     spec: dict[str, Any],
@@ -401,21 +455,33 @@ def draw_beams(
     frame_idx: int = 0,
     total_frames: int = 1,
 ) -> None:
-    """Warning laser lines transitioning into bright beams with bloom."""
+    """Warning laser lines transitioning into bright beams with bloom and volley scheduling."""
     cols = _resolve_colors(
         spec.get("colors") or spec.get("cols"),
         [(120, 220, 255, 255), (255, 255, 255, 255)],
         palette,
     )
     t = float(spec.get("t", frame_idx / max(1, total_frames)))
+    default_warn = float(spec.get("warn_dur", 0.35))
+    default_fire = float(spec.get("fire_dur", 0.50))
     beams_list = spec.get("beams")
     if not beams_list:
-        count = int(spec.get("count", 3))
-        width = float(spec.get("width", 4.0))
-        beams_list = [
-            {"x0": int((i + 1) * canvas.width / (count + 1)), "y0": 0, "x1": int((i + 1) * canvas.width / (count + 1)), "y1": canvas.height - 1, "width": width, "t0": i * 0.12}
-            for i in range(count)
-        ]
+        beams_list = volley_beams(
+            canvas.width,
+            canvas.height,
+            count=int(spec.get("count", 3)),
+            t0=float(spec.get("t0", 0.0)),
+            gap=float(spec.get("gap", 0.12)),
+            beam_width=float(spec.get("width", 4.0)),
+            warn_dur=default_warn,
+            fire_dur=default_fire,
+            origin_x=float(spec["origin_x"]) if spec.get("origin_x") is not None else None,
+            origin_y=float(spec["origin_y"]) if spec.get("origin_y") is not None else None,
+            target_x=float(spec["target_x"]) if spec.get("target_x") is not None else None,
+            target_y=float(spec["target_y"]) if spec.get("target_y") is not None else None,
+            spread=float(spec.get("spread", 0.0)),
+            seed=int(spec.get("seed", 7)),
+        )
 
     warn_col = cols[0]
     core_col = cols[-1]
@@ -425,14 +491,17 @@ def draw_beams(
         x1, y1 = float(b["x1"]), float(b["y1"])
         bw = float(b.get("width", 4.0))
         t0 = float(b.get("t0", 0.0))
+        warn_d = max(0.0, float(b.get("warn_dur", default_warn)))
+        fire_d = max(1e-4, float(b.get("fire_dur", default_fire)))
         dt = t - t0
         if dt < 0:
             continue
-        if dt < 0.35:
+        if dt < warn_d:
             if int(dt * 20) % 2 == 0:
                 canvas.draw_line(round(x0), round(y0), round(x1), round(y1), warn_col)
-        elif dt < 0.85:
-            phase = 1.0 - abs((dt - 0.6) / 0.25)
+        elif dt < warn_d + fire_d:
+            half = fire_d * 0.5
+            phase = 1.0 - abs((dt - (warn_d + half)) / max(1e-4, half))
             cur_w = max(1.0, bw * (0.5 + 0.5 * phase))
             dx, dy = x1 - x0, y1 - y0
             l2 = max(1e-6, dx * dx + dy * dy)
