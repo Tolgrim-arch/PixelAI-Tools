@@ -323,13 +323,15 @@ def render_check_sheet(
     pad = 12
 
     top_row_h = 0
+    top_row_w = 0
     if views is not None:
         v_list = [views.top, views.side, views.front, views.back]
         top_row_h = max(v.height * 2 for v in v_list) + 28
+        top_row_w = sum(v.width * 2 + 24 for v in v_list) + pad * 2
 
     sweep_w = cell_w * 4 + pad * 2
     sweep_h = cell_h * 2 + pad * 2
-    total_w = max(sweep_w + exploded.width + pad * 2, 320)
+    total_w = max(sweep_w + exploded.width + pad * 2, top_row_w, 320)
     total_h = top_row_h + sweep_h + pad * 2
 
     canvas = Image.new("RGBA", (total_w, total_h), (28, 30, 38, 255))
