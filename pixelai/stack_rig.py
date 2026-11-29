@@ -460,6 +460,70 @@ def bake_rig_directions_sheet(
     return sheet, meta
 
 
+def render_rig_turntable_gif(
+    manifest_path: str,
+    out_path: str,
+    frames: int = 24,
+    fps: int = 12,
+    squash: float = 0.5,
+    spacing: float = 1.0,
+    scale: int = 2,
+    style: str = "ext_outline",
+    animate_hinges: bool = False,
+) -> Dict[str, Any]:
+    """Render a 360-degree depth-buffered turntable GIF from a rig.json manifest."""
+    n = max(4, int(frames))
+    manifest, _ = load_rig_manifest(manifest_path)
+    parts = manifest.get("parts", [])
+    rendered: List[Image.Image] = []
+    base_size: Optional[Tuple[int, int]] = None
+
+    for i in range(n):
+        t = i / float(n)
+        ang = 360.0 * t
+        part_angles: Dict[str, float] = {}
+        if animate_hinges:
+            wave = 0.5 * (1.0 - math.cos(2.0 * math.pi * t))
+            for p in parts:
+                lo = float(p.get("min_deg", 0.0))
+                hi = float(p.get("max_deg", 0.0))
+                if hi > lo:
+                    part_angles[str(p["name"])] = lo + (hi - lo) * wave
+        fr = render_rig_angle_from_manifest(
+            manifest_path,
+            angle_deg=ang,
+            part_angles=part_angles or None,
+            squash=squash,
+            spacing=spacing,
+            scale=scale,
+            style=style,
+            canvas_size=base_size,
+        )
+        if base_size is None:
+            base_size = (fr.width // max(1, scale), fr.height // max(1, scale))
+        rendered.append(fr)
+
+    duration_ms = max(20, int(round(1000.0 / max(1, fps))))
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    rendered[0].save(
+        out_path,
+        save_all=True,
+        append_images=rendered[1:],
+        duration=duration_ms,
+        loop=0,
+        disposal=2,
+        transparency=0,
+    )
+    return {
+        "path": out_path,
+        "frames": n,
+        "fps": fps,
+        "animate_hinges": animate_hinges,
+        "width": rendered[0].width,
+        "height": rendered[0].height,
+    }
+
+
 def generate_rig_viewer_html_from_manifest(
     manifest_path: str,
     title: Optional[str] = None,
