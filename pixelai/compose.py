@@ -268,8 +268,116 @@ def _cmd_gif(args: Any) -> int:
     return 0
 
 
+def unpack_frames(
+    input_path: str | Path,
+    out_dir: str | Path,
+    *,
+    cell: tuple[int, int] | None = None,
+    cols: int = 0,
+    rows: int = 0,
+    pad: int = 0,
+    prefix: str = "frame_",
+    skip_empty: bool = False,
+) -> dict[str, Any]:
+    """Unpack an animated GIF or grid spritesheet PNG into individual PNG frame files."""
+    from pixelai.filter_cli import load_image_frames
+    from pixelai import filters as flt
+
+    in_path = Path(input_path)
+    dest = Path(out_dir)
+    dest.mkdir(parents=True, exist_ok=True)
+
+    frames, durations, loop = load_image_frames(in_path)
+    extracted: list[Canvas] = []
+    out_durations: list[int] = []
+
+    if len(frames) > 1 and cell is None and cols <= 0 and rows <= 0:
+        extracted = frames
+        out_durations = durations
+    else:
+        sheet = frames[0]
+        if cell is not None:
+            cw, ch = cell
+            step_x = cw + pad
+            step_y = ch + pad
+            grid_cols = max(1, (sheet.width + pad) // step_x)
+            grid_rows = max(1, (sheet.height + pad) // step_y)
+        elif cols > 0 or rows > 0:
+            grid_cols = max(1, cols or 1)
+            grid_rows = max(1, rows or 1)
+            cw = (sheet.width - pad * (grid_cols - 1)) // grid_cols
+            ch = (sheet.height - pad * (grid_rows - 1)) // grid_rows
+            if cw <= 0 or ch <= 0:
+                raise ValueError(f"Invalid grid {grid_cols}x{grid_rows} for image {sheet.width}x{sheet.height}")
+            step_x = cw + pad
+            step_y = ch + pad
+        else:
+            extracted = [sheet]
+            out_durations = [durations[0] if durations else 100]
+            grid_cols = grid_rows = 0
+            cw = ch = step_x = step_y = 0
+
+        if grid_cols > 0 and grid_rows > 0:
+            for r in range(grid_rows):
+                for c in range(grid_cols):
+                    x0 = c * step_x
+                    y0 = r * step_y
+                    if x0 + cw > sheet.width or y0 + ch > sheet.height:
+                        continue
+                    tile = flt.crop(sheet, x0, y0, cw, ch)
+                    if skip_empty and not any(px[3] > 0 for px in tile.pixels):
+                        continue
+                    extracted.append(tile)
+                    out_durations.append(100)
+
+    written: list[str] = []
+    for idx, frame in enumerate(extracted):
+        fp = dest / f"{prefix}{idx:03d}.png"
+        export_png(frame, fp)
+        written.append(str(fp))
+
+    return {
+        "ok": True,
+        "input": str(in_path),
+        "output_dir": str(dest),
+        "frames": len(written),
+        "width": extracted[0].width if extracted else 0,
+        "height": extracted[0].height if extracted else 0,
+        "durations_ms": out_durations,
+        "loop": loop,
+        "files": written,
+    }
+
+
+def _cmd_unpack(args: Any) -> int:
+    cell: tuple[int, int] | None = None
+    if args.cell:
+        parts = args.cell.lower().replace("×", "x").split("x")
+        if len(parts) != 2:
+            raise ValueError(f"Expected WxH for --cell, got {args.cell!r}")
+        cell = (int(parts[0]), int(parts[1]))
+
+    payload = unpack_frames(
+        args.input,
+        args.output_dir,
+        cell=cell,
+        cols=args.cols,
+        rows=args.rows,
+        pad=args.pad,
+        prefix=args.prefix,
+        skip_empty=args.skip_empty,
+    )
+    if args.meta:
+        Path(args.meta).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(f"Unpacked {payload['frames']} frame(s) ({payload['width']}x{payload['height']}) -> {args.output_dir}")
+    return 0
+
+
 def register(subparsers: Any) -> None:
-    """Register `sheet`, `pack-frames`, and `gif` CLI subcommands."""
+    """Register `sheet`, `pack-frames`, `gif`, and `unpack` CLI subcommands."""
     sheet_p = subparsers.add_parser(
         "sheet",
         help="Arrange PNG images or unpacked GIF frames into a labeled preview contact sheet.",
@@ -313,3 +421,19 @@ def register(subparsers: Any) -> None:
     gif_p.add_argument("--loop", type=int, default=0, help="GIF loop count (0 = infinite, default: 0).")
     gif_p.add_argument("--json", action="store_true", help="Print JSON summary.")
     gif_p.set_defaults(func=_cmd_gif)
+
+    unpack_p = subparsers.add_parser(
+        "unpack",
+        help="Unpack an animated GIF or grid spritesheet PNG into individual PNG frame files.",
+    )
+    unpack_p.add_argument("input", help="Input animated GIF or spritesheet PNG file.")
+    unpack_p.add_argument("-o", "--output-dir", required=True, help="Destination directory for extracted PNG frames.")
+    unpack_p.add_argument("--cell", help="Cell size WxH for slicing a spritesheet (e.g. 32x32).")
+    unpack_p.add_argument("--cols", type=int, default=0, help="Grid columns for slicing a spritesheet.")
+    unpack_p.add_argument("--rows", type=int, default=0, help="Grid rows for slicing a spritesheet.")
+    unpack_p.add_argument("--pad", type=int, default=0, help="Padding between spritesheet cells in pixels (default: 0).")
+    unpack_p.add_argument("--prefix", default="frame_", help="Output filename prefix (default: frame_).")
+    unpack_p.add_argument("--skip-empty", action="store_true", help="Skip fully transparent cells when slicing a spritesheet.")
+    unpack_p.add_argument("--meta", help="Optional JSON path to write extracted frame metadata and durations.")
+    unpack_p.add_argument("--json", action="store_true", help="Print JSON summary.")
+    unpack_p.set_defaults(func=_cmd_unpack)
