@@ -454,16 +454,18 @@ def detect_selfsim_axis(
 # Stage 2 Arbitration: Within-Cell Variance Contrast & Round-Trip Distillability
 # ---------------------------------------------------------------------------
 
-def _estimate_phase_offset(profiles: list[list[float]], step: float) -> float:
-    """Find optimal sub-pixel grid phase offset in [0, step) maximizing boundary energy."""
+def _estimate_comb_phase(profiles: list[list[float]], step: float) -> tuple[float, float]:
+    """Return (phase, strength) maximizing boundary energy in [0, step).
+
+    Strength is peak/mean of the phase response; high values indicate crisp
+    grid boundaries while low values indicate heavy blur or anti-aliasing.
+    """
     if not profiles or step < 1.5:
-        return 0.0
-    # Use the full-image profile (last profile in list)
+        return 0.0, 0.0
     prof = profiles[-1]
     n = len(prof)
     n_steps = max(8, min(24, int(round(step * 4))))
-    best_off = 0.0
-    best_val = -1.0
+    resp: list[float] = []
 
     for idx in range(n_steps):
         off = (idx / n_steps) * step
@@ -474,12 +476,90 @@ def _estimate_phase_offset(profiles: list[list[float]], step: float) -> float:
             acc += _interp_1d(prof, pos)
             cnt += 1
             pos += step
-        if cnt > 0:
-            avg = acc / cnt
-            if avg > best_val:
-                best_val = avg
+        resp.append(acc / cnt if cnt > 0 else 0.0)
+
+    best_idx = max(range(n_steps), key=lambda i: resp[i])
+    mean_val = sum(resp) / n_steps
+    strength = resp[best_idx] / (mean_val + 1e-9)
+
+    # Cyclic parabolic sub-bin refinement
+    lo = resp[(best_idx - 1) % n_steps]
+    mid = resp[best_idx]
+    hi = resp[(best_idx + 1) % n_steps]
+    denom = lo - 2.0 * mid + hi
+    delta = 0.5 * (lo - hi) / denom if abs(denom) > 1e-12 else 0.0
+    delta = max(-1.0, min(1.0, delta))
+    phase = ((best_idx + delta) / n_steps) * step
+    return phase % step, strength
+
+
+def _variance_minimizing_phase_1d(
+    lum: list[list[float]],
+    step: float,
+    axis: str,
+) -> float:
+    """Find grid phase in [0, step) minimizing within-cell luminance variance."""
+    h = len(lum)
+    w = len(lum[0]) if h else 0
+    dim = w if axis == "x" else h
+    other = h if axis == "x" else w
+    if dim < 4 or other < 1 or step < 1.5:
+        return 0.0
+
+    # Sample up to 24 evenly spaced scanlines along the perpendicular axis
+    line_step = max(1, other // 24)
+    lines = list(range(0, other, line_step))
+    n_phases = max(6, min(12, int(round(step * 2))))
+    best_off = 0.0
+    best_var = float("inf")
+
+    for p_idx in range(n_phases):
+        off = (p_idx / n_phases) * step
+        n_cells = max(1, int(math.floor((dim - off) / step)))
+        if n_cells < 2:
+            continue
+        cell_step = max(1, n_cells // 24)
+        var_sum = 0.0
+        var_cnt = 0
+
+        for c in range(0, n_cells, cell_step):
+            c0 = max(0, int(math.floor(off + c * step)))
+            c1 = min(dim, int(math.ceil(off + (c + 1) * step)))
+            if c1 - c0 < 2:
+                continue
+            for ln in lines:
+                if axis == "x":
+                    row = lum[ln]
+                    vals = [row[x] for x in range(c0, c1)]
+                else:
+                    vals = [lum[y][ln] for y in range(c0, c1)]
+                m = sum(vals) / len(vals)
+                var_sum += sum((v - m) ** 2 for v in vals) / len(vals)
+                var_cnt += 1
+
+        if var_cnt > 0:
+            avg_var = var_sum / var_cnt
+            if avg_var < best_var:
+                best_var = avg_var
                 best_off = off
     return best_off
+
+
+def _estimate_phase_offset(
+    profiles: list[list[float]],
+    step: float,
+    lum: list[list[float]] | None = None,
+    axis: str | None = None,
+) -> float:
+    """Find optimal sub-pixel grid phase offset in [0, step).
+
+    Trusts the gradient comb phase when boundary peaks are strong; falls back
+    to within-cell variance minimization on heavily blurred or mushy images.
+    """
+    phase, strength = _estimate_comb_phase(profiles, step)
+    if strength >= 1.35 or lum is None or axis not in ("x", "y"):
+        return phase
+    return _variance_minimizing_phase_1d(lum, step, axis)
 
 
 def _within_cell_variance_contrast(
@@ -704,8 +784,8 @@ def detect_grid(
         cols = max(1, int(round(w / cons_x)))
         rows = max(1, int(round(h / cons_y)))
         if _aspect_sane(cols, rows, w, h):
-            off_x = _estimate_phase_offset(prof_x, cons_x)
-            off_y = _estimate_phase_offset(prof_y, cons_y)
+            off_x = _estimate_phase_offset(prof_x, cons_x, lum=lum, axis="x")
+            off_y = _estimate_phase_offset(prof_y, cons_y, lum=lum, axis="y")
             tag = "fast:" + "+".join(sorted(set(names_x) & set(names_y)) or names_x)
             return GridDetectionResult(
                 step_x=cons_x,
@@ -728,8 +808,8 @@ def detect_grid(
             sx = sy = 0.5 * (sx + sy)
         cols = max(1, int(round(w / max(sx, 1.0))))
         rows = max(1, int(round(h / max(sy, 1.0))))
-        off_x = _estimate_phase_offset(prof_x, sx)
-        off_y = _estimate_phase_offset(prof_y, sy)
+        off_x = _estimate_phase_offset(prof_x, sx, lum=lum, axis="x")
+        off_y = _estimate_phase_offset(prof_y, sy, lum=lum, axis="y")
         return GridDetectionResult(
             step_x=sx,
             step_y=sy,
@@ -742,7 +822,8 @@ def detect_grid(
             detectors=det_info,
         )
 
-    # Stage 2: Principled Arbitration (variance contrast + round-trip distillability)
+    # Stage 2: Principled Arbitration (variance contrast + round-trip distillability
+    # + detector agreement + JPEG 8x8 lattice guard + smallest-qualified-peak rule)
     cand_x_set: set[float] = set()
     cand_y_set: set[float] = set()
     for _, s, _ in est_x:
@@ -796,29 +877,48 @@ def detect_grid(
                     if _aspect_sane(cols_t, rows_t, w, h):
                         pairs.append((sx, sy))
 
-    best_pair = (all_cands[0], all_cands[0])
-    best_total = -1e9
+    scored_pairs: list[tuple[float, float, float]] = []
 
     for sx, sy in pairs:
         cols = max(1, int(round(w / sx)))
         rows = max(1, int(round(h / sy)))
         if cols < 4 or rows < 4:
             continue
-        off_x = _estimate_phase_offset(prof_x, sx)
-        off_y = _estimate_phase_offset(prof_y, sy)
+        off_x = _estimate_phase_offset(prof_x, sx, lum=lum, axis="x")
+        off_y = _estimate_phase_offset(prof_y, sy, lum=lum, axis="y")
         var_c = _within_cell_variance_contrast(lum, sx, sy, off_x, off_y)
         distill = _round_trip_distillability(img_proxy, min(cols, pw), min(rows, ph))
         comb_bonus = 0.5 * (max(0.0, _comb_score(acf_x, sx)) + max(0.0, _comb_score(acf_y, sy)))
+
+        # JPEG 8x8 DCT block lattice guard: dampen phase-0 8px comb spikes slightly
+        # so a true non-8 grid with better variance contrast & distillability wins.
+        if abs(sx - 8.0) < 0.15 and abs(sy - 8.0) < 0.15:
+            near_zero_x = min(off_x, sx - off_x) < 0.6
+            near_zero_y = min(off_y, sy - off_y) < 0.6
+            if near_zero_x and near_zero_y:
+                comb_bonus *= 0.82
+
+        # Reward candidates supported by multiple Stage 1 detectors
+        n_agree_x = sum(1 for _, ds, _ in est_x if ds > 0 and _counts_agree(cols, max(1, int(round(w / ds)))))
+        n_agree_y = sum(1 for _, ds, _ in est_y if ds > 0 and _counts_agree(rows, max(1, int(round(h / ds)))))
+        agree_bonus = 1.0 + 0.125 * max(0, (n_agree_x + n_agree_y) - 2)
+
         # Mild square preference when aspect is close
         sq_bonus = 1.05 if abs(sx - sy) < 0.05 else 1.0
         # Multiplicative fusion: sub-divisors (s/2, s/3) have near-zero comb_bonus,
         # while 2x harmonics have high within-cell variance and poor distillability.
-        total = (comb_bonus * 10.0 + 0.05) * (1.0 + 0.35 * math.log1p(var_c) + 1.2 * distill) * sq_bonus
-        if total > best_total:
-            best_total = total
-            best_pair = (sx, sy)
+        total = (comb_bonus * 10.0 + 0.05) * (1.0 + 0.35 * math.log1p(var_c) + 1.2 * distill) * sq_bonus * agree_bonus
+        scored_pairs.append((total, sx, sy))
 
-    win_x, win_y = best_pair
+    if scored_pairs:
+        best_total = max(t[0] for t in scored_pairs)
+        # Smallest-qualified-peak rule (>= 78% of best score) prevents 2x octave traps
+        qualified = [t for t in scored_pairs if t[0] >= 0.78 * best_total]
+        _, win_x, win_y = min(qualified, key=lambda t: (t[1] + t[2], -t[0]))
+    else:
+        best_total = 0.0
+        win_x, win_y = all_cands[0], all_cands[0]
+
     # Refine winning steps with peak-train LS
     ref_x, qx = _refine_step_peak_train(acf_x, win_x)
     ref_y, qy = _refine_step_peak_train(acf_y, win_y)
@@ -831,8 +931,8 @@ def detect_grid(
 
     cols = max(1, int(round(w / win_x)))
     rows = max(1, int(round(h / win_y)))
-    off_x = _estimate_phase_offset(prof_x, win_x)
-    off_y = _estimate_phase_offset(prof_y, win_y)
+    off_x = _estimate_phase_offset(prof_x, win_x, lum=lum, axis="x")
+    off_y = _estimate_phase_offset(prof_y, win_y, lum=lum, axis="y")
 
     return GridDetectionResult(
         step_x=win_x,
