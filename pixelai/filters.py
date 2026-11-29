@@ -472,6 +472,29 @@ def trim(canvas: Canvas, pad: int = 0) -> Canvas:
     return out
 
 
+def crop(canvas: Canvas, x: int, y: int, width: int, height: int) -> Canvas:
+    """Crop a rectangular region ``(x, y, width, height)`` from ``canvas``.
+
+    Coordinates outside the source canvas remain transparent.
+    """
+    w = max(1, int(width))
+    h = max(1, int(height))
+    x0 = int(x)
+    y0 = int(y)
+    out = Canvas(w, h)
+    for dy in range(h):
+        sy = y0 + dy
+        if 0 <= sy < canvas.height:
+            for dx in range(w):
+                sx = x0 + dx
+                if 0 <= sx < canvas.width:
+                    px = canvas.get_pixel(sx, sy)
+                    if px[3] > 0:
+                        out.set_pixel(dx, dy, px)
+    _copy_meta(canvas, out)
+    return out
+
+
 def quantize(
     canvas: Canvas,
     n: int = 16,

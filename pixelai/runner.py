@@ -810,6 +810,18 @@ def _apply_post(
         for warn in lint_post_fields(post):
             canvas.warnings.append(warn)
         if kind == "outline":
+            selout_lit = (
+                parse_color(post["selout_lit"], palette)
+                if post.get("selout_lit") is not None
+                else None
+            )
+            selout_shade = (
+                parse_color(post["selout_shade"], palette)
+                if post.get("selout_shade") is not None
+                else None
+            )
+            raw_ld = post.get("light_dir", (-1, -1))
+            light_dir = (int(raw_ld[0]), int(raw_ld[1]))
             canvas = filters.outline(
                 canvas,
                 parse_color(post["color"], palette),
@@ -818,6 +830,9 @@ def _apply_post(
                 auto_pad=bool(post.get("auto_pad", False)),
                 directional_selout=bool(post.get("directional_selout", False)),
                 clean_jaggies=bool(post.get("clean_jaggies", False)),
+                selout_lit=selout_lit,
+                selout_shade=selout_shade,
+                light_dir=light_dir,
             )
         elif kind == "recolor_material":
             targets = (
@@ -882,6 +897,14 @@ def _apply_post(
             canvas = filters.erode(canvas, n=int(post.get("n", 1)))
         elif kind == "trim":
             canvas = filters.trim(canvas, pad=int(post.get("pad", 0)))
+        elif kind == "crop":
+            canvas = filters.crop(
+                canvas,
+                x=int(post["x"]),
+                y=int(post["y"]),
+                width=int(post["width"]),
+                height=int(post["height"]),
+            )
         elif kind == "quantize":
             pal_list = (
                 [parse_color(c, palette) for c in post["palette"]]
