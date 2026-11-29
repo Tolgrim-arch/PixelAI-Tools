@@ -653,3 +653,25 @@ def bitmap_text_width(text: str, scale: int = 1) -> int:
     n = len(str(text))
     return max(0, n * 4 - 1) * s
 
+
+class WrapCanvas(Canvas):
+    """Canvas variant whose horizontal coordinates wrap modulo ``width``.
+
+    Ideal for painting seamless panoramic skies, parallax terrain layers,
+    clouds, and tiling horizontal strips without clipping at the left/right edges.
+    """
+
+    def get_pixel(self, x: int, y: int) -> RGBA:
+        if self.width <= 0 or y < 0 or y >= self.height:
+            return TRANSPARENT
+        return super().get_pixel(x % self.width, y)
+
+    def set_pixel(self, x: int, y: int, color: RGBA, z: float | None = None) -> None:
+        if self.width <= 0:
+            return
+        if 0 <= y < self.height:
+            super().set_pixel(x % self.width, y, color, z=z)
+        elif color[3] > 0 and not self.clip_to_opaque:
+            self.clipped_pixels += 1
+
+

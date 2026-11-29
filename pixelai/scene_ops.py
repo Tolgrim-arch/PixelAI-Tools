@@ -575,6 +575,36 @@ def draw_flow(
                 canvas.set_pixel(x, y, _blend_rgba(dst, cols[c_idx], a))
 
 
+def tile_x(
+    fn: Callable[[float], float],
+    x: float,
+    period: float,
+    margin: float = 24.0,
+) -> float:
+    """Make a 1D scalar function periodic over ``[0, period)`` with smoothstep seam blending."""
+    p = float(period)
+    if p <= 0.0:
+        return float(fn(x))
+    xm = x % p
+    m = max(1e-6, min(float(margin), p * 0.5))
+    w = max(0.0, min(1.0, (xm - (p - m)) / m))
+    if w <= 0.0:
+        return float(fn(xm))
+    s = w * w * (3.0 - 2.0 * w)
+    return float(fn(xm)) * (1.0 - s) + float(fn(xm - p)) * s
+
+
+def tile_2d(
+    fn: Callable[[float, float], float],
+    period: float,
+    margin: float = 24.0,
+) -> Callable[[float, float], float]:
+    """Return a horizontally periodic 2D scalar function blended across ``period``."""
+    def _wrapped(x: float, y: float) -> float:
+        return tile_x(lambda xx: fn(xx, y), x, period, margin=margin)
+    return _wrapped
+
+
 def wrap_blit(dst: Canvas, src: Canvas, shift_x: int = 0, y_offset: int = 0) -> None:
     """Blit ``src`` onto ``dst`` wrapping horizontally with integer pixel shift."""
     if src.width <= 0 or src.height <= 0:
