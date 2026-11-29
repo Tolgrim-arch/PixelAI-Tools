@@ -477,7 +477,12 @@ def _cmd_pixelate(args) -> int:
         canvas = trim_canvas(canvas, pad=args.pad)
 
     pal_rgba: list[RGBA] | None = None
-    if args.palette:
+    if getattr(args, "palette_file", None):
+        raw_pal = json.loads(Path(args.palette_file).read_text(encoding="utf-8"))
+        hex_list = raw_pal.get("palette", raw_pal) if isinstance(raw_pal, dict) else raw_pal
+        pal_rgba = [parse_color(c, {}) for c in hex_list]
+        pal_rgba = [c for c in pal_rgba if c[3] > 0]
+    elif args.palette:
         pal_dict = get_palette(args.palette)
         pal_rgba = [c for c in pal_dict.values() if c[3] > 0]
 
@@ -504,25 +509,62 @@ def _cmd_pixelate(args) -> int:
         )
 
     if args.cleanup:
-        canvas = filters.cleanup(canvas, tol=args.cleanup_tol)
+        canvas = filters.cleanup(
+            canvas,
+            tol=args.cleanup_tol,
+            keep_lone=getattr(args, "keep_lone", False),
+        )
 
     if args.smooth_edge:
         canvas = smooth_edge(canvas)
 
-    if args.rim_light:
-        canvas = filters.rim_light(canvas)
+    light_dir = (-1, -1)
+    if getattr(args, "light_dir", None):
+        parts = [int(p.strip()) for p in str(args.light_dir).split(",")]
+        if len(parts) == 2:
+            light_dir = (parts[0], parts[1])
 
-    if args.outline:
+    if args.rim_light:
+        canvas = filters.rim_light(canvas, direction=light_dir)
+
+    if getattr(args, "selout_lit", None) and getattr(args, "selout_shade", None):
+        lit_col = parse_color(args.selout_lit, {})
+        shade_col = parse_color(args.selout_shade, {})
+        canvas = filters.outline(
+            canvas,
+            shade_col,
+            auto_pad=True,
+            selout_lit=lit_col,
+            selout_shade=shade_col,
+            light_dir=light_dir,
+        )
+    elif args.outline:
         col = parse_color(args.outline, {})
-        canvas = filters.outline(canvas, col, selout=args.selout, auto_pad=True)
+        canvas = filters.outline(
+            canvas,
+            col,
+            selout=args.selout,
+            auto_pad=True,
+            light_dir=light_dir,
+        )
 
     if args.scale > 1:
         canvas = filters.scale(canvas, args.scale)
 
     exporter.export_png(canvas, args.output)
 
+    used_colors = list(dict.fromkeys(px for px in canvas.pixels if px[3] > 0))
+    pal_hex = [_rgba_to_hex(c) for c in (extracted_pal or used_colors[:32])]
+
+    if getattr(args, "save_palette", None):
+        out_pal = Path(args.save_palette)
+        out_pal.parent.mkdir(parents=True, exist_ok=True)
+        out_pal.write_text(
+            json.dumps({"palette": pal_hex, "hue_ramp_5": hue_ramp_from(extracted_pal or used_colors, n=5)}, indent=2),
+            encoding="utf-8",
+        )
+
     if args.json:
-        used_colors = list(dict.fromkeys(px for px in canvas.pixels if px[3] > 0))
         report = {
             "ok": True,
             "input": str(args.input),
@@ -530,7 +572,7 @@ def _cmd_pixelate(args) -> int:
             "width": canvas.width,
             "height": canvas.height,
             "unique_colors": len(used_colors),
-            "palette": [_rgba_to_hex(c) for c in (extracted_pal or used_colors[:32])],
+            "palette": pal_hex,
             "hue_ramp_5": hue_ramp_from(extracted_pal or used_colors, n=5),
         }
         print(json.dumps(report, indent=2))
@@ -557,14 +599,20 @@ def register(sub) -> None:
     p.add_argument("--mode", action="store_true", help="Use most-common-color per cell when resizing (preserves eyes/details).")
     p.add_argument("--colors", type=int, default=None, help="Quantize to N colors using median-cut.")
     p.add_argument("--palette", default=None, help="Map colors to a named palette (e.g. cozy24, sweetie16, endesga32).")
+    p.add_argument("--palette-file", default=None, help="Load hex palette from a JSON file (for consistent multi-frame quantization).")
+    p.add_argument("--save-palette", default=None, help="Save extracted hex palette to a JSON file for reuse on other frames.")
     p.add_argument("--dither", action="store_true", default=True, help="Enable band-edge Bayer 4x4 dithering (default: on).")
     p.add_argument("--no-dither", dest="dither", action="store_false", help="Disable dithering during quantization.")
     p.add_argument("--cleanup", action="store_true", help="Remove stray/orphan pixels.")
     p.add_argument("--cleanup-tol", type=float, default=20.0, help="Cleanup color tolerance (default: 20).")
+    p.add_argument("--keep-lone", action="store_true", help="Keep isolated single pixels (e.g. floating sparks) during --cleanup.")
     p.add_argument("--smooth-edge", action="store_true", help="Clean silhouette bumps, 1px strips, 2px nubs, and 1px holes.")
     p.add_argument("--rim-light", action="store_true", help="Apply top-left rim light before outline.")
     p.add_argument("--outline", default=None, help="Add 1px external outline with hex color.")
     p.add_argument("--selout", action="store_true", help="Use selective outline (selout) when --outline is set.")
+    p.add_argument("--selout-lit", default=None, help="Light-facing hex color for two-tone directional selective outline.")
+    p.add_argument("--selout-shade", default=None, help="Shadow-facing hex color for two-tone directional selective outline.")
+    p.add_argument("--light-dir", default="-1,-1", help="Light direction 'dx,dy' for rim-light and directional selout (default: -1,-1).")
     p.add_argument("--scale", type=int, default=1, help="Integer nearest-neighbor upscale factor (default: 1).")
     p.add_argument("--json", action="store_true", help="Print JSON summary with extracted palette and hue_ramp_5.")
     p.set_defaults(func=_cmd_pixelate)
