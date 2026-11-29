@@ -565,7 +565,7 @@ def generate_interactive_viewer_html(
 <main>
   <div class="stage" id="dropZone">
     <canvas id="view" width="440" height="440"></canvas>
-    <div class="hint">Drop any horizontal slice-strip PNG here to inspect</div>
+    <div class="hint" id="stageHint">Drop any horizontal slice-strip PNG here to inspect</div>
   </div>
   <div class="controls">
     <div class="row">
@@ -574,6 +574,13 @@ def generate_interactive_viewer_html(
       <button id="modeScan">Slice Scan</button>
       <button id="modeWind">Wind</button>
       <button id="modeShatter">Shatter</button>
+      <button id="modeDrive">Play (Drive)</button>
+      <button id="modeScene">Scene</button>
+    </div>
+    <div class="row" id="sceneTools" style="display:none;">
+      <button id="addPropBtn">+ Add Prop</button>
+      <button id="clearPropsBtn">Reset Scene</button>
+      <input id="propFile" type="file" accept="image/png" style="display:none;" />
     </div>
     <label>Angle (<span id="angVal">35</span>°)
       <input id="ang" type="range" min="0" max="360" value="35" />
@@ -743,10 +750,53 @@ if (NORMAL_URI) normImg.src = NORMAL_URI;
 if (EMISSIVE_URI) emisImg.src = EMISSIVE_URI;
 if (MATERIAL_URI) matImg.src = MATERIAL_URI;
 
-const modeButtons = ["modeSpin", "modeExplode", "modeScan", "modeWind", "modeShatter"];
+const modeButtons = ["modeSpin", "modeExplode", "modeScan", "modeWind", "modeShatter", "modeDrive", "modeScene"];
+const keysDown = new Set();
+const driveState = {{ x: 0, y: 0, speed: 0, heading: 35, dust: [] }};
+const sceneProps = [];
+
+window.addEventListener("keydown", (e) => {{
+  const k = e.key.toLowerCase();
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {{
+    keysDown.add(k);
+    if (mode === "drive") e.preventDefault();
+  }}
+}});
+window.addEventListener("keyup", (e) => {{ keysDown.delete(e.key.toLowerCase()); }});
+
+function addScenePropFromFile(file) {{
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {{
+    const pImg = new Image();
+    pImg.onload = () => {{
+      const pDepth = pImg.height;
+      const estSlices = Math.max(1, Math.round(pImg.width / Math.max(1, pDepth)));
+      const pWidth = Math.max(1, Math.floor(pImg.width / estSlices));
+      const idx = sceneProps.length;
+      const ox = ((idx % 3) - 1) * 90 + (idx > 2 ? 35 : 0);
+      const oy = (Math.floor(idx / 3) - 0.5) * 60;
+      sceneProps.push({{ img: pImg, sw: pWidth, sd: pDepth, count: estSlices, x: ox, y: oy, angle: (idx * 55) % 360 }});
+    }};
+    pImg.src = ev.target.result;
+  }};
+  reader.readAsDataURL(file);
+}}
+
 function setMode(nextMode, activeId) {{
   mode = nextMode;
   if (nextMode === "shatter") shatterPhase = 0;
+  if (nextMode === "drive") {{
+    driveState.heading = angle;
+    el("autoSpin").checked = false;
+  }}
+  el("sceneTools").style.display = nextMode === "scene" ? "flex" : "none";
+  el("stageHint").textContent =
+    nextMode === "drive"
+      ? "Use WASD or Arrow keys to drive · Drag to orbit"
+      : nextMode === "scene"
+      ? "Scene Diorama: click + Add Prop or drop PNGs to place Y-sorted props"
+      : "Drop any horizontal slice-strip PNG here to inspect";
   modeButtons.forEach((id) => el(id).classList.toggle("active", id === activeId));
 }}
 el("modeSpin").onclick = () => setMode("spin", "modeSpin");
@@ -754,7 +804,16 @@ el("modeExplode").onclick = () => setMode("explode", "modeExplode");
 el("modeScan").onclick = () => setMode("scan", "modeScan");
 el("modeWind").onclick = () => setMode("wind", "modeWind");
 el("modeShatter").onclick = () => setMode("shatter", "modeShatter");
-el("ang").oninput = (e) => {{ angle = parseFloat(e.target.value); }};
+el("modeDrive").onclick = () => setMode("drive", "modeDrive");
+el("modeScene").onclick = () => setMode("scene", "modeScene");
+el("addPropBtn").onclick = () => el("propFile").click();
+el("clearPropsBtn").onclick = () => {{ sceneProps.length = 0; }};
+el("propFile").onchange = (e) => {{
+  const f = e.target.files && e.target.files[0];
+  if (f) addScenePropFromFile(f);
+  e.target.value = "";
+}};
+el("ang").oninput = (e) => {{ angle = parseFloat(e.target.value); driveState.heading = angle; }};
 el("sun").oninput = (e) => {{ sunDeg = parseFloat(e.target.value); }};
 
 canvas.onpointerdown = (e) => {{ dragging = true; shiftDragging = e.shiftKey; lastX = e.clientX; }};
@@ -826,6 +885,47 @@ function drawWeather(targetCtx, w, h, weather, t) {{
   }}
 }}
 
+function drawStackInstance(targetCtx, stripSrc, sw, sd, count, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, allowEmissive) {{
+  const rad = (deg * Math.PI) / 180;
+  const limit = Math.min(count, maxZ);
+  if (showShadow) {{
+    const sRad = (sunDeg * Math.PI) / 180;
+    const shX = cx - Math.cos(sRad) * 10;
+    const shY = cy + 6;
+    targetCtx.save();
+    targetCtx.fillStyle = tod === "night" ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.28)";
+    targetCtx.beginPath();
+    targetCtx.ellipse(shX, shY, sw * zoom * 0.48, sd * zoom * squash * 0.48, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }}
+  for (let z = 0; z < limit; z++) {{
+    let ox = 0;
+    let oy = 0;
+    if (mode === "wind") {{
+      const ratio = z / Math.max(1, count - 1);
+      ox = Math.sin(tSec * 3.2 + z * 0.15) * ratio * ratio * zoom * 2.2;
+    }} else if (mode === "shatter") {{
+      const burst = Math.sin(Math.min(Math.PI, shatterPhase));
+      const hash = Math.sin(z * 12.9898) * 43758.5453;
+      const frac = hash - Math.floor(hash);
+      const dir = frac * Math.PI * 2;
+      ox = Math.cos(dir) * burst * zoom * 10;
+      oy = -Math.abs(Math.sin(dir)) * burst * zoom * 12;
+    }}
+    targetCtx.save();
+    targetCtx.translate(Math.round(cx + ox), Math.round(cy + oy - z * spacing * zoom));
+    targetCtx.scale(zoom, zoom * squash);
+    targetCtx.rotate(rad);
+    targetCtx.drawImage(stripSrc, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    if (allowEmissive && tod === "night" && META.hasEmissive && emisImg.complete) {{
+      targetCtx.globalCompositeOperation = "lighter";
+      targetCtx.drawImage(emisImg, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    }}
+    targetCtx.restore();
+  }}
+}}
+
 function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, weather, maxZ, showShadow) {{
   targetCtx.imageSmoothingEnabled = false;
   targetCtx.clearRect(0, 0, w, h);
@@ -840,46 +940,46 @@ function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, weathe
   const sd = META.sliceDepth;
   const cx = Math.floor(w / 2);
   const cy = Math.floor(h * 0.66);
-  const rad = (deg * Math.PI) / 180;
-  const limit = Math.min(META.sliceCount, maxZ);
   const stripSource = getLitStrip(sunDeg, tod, weather);
 
-  if (showShadow) {{
-    const sRad = (sunDeg * Math.PI) / 180;
-    const shX = cx - Math.cos(sRad) * 10;
-    const shY = cy + 6;
+  if (mode === "drive") {{
+    const gridStep = Math.max(16, zoom * 8);
+    const ox = ((-driveState.x % gridStep) + gridStep) % gridStep;
+    const oy = ((-driveState.y * squash % (gridStep * squash)) + gridStep * squash) % (gridStep * squash);
     targetCtx.save();
-    targetCtx.fillStyle = tod === "night" ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.28)";
-    targetCtx.beginPath();
-    targetCtx.ellipse(shX, shY, sw * zoom * 0.48, sd * zoom * squash * 0.48, 0, 0, Math.PI * 2);
-    targetCtx.fill();
-    targetCtx.restore();
-  }}
-
-  for (let z = 0; z < limit; z++) {{
-    let ox = 0;
-    let oy = 0;
-    if (mode === "wind") {{
-      const ratio = z / Math.max(1, META.sliceCount - 1);
-      ox = Math.sin(tSec * 3.2 + z * 0.15) * ratio * ratio * zoom * 2.2;
-    }} else if (mode === "shatter") {{
-      const burst = Math.sin(Math.min(Math.PI, shatterPhase));
-      const hash = Math.sin(z * 12.9898) * 43758.5453;
-      const frac = hash - Math.floor(hash);
-      const dir = frac * Math.PI * 2;
-      ox = Math.cos(dir) * burst * zoom * 10;
-      oy = -Math.abs(Math.sin(dir)) * burst * zoom * 12;
+    targetCtx.strokeStyle = tod === "night" ? "rgba(99,179,237,0.16)" : "rgba(255,255,255,0.09)";
+    targetCtx.lineWidth = 1;
+    for (let gx = ox; gx < w; gx += gridStep) {{
+      targetCtx.beginPath();
+      targetCtx.moveTo(Math.round(gx), 0);
+      targetCtx.lineTo(Math.round(gx), h);
+      targetCtx.stroke();
     }}
-    targetCtx.save();
-    targetCtx.translate(Math.round(cx + ox), Math.round(cy + oy - z * spacing * zoom));
-    targetCtx.scale(zoom, zoom * squash);
-    targetCtx.rotate(rad);
-    targetCtx.drawImage(stripSource, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
-    if (tod === "night" && META.hasEmissive && emisImg.complete) {{
-      targetCtx.globalCompositeOperation = "lighter";
-      targetCtx.drawImage(emisImg, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    for (let gy = oy; gy < h; gy += Math.max(8, gridStep * squash)) {{
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, Math.round(gy));
+      targetCtx.lineTo(w, Math.round(gy));
+      targetCtx.stroke();
+    }}
+    for (const p of driveState.dust) {{
+      targetCtx.fillStyle = `rgba(210, 218, 232, ${{Math.max(0, p.life * 0.6)}})`;
+      targetCtx.fillRect(Math.round(cx + (p.x - driveState.x)), Math.round(cy + (p.y - driveState.y) * squash), Math.max(2, zoom), Math.max(2, zoom));
     }}
     targetCtx.restore();
+    drawStackInstance(targetCtx, stripSource, sw, sd, META.sliceCount, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, true);
+  }} else if (mode === "scene") {{
+    const items = [
+      {{ strip: stripSource, sw, sd, count: META.sliceCount, x: cx, y: cy, angle: deg, emissive: true }},
+    ];
+    for (const p of sceneProps) {{
+      items.push({{ strip: p.img, sw: p.sw, sd: p.sd, count: p.count, x: cx + p.x, y: cy + p.y * squash, angle: (p.angle + deg * 0.25) % 360, emissive: false }});
+    }}
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {{
+      drawStackInstance(targetCtx, it.strip, it.sw, it.sd, it.count, it.x, it.y, it.angle, squash, spacing, zoom, tod, it.count, showShadow, it.emissive);
+    }}
+  }} else {{
+    drawStackInstance(targetCtx, stripSource, sw, sd, META.sliceCount, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, true);
   }}
   drawWeather(targetCtx, w, h, weather, tSec);
 }}
@@ -937,7 +1037,28 @@ function tick() {{
   if (ready) {{
     tSec += 0.016;
     if (mode === "shatter") shatterPhase = (shatterPhase + 0.04) % (Math.PI * 1.4);
-    if (el("autoSpin").checked && !dragging) {{
+    if (mode === "drive") {{
+      const accel = (keysDown.has("w") || keysDown.has("arrowup") ? 0.28 : 0) - (keysDown.has("s") || keysDown.has("arrowdown") ? 0.22 : 0);
+      const steer = (keysDown.has("d") || keysDown.has("arrowright") ? 1 : 0) - (keysDown.has("a") || keysDown.has("arrowleft") ? 1 : 0);
+      driveState.speed = Math.max(-2.6, Math.min(4.2, (driveState.speed + accel) * 0.94));
+      if (Math.abs(driveState.speed) > 0.05) {{
+        driveState.heading = (driveState.heading + steer * 2.6 * Math.sign(driveState.speed) + 360) % 360;
+      }} else if (steer !== 0) {{
+        driveState.heading = (driveState.heading + steer * 1.4 + 360) % 360;
+      }}
+      const hRad = (driveState.heading * Math.PI) / 180;
+      driveState.x += -Math.sin(hRad) * driveState.speed;
+      driveState.y += Math.cos(hRad) * driveState.speed;
+      angle = driveState.heading;
+      el("ang").value = Math.round(angle);
+      if (Math.abs(driveState.speed) > 0.7 && Math.random() < 0.45) {{
+        driveState.dust.push({{ x: driveState.x + (Math.random() - 0.5) * 6, y: driveState.y + (Math.random() - 0.5) * 6, life: 1.0 }});
+      }}
+      for (let i = driveState.dust.length - 1; i >= 0; i--) {{
+        driveState.dust[i].life -= 0.04;
+        if (driveState.dust[i].life <= 0) driveState.dust.splice(i, 1);
+      }}
+    }} else if (el("autoSpin").checked && !dragging) {{
       angle = (angle + 0.8) % 360;
       el("ang").value = Math.round(angle);
     }}
