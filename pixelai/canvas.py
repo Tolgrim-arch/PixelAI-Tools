@@ -98,15 +98,27 @@ class Canvas:
         elif color[3] > 0 and not self.clip_to_opaque:
             self.clipped_pixels += 1
 
-    def draw_line(self, x0: int, y0: int, x1: int, y1: int, color: RGBA) -> None:
-        """Draw a 1px line using Bresenham's algorithm."""
+    def draw_line(
+        self, x0: int, y0: int, x1: int, y1: int, color: RGBA, width: int = 1
+    ) -> None:
+        """Draw a line using Bresenham's algorithm with optional pixel thickness ``width``."""
+        w = max(1, int(width))
+        r = (w - 1) / 2.0
+        r2 = r * r + 0.25 if w > 1 else 0.0
+        span = int(w // 2)
         dx = abs(x1 - x0)
         dy = -abs(y1 - y0)
         sx = 1 if x0 < x1 else -1
         sy = 1 if y0 < y1 else -1
         err = dx + dy
         while True:
-            self.set_pixel(x0, y0, color)
+            if w == 1:
+                self.set_pixel(x0, y0, color)
+            else:
+                for oy in range(-span, span + 1):
+                    for ox in range(-span, span + 1):
+                        if ox * ox + oy * oy <= r2:
+                            self.set_pixel(x0 + ox, y0 + oy, color)
             if x0 == x1 and y0 == y1:
                 break
             e2 = 2 * err

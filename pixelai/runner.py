@@ -89,6 +89,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             canvas.draw_line(
                 op["x0"], op["y0"], op["x1"], op["y1"],
                 parse_color(op["color"], palette),
+                width=int(op.get("width", 1)),
             )
         elif kind == "rect":
             canvas.draw_rect(
@@ -701,6 +702,10 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 scene_ops.blit_scaled(canvas, src, shift_x=shift_x, scale=scale, y_offset=y_offset)
             else:
                 scene_ops.wrap_blit(canvas, src, shift_x=int(round(shift_x)), y_offset=y_offset)
+        elif kind == "foliage":
+            from pixelai import scene_ops
+
+            scene_ops.draw_foliage(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
         else:
             raise ValueError(f"Unknown op: {kind!r}")
         canvas.mark_no_outline = False
