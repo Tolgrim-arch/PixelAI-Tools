@@ -511,6 +511,16 @@ def draw_bone_rig(
     )
 
 
+def _load_json_arg(raw: str) -> Any:
+    import json
+    from pathlib import Path
+
+    p = Path(raw)
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return json.loads(raw)
+
+
 def _cmd_rig(args) -> int:
     import json
     from pathlib import Path
@@ -536,18 +546,28 @@ def _cmd_rig(args) -> int:
         paint=rig_data.get("paint"),
     )
 
-    pose: dict[str, Any] = dict(rig_data.get("pose", {}))
-    if args.pose:
-        p_path = Path(args.pose)
-        if p_path.exists():
-            pose = json.loads(p_path.read_text(encoding="utf-8"))
+    poses: list[dict[str, Any]] = []
+    if args.poses:
+        loaded = _load_json_arg(args.poses)
+        if not isinstance(loaded, list):
+            raise ValueError("--poses must be a JSON array of pose objects.")
+        poses = [dict(p) for p in loaded]
+    elif args.pose:
+        loaded = _load_json_arg(args.pose)
+        if isinstance(loaded, list):
+            poses = [dict(p) for p in loaded]
         else:
-            pose = json.loads(args.pose)
+            poses = [dict(loaded)]
+    elif isinstance(rig_data.get("poses"), list) and rig_data["poses"]:
+        poses = [dict(p) for p in rig_data["poses"]]
+    else:
+        poses = [dict(rig_data.get("pose", {}))]
 
     out_summary: dict[str, Any] = {
         "ok": True,
         "sprite": str(args.sprite),
         "bones": [b.name for b in rig.bones],
+        "frame_count": len(poses),
     }
 
     if args.owner_map:
@@ -567,13 +587,45 @@ def _cmd_rig(args) -> int:
         exporter.export_png(sheet, args.owner_map)
         out_summary["owner_map"] = str(args.owner_map)
 
-    if args.output:
-        out_c = Canvas(sprite.width, sprite.height)
-        rig.draw(out_c, ox=0, oy=0, pose=pose, flip=args.flip, draw_bones=args.draw_bones)
-        if args.scale > 1:
-            out_c = filters.scale(out_c, args.scale)
-        exporter.export_png(out_c, args.output)
+    rendered_frames: list[Canvas] | None = None
+    if args.output or args.sheet or args.pack:
+        rendered_frames = []
+        for pose in poses:
+            out_c = Canvas(sprite.width, sprite.height)
+            rig.draw(out_c, ox=0, oy=0, pose=pose, flip=args.flip, draw_bones=args.draw_bones)
+            if args.scale > 1:
+                out_c = filters.scale(out_c, args.scale)
+            rendered_frames.append(out_c)
+
+    if args.output and rendered_frames is not None:
+        out_path = Path(args.output)
+        if out_path.suffix.lower() == ".gif":
+            exporter.export_gif(rendered_frames, str(out_path), fps=max(1, int(args.fps)))
+        elif len(rendered_frames) > 1:
+            packed, _ = compose.pack_frames(rendered_frames, cols=args.cols or len(rendered_frames))
+            exporter.export_png(packed, str(out_path))
+        else:
+            exporter.export_png(rendered_frames[0], str(out_path))
         out_summary["output"] = str(args.output)
+
+    if args.sheet and rendered_frames is not None:
+        labeled = [(f, f"F{i}") for i, f in enumerate(rendered_frames)]
+        sheet_img = compose.compose_sheet(
+            labeled,
+            cols=args.cols or min(4, len(labeled)),
+            scale=1,
+            gap=8,
+        )
+        exporter.export_png(sheet_img, args.sheet)
+        out_summary["sheet"] = str(args.sheet)
+
+    if args.pack and rendered_frames is not None:
+        packed_img, _ = compose.pack_frames(
+            rendered_frames,
+            cols=args.cols or len(rendered_frames),
+        )
+        exporter.export_png(packed_img, args.pack)
+        out_summary["pack"] = str(args.pack)
 
     if args.json:
         print(json.dumps(out_summary, indent=2))
@@ -584,12 +636,17 @@ def register(sub) -> None:
     """Register the ``rig`` CLI subcommand."""
     p = sub.add_parser(
         "rig",
-        help="Inspect bone weight owner maps + legend or render posed frames for a PNG sprite using a 2D bone rig JSON.",
+        help="Inspect bone weight owner maps + legend or render posed PNG/GIF/sheet animations for a PNG sprite using a 2D bone rig JSON.",
     )
     p.add_argument("sprite", help="Path to the source PNG sprite.")
-    p.add_argument("--rig", required=True, help="Path to JSON rig definition (bones, joint, paint, optional pose).")
+    p.add_argument("--rig", required=True, help="Path to JSON rig definition (bones, joint, paint, optional pose or poses).")
     p.add_argument("--pose", default=None, help="Optional pose JSON string or path to pose JSON file.")
-    p.add_argument("-o", "--output", default=None, help="Optional output PNG path for the posed sprite.")
+    p.add_argument("--poses", default=None, help="Optional JSON array of pose objects (string or file) for multi-frame GIF/sheet animation.")
+    p.add_argument("-o", "--output", default=None, help="Optional output PNG or animated GIF path for posed frame(s).")
+    p.add_argument("--sheet", default=None, help="Optional output PNG path for a labeled contact sheet of all posed frames.")
+    p.add_argument("--pack", default=None, help="Optional output PNG path for a transparent game spritesheet of all posed frames.")
+    p.add_argument("--cols", type=int, default=None, help="Column count for --sheet or --pack.")
+    p.add_argument("--fps", type=int, default=8, help="Animation FPS when exporting a .gif (default: 8).")
     p.add_argument("--owner-map", default=None, help="Optional output PNG path for the owner-map + bone-legend inspection sheet.")
     p.add_argument("--flip", action="store_true", help="Flip posed sprite horizontally.")
     p.add_argument("--draw-bones", action="store_true", help="Overlay bone lines on the posed output.")
