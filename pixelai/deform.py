@@ -544,3 +544,101 @@ def draw_biped_spine_rig(
         "near_hand": near_hand,
     }
 
+
+def _parse_polyline(raw: str) -> list[Point2D]:
+    import json
+    from pathlib import Path
+
+    text = raw.strip()
+    if not text.startswith("[") and Path(text).is_file():
+        data = json.loads(Path(text).read_text(encoding="utf-8"))
+    else:
+        data = json.loads(text)
+    if not isinstance(data, list) or len(data) < 2:
+        raise ValueError("Polyline must be a JSON list of at least 2 [x, y] points")
+    return [(float(p[0]), float(p[1])) for p in data]
+
+
+def _cmd_bend(args) -> int:
+    import json
+    from . import exporter, filters
+    from .pixelate import load_image_canvas
+
+    src = load_image_canvas(args.sprite)
+    rest = _parse_polyline(args.rest)
+
+    frames: list[Canvas] = []
+    if args.pose:
+        pose = _parse_polyline(args.pose)
+        c = bend_canvas(src, rest, pose, reach=args.reach)
+        if args.scale > 1:
+            c = filters.scale(c, args.scale)
+        frames.append(c)
+    else:
+        n_frames = max(1, int(args.frames))
+        for i in range(n_frames):
+            t = i / float(n_frames)
+            pose = wave_polyline(
+                rest,
+                t=t,
+                amp=args.amp,
+                wavelength=args.wavelength,
+                anchor_from=args.anchor_from,
+            )
+            c = bend_canvas(src, rest, pose, reach=args.reach)
+            if args.scale > 1:
+                c = filters.scale(c, args.scale)
+            frames.append(c)
+
+    out_path = str(args.output)
+    if out_path.lower().endswith(".gif") or len(frames) > 1:
+        exporter.export_gif(frames, out_path, fps=args.fps)
+    else:
+        exporter.export_png(frames[0], out_path)
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "sprite": str(args.sprite),
+                    "output": out_path,
+                    "frames": len(frames),
+                    "width": frames[0].width,
+                    "height": frames[0].height,
+                },
+                indent=2,
+            )
+        )
+    return 0
+
+
+def register_bend(sub) -> None:
+    """Register the ``bend`` CLI subcommand."""
+    p = sub.add_parser(
+        "bend",
+        help="Deform a PNG sprite along a spine polyline (static pose PNG or animated wave GIF).",
+    )
+    p.add_argument("sprite", help="Path to the source PNG sprite.")
+    p.add_argument(
+        "--rest",
+        required=True,
+        help="Rest spine polyline as JSON '[[x,y],...]' or path to a JSON file.",
+    )
+    p.add_argument(
+        "--pose",
+        default=None,
+        help="Optional target pose polyline JSON/file (omit to generate a traveling sine wave).",
+    )
+    p.add_argument("-o", "--output", required=True, help="Output PNG or GIF path.")
+    p.add_argument("--frames", type=int, default=8, help="Frame count for wave animation (default: 8).")
+    p.add_argument("--amp", type=float, default=3.0, help="Wave amplitude in native pixels (default: 3.0).")
+    p.add_argument("--wavelength", type=float, default=20.0, help="Wave length in native pixels (default: 20.0).")
+    p.add_argument("--anchor-from", type=float, default=0.0, help="Fraction [0..1] of spine pinned before wave starts.")
+    p.add_argument("--reach", type=float, default=None, help="Strip half-width reach in pixels (auto if omitted).")
+    p.add_argument("--fps", type=int, default=10, help="GIF frames per second (default: 10).")
+    p.add_argument("--scale", type=int, default=1, help="Integer nearest-neighbor upscale factor (default: 1).")
+    p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
+    p.set_defaults(func=_cmd_bend)
+
+

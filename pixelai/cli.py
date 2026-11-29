@@ -954,6 +954,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_compose(sub)
     from pixelai.bone_rig import register as register_rig
     register_rig(sub)
+    from pixelai.deform import register_bend
+    register_bend(sub)
     return parser
 
 

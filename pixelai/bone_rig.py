@@ -165,18 +165,26 @@ class BoneRig:
 
     def _world_transforms(
         self, pose: dict[str, Any]
-    ) -> list[tuple[float, float, float, float, float]]:
-        res: list[tuple[float, float, float, float, float]] = []
+    ) -> list[tuple[float, float, float, float, float, float, float]]:
+        res: list[tuple[float, float, float, float, float, float, float]] = []
         for b in self.bones:
             p = pose.get(b.name, 0.0)
             if isinstance(p, dict):
                 a = float(p.get("a", 0.0))
                 dx = float(p.get("dx", 0.0))
                 dy = float(p.get("dy", 0.0))
+                bsx = float(p.get("sx", 1.0))
+                bsy = float(p.get("sy", 1.0))
             else:
                 a = float(p)
                 dx = 0.0
                 dy = 0.0
+                bsx = 1.0
+                bsy = 1.0
+            if abs(bsx) < 1e-4:
+                bsx = 1e-4
+            if abs(bsy) < 1e-4:
+                bsy = 1e-4
 
             if b.parent is None:
                 wx = b.x + dx
@@ -184,19 +192,19 @@ class BoneRig:
                 wa = a
             else:
                 pidx = self._bone_index[b.parent]
-                pwx, pwy, pwa, _, _ = res[pidx]
+                pwx, pwy, pwa, _, _, pbsx, pbsy = res[pidx]
                 pb = self.bones[pidx]
-                rx, ry = b.x - pb.x, b.y - pb.y
+                rx, ry = (b.x - pb.x) * pbsx, (b.y - pb.y) * pbsy
                 ca, sa = math.cos(pwa), math.sin(pwa)
                 wx = pwx + rx * ca - ry * sa + dx
                 wy = pwy + rx * sa + ry * ca + dy
                 wa = pwa + a
 
-            lx, ly = b.end_x - b.x, b.end_y - b.y
+            lx, ly = (b.end_x - b.x) * bsx, (b.end_y - b.y) * bsy
             ca, sa = math.cos(wa), math.sin(wa)
             ewx = wx + lx * ca - ly * sa
             ewy = wy + lx * sa + ly * ca
-            res.append((wx, wy, wa, ewx, ewy))
+            res.append((wx, wy, wa, ewx, ewy, bsx, bsy))
         return res
 
     def bone_color(self, name: str) -> RGBA:
@@ -235,7 +243,7 @@ class BoneRig:
         """Draw the posed bone skeleton (segments + joint markers) onto ``dst`` at ``scale``."""
         s = max(1, int(scale))
         world = self._world_transforms(pose or {})
-        for idx, (wx, wy, _, ewx, ewy) in enumerate(world):
+        for idx, (wx, wy, _, ewx, ewy, _, _) in enumerate(world):
             x0 = int(round(ox + wx * s))
             y0 = int(round(oy + wy * s))
             x1 = int(round(ox + ewx * s))
@@ -291,14 +299,14 @@ class BoneRig:
             if bbox is None:
                 continue
             b = self.bones[idx]
-            wx, wy, wa, _, _ = xforms[idx]
+            wx, wy, wa, _, _, bsx, bsy = xforms[idx]
             ca, sa = math.cos(wa), math.sin(wa)
             x0, y0, x1, y1 = bbox
             corners = [(x0, y0), (x1 + 1, y0), (x0, y1 + 1), (x1 + 1, y1 + 1)]
             dxs: list[float] = []
             dys: list[float] = []
             for cx, cy in corners:
-                rx, ry = cx - b.x, cy - b.y
+                rx, ry = (cx - b.x) * bsx, (cy - b.y) * bsy
                 tx = wx + rx * ca - ry * sa
                 ty = wy + rx * sa + ry * ca
                 if flip:
@@ -318,8 +326,8 @@ class BoneRig:
                         tx = sw - tx
                     rx = tx - wx
                     ry = ty - wy
-                    sx = b.x + rx * ca + ry * sa
-                    sy = b.y - rx * sa + ry * ca
+                    sx = b.x + (rx * ca + ry * sa) / bsx
+                    sy = b.y + (-rx * sa + ry * ca) / bsy
                     ix, iy = int(math.floor(sx)), int(math.floor(sy))
                     if 0 <= ix < sw and 0 <= iy < sh:
                         col = part.pixels[iy * sw + ix]
@@ -327,7 +335,7 @@ class BoneRig:
                             dst.set_pixel(px, py, col)
 
         if draw_bones:
-            for idx, (wx, wy, _, ewx, ewy) in enumerate(xforms):
+            for idx, (wx, wy, _, ewx, ewy, _, _) in enumerate(xforms):
                 x0 = round((sw - wx if flip else wx) + ox)
                 y0 = round(wy + oy)
                 x1 = round((sw - ewx if flip else ewx) + ox)
@@ -375,7 +383,7 @@ def draw_bone_rig(
                     canvas.set_pixel(ox + x, oy + y, col)
         if spec.get("draw_bones", True):
             xforms = rig._world_transforms({})
-            for idx, (wx, wy, _, ewx, ewy) in enumerate(xforms):
+            for idx, (wx, wy, _, ewx, ewy, _, _) in enumerate(xforms):
                 col = BONE_DEBUG_COLORS[idx % len(BONE_DEBUG_COLORS)]
                 canvas.draw_line(round(wx + ox), round(wy + oy), round(ewx + ox), round(ewy + oy), col)
                 canvas.set_pixel(round(wx + ox), round(wy + oy), (255, 255, 255, 255))
