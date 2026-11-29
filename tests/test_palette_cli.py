@@ -122,3 +122,38 @@ class TestPaletteCliDitherStrip(unittest.TestCase):
             self.assertEqual(len(saved), 5)
             with Image.open(swatch_path) as img:
                 self.assertEqual(img.size, (20 * 5, 20 + 10))
+
+
+class TestPaletteCliSwap(unittest.TestCase):
+    def test_palette_swap_exact_map_and_hue_shift(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "ruby.png"
+            out_map = root / "emerald.png"
+            out_hue = root / "sapphire.png"
+
+            c = Canvas(8, 8)
+            c.draw_rect(1, 1, 6, 6, (220, 40, 40, 255), filled=True)
+            export_png(c, src)
+
+            rc = main([
+                "palette", "swap", str(src),
+                "-o", str(out_map),
+                "--map", "#dc2828:#28dc50",
+            ])
+            self.assertEqual(rc, 0)
+            with Image.open(out_map) as im:
+                self.assertEqual(im.convert("RGBA").getpixel((2, 2)), (40, 220, 80, 255))
+                self.assertEqual(im.convert("RGBA").getpixel((0, 0))[3], 0)
+
+            rc2 = main([
+                "palette", "swap", str(src),
+                "-o", str(out_hue),
+                "--hue-shift", "220",
+            ])
+            self.assertEqual(rc2, 0)
+            with Image.open(out_hue) as im2:
+                r, g, b, a = im2.convert("RGBA").getpixel((2, 2))
+                self.assertEqual(a, 255)
+                self.assertGreater(b, r)
+
