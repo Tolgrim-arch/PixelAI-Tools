@@ -534,17 +534,20 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 seed=int(op.get("seed", 13)),
             )
         elif kind == "ik_limb":
-            ramp = [parse_color(c, palette) for c in op["ramp"]] if "ramp" in op else None
+            raw_ramp = op.get("ramp", op.get("colors", op.get("cols")))
+            ramp = [parse_color(c, palette) for c in raw_ramp] if raw_ramp else None
+            start_pt = op["start"] if "start" in op else [float(op["hx"]), float(op["hy"])]
+            target_pt = op["target"] if "target" in op else [float(op["fx"]), float(op["fy"])]
             deform.draw_ik_limb(
                 canvas,
-                op["start"],
-                op["target"],
+                start_pt,
+                target_pt,
                 float(op["l1"]),
                 float(op["l2"]),
                 parse_color(op.get("color", "#c0a080"), palette),
                 direction=int(op.get("direction", op.get("dir", 1))),
-                radius_a=float(op.get("radius_a", op.get("radius", 2.0))),
-                radius_b=float(op.get("radius_b", op.get("radius", 1.5))),
+                radius_a=float(op.get("radius_a", op.get("w0", op.get("radius", 2.0)))),
+                radius_b=float(op.get("radius_b", op.get("w1", op.get("radius", 1.5)))),
                 radius_c=float(op["radius_c"]) if "radius_c" in op else None,
                 ramp=ramp,
             )

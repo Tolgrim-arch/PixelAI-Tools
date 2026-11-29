@@ -102,7 +102,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "ik_limb": {
         "summary": "2-bone analytical inverse kinematics limb rendered with smooth SDF shading.",
         "required": ["start", "target", "l1", "l2"],
-        "optional": ["color", "direction", "dir", "radius", "radius_a", "radius_b", "radius_c", "ramp"],
+        "optional": ["color", "direction", "dir", "radius", "radius_a", "radius_b", "radius_c", "ramp", "colors", "cols", "hx", "hy", "fx", "fy", "w0", "w1"],
         "example": {"op": "ik_limb", "start": [10, 16], "target": [22, 26], "l1": 9, "l2": 9, "direction": 1, "color": "wood"},
     },
     "bend": {
