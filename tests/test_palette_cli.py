@@ -86,3 +86,39 @@ def test_cli_palette_from_image_and_count(tmp_path: Path, capsys) -> None:
     assert cnt["unique_colors"] == 2
     assert cnt["opaque_pixels"] == 64
     assert rgba_to_hex((30, 90, 180, 255)) in {c["hex"] for c in cnt["colors"]}
+
+
+import tempfile
+import unittest
+
+
+class TestPaletteCliDitherStrip(unittest.TestCase):
+    def test_palette_ramp_dither_strip_and_save_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            swatch_path = tmp_dir / "swatch_dither.png"
+            json_path = tmp_dir / "ramp.json"
+            rc = main(
+                [
+                    "palette",
+                    "ramp",
+                    "--hue",
+                    "110",
+                    "-n",
+                    "5",
+                    "-o",
+                    str(swatch_path),
+                    "--dither-strip",
+                    "--save-json",
+                    str(json_path),
+                    "--swatch-size",
+                    "20",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            self.assertTrue(swatch_path.exists())
+            self.assertTrue(json_path.exists())
+            saved = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(saved), 5)
+            with Image.open(swatch_path) as img:
+                self.assertEqual(img.size, (20 * 5, 20 + 10))
