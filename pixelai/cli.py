@@ -1000,6 +1000,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_vfx(sub)
     from pixelai.filter_cli import register as register_filter
     register_filter(sub)
+    from pixelai.parallax_cli import register as register_parallax
+    register_parallax(sub)
     return parser
 
 
