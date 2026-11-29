@@ -180,14 +180,30 @@ def _cmd_gif(args: Any) -> int:
     frames = [load_png_as_canvas(p) for p in args.inputs]
     if args.scale and args.scale > 1:
         frames = [scale_canvas(f, args.scale) for f in frames]
-    export_gif(frames, args.output, durations_ms=[args.delay] * len(frames))
+
+    if args.delays:
+        durations = [int(v.strip()) for v in args.delays.split(",") if v.strip()]
+        if len(durations) != len(frames):
+            raise ValueError(
+                f"--delays count ({len(durations)}) must match input frame count ({len(frames)})."
+            )
+    else:
+        durations = [args.delay] * len(frames)
+
+    if args.ping_pong and len(frames) > 2:
+        frames = frames + frames[-2:0:-1]
+        durations = durations + durations[-2:0:-1]
+
+    export_gif(frames, args.output, durations_ms=durations, loop=args.loop)
     payload = {
         "ok": True,
         "output": str(args.output),
         "frames": len(frames),
         "width": frames[0].width,
         "height": frames[0].height,
-        "delay_ms": args.delay,
+        "durations_ms": durations,
+        "ping_pong": bool(args.ping_pong),
+        "loop": args.loop,
         "scale": args.scale,
     }
     if args.json:
@@ -232,7 +248,9 @@ def register(subparsers: Any) -> None:
     )
     gif_p.add_argument("inputs", nargs="+", help="Input PNG frame files in playback order.")
     gif_p.add_argument("-o", "--output", required=True, help="Output animated GIF path.")
-    gif_p.add_argument("--delay", type=int, default=100, help="Frame duration in milliseconds (default: 100).")
+    gif_p.add_argument("--delay", type=int, default=100, help="Uniform frame duration in milliseconds (default: 100).")
+    gif_p.add_argument("--delays", default=None, help="Comma-separated per-frame durations in ms (overrides --delay).")
+    gif_p.add_argument("--ping-pong", action="store_true", help="Append reversed interior frames for a bounce loop.")
     gif_p.add_argument("--scale", type=int, default=1, help="Integer nearest-neighbor upscale factor (default: 1).")
     gif_p.add_argument("--loop", type=int, default=0, help="GIF loop count (0 = infinite, default: 0).")
     gif_p.add_argument("--json", action="store_true", help="Print JSON summary.")

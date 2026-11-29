@@ -95,3 +95,28 @@ def test_cli_gif_assembles_animated_gif(tmp_path: Path, capsys) -> None:
     assert out.exists()
     with Image.open(out) as img:
         assert getattr(img, "n_frames", 1) == 3
+
+
+def test_cli_gif_delays_ping_pong_and_loop(tmp_path: Path, capsys) -> None:
+    frames = _make_sample_frames(tmp_path, 4)
+    out = tmp_path / "bounce.gif"
+    rc = main([
+        "gif",
+        *[str(p) for p in frames],
+        "-o", str(out),
+        "--delays", "60,80,100,200",
+        "--ping-pong",
+        "--loop", "2",
+        "--json",
+    ])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["ok"] is True
+    assert data["frames"] == 6
+    assert data["durations_ms"] == [60, 80, 100, 200, 100, 80]
+    assert data["ping_pong"] is True
+    assert data["loop"] == 2
+    with Image.open(out) as img:
+        assert getattr(img, "n_frames", 1) == 6
+        assert img.info.get("loop") == 2
+
