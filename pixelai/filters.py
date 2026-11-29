@@ -429,3 +429,60 @@ def rim_light(
                 out.pixels[idx] = lit
     return out
 
+
+def remove_bg(
+    canvas: Canvas,
+    tol: float = 48.0,
+    color: RGBA | str | None = None,
+    flood: bool = True,
+    erode: int = 0,
+) -> Canvas:
+    """Remove a plain/solid background."""
+    from .pixelate import remove_bg as _remove_bg
+
+    out = _remove_bg(canvas, tol=tol, color=color, flood=flood, erode=erode)
+    _copy_meta(canvas, out)
+    return out
+
+
+def erode(canvas: Canvas, n: int = 1) -> Canvas:
+    """Erode outer opaque pixels by n passes."""
+    from .pixelate import erode_alpha as _erode
+
+    out = _erode(canvas, n=n)
+    _copy_meta(canvas, out)
+    return out
+
+
+def trim(canvas: Canvas, pad: int = 0) -> Canvas:
+    """Trim transparent margins with optional padding."""
+    from .pixelate import trim_canvas as _trim
+
+    out = _trim(canvas, pad=pad)
+    _copy_meta(canvas, out)
+    return out
+
+
+def quantize(
+    canvas: Canvas,
+    n: int = 16,
+    palette: list[RGBA] | None = None,
+    dither: bool = True,
+) -> Canvas:
+    """Quantize colors to n or a given palette with optional Bayer dithering."""
+    from .pixelate import quantize_canvas as _quantize
+
+    out, _ = _quantize(canvas, n=n, palette=palette, dither=dither)
+    _copy_meta(canvas, out)
+    return out
+
+
+def smooth_edge(canvas: Canvas, fill: bool = True) -> Canvas:
+    """Clean silhouette bumps, 1px strips, 2px nubs, and 1px holes."""
+    from .pixelate import smooth_edge as _smooth_edge
+
+    out = _smooth_edge(canvas, fill=fill)
+    _copy_meta(canvas, out)
+    return out
+
+
