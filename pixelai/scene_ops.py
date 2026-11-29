@@ -848,8 +848,55 @@ def draw_surface(
     T = float(max(1, total_frames))
     phase = (2.0 * math.pi * t) / T
 
+    def _rock_facet(px: float, py: float, ax: float, ay: float, ss: int, crack_w: float, tilt_s: float) -> tuple[float, float]:
+        ux, uy = px / max(1e-4, ax), py / max(1e-4, ay)
+        ix, iy = math.floor(ux), math.floor(uy)
+        f1, f2 = 9.0, 9.0
+        cx, cy = ix, iy
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                gx, gy = ix + dx, iy + dy
+                vx = gx + _hash2d(gx, gy, ss)
+                vy = gy + _hash2d(gx, gy, ss + 1)
+                d = math.hypot(ux - vx, uy - vy)
+                if d < f1:
+                    f2 = f1
+                    f1 = d
+                    cx, cy = gx, gy
+                elif d < f2:
+                    f2 = d
+        edge = f2 - f1
+        tx = (_hash2d(cx, cy, ss + 3) - 0.5) * tilt_s
+        ty = (_hash2d(cx, cy, ss + 4) - 0.62) * tilt_s
+        h_val = tx * (ux - cx) + ty * (uy - cy) + _hash2d(cx, cy, ss + 2) * 0.35
+        c_val = max(0.0, 1.0 - edge / max(1e-4, crack_w))
+        return h_val, c_val
+
+    rock_sx = float(op.get("sx", 28.0))
+    rock_sy = float(op.get("sy", 14.0))
+    rock_crack = float(op.get("crack", 0.12))
+    rock_tilt = float(op.get("tilt", 1.3))
+    rock_warp = float(op.get("warp", 10.0))
+    rock_sub = float(op.get("sub", 0.45))
+    ao_strength = float(op.get("ao", 0.55 if mode == "rock" else 0.0))
+
     def _height(px: float, py: float) -> float:
         ux, uy = px * scale, py * scale
+        if mode == "rock":
+            wx = px + (fbm(px * 0.03, py * 0.03, octaves=2, seed=seed + 11) - 0.5) * rock_warp * 2.0
+            wy = py + (fbm(px * 0.03, py * 0.03, octaves=2, seed=seed + 13) - 0.5) * rock_warp
+            ah, ac = _rock_facet(wx, wy, rock_sx, rock_sy, seed, rock_crack, rock_tilt)
+            bh, bc = _rock_facet(wx, wy, rock_sx * 0.42, rock_sy * 0.5, seed + 20, rock_crack, rock_tilt)
+            keep = max(0.0, min(1.0, (fbm(px * 0.05, py * 0.05, octaves=2, seed=seed + 15) - 0.5) * 4.0 + 0.5))
+            h_val = (
+                ah
+                + bh * rock_sub * 0.6
+                + fbm(px * 0.012, py * 0.02, octaves=2, seed=seed + 5) * 1.2
+                + fbm(px * 0.09, py * 0.09, octaves=3, seed=seed + 7) * 0.35
+                + fbm(px * 0.4, py * 0.4, octaves=2, seed=seed + 9) * 0.07
+            )
+            h_val -= ac * 0.5 * (0.5 + 0.5 * fbm(px * 0.07, py * 0.07, octaves=2, seed=seed + 17)) + bc * 0.3 * keep
+            return max(0.0, min(1.0, 0.35 + h_val * 0.45))
         if mode == "voronoi":
             f1, f2 = _voronoi_crack(ux, uy, seed=seed)
             return max(0.0, min(1.0, f2 - f1))
@@ -880,6 +927,15 @@ def draw_surface(
             nx, ny, nz = -hx / nlen, -hy / nlen, 1.0 / nlen
             ndotl = nx * lx + ny * ly + nz * lz
             lit = max(0.0, min(1.0, 0.25 + 0.5 * ndotl + 0.25 * hc))
+            if ao_strength > 0.0:
+                avg_nb = (
+                    _height(float(x - 3), float(y))
+                    + _height(float(x + 3), float(y))
+                    + _height(float(x), float(y - 3))
+                    + _height(float(x), float(y + 3))
+                ) * 0.25
+                ao = max(0.0, min(1.0, 0.55 + (hc - avg_nb) * 2.2))
+                lit = max(0.0, min(1.0, lit * ((1.0 - ao_strength) + ao_strength * ao)))
 
             if top_cols and hc >= top_thresh and ny <= 0.15:
                 t_val = max(0.0, min(1.0, (hc - top_thresh) / max(1e-4, 1.0 - top_thresh) * 0.5 + lit * 0.5))
