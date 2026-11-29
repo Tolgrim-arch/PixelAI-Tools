@@ -950,6 +950,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_pixelate(sub)
     from pixelai.palette_cli import register as register_palette
     register_palette(sub)
+    from pixelai.compose import register as register_compose
+    register_compose(sub)
     return parser
 
 
