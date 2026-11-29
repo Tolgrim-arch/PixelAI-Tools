@@ -410,6 +410,107 @@ class VoxelVolume:
                         b = _clamp_u8(col[2] * (cool_shadow * 1.04) * z_ao)
                     self._colors[idx] = (r, g, b, col[3])
 
+    def foliage_tuft(
+        self,
+        cx: float,
+        cy: float,
+        cz: float,
+        rx: float,
+        ry: float,
+        rz: float,
+        base_color: RGBA,
+        highlight_color: Optional[RGBA] = None,
+        shadow_color: Optional[RGBA] = None,
+        seed: int = 0,
+        material: int = MAT_MATTE,
+    ) -> None:
+        """Sculpt an organic foliage/moss/canopy clump with deterministic lobe modulation."""
+        if rx <= 0 or ry <= 0 or rz <= 0:
+            return
+        hi = highlight_color or (
+            _clamp_u8(base_color[0] * 1.18 + 8),
+            _clamp_u8(base_color[1] * 1.14 + 6),
+            _clamp_u8(base_color[2] * 0.96),
+            base_color[3],
+        )
+        sh = shadow_color or (
+            _clamp_u8(base_color[0] * 0.72),
+            _clamp_u8(base_color[1] * 0.78),
+            _clamp_u8(base_color[2] * 0.88 + 6),
+            base_color[3],
+        )
+        xa = max(0, int(math.floor(cx - rx - 1)))
+        xb = min(self.width - 1, int(math.ceil(cx + rx + 1)))
+        ya = max(0, int(math.floor(cy - ry - 1)))
+        yb = min(self.depth - 1, int(math.ceil(cy + ry + 1)))
+        za = max(0, int(math.floor(cz - rz - 1)))
+        zb = min(self.height - 1, int(math.ceil(cz + rz + 1)))
+        phase = seed * 1.6180339
+        for z in range(za, zb + 1):
+            nz = (z - cz) / rz
+            for y in range(ya, yb + 1):
+                ny = (y - cy) / ry
+                for x in range(xa, xb + 1):
+                    nx = (x - cx) / rx
+                    d2 = nx * nx + ny * ny + nz * nz
+                    lobe = (
+                        0.18 * math.sin(nx * 3.1 + phase) * math.cos(ny * 2.7 - phase * 0.5)
+                        + 0.14 * math.cos(nz * 3.3 + nx * 1.9 + phase)
+                    )
+                    if d2 <= 1.0 + lobe:
+                        if nz > 0.35:
+                            col = hi
+                        elif nz < -0.25:
+                            col = sh
+                        else:
+                            col = base_color
+                        self.set(x, y, z, col, material=material)
+
+    def apply_patina(
+        self,
+        strength: float = 0.12,
+        edge_wear: float = 0.08,
+        seed: int = 0,
+    ) -> None:
+        """Apply smooth low-frequency weathering and subtle outer-edge wear to non-emissive voxels."""
+        if strength <= 0.0 and edge_wear <= 0.0:
+            return
+        phase = seed * 2.39996
+        for z in range(self.height):
+            for y in range(self.depth):
+                for x in range(self.width):
+                    idx = self._idx(x, y, z)
+                    col = self._colors[idx]
+                    if col is None or self._emissive[idx]:
+                        continue
+                    # Smooth multi-frequency wave avoids noisy single-pixel speckles
+                    wave = (
+                        0.55 * math.sin(x * 0.45 + y * 0.35 + phase)
+                        + 0.45 * math.cos(z * 0.50 - x * 0.25 + phase * 0.7)
+                    )
+                    factor = 1.0 + wave * strength
+                    # Subtle lightening on exposed outer corners/ridges
+                    if edge_wear > 0.0:
+                        air_neighbors = sum(
+                            1
+                            for dx, dy, dz in (
+                                (1, 0, 0),
+                                (-1, 0, 0),
+                                (0, 1, 0),
+                                (0, -1, 0),
+                                (0, 0, 1),
+                            )
+                            if not self.is_solid(x + dx, y + dy, z + dz)
+                        )
+                        if air_neighbors >= 3:
+                            factor += edge_wear
+                    self._colors[idx] = (
+                        _clamp_u8(col[0] * factor),
+                        _clamp_u8(col[1] * factor),
+                        _clamp_u8(col[2] * factor),
+                        col[3],
+                    )
+
 
 @dataclass
 class ExtractedViews:

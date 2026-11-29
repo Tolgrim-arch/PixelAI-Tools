@@ -81,6 +81,28 @@ class TestStackRender(unittest.TestCase):
         self.assertIn("data:image/png;base64,", html)
         self.assertIn("Export 16-Direction PNG Sheet", html)
 
+    def test_material_strip_specular_render_and_viewer(self):
+        mat_strip = self.vol.compute_material_strip()
+        frame = render_stack_angle(
+            self.strip,
+            slice_count=self.vol.height,
+            angle_deg=35.0,
+            normal_strip=self.normals,
+            emissive_strip=self.emissive,
+            material_strip=mat_strip,
+            light_dir=(0.55, -0.45, 0.75),
+        )
+        self.assertIsNotNone(frame.getbbox())
+        html = generate_interactive_viewer_html(
+            self.strip,
+            slice_count=self.vol.height,
+            normal_strip=self.normals,
+            emissive_strip=self.emissive,
+            material_strip=mat_strip,
+        )
+        self.assertIn('"hasMaterials": true', html)
+
 
 if __name__ == "__main__":
     unittest.main()
+
