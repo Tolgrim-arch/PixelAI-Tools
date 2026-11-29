@@ -110,6 +110,7 @@ def remove_bg(
     color: RGBA | str | None = None,
     flood: bool = True,
     erode: int = 0,
+    seeds: list[tuple[int, int]] | None = None,
 ) -> Canvas:
     """Remove a plain/solid background from a sprite Canvas."""
     w, h = canvas.width, canvas.height
@@ -164,6 +165,13 @@ def remove_bg(
                 if not visited[idx] and _is_bg(out.pixels[idx]):
                     visited[idx] = True
                     q.append((x, y))
+        if seeds:
+            for sx, sy in seeds:
+                if 0 <= sx < w and 0 <= sy < h:
+                    idx = sy * w + sx
+                    if not visited[idx] and _is_bg(out.pixels[idx]):
+                        visited[idx] = True
+                        q.append((sx, sy))
         while q:
             cx, cy = q.popleft()
             out.pixels[cy * w + cx] = TRANSPARENT
@@ -477,13 +485,24 @@ def _pixelate_single(
             raise ValueError("--crop must be 'X,Y,W,H' (4 comma-separated integers)")
         canvas = filters.crop(canvas, parts[0], parts[1], parts[2], parts[3])
 
-    if args.remove_bg:
+    bg_seeds: list[tuple[int, int]] | None = None
+    if getattr(args, "bg_seeds", None):
+        bg_seeds = []
+        for pair in str(args.bg_seeds).split(";"):
+            pair = pair.strip()
+            if not pair:
+                continue
+            xs, ys = pair.split(",")
+            bg_seeds.append((int(xs.strip()), int(ys.strip())))
+
+    if args.remove_bg or bg_seeds:
         canvas = remove_bg(
             canvas,
             tol=args.bg_tol,
             color=args.bg_color,
             flood=not args.no_flood,
             erode=args.erode,
+            seeds=bg_seeds,
         )
     elif args.erode > 0:
         canvas = erode_alpha(canvas, args.erode)
@@ -536,6 +555,8 @@ def _pixelate_single(
         if len(parts) == 2:
             light_dir = (parts[0], parts[1])
 
+    pre_outline_canvas = canvas.copy() if getattr(args, "compare_outlines", None) else None
+
     if args.rim_light:
         canvas = filters.rim_light(canvas, direction=light_dir)
 
@@ -560,6 +581,26 @@ def _pixelate_single(
             light_dir=light_dir,
         )
 
+    if pre_outline_canvas is not None and getattr(args, "compare_outlines", None):
+        from pixelai.compose import compose_sheet
+
+        base_col = parse_color(args.outline or "#1c1a24", {})
+        c_none = pre_outline_canvas
+        c_selout = filters.outline(c_none, base_col, selout=True, auto_pad=True, light_dir=light_dir)
+        c_rim_selout = filters.outline(
+            filters.rim_light(c_none, direction=light_dir),
+            base_col,
+            selout=True,
+            auto_pad=True,
+            light_dir=light_dir,
+        )
+        cmp_sheet = compose_sheet(
+            [(c_none, "NONE"), (c_selout, "SELOUT"), (c_rim_selout, "RIM+SELOUT")],
+            cols=3,
+            scale=max(4, args.scale),
+        )
+        exporter.export_png(cmp_sheet, args.compare_outlines)
+
     if args.scale > 1:
         canvas = filters.scale(canvas, args.scale)
 
@@ -578,6 +619,8 @@ def _pixelate_single(
         "palette": pal_hex,
         "hue_ramp_5": hue_ramp_from(pal_used, n=5),
     }
+    if getattr(args, "compare_outlines", None):
+        report["compare_outlines"] = str(args.compare_outlines)
     return report, pal_used
 
 
@@ -660,6 +703,7 @@ def register(sub) -> None:
     p.add_argument("--remove-bg", action="store_true", help="Remove plain/solid background.")
     p.add_argument("--bg-tol", type=float, default=48.0, help="Background color tolerance (default: 48).")
     p.add_argument("--bg-color", default=None, help="Explicit background hex color (auto-detected from borders if omitted).")
+    p.add_argument("--bg-seeds", default=None, help="Explicit flood-fill seed coordinates 'x1,y1;x2,y2' to remove interior background holes.")
     p.add_argument("--no-flood", action="store_true", help="Remove matching background color everywhere (including interior holes).")
     p.add_argument("--erode", type=int, default=0, help="Erode outer opaque pixels by N passes to strip halo.")
     p.add_argument("--trim", action="store_true", help="Trim transparent borders.")
@@ -685,6 +729,7 @@ def register(sub) -> None:
     p.add_argument("--selout-lit", default=None, help="Light-facing hex color for two-tone directional selective outline.")
     p.add_argument("--selout-shade", default=None, help="Shadow-facing hex color for two-tone directional selective outline.")
     p.add_argument("--light-dir", default="-1,-1", help="Light direction 'dx,dy' for rim-light and directional selout (default: -1,-1).")
+    p.add_argument("--compare-outlines", default=None, help="Optional output PNG path for a 3-way NONE | SELOUT | RIM+SELOUT comparison sheet.")
     p.add_argument("--scale", type=int, default=1, help="Integer nearest-neighbor upscale factor (default: 1).")
     p.add_argument("--json", action="store_true", help="Print JSON summary with extracted palette and hue_ramp_5.")
     p.set_defaults(func=_cmd_pixelate)
