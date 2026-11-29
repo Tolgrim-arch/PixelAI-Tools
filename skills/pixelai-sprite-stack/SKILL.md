@@ -38,9 +38,12 @@ Key flags:
 - `--round`: clips each slice to the ellipse described by SIDE/FRONT spans (use for barrels, pots, towers, trees; leave off for boxy vehicles/crates).
 - `--bevel N`: chamfers harsh 3-axis outer box corners without eroding flat walls or thin 1-2px details.
 - `--colors N`: shared palette quantization across all 4 views (`0` keeps all colors).
+- `--top-nose {auto,down,up}`: orientation of TOP view (`auto` matches TOP against SIDE automatically).
+- `--materials PATH`: exports a PBR material-channel slice strip (`R=id*85`, `G=roughness`, `B=metallic`) for matte/satin/chrome/glass shaders.
 - `--normals PATH`: exports smoothed 3D normal-map slice strip for directional lighting.
 - `--emissive PATH`: exports auto-detected luminous accent mask (headlights, lamps, screens).
 - `--lineless`: pure lineless output (default is PixelAI-Tools' mandatory `ext_outline`: lineless interior + 1px external silhouette outline).
+- **Thin-feature QA:** `pixelai stack carve` automatically detects 1px-thin vertical runs (`thin_run_warnings` in `--json` / stderr warning) that would blink during rotation—widen poles, antennas, or ropes to `>= 2px`.
 
 ### 3. Bake Multi-Directional Spritesheets & Turntable GIFs
 ```bash
@@ -50,8 +53,17 @@ pixelai stack bake car_slices.png --slices 14 -o car_16dir.png \
   --meta car_16dir.json --gif car_spin.gif --html car_viewer.html
 ```
 
-### 4. Standalone Interactive Viewer
+### 4. Multi-Part Articulated Rigs (`pixelai stack rig`)
+For rotating turrets over hulls, hinged chests, or spinning rotors, export a multi-part rig (`rig.json` + per-part albedo/normal/emissive/material strips + interactive rig viewer):
+```bash
+pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
+```
+Built-in presets: `tank`, `chest`, `rotorcraft`.
+
+### 5. Standalone Interactive Viewer & Engine Integration
 ```bash
 pixelai stack view car_slices.png --slices 14 -o car_viewer.html --emissive car_emissive.png
 ```
 The generated `.html` file is 100% self-contained (all PNGs inlined as base64) with Turntable, Exploded, and Slice Scan modes, Time of Day lighting, and one-click 16-direction PNG spritesheet export.
+
+For runtime integration into **Web Canvas 2D, Godot 4, or Unity**, see `references/engines.md`.
