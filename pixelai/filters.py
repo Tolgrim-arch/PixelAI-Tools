@@ -58,6 +58,9 @@ def outline(
     auto_pad: bool = False,
     directional_selout: bool = False,
     clean_jaggies: bool = False,
+    selout_lit: RGBA | None = None,
+    selout_shade: RGBA | None = None,
+    light_dir: tuple[int, int] = (-1, -1),
 ) -> Canvas:
     """Add a 1px outline (flat, selective, or light-directional) around opaque pixels."""
     if canvas.touches_border():
@@ -74,6 +77,7 @@ def outline(
     out.mark_shadow = False
     out.clip_to_opaque = False
     outline_coords: set[tuple[int, int]] = set()
+    ldx, ldy = int(light_dir[0]), int(light_dir[1])
 
     for y in range(canvas.height):
         for x in range(canvas.width):
@@ -92,13 +96,18 @@ def outline(
             ]
             if not neighbors:
                 continue
-            if selout or directional_selout:
+            if selout_lit is not None and selout_shade is not None:
+                # Two-tone directional selective outline: pixels on the light-facing
+                # side of the sprite (neighbor is in -light_dir) receive selout_lit.
+                facing = sum((-dx) * ldx + (-dy) * ldy for dx, dy, _ in neighbors)
+                out.set_pixel(x, y, selout_lit if facing > 0 else selout_shade)
+            elif selout or directional_selout:
                 darkest = min((n[2] for n in neighbors), key=lambda c: c[0] + c[1] + c[2])
                 amt = selout_amount
                 if directional_selout:
                     # Top-left outline pixels face the light -> softer/warmer blend;
                     # bottom-right outline pixels sit in shadow -> deeper ink blend.
-                    light_score = sum(dx + dy for dx, dy, _ in neighbors)
+                    light_score = sum((-dx) * ldx + (-dy) * ldy for dx, dy, _ in neighbors)
                     if light_score > 0:
                         amt = max(0.22, selout_amount * 0.58)
                     elif light_score < 0:
