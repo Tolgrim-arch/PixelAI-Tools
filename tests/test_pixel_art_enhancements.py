@@ -1,4 +1,4 @@
-"""Tests for Codixel-inspired pixel art enhancements in pixelai-tools."""
+"""Tests for pixel art rendering enhancements."""
 
 import json
 import math
@@ -13,7 +13,7 @@ from pixelai.exporter import export_png
 from pixelai.runner import run_frames, run_spec
 
 
-class TestCodixelEnhancements(unittest.TestCase):
+class TestPixelArtEnhancements(unittest.TestCase):
     def test_cleanup_removes_orphan_and_preserves_high_contrast_eye(self):
         c = Canvas(12, 12)
         base = (180, 140, 100, 255)

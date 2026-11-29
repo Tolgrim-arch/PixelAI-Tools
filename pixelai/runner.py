@@ -617,6 +617,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             from pixelai import vfx_gem
 
             vfx_gem.draw_beams(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "repeat_layer":
+            source = defs.get(op["def"])
+            if source is None:
+                raise ValueError("repeat_layer requires an existing def")
+            phase = frame_idx / max(1, total_frames)
+            offset_x = round(float(op.get("x", 0)) + float(op.get("scroll_x", 0)) * phase) % source.width
+            offset_y = round(float(op.get("y", 0)) + float(op.get("scroll_y", 0)) * phase) % source.height
+            for layer_y in range(offset_y - source.height, canvas.height, source.height):
+                for layer_x in range(offset_x - source.width, canvas.width, source.width):
+                    canvas.blit(source, layer_x, layer_y)
         elif kind == "sky":
             from pixelai import scene_ops
 
