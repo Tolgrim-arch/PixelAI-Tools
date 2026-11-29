@@ -191,6 +191,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
     strip = Image.open(args.input).convert("RGBA")
     normal_strip = Image.open(args.normals).convert("RGBA") if args.normals else None
     emissive_strip = Image.open(args.emissive).convert("RGBA") if args.emissive else None
+    material_strip = Image.open(args.materials).convert("RGBA") if args.materials else None
     style = "lineless" if args.lineless else "ext_outline"
     light_dir = (0.55, -0.45, 0.75) if normal_strip is not None else None
 
@@ -205,6 +206,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
         style=style,
         normal_strip=normal_strip,
         emissive_strip=emissive_strip,
+        material_strip=material_strip,
         light_dir=light_dir,
     )
     _ensure_parent(args.output)
@@ -229,6 +231,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
             style=style,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
+            material_strip=material_strip,
             light_dir=light_dir,
         )
 
@@ -238,6 +241,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
             slice_count=args.slices,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
+            material_strip=material_strip,
             title=args.title,
         )
         _ensure_parent(args.html)
@@ -258,11 +262,13 @@ def _cmd_stack_view(args: argparse.Namespace) -> int:
     strip = Image.open(args.input).convert("RGBA")
     normal_strip = Image.open(args.normals).convert("RGBA") if args.normals else None
     emissive_strip = Image.open(args.emissive).convert("RGBA") if args.emissive else None
+    material_strip = Image.open(args.materials).convert("RGBA") if args.materials else None
     html = generate_interactive_viewer_html(
         strip,
         slice_count=args.slices,
         normal_strip=normal_strip,
         emissive_strip=emissive_strip,
+        material_strip=material_strip,
         title=args.title,
     )
     _ensure_parent(args.output)
@@ -353,6 +359,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_bake.add_argument("--scale", type=int, default=1, help="Nearest-neighbor upscale factor (default: 1).")
     p_bake.add_argument("--normals", default=None, help="Optional normal-map slice strip PNG for directional lighting.")
     p_bake.add_argument("--emissive", default=None, help="Optional emissive mask slice strip PNG.")
+    p_bake.add_argument("--materials", default=None, help="Optional PBR material slice strip PNG (id/roughness/metallic).")
     p_bake.add_argument("--lineless", action="store_true", help="Use pure lineless style instead of default 1px external outline.")
     p_bake.add_argument("--meta", default=None, help="Optional JSON metadata output path.")
     p_bake.add_argument("--gif", default=None, help="Optional 360-degree turntable GIF output path.")
@@ -373,6 +380,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_view.add_argument("-o", "--output", required=True, help="Output HTML file path.")
     p_view.add_argument("--normals", default=None, help="Optional normal-map slice strip PNG.")
     p_view.add_argument("--emissive", default=None, help="Optional emissive mask slice strip PNG.")
+    p_view.add_argument("--materials", default=None, help="Optional PBR material slice strip PNG.")
     p_view.add_argument("--title", default="PixelAI Sprite Stack Viewer", help="Viewer page title.")
     p_view.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_view.set_defaults(func=_cmd_stack_view)

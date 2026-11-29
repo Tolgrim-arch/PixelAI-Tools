@@ -110,6 +110,22 @@ class TestStackCore(unittest.TestCase):
         top_up = top_down.rotate(180, resample=Image.Resampling.NEAREST)
         self.assertEqual(detect_top_nose(top_up, side_left), "up")
 
+    def test_foliage_tuft_and_apply_patina(self):
+        vol = VoxelVolume(12, 12, 12)
+        vol.foliage_tuft(6.0, 6.0, 6.0, 4.0, 4.0, 3.5, (60, 140, 70, 255), seed=42)
+        self.assertGreater(vol.solid_count(), 40)
+        # Ensure multiple tones (highlight/base/shadow) were sculpted
+        colors = {vol.get(x, y, z) for z in range(12) for y in range(12) for x in range(12) if vol.is_solid(x, y, z)}
+        self.assertGreaterEqual(len(colors), 3)
+
+        # Emissive voxel should remain untouched by apply_patina
+        vol.set(6, 6, 10, (255, 220, 80, 255), emissive=True)
+        before_non_emis = vol.get(6, 6, 6)
+        vol.apply_patina(strength=0.15, edge_wear=0.1, seed=7)
+        self.assertEqual(vol.get(6, 6, 10), (255, 220, 80, 255))
+        self.assertIsNotNone(before_non_emis)
+
 
 if __name__ == "__main__":
     unittest.main()
+

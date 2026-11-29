@@ -79,6 +79,7 @@ def render_stack_angle(
     outline_color: RGBA = DEFAULT_OUTLINE_COLOR,
     normal_strip: Optional[Image.Image] = None,
     emissive_strip: Optional[Image.Image] = None,
+    material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
     ambient: float = 0.55,
     canvas_size: Optional[Tuple[int, int]] = None,
@@ -88,6 +89,7 @@ def render_stack_angle(
     sw, sd = slices[0].size
     norm_slices = _split_strip(normal_strip, slice_count) if normal_strip is not None else None
     emis_slices = _split_strip(emissive_strip, slice_count) if emissive_strip is not None else None
+    mat_slices = _split_strip(material_strip, slice_count) if material_strip is not None else None
 
     if canvas_size is None:
         fw, fh = _compute_frame_canvas_size(sw, sd, slice_count, squash, spacing)
@@ -99,12 +101,17 @@ def render_stack_angle(
     cos_a = math.cos(rad)
     sin_a = math.sin(rad)
 
-    # Normalize light direction if provided
+    # Normalize light direction and half-vector for specular highlights if provided
     l_vec: Optional[Tuple[float, float, float]] = None
+    h_vec: Optional[Tuple[float, float, float]] = None
     if light_dir is not None and norm_slices is not None:
         lx, ly, lz = light_dir
         lmag = math.sqrt(lx * lx + ly * ly + lz * lz) or 1.0
         l_vec = (lx / lmag, ly / lmag, lz / lmag)
+        # Camera view vector for orthographic pitched stack: (0, -0.5, 0.866)
+        hx, hy, hz = l_vec[0], l_vec[1] - 0.5, l_vec[2] + 0.866
+        hmag = math.sqrt(hx * hx + hy * hy + hz * hz) or 1.0
+        h_vec = (hx / hmag, hy / hmag, hz / hmag)
 
     # Ground contact center near bottom-center of frame
     diag = math.hypot(sw, sd)
@@ -116,14 +123,16 @@ def render_stack_angle(
         if sl.getbbox() is None:
             continue
 
-        # Optional per-slice directional lighting using normal map
+        # Optional per-slice directional lighting using normal + material maps
         if l_vec is not None and norm_slices is not None:
             nsl = norm_slices[z]
             esl = emis_slices[z] if emis_slices is not None else None
+            msl = mat_slices[z] if mat_slices is not None else None
             lit = sl.copy()
             lpx = lit.load()
             npx = nsl.load()
             epx = esl.load() if esl is not None else None
+            mpx = msl.load() if msl is not None else None
             for sy in range(sd):
                 for sx in range(sw):
                     r, g, b, a = lpx[sx, sy]
@@ -141,7 +150,21 @@ def render_stack_angle(
                         rny = nx * sin_a + ny * cos_a
                         ndotl = max(0.0, rnx * l_vec[0] + rny * l_vec[1] + nz * l_vec[2])
                         shade = ambient + (1.0 - ambient) * ndotl * 1.15
-                        lpx[sx, sy] = (_clamp_u8(r * shade), _clamp_u8(g * shade), _clamp_u8(b * shade), a)
+                        sr, sg, sb = r * shade, g * shade, b * shade
+                        if mpx is not None and h_vec is not None and mpx[sx, sy][3] >= 128:
+                            _, rough_u8, metal_u8, _ = mpx[sx, sy]
+                            rough = rough_u8 / 255.0
+                            metal = metal_u8 / 255.0
+                            smoothness = max(0.0, 1.0 - rough)
+                            ndoth = max(0.0, rnx * h_vec[0] + rny * h_vec[1] + nz * h_vec[2])
+                            spec_exp = 6.0 + smoothness * 28.0
+                            spec = (ndoth ** spec_exp) * smoothness * (0.35 + 0.55 * metal)
+                            if spec > 0.01:
+                                spec_boost = spec * 255.0
+                                sr += spec_boost * (0.4 + 0.6 * (r / 255.0) * metal + (1.0 - metal) * 0.6)
+                                sg += spec_boost * (0.4 + 0.6 * (g / 255.0) * metal + (1.0 - metal) * 0.6)
+                                sb += spec_boost * (0.4 + 0.6 * (b / 255.0) * metal + (1.0 - metal) * 0.6)
+                        lpx[sx, sy] = (_clamp_u8(sr), _clamp_u8(sg), _clamp_u8(sb), a)
             sl = lit
 
         rot = sl.rotate(angle_deg, resample=Image.Resampling.NEAREST, expand=True)
@@ -173,6 +196,7 @@ def bake_directions_sheet(
     style: str = "ext_outline",
     normal_strip: Optional[Image.Image] = None,
     emissive_strip: Optional[Image.Image] = None,
+    material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
 ) -> Tuple[Image.Image, Dict[str, Any]]:
     """Bake a multi-directional spritesheet PNG (e.g. 16 angles) and metadata dict."""
@@ -200,6 +224,7 @@ def bake_directions_sheet(
                 style=style,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
+                material_strip=material_strip,
                 light_dir=light_dir,
                 canvas_size=base_size,
             )
@@ -242,6 +267,7 @@ def render_turntable_gif(
     style: str = "ext_outline",
     normal_strip: Optional[Image.Image] = None,
     emissive_strip: Optional[Image.Image] = None,
+    material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
 ) -> Dict[str, Any]:
     """Render and save a 360-degree animated GIF turntable."""
@@ -264,6 +290,7 @@ def render_turntable_gif(
                 style=style,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
+                material_strip=material_strip,
                 light_dir=light_dir,
                 canvas_size=base_size,
             )
@@ -375,6 +402,7 @@ def generate_interactive_viewer_html(
     slice_count: int,
     normal_strip: Optional[Image.Image] = None,
     emissive_strip: Optional[Image.Image] = None,
+    material_strip: Optional[Image.Image] = None,
     title: str = "PixelAI Sprite Stack Viewer",
 ) -> str:
     """Generate a self-contained HTML5 interactive sprite-stack viewer with 16-dir PNG export."""
@@ -388,6 +416,7 @@ def generate_interactive_viewer_html(
             "sliceDepth": sd,
             "sliceCount": slice_count,
             "hasEmissive": bool(emissive_uri),
+            "hasMaterials": material_strip is not None,
         }
     )
 
