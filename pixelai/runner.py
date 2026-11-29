@@ -593,6 +593,54 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 scale=float(op.get("scale", 1.0)),
                 shadow=bool(op.get("shadow", True)),
             )
+        elif kind == "bone_rig":
+            from pixelai import bone_rig
+
+            bone_rig.draw_bone_rig(canvas, op, defs, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "gem":
+            from pixelai import codixel_fx
+
+            codixel_fx.draw_gem(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "nova_smoke":
+            from pixelai import codixel_fx
+
+            codixel_fx.draw_nova_smoke(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "hellfire":
+            from pixelai import codixel_fx
+
+            codixel_fx.draw_hellfire(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "fire_breath":
+            from pixelai import codixel_fx
+
+            codixel_fx.draw_fire_breath(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "beams":
+            from pixelai import codixel_fx
+
+            codixel_fx.draw_beams(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "sky":
+            from pixelai import scene_ops
+
+            scene_ops.draw_sky(canvas, op, palette)
+        elif kind == "clouds":
+            from pixelai import scene_ops
+
+            scene_ops.draw_clouds(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "reflect":
+            from pixelai import scene_ops
+
+            scene_ops.draw_reflect(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "mist":
+            from pixelai import scene_ops
+
+            scene_ops.draw_mist(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "rock_surface":
+            from pixelai import scene_ops
+
+            scene_ops.draw_rock_surface(canvas, op, palette)
+        elif kind == "leaf_flicker":
+            from pixelai import scene_ops
+
+            scene_ops.draw_leaf_flicker(canvas, op, defs, frame_idx=frame_idx, total_frames=max(1, total_frames))
         else:
             raise ValueError(f"Unknown op: {kind!r}")
         canvas.mark_no_outline = False
@@ -761,6 +809,33 @@ def _apply_post(
                 direction=(int(raw_dir[0]), int(raw_dir[1])),
                 steps=int(post.get("steps", 1)),
             )
+        elif kind == "remove_bg":
+            bg_col = parse_color(post["color"], palette) if "color" in post else None
+            canvas = filters.remove_bg(
+                canvas,
+                tol=float(post.get("tol", 48.0)),
+                color=bg_col,
+                flood=bool(post.get("flood", True)),
+                erode=int(post.get("erode", 0)),
+            )
+        elif kind == "erode":
+            canvas = filters.erode(canvas, n=int(post.get("n", 1)))
+        elif kind == "trim":
+            canvas = filters.trim(canvas, pad=int(post.get("pad", 0)))
+        elif kind == "quantize":
+            pal_list = (
+                [parse_color(c, palette) for c in post["palette"]]
+                if "palette" in post
+                else None
+            )
+            canvas = filters.quantize(
+                canvas,
+                n=int(post.get("n", post.get("colors", 16))),
+                palette=pal_list,
+                dither=bool(post.get("dither", True)),
+            )
+        elif kind == "smooth_edge":
+            canvas = filters.smooth_edge(canvas, fill=bool(post.get("fill", True)))
         elif kind == "scale":
             canvas = filters.scale(canvas, int(post["factor"]))
         else:

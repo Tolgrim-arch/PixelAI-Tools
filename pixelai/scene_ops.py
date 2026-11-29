@@ -1,0 +1,251 @@
+"""Codixel-inspired procedural scene & environment ops."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from .canvas import Canvas, RGBA
+from .color import bayer_threshold, parse_color
+from .organic import _hash2d, fbm
+
+
+def _resolve_colors(raw: Any, default: list[RGBA], palette: dict[str, RGBA]) -> list[RGBA]:
+    if not raw:
+        return default
+    if isinstance(raw, str):
+        return [parse_color(raw, palette)]
+    out: list[RGBA] = []
+    for item in raw:
+        if isinstance(item, str):
+            out.append(parse_color(item, palette))
+        elif isinstance(item, (list, tuple)) and len(item) >= 3:
+            a = int(item[3]) if len(item) > 3 else 255
+            out.append((int(item[0]), int(item[1]), int(item[2]), a))
+    return out or default
+
+
+def _blend_rgba(dst: RGBA, src: RGBA, alpha: float) -> RGBA:
+    a = max(0.0, min(1.0, alpha))
+    if dst[3] == 0:
+        return (src[0], src[1], src[2], round(a * 255))
+    return (
+        round(dst[0] * (1.0 - a) + src[0] * a),
+        round(dst[1] * (1.0 - a) + src[1] * a),
+        round(dst[2] * (1.0 - a) + src[2] * a),
+        255,
+    )
+
+
+def draw_sky(canvas: Canvas, spec: dict[str, Any], palette: dict[str, RGBA]) -> None:
+    """Draw a banded horizon sky from y0 to y1."""
+    cols = _resolve_colors(
+        spec.get("colors") or spec.get("cols"),
+        [(52, 86, 148, 255), (86, 134, 192, 255), (144, 186, 224, 255), (212, 228, 240, 255)],
+        palette,
+    )
+    y0 = max(0, int(spec.get("y0", 0)))
+    y1 = min(canvas.height, int(spec.get("y1", canvas.height)))
+    dither_strip = float(spec.get("strip", 0.25))
+    n = len(cols)
+    span = max(1, y1 - y0)
+    for y in range(y0, y1):
+        v = (y - y0) / span
+        pos = v * (n - 1)
+        idx = int(pos)
+        frac = pos - idx
+        for x in range(canvas.width):
+            c_idx = idx
+            if dither_strip > 0 and idx < n - 1 and frac > (1.0 - dither_strip):
+                t = (frac - (1.0 - dither_strip)) / dither_strip
+                if bayer_threshold(x, y) < t:
+                    c_idx = idx + 1
+            canvas.set_pixel(x, y, cols[min(n - 1, c_idx)])
+
+
+def draw_clouds(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw sun-lit flat-bottomed cumulus clouds."""
+    cols = _resolve_colors(
+        spec.get("colors") or spec.get("cols"),
+        [(136, 152, 178, 255), (192, 206, 222, 255), (242, 246, 250, 255)],
+        palette,
+    )
+    base = int(spec.get("base", canvas.height // 2))
+    h = max(4, int(spec.get("h", max(8, canvas.height // 4))))
+    seed = int(spec.get("seed", 11))
+    amount = float(spec.get("amount", 0.55))
+    drift = float(spec.get("drift", 0.0)) * (frame_idx / max(1, total_frames))
+    n_cols = len(cols)
+
+    y_start = max(0, base - h)
+    y_end = min(canvas.height, base)
+    for y in range(y_start, y_end):
+        yh = (base - y) / max(1, h)
+        for x in range(canvas.width):
+            n = fbm((x + drift) * 0.06, y * 0.09, octaves=3, seed=seed)
+            thresh = (1.0 - amount) + 0.45 * (yh ** 1.4)
+            if n < thresh:
+                continue
+            lit = yh * 0.65 + (n - thresh) * 1.4
+            canvas.set_pixel(x, y, cols[max(0, min(n_cols - 1, int(lit * n_cols)))])
+
+
+def draw_reflect(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Mirror pixels above ``y0`` into animated rippled water from ``y0`` to ``y1``."""
+    y0 = max(1, int(spec.get("y0", canvas.height // 2)))
+    y1 = min(canvas.height, int(spec.get("y1", canvas.height)))
+    cols = _resolve_colors(
+        spec.get("colors") or spec.get("cols"),
+        [(62, 112, 148, 255), (36, 72, 108, 255), (22, 46, 78, 255)],
+        palette,
+    )
+    keep = float(spec.get("keep", 0.55))
+    squash = float(spec.get("squash", 0.85))
+    wob = float(spec.get("wob", 2.0))
+    phase = (frame_idx / max(1, total_frames)) * math.pi * 2.0
+    span = max(1, y1 - y0)
+    n_cols = len(cols)
+    w = canvas.width
+
+    above = canvas.pixels[: y0 * w].copy()
+
+    for y in range(y0, y1):
+        dy = y - y0
+        depth = dy / span
+        water_col = cols[min(n_cols - 1, int(depth * n_cols))]
+        src_y = y0 - 1 - int(dy / max(0.1, squash))
+        ripple = math.sin(dy * 0.55 - phase) * wob * (0.35 + 0.65 * depth)
+        for x in range(w):
+            if 0 <= src_y < y0:
+                sx = max(0, min(w - 1, round(x + ripple)))
+                ref_px = above[src_y * w + sx]
+                if ref_px[3] > 0:
+                    mix_k = keep * (1.0 - 0.55 * depth)
+                    canvas.set_pixel(x, y, _blend_rgba(water_col, ref_px, mix_k))
+                    continue
+            canvas.set_pixel(x, y, water_col)
+
+
+def draw_mist(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw translucent animated mist/spray over a region."""
+    x0 = max(0, int(spec.get("x", 0)))
+    y0 = max(0, int(spec.get("y", 0)))
+    w = int(spec.get("w", canvas.width - x0))
+    h = int(spec.get("h", canvas.height - y0))
+    cols = _resolve_colors(spec.get("color") or spec.get("col"), [(225, 238, 248, 255)], palette)
+    col = cols[0]
+    strength = float(spec.get("strength", 0.45))
+    seed = int(spec.get("seed", 23))
+    t = (frame_idx / max(1, total_frames)) * 2.0
+
+    for py in range(max(0, y0), min(canvas.height, y0 + h)):
+        env_y = math.sin(((py - y0) / max(1, h)) * math.pi)
+        for px in range(max(0, x0), min(canvas.width, x0 + w)):
+            env_x = math.sin(((px - x0) / max(1, w)) * math.pi)
+            n = fbm(px * 0.08 + t, py * 0.08, octaves=3, seed=seed)
+            a = strength * env_x * env_y * max(0.0, (n - 0.25) / 0.75)
+            if a > 0.05:
+                canvas.set_pixel(px, py, _blend_rgba(canvas.get_pixel(px, py), col, a))
+
+
+def _voronoi_crack(x: float, y: float, seed: int = 0) -> tuple[float, float]:
+    ix, iy = math.floor(x), math.floor(y)
+    f1, f2 = 1e9, 1e9
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            cx, cy = ix + ox, iy + oy
+            px = cx + _hash2d(cx * 17 + seed, cy * 31 + seed)
+            py = cy + _hash2d(cx * 29 + seed + 7, cy * 13 + seed + 3)
+            d = math.hypot(x - px, y - py)
+            if d < f1:
+                f2 = f1
+                f1 = d
+            elif d < f2:
+                f2 = d
+    return f1, f2 - f1
+
+
+def draw_rock_surface(canvas: Canvas, spec: dict[str, Any], palette: dict[str, RGBA]) -> None:
+    """Voronoi cracked-block heightfield with directional slope lighting and optional moss."""
+    x0 = max(0, int(spec.get("x", 0)))
+    y0 = max(0, int(spec.get("y", 0)))
+    w = int(spec.get("w", canvas.width - x0))
+    h = int(spec.get("h", canvas.height - y0))
+    sx = float(spec.get("sx", 0.12))
+    sy = float(spec.get("sy", 0.14))
+    seed = int(spec.get("seed", 5))
+    crack = float(spec.get("crack", 0.14))
+    cols = _resolve_colors(
+        spec.get("colors") or spec.get("cols"),
+        [(44, 48, 58, 255), (76, 84, 96, 255), (118, 128, 140, 255), (164, 174, 184, 255)],
+        palette,
+    )
+    moss_cols = _resolve_colors(spec.get("moss"), [], palette) if spec.get("moss") else []
+    n_cols = len(cols)
+
+    def height_at(px: float, py: float) -> tuple[float, float]:
+        _, edge = _voronoi_crack(px * sx, py * sy, seed)
+        base = fbm(px * sx * 0.8, py * sy * 0.8, octaves=3, seed=seed + 19)
+        crack_drop = max(0.0, 1.0 - edge / max(1e-4, crack))
+        return base - crack_drop * 0.55, crack_drop
+
+    for py in range(max(0, y0), min(canvas.height, y0 + h)):
+        for px in range(max(0, x0), min(canvas.width, x0 + w)):
+            hc, cdrop = height_at(px, py)
+            hx, _ = height_at(px + 1, py)
+            hy, _ = height_at(px, py + 1)
+            lit = 0.55 - ((hx - hc) * 2.4 + (hy - hc) * 2.8) - cdrop * 0.45
+            if moss_cols and (hy - hc) > 0.06 and cdrop < 0.25:
+                canvas.set_pixel(px, py, moss_cols[max(0, min(len(moss_cols) - 1, int(lit * len(moss_cols))))])
+            else:
+                v = max(0.0, min(0.999, lit))
+                canvas.set_pixel(px, py, cols[max(0, min(n_cols - 1, int(v * n_cols)))])
+
+
+def draw_leaf_flicker(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    defs: dict[str, Canvas],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Subtle edge-only leaf-pixel wind flicker between ``still`` and ``moved`` defs."""
+    still_name = spec.get("still")
+    moved_name = spec.get("moved")
+    if not still_name or still_name not in defs:
+        raise ValueError(f"leaf_flicker requires a valid 'still' def; got {still_name!r}")
+    still = defs[still_name]
+    moved = defs.get(moved_name) if moved_name else still
+    ox = int(spec.get("x", 0))
+    oy = int(spec.get("y", 0))
+    density = float(spec.get("density", 0.35))
+    seed = int(spec.get("seed", 9))
+
+    w, h = still.width, still.height
+    for y in range(h):
+        for x in range(w):
+            sp = still.pixels[y * w + x]
+            mp = moved.pixels[y * moved.width + x] if (moved and x < moved.width and y < moved.height) else sp
+            px = sp
+            if sp != mp and _hash2d(x * 13 + frame_idx * 7, y * 19 + seed) < density:
+                px = mp
+            if px[3] > 0:
+                canvas.set_pixel(ox + x, oy + y, px)

@@ -946,6 +946,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_ui(sub)
     from pixelai.tileqa import register as register_tileqa
     register_tileqa(sub)
+    from pixelai.pixelate import register as register_pixelate
+    register_pixelate(sub)
     return parser
 
 
