@@ -199,6 +199,53 @@ class BoneRig:
             res.append((wx, wy, wa, ewx, ewy))
         return res
 
+    def bone_color(self, name: str) -> RGBA:
+        """Return the debug RGBA color assigned to the named bone."""
+        idx = self._name_to_idx.get(name, 0)
+        return BONE_DEBUG_COLORS[idx % len(BONE_DEBUG_COLORS)]
+
+    def legend(self, scale: int = 2) -> Canvas:
+        """Render a color-coded legend listing every bone name next to its swatch."""
+        s = max(1, int(scale))
+        pad = 4 * s
+        row_h = 8 * s
+        swatch = 5 * s
+        max_len = max((len(b.name) for b in self.bones), default=4)
+        w = pad * 2 + swatch + 4 * s + max_len * 4 * s
+        h = max(row_h + pad * 2, pad * 2 + len(self.bones) * row_h)
+        out = Canvas(w, h)
+        bg: RGBA = (24, 26, 34, 255)
+        fg: RGBA = (238, 240, 246, 255)
+        out.draw_rect(0, 0, w, h, bg, filled=True)
+        for i, bone in enumerate(self.bones):
+            y = pad + i * row_h
+            col = BONE_DEBUG_COLORS[i % len(BONE_DEBUG_COLORS)]
+            out.draw_rect(pad, y, swatch, swatch, col, filled=True)
+            out.draw_bitmap_text(pad + swatch + 3 * s, y, bone.name.upper(), fg, scale=s)
+        return out
+
+    def draw_bones(
+        self,
+        dst: Canvas,
+        ox: int = 0,
+        oy: int = 0,
+        pose: dict[str, Any] | None = None,
+        scale: int = 1,
+    ) -> None:
+        """Draw the posed bone skeleton (segments + joint markers) onto ``dst`` at ``scale``."""
+        s = max(1, int(scale))
+        world = self._world_transforms(pose or {})
+        for idx, (wx, wy, _, ewx, ewy) in enumerate(world):
+            x0 = int(round(ox + wx * s))
+            y0 = int(round(oy + wy * s))
+            x1 = int(round(ox + ewx * s))
+            y1 = int(round(oy + ewy * s))
+            col = BONE_DEBUG_COLORS[idx % len(BONE_DEBUG_COLORS)]
+            dst.draw_line(x0, y0, x1, y1, col)
+            r = max(1, s // 2)
+            dst.draw_rect(x0 - r, y0 - r, r * 2 + 1, r * 2 + 1, (255, 255, 255, 255), filled=True)
+            dst.set_pixel(x0, y0, col)
+
     def owner_map(self) -> Canvas:
         """Return sprite tinted by each bone's debug color (overlap tinted lighter)."""
         if not self._bound:
@@ -347,3 +394,91 @@ def draw_bone_rig(
         flip=bool(spec.get("flip", False)),
         draw_bones=bool(spec.get("draw_bones", False)),
     )
+
+
+def _cmd_rig(args) -> int:
+    import json
+    from pathlib import Path
+    from . import compose, exporter, filters
+    from .pixelate import load_image_canvas
+
+    sprite = load_image_canvas(args.sprite)
+    rig_data = json.loads(Path(args.rig).read_text(encoding="utf-8"))
+
+    rig = BoneRig(sprite)
+    for b in rig_data.get("bones", []):
+        rig.add_bone(
+            str(b["name"]),
+            b.get("parent"),
+            float(b["x"]),
+            float(b["y"]),
+            float(b.get("ex", b.get("end_x", b["x"]))),
+            float(b.get("ey", b.get("end_y", b["y"]))),
+            int(b.get("z", 0)),
+        )
+    rig.bind(
+        joint=float(rig_data.get("joint", 2.0)),
+        paint=rig_data.get("paint"),
+    )
+
+    pose: dict[str, Any] = dict(rig_data.get("pose", {}))
+    if args.pose:
+        p_path = Path(args.pose)
+        if p_path.exists():
+            pose = json.loads(p_path.read_text(encoding="utf-8"))
+        else:
+            pose = json.loads(args.pose)
+
+    out_summary: dict[str, Any] = {
+        "ok": True,
+        "sprite": str(args.sprite),
+        "bones": [b.name for b in rig.bones],
+    }
+
+    if args.owner_map:
+        s = max(1, int(args.scale))
+        omap_scaled = filters.scale(rig.owner_map(), s)
+        rig.draw_bones(omap_scaled, 0, 0, {}, scale=s)
+        leg = rig.legend(scale=max(1, min(3, s // 2 or 1)))
+        sheet = compose.compose_sheet(
+            [
+                (omap_scaled, "OWNER MAP + BONES"),
+                (leg, "BONE LEGEND"),
+            ],
+            cols=2,
+            scale=1,
+            gap=10,
+        )
+        exporter.export_png(sheet, args.owner_map)
+        out_summary["owner_map"] = str(args.owner_map)
+
+    if args.output:
+        out_c = Canvas(sprite.width, sprite.height)
+        rig.draw(out_c, ox=0, oy=0, pose=pose, flip=args.flip, draw_bones=args.draw_bones)
+        if args.scale > 1:
+            out_c = filters.scale(out_c, args.scale)
+        exporter.export_png(out_c, args.output)
+        out_summary["output"] = str(args.output)
+
+    if args.json:
+        print(json.dumps(out_summary, indent=2))
+    return 0
+
+
+def register(sub) -> None:
+    """Register the ``rig`` CLI subcommand."""
+    p = sub.add_parser(
+        "rig",
+        help="Inspect bone weight owner maps + legend or render posed frames for a PNG sprite using a 2D bone rig JSON.",
+    )
+    p.add_argument("sprite", help="Path to the source PNG sprite.")
+    p.add_argument("--rig", required=True, help="Path to JSON rig definition (bones, joint, paint, optional pose).")
+    p.add_argument("--pose", default=None, help="Optional pose JSON string or path to pose JSON file.")
+    p.add_argument("-o", "--output", default=None, help="Optional output PNG path for the posed sprite.")
+    p.add_argument("--owner-map", default=None, help="Optional output PNG path for the owner-map + bone-legend inspection sheet.")
+    p.add_argument("--flip", action="store_true", help="Flip posed sprite horizontally.")
+    p.add_argument("--draw-bones", action="store_true", help="Overlay bone lines on the posed output.")
+    p.add_argument("--scale", type=int, default=4, help="Upscale factor for owner-map and output (default: 4).")
+    p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
+    p.set_defaults(func=_cmd_rig)
+

@@ -952,6 +952,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_palette(sub)
     from pixelai.compose import register as register_compose
     register_compose(sub)
+    from pixelai.bone_rig import register as register_rig
+    register_rig(sub)
     return parser
 
 
