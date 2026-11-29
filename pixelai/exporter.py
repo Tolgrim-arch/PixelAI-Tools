@@ -64,7 +64,11 @@ def export_png(
 
 
 def export_gif(
-    frames: list[Canvas], path: str | Path, fps: int = 8, durations_ms: list[int] | None = None
+    frames: list[Canvas],
+    path: str | Path,
+    fps: int = 8,
+    durations_ms: list[int] | None = None,
+    loop: int = 0,
 ) -> Path:
     """Export a list of Canvases as a clean transparent looping animated GIF."""
     if not frames:
@@ -79,7 +83,7 @@ def export_gif(
         save_all=True,
         append_images=p_frames[1:],
         duration=duration_ms,
-        loop=0,
+        loop=max(0, int(loop)),
         transparency=0,
         disposal=2,
     )
