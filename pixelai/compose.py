@@ -10,9 +10,11 @@ from typing import Any
 from PIL import Image
 
 from pixelai.canvas import Canvas
-from pixelai.color import RGBA
+from pixelai.color import RGBA, parse_color
 from pixelai.exporter import export_gif, export_png
 from pixelai.filters import scale as scale_canvas
+from pixelai.inspect_tool import load_frames_as_canvases
+from pixelai.pixelate import resize_pixel
 
 _CHECKER_A: RGBA = (44, 48, 56, 255)
 _CHECKER_B: RGBA = (56, 60, 70, 255)
@@ -26,11 +28,8 @@ def load_png_as_canvas(path: str | Path) -> Canvas:
         rgba = img.convert("RGBA")
         w, h = rgba.size
         canvas = Canvas(w, h)
-        pixels = list(rgba.getdata())
-        for y in range(h):
-            row = y * w
-            for x in range(w):
-                canvas.set_pixel(x, y, pixels[row + x])
+        getter = getattr(rgba, "get_flattened_data", rgba.getdata)
+        canvas.pixels = list(getter())
         return canvas
 
 
@@ -42,13 +41,14 @@ def _draw_checker(canvas: Canvas, x0: int, y0: int, w: int, h: int, cell: int = 
 
 
 def compose_sheet(
-    items: list[tuple[Canvas, str]],
+    items: list[tuple[Canvas, str] | tuple[Canvas, str, int]],
     cols: int | None = None,
     scale: int = 0,
     fit: int = 192,
     gap: int = 8,
+    cell_bg: RGBA | None = None,
 ) -> Canvas:
-    """Compose labeled sprites onto a checkerboard preview contact sheet."""
+    """Compose labeled sprites onto a checkerboard (or solid-bg) preview contact sheet."""
     if not items:
         raise ValueError("At least one input image is required to build a sheet.")
 
@@ -58,14 +58,28 @@ def compose_sheet(
     gap_px = max(0, int(gap))
 
     scaled_items: list[tuple[Canvas, str]] = []
-    for canvas, label in items:
-        if scale and scale > 0:
+    for entry in items:
+        if len(entry) == 3:
+            canvas, label, item_scale = entry
+        else:
+            canvas, label = entry
+            item_scale = 0
+
+        work = canvas
+        if item_scale and item_scale > 0:
+            s = int(item_scale)
+        elif scale and scale > 0:
             s = int(scale)
         elif fit and fit > 0 and canvas.height > 0:
-            s = max(1, int(round(fit / canvas.height)))
+            if canvas.height > fit:
+                new_w = max(1, int(round(canvas.width * fit / canvas.height)))
+                work = resize_pixel(canvas, new_w, fit, mode=False)
+                s = 1
+            else:
+                s = max(1, int(round(fit / canvas.height)))
         else:
             s = 1
-        scaled = scale_canvas(canvas, s) if s > 1 else canvas
+        scaled = scale_canvas(work, s) if s > 1 else work
         scaled_items.append((scaled, label))
 
     has_labels = any(bool(lbl) for _, lbl in scaled_items)
@@ -87,7 +101,10 @@ def compose_sheet(
             out.draw_bitmap_text(ox, oy + 2, label.upper(), _LABEL_FG, scale=2)
         sy = oy + label_h
         sx = ox + (cell_w - sprite.width) // 2
-        _draw_checker(out, sx, sy, sprite.width, sprite.height, cell=8)
+        if cell_bg is not None:
+            out.draw_rect(sx, sy, sprite.width, sprite.height, cell_bg, filled=True)
+        else:
+            _draw_checker(out, sx, sy, sprite.width, sprite.height, cell=8)
         out.blit(sprite, sx, sy)
 
     return out
@@ -137,13 +154,49 @@ def pack_frames(
 
 def _cmd_sheet(args: Any) -> int:
     raw_labels = [s.strip() for s in args.labels.split(",")] if args.labels else []
-    items: list[tuple[Canvas, str]] = []
-    for idx, path_str in enumerate(args.inputs):
-        canvas = load_png_as_canvas(path_str)
-        label = raw_labels[idx] if idx < len(raw_labels) else Path(path_str).stem
-        items.append((canvas, "" if args.no_labels else label))
+    items: list[tuple[Canvas, str] | tuple[Canvas, str, int]] = []
+    label_idx = 0
+    for path_str in args.inputs:
+        p = Path(path_str)
+        if p.suffix.lower() == ".gif":
+            gif_frames = load_frames_as_canvases(p)
+            for f_idx, frame in enumerate(gif_frames):
+                lbl = raw_labels[label_idx] if label_idx < len(raw_labels) else f"F{f_idx}"
+                items.append((frame, "" if args.no_labels else lbl))
+                label_idx += 1
+        else:
+            canvas = load_png_as_canvas(p)
+            lbl = raw_labels[label_idx] if label_idx < len(raw_labels) else p.stem
+            items.append((canvas, "" if args.no_labels else lbl))
+            label_idx += 1
 
-    sheet = compose_sheet(items, cols=args.cols, scale=args.scale, fit=args.fit, gap=args.gap)
+    if args.loop_seam and len(items) >= 2:
+        first_c = items[0][0]
+        last_c = items[-1][0]
+        items.append((last_c, "" if args.no_labels else "LAST"))
+        items.append((first_c, "" if args.no_labels else "FIRST"))
+
+    if args.compare_1x and items:
+        expanded: list[tuple[Canvas, str] | tuple[Canvas, str, int]] = []
+        if len(items) <= 4:
+            for entry in items:
+                c, lbl = entry[0], entry[1]
+                expanded.append((c, "" if args.no_labels else (f"{lbl} 1X" if lbl else "1X"), 1))
+                expanded.append(entry)
+            items = expanded
+        else:
+            first_c, first_lbl = items[0][0], items[0][1]
+            items.insert(0, (first_c, "" if args.no_labels else (f"{first_lbl} 1X" if first_lbl else "1X"), 1))
+
+    cell_bg = parse_color(args.plain_bg) if args.plain_bg else None
+    sheet = compose_sheet(
+        items,
+        cols=args.cols,
+        scale=args.scale,
+        fit=args.fit,
+        gap=args.gap,
+        cell_bg=cell_bg,
+    )
     export_png(sheet, args.output)
     payload = {
         "ok": True,
@@ -151,6 +204,8 @@ def _cmd_sheet(args: Any) -> int:
         "count": len(items),
         "width": sheet.width,
         "height": sheet.height,
+        "loop_seam": bool(args.loop_seam),
+        "compare_1x": bool(args.compare_1x),
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -217,16 +272,19 @@ def register(subparsers: Any) -> None:
     """Register `sheet`, `pack-frames`, and `gif` CLI subcommands."""
     sheet_p = subparsers.add_parser(
         "sheet",
-        help="Arrange arbitrary PNG images into a labeled checkerboard preview contact sheet.",
+        help="Arrange PNG images or unpacked GIF frames into a labeled preview contact sheet.",
     )
-    sheet_p.add_argument("inputs", nargs="+", help="Input PNG/image files to arrange.")
+    sheet_p.add_argument("inputs", nargs="+", help="Input PNG/GIF image files to arrange.")
     sheet_p.add_argument("-o", "--output", required=True, help="Output contact sheet PNG path.")
-    sheet_p.add_argument("--labels", help="Comma-separated labels (defaults to filenames).")
+    sheet_p.add_argument("--labels", help="Comma-separated labels (defaults to filenames or F0..Fn for GIFs).")
     sheet_p.add_argument("--no-labels", action="store_true", help="Omit text labels above cells.")
     sheet_p.add_argument("--cols", type=int, default=0, help="Number of columns (default: auto square grid).")
     sheet_p.add_argument("--scale", type=int, default=0, help="Fixed integer upscale factor (overrides --fit).")
     sheet_p.add_argument("--fit", type=int, default=192, help="Auto-scale each item to ~fit pixels tall (default: 192).")
     sheet_p.add_argument("--gap", type=int, default=8, help="Gap between cells in pixels (default: 8).")
+    sheet_p.add_argument("--loop-seam", action="store_true", help="Append LAST and FIRST frames side-by-side to inspect loop continuity.")
+    sheet_p.add_argument("--compare-1x", action="store_true", help="Include a native 1x cell alongside zoomed previews to verify 1x readability.")
+    sheet_p.add_argument("--plain-bg", default=None, help="Solid hex background color for cells instead of checkerboard (e.g. '#222226').")
     sheet_p.add_argument("--json", action="store_true", help="Print JSON summary.")
     sheet_p.set_defaults(func=_cmd_sheet)
 
