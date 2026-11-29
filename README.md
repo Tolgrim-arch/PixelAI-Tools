@@ -113,6 +113,22 @@ in-between drawings or expressive acting.
 
 ---
 
+## Scrolling background layers
+
+Use `repeat_layer` to fill the canvas with a sprite definition. `x` and `y`
+set its initial offset. `scroll_x` and `scroll_y` set the total displacement
+over an animation cycle. Stack layers with different displacements for
+parallax. For seamless loops, use multiples of the source width and height.
+
+```json
+{"width":32,"height":16,"style":"lineless","frame_count":8,
+ "defs":{"stars":{"width":8,"height":8,"ops":[
+   {"op":"pixel","x":2,"y":2,"color":"#ffffff"}]}},
+ "ops":[{"op":"repeat_layer","def":"stars","scroll_x":-8}]}
+```
+
+Run `pixelai guide --op repeat_layer` for the operation reference.
+
 ## Validate and automate renders
 
 ### Experimental managed production
