@@ -568,4 +568,34 @@ def balance_parts(
     return {"scales": scales, "masks": masks, "areas": areas}
 
 
+def band_dither(canvas: Canvas, bands: int = 4, strip: float = 0.33) -> Canvas:
+    """Apply banded luminance posterization with Bayer 4x4 dithering only along band boundaries."""
+    from pixelai.color import dither_band_index
+
+    n_bands = max(2, int(bands))
+    strip_w = max(0.0, min(1.0, float(strip)))
+    out = Canvas(canvas.width, canvas.height)
+    out.pixels = list(canvas.pixels)
+    denom = float(n_bands - 1)
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = out.get_pixel(x, y)
+            if a == 0:
+                continue
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            idx = dither_band_index(lum, n_bands, x, y, strip=strip_w)
+            target_lum = idx / denom
+            if lum > 1e-6:
+                factor = target_lum / lum
+                nr = max(0, min(255, int(round(r * factor))))
+                ng = max(0, min(255, int(round(g * factor))))
+                nb = max(0, min(255, int(round(b * factor))))
+            else:
+                v = max(0, min(255, int(round(target_lum * 255.0))))
+                nr, ng, nb = v, v, v
+            out.set_pixel(x, y, (nr, ng, nb, a))
+    return out
+
+
+
 
