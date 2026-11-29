@@ -178,6 +178,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "mist": {"summary": "Translucent animated mist/spray overlay.", "required": [], "optional": ["x", "y", "w", "h", "color", "col", "strength", "seed"], "example": {"op": "mist", "x": 0, "y": 24, "w": 64, "h": 16}},
     "rock_surface": {"summary": "Voronoi cracked-block rock heightfield with directional slope lighting and optional upward-facing moss.", "required": [], "optional": ["x", "y", "w", "h", "sx", "sy", "seed", "crack", "colors", "cols", "moss"], "example": {"op": "rock_surface", "w": 48, "h": 32}},
     "leaf_flicker": {"summary": "Subtle edge-only leaf-pixel wind flicker between still and moved defs.", "required": ["still"], "optional": ["moved", "x", "y", "density", "seed"], "example": {"op": "leaf_flicker", "still": "tree_a", "moved": "tree_b"}},
+    "blob": {"summary": "Soft Bayer-dithered circular blob for glows, puffs, and organic accents.", "required": ["cx", "cy", "r", "color"], "optional": ["softness"], "example": {"op": "blob", "cx": 16, "cy": 16, "r": 8, "color": "#88d4ff", "softness": 0.6}},
+    "ring": {"summary": "Hollow pixel-art ring (annulus) between r_inner and r_outer.", "required": ["cx", "cy", "r_outer", "r_inner", "color"], "optional": [], "example": {"op": "ring", "cx": 16, "cy": 16, "r_outer": 10, "r_inner": 7, "color": "#ffd24a"}},
+    "grass": {"summary": "Animated swaying grass blades along a ground line with seamless loop support.", "required": [], "optional": ["x0", "x1", "ground", "count", "hmin", "hmax", "sway", "freq", "colors", "cols", "seed"], "example": {"op": "grass", "x0": 0, "x1": 64, "ground": 60, "count": 24, "sway": 2.0}},
+    "branch_tree": {"summary": "Procedural recursive branching tree (oak, poplar, willow) with leaf clumps and wind.", "required": [], "optional": ["x", "base", "trunk", "width", "depth", "spread", "decay", "up", "clump_r", "hang", "wind", "bark", "colors", "cols", "seed"], "example": {"op": "branch_tree", "x": 32, "base": 60, "trunk": 18, "depth": 4, "spread": 0.55}},
 }
 
 # Generator fields are explicit so ignored agent inventions cannot masquerade

@@ -486,3 +486,54 @@ def smooth_edge(canvas: Canvas, fill: bool = True) -> Canvas:
     return out
 
 
+def part_areas(masks: list[list[int]]) -> list[int]:
+    """Return the visible pixel count of each 0/1 mask when later masks paint over earlier ones."""
+    if not masks:
+        return []
+    n_px = len(masks[0])
+    owner = [-1] * n_px
+    for idx, mask in enumerate(masks):
+        for p in range(min(n_px, len(mask))):
+            if mask[p]:
+                owner[p] = idx
+    areas = [0] * len(masks)
+    for o in owner:
+        if o >= 0:
+            areas[o] += 1
+    return areas
+
+
+def balance_parts(
+    make_fn,
+    count: int,
+    want: list[float] | None = None,
+    iters: int = 12,
+) -> dict[str, object]:
+    """Iteratively adjust per-part scales so visible pixel areas match `want` (equal by default)."""
+    if count <= 0:
+        return {"scales": [], "masks": [], "areas": []}
+    scales = [1.0] * count
+    masks = make_fn(scales)
+    areas = part_areas(masks)
+    if want is None:
+        target_shares = [1.0 / count] * count
+    else:
+        w_sum = sum(want) or 1.0
+        target_shares = [v / w_sum for v in want]
+
+    for _ in range(max(1, int(iters))):
+        total = sum(areas)
+        if total <= 0:
+            break
+        for i in range(count):
+            desired = target_shares[i] * total
+            actual = max(1.0, float(areas[i]))
+            ratio = (desired / actual) ** 0.5
+            scales[i] = max(0.35, min(2.5, scales[i] * (0.5 + 0.5 * ratio)))
+        masks = make_fn(scales)
+        areas = part_areas(masks)
+
+    return {"scales": scales, "masks": masks, "areas": areas}
+
+
+

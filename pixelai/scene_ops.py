@@ -249,3 +249,166 @@ def draw_leaf_flicker(
                 px = mp
             if px[3] > 0:
                 canvas.set_pixel(ox + x, oy + y, px)
+
+
+def loop_noise(
+    x: float,
+    y: float,
+    t: float,
+    period: float = 1.0,
+    speed: float = 1.0,
+    octaves: int = 3,
+    seed: int = 0,
+) -> float:
+    """Seamless looping 2D FBM noise whose value at t=period matches t=0 exactly."""
+    phase = (2.0 * math.pi * t) / max(1e-6, float(period))
+    ox = math.cos(phase) * speed
+    oy = math.sin(phase) * speed
+    val = 0.0
+    amp = 0.5
+    freq = 1.0
+    norm = 0.0
+    for i in range(max(1, int(octaves))):
+        nx = x * freq + ox * (1.0 + i * 0.35)
+        ny = y * freq + oy * (1.0 + i * 0.35)
+        ix, iy = int(math.floor(nx)), int(math.floor(ny))
+        fx, fy = nx - ix, ny - iy
+        ux = fx * fx * (3.0 - 2.0 * fx)
+        uy = fy * fy * (3.0 - 2.0 * fy)
+        v00 = _hash2d(ix, iy + seed * 31 + i * 17)
+        v10 = _hash2d(ix + 1, iy + seed * 31 + i * 17)
+        v01 = _hash2d(ix, iy + 1 + seed * 31 + i * 17)
+        v11 = _hash2d(ix + 1, iy + 1 + seed * 31 + i * 17)
+        top = v00 + (v10 - v00) * ux
+        bot = v01 + (v11 - v01) * ux
+        val += (top + (bot - top) * uy) * amp
+        norm += amp
+        amp *= 0.5
+        freq *= 2.0
+    return val / max(1e-6, norm)
+
+
+def draw_grass(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Draw animated swaying grass blades along a ground line with seamless loop support."""
+    x0 = int(spec.get("x0", 0))
+    x1 = int(spec.get("x1", canvas.width))
+    ground_y = int(spec.get("ground", canvas.height - 2))
+    count = int(spec.get("count", max(8, (x1 - x0) // 2)))
+    hmin = int(spec.get("hmin", 4))
+    hmax = int(spec.get("hmax", 10))
+    sway = float(spec.get("sway", 2.0))
+    freq = float(spec.get("freq", 1.0))
+    seed = int(spec.get("seed", 17))
+    cols = _resolve_colors(
+        spec.get("colors", spec.get("cols")),
+        [(28, 77, 46, 255), (47, 122, 62, 255), (84, 168, 72, 255), (140, 212, 98, 255)],
+        palette,
+    )
+    t = frame_idx / max(1, total_frames)
+
+    for i in range(max(1, count)):
+        r1 = _hash2d(i * 13 + seed, seed * 7 + 1)
+        r2 = _hash2d(i * 17 + seed, seed * 11 + 3)
+        bx = x0 + int(r1 * max(1, x1 - x0))
+        bh = max(2, hmin + int(r2 * max(1, hmax - hmin + 1)))
+        phase = 2.0 * math.pi * (t * freq + bx * 0.04)
+        bend = math.sin(phase) * sway + (r1 - 0.5) * 1.2
+        for s in range(bh):
+            u = s / max(1, bh - 1)
+            px = int(round(bx + bend * (u * u)))
+            py = ground_y - s
+            c_idx = min(len(cols) - 1, int(u * len(cols)))
+            canvas.set_pixel(px, py, cols[c_idx])
+
+
+def draw_branch_tree(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Grow a procedural branching tree (oak, poplar, willow) with leaf clumps and optional wind."""
+    cx = float(spec.get("x", canvas.width // 2))
+    base_y = float(spec.get("base", canvas.height - 4))
+    trunk_len = float(spec.get("trunk", max(10.0, canvas.height * 0.28)))
+    width = float(spec.get("width", max(2.0, canvas.width * 0.06)))
+    depth = max(1, min(6, int(spec.get("depth", 4))))
+    spread = float(spec.get("spread", 0.55))
+    decay = float(spec.get("decay", 0.72))
+    up_bias = float(spec.get("up", 0.15))
+    clump_r = float(spec.get("clump_r", max(4.0, trunk_len * 0.35)))
+    hang = int(spec.get("hang", 0))
+    wind = float(spec.get("wind", 0.0))
+    seed = int(spec.get("seed", 23))
+
+    bark_cols = _resolve_colors(
+        spec.get("bark"),
+        [(61, 38, 24, 255), (92, 59, 36, 255), (122, 81, 52, 255)],
+        palette,
+    )
+    leaf_cols = _resolve_colors(
+        spec.get("colors", spec.get("cols")),
+        [(26, 71, 42, 255), (45, 110, 58, 255), (79, 160, 76, 255), (132, 201, 96, 255)],
+        palette,
+    )
+
+    phase = (2.0 * math.pi * frame_idx) / max(1, total_frames)
+    wind_dx = math.sin(phase) * wind
+    tips: list[tuple[float, float, float]] = []
+
+    def _draw_limb(x0: float, y0: float, x1: float, y1: float, w0: float, w1: float) -> None:
+        steps = max(4, int(math.hypot(x1 - x0, y1 - y0) * 1.5))
+        for i in range(steps + 1):
+            u = i / steps
+            px = x0 + (x1 - x0) * u
+            py = y0 + (y1 - y0) * u
+            rad = max(0.6, (w0 + (w1 - w0) * u) * 0.5)
+            r_int = int(math.ceil(rad))
+            for dy in range(-r_int, r_int + 1):
+                for dx in range(-r_int, r_int + 1):
+                    if dx * dx + dy * dy <= rad * rad:
+                        c_idx = 0 if dx > 0 else (len(bark_cols) - 1 if dx < 0 else len(bark_cols) // 2)
+                        canvas.set_pixel(int(round(px + dx)), int(round(py + dy)), bark_cols[c_idx])
+
+    def _grow(x0: float, y0: float, angle: float, length: float, w: float, d: int, branch_id: int) -> None:
+        x1 = x0 + math.cos(angle) * length + wind_dx * (depth - d + 1) * 0.35
+        y1 = y0 + math.sin(angle) * length
+        _draw_limb(x0, y0, x1, y1, w, max(1.0, w * 0.65))
+        if d <= 1:
+            tips.append((x1, y1, clump_r))
+            return
+        for side in (-1, 1):
+            jitter = (_hash2d(branch_id * 11 + side * 3, d * 19 + seed) - 0.5) * 0.25
+            next_angle = angle + side * spread + jitter
+            # Pull toward vertical (-pi/2) according to up_bias
+            next_angle = next_angle + (-math.pi * 0.5 - next_angle) * up_bias
+            _grow(x1, y1, next_angle, length * decay, max(1.0, w * 0.65), d - 1, branch_id * 2 + (1 if side > 0 else 0))
+
+    _grow(cx, base_y, -math.pi * 0.5, trunk_len, width, depth, 1)
+
+    for idx, (tx, ty, rad) in enumerate(tips):
+        r_int = int(math.ceil(rad))
+        for dy in range(-r_int, r_int + 1):
+            for dx in range(-r_int, r_int + 1):
+                dist = math.hypot(dx, dy) / max(1.0, rad)
+                if dist > 1.0:
+                    continue
+                edge_noise = _hash2d(int(tx) + dx + seed, int(ty) + dy + idx * 7)
+                if dist > 0.78 and edge_noise < 0.45:
+                    continue
+                shade = max(0.0, min(0.999, 0.58 - (dx / max(1.0, rad)) * 0.25 - (dy / max(1.0, rad)) * 0.35 + (edge_noise - 0.5) * 0.18))
+                c_idx = min(len(leaf_cols) - 1, int(shade * len(leaf_cols)))
+                canvas.set_pixel(int(round(tx + dx)), int(round(ty + dy)), leaf_cols[c_idx])
+        if hang > 0:
+            for s in range(1, hang + 1):
+                sx = int(round(tx + math.sin(phase + idx + s * 0.3) * (wind * 0.5 + 0.5)))
+                sy = int(round(ty + s))
+                canvas.set_pixel(sx, sy, leaf_cols[max(0, min(len(leaf_cols) - 1, 1 + (s % 2)))])
+

@@ -651,6 +651,30 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             from pixelai import scene_ops
 
             scene_ops.draw_leaf_flicker(canvas, op, defs, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "blob":
+            canvas.draw_blob(
+                int(op["cx"]),
+                int(op["cy"]),
+                float(op["r"]),
+                parse_color(op["color"], palette),
+                softness=float(op.get("softness", 0.5)),
+            )
+        elif kind == "ring":
+            canvas.draw_ring(
+                int(op["cx"]),
+                int(op["cy"]),
+                float(op["r_outer"]),
+                float(op["r_inner"]),
+                parse_color(op["color"], palette),
+            )
+        elif kind == "grass":
+            from pixelai import scene_ops
+
+            scene_ops.draw_grass(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "branch_tree":
+            from pixelai import scene_ops
+
+            scene_ops.draw_branch_tree(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
         else:
             raise ValueError(f"Unknown op: {kind!r}")
         canvas.mark_no_outline = False
