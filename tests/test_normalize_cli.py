@@ -105,6 +105,36 @@ class TestNormalizeCli(unittest.TestCase):
             self.assertEqual(len(pal_json["colors"]), pal_json["count"])
             self.assertTrue(all(c.startswith("#") and len(c) == 7 for c in pal_json["colors"]))
 
+    def test_trim_and_step_bounds_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # Build a 20x20 transparent canvas with a 12x12 sprite centered inside, upscaled 4x
+            canvas = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+            sprite = _make_synthetic_pixel_art(12, 12, seed=41).convert("RGBA")
+            canvas.paste(sprite, (4, 4))
+            src = td / "padded.png"
+            out = td / "trimmed.png"
+            canvas.resize((80, 80), Image.Resampling.NEAREST).save(src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "normalize",
+                    str(src), "-o", str(out),
+                    "--min-step", "3",
+                    "--max-step", "8",
+                    "--trim",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertTrue(payload["trimmed"])
+            with Image.open(out) as trimmed_im:
+                self.assertEqual(trimmed_im.size, (12, 12))
+
 
 if __name__ == "__main__":
     unittest.main()

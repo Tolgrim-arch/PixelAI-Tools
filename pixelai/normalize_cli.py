@@ -51,6 +51,8 @@ def _process_single(
     *,
     mode: str,
     force_step: float | None,
+    min_step: float,
+    max_step: float,
     square: bool,
     colors: int,
     palette_snap: bool,
@@ -58,12 +60,20 @@ def _process_single(
     snap_cuts: bool,
     center_weight: bool,
     color_mode: str,
+    trim: bool,
     scale: int,
 ) -> dict[str, object]:
     with Image.open(src_path) as im:
         im.load()
         t0 = time.perf_counter()
-        grid = detect_grid(im, mode=mode, force_step=force_step, square=square)
+        grid = detect_grid(
+            im,
+            mode=mode,
+            force_step=force_step,
+            square=square,
+            min_step=min_step,
+            max_step=max_step,
+        )
         detect_s = time.perf_counter() - t0
 
         t1 = time.perf_counter()
@@ -77,6 +87,12 @@ def _process_single(
             center_weight=center_weight,
             color_mode=color_mode,
         )
+        trimmed = False
+        if trim:
+            bbox = native.getbbox()
+            if bbox is not None and bbox != (0, 0, native.width, native.height):
+                native = native.crop(bbox)
+                trimmed = True
         reconstructed = (
             native.resize((native.width * scale, native.height * scale), Image.Resampling.NEAREST)
             if scale > 1
@@ -108,6 +124,7 @@ def _process_single(
             "snap_cuts": snap_cuts,
             "center_weight": center_weight,
             "color_mode": color_mode,
+            "trimmed": trimmed,
             "detect_s": round(detect_s, 3),
             "recon_s": round(recon_s, 3),
         })
@@ -153,6 +170,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
                 pal_p,
                 mode=args.mode,
                 force_step=args.step,
+                min_step=args.min_step,
+                max_step=args.max_step,
                 square=args.square,
                 colors=args.colors,
                 palette_snap=args.palette_snap,
@@ -160,6 +179,7 @@ def cmd_normalize(args: argparse.Namespace) -> int:
                 snap_cuts=snap_cuts,
                 center_weight=center_weight,
                 color_mode=args.color_mode,
+                trim=args.trim,
                 scale=scale,
             )
             results.append(res)
@@ -182,6 +202,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         palette_path,
         mode=args.mode,
         force_step=args.step,
+        min_step=args.min_step,
+        max_step=args.max_step,
         square=args.square,
         colors=args.colors,
         palette_snap=args.palette_snap,
@@ -189,6 +211,7 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         snap_cuts=snap_cuts,
         center_weight=center_weight,
         color_mode=args.color_mode,
+        trim=args.trim,
         scale=scale,
     )
     if args.json:
@@ -251,6 +274,18 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Manual cell size in pixels (skips auto-detection).",
     )
     p.add_argument(
+        "--min-step",
+        type=float,
+        default=2.0,
+        help="Minimum candidate cell size in pixels for auto-detection (default: 2.0).",
+    )
+    p.add_argument(
+        "--max-step",
+        type=float,
+        default=32.0,
+        help="Maximum candidate cell size in pixels for auto-detection (default: 32.0).",
+    )
+    p.add_argument(
         "--square",
         action="store_true",
         help="Enforce square logical pixels (step_x == step_y).",
@@ -286,6 +321,11 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--no-center-weight",
         action="store_true",
         help="Disable triangular center-weighting inside cells during structural voting.",
+    )
+    p.add_argument(
+        "--trim",
+        action="store_true",
+        help="Auto-trim transparent outer margins around the reconstructed native 1:1 sprite.",
     )
     p.add_argument(
         "--scale",
