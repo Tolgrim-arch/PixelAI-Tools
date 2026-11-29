@@ -165,6 +165,18 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "iso_roof": {"summary": "2:1 isometric pyramid or gabled roof.", "required": ["cx", "cy", "rx", "ry", "h"], "optional": ["style", "left", "right", "gable", "eave_shadow", "bevel"], "flexible": True, "example": {"op": "iso_roof", "cx": 32, "cy": 32, "rx": 12, "ry": 6, "h": 8, "style": "pyramid"}},
     "iso_wall_rect": {"summary": "2:1 isometric wall opening (door/window) on left or right face.", "required": ["face", "x", "y"], "optional": ["w", "h", "color", "arch", "recessed", "role"], "flexible": True, "example": {"op": "iso_wall_rect", "face": "left", "x": 24, "y": 36, "w": 4, "h": 6}},
     "iso_structure": {"summary": "Depth-sorted multi-part 2:1 isometric structure with per-pixel Z-buffer.", "required": ["items"], "optional": ["origin_x", "origin_y", "step_x", "step_y", "bevel", "ground_shadow"], "flexible": True, "example": {"op": "iso_structure", "origin_x": 32, "origin_y": 30, "items": []}},
+    "bone_rig": {"summary": "General-purpose 2D sprite bone rig with Voronoi binding, polygon paint overrides, joint overlap, and owner_map debugging.", "required": ["bones"], "optional": ["def", "src", "x", "y", "joint", "paint", "pose", "poses", "flip", "draw_bones", "debug_owners"], "example": {"op": "bone_rig", "def": "hero", "bones": [{"name": "body", "parent": None, "x": 16, "y": 24, "end_x": 16, "end_y": 12}]}},
+    "gem": {"summary": "3D ray-traced faceted brilliant-cut gem with Fresnel reflection, internal refraction bounces, and Beer-Lambert absorption.", "required": [], "optional": ["x", "y", "size", "colors", "cols", "sigma", "ior", "tilt", "lean", "exposure", "ss", "angle"], "example": {"op": "gem", "size": 32, "tilt": 22}},
+    "nova_smoke": {"summary": "Multi-phase smoke explosion (light column, shock rings, rising dome and billowing smoke clouds).", "required": [], "optional": ["x", "ground", "scale", "te", "colors", "cols", "seed"], "example": {"op": "nova_smoke", "x": 32, "ground": 60, "scale": 0.4}},
+    "hellfire": {"summary": "Classic Doom-style rising wall-of-fire cellular heat-grid simulation.", "required": [], "optional": ["x", "w", "h", "ground", "colors", "cols", "power", "cool", "seed", "steps"], "example": {"op": "hellfire", "w": 32, "h": 32, "power": 1.0}},
+    "fire_breath": {"summary": "Directional cone fire-breath effect from (hx, hy) between angle_a and angle_b.", "required": [], "optional": ["hx", "hy", "x", "y", "length", "angle_a", "angle_b", "open", "floor", "colors", "cols", "seed", "t"], "example": {"op": "fire_breath", "hx": 8, "hy": 24, "length": 40}},
+    "beams": {"summary": "Blinking warning laser lines transitioning into bright beams with bloom.", "required": [], "optional": ["beams", "count", "width", "colors", "cols", "t"], "example": {"op": "beams", "count": 3, "width": 4}},
+    "sky": {"summary": "Banded horizon sky with optional band-edge Bayer 4x4 dithering.", "required": [], "optional": ["y0", "y1", "colors", "cols", "strip"], "example": {"op": "sky", "y0": 0, "y1": 40}},
+    "clouds": {"summary": "Sun-lit flat-bottomed cumulus clouds.", "required": [], "optional": ["base", "h", "colors", "cols", "seed", "amount", "drift"], "example": {"op": "clouds", "base": 28, "h": 16}},
+    "reflect": {"summary": "Animated rippled water reflection mirroring everything above y0.", "required": [], "optional": ["y0", "y1", "colors", "cols", "keep", "squash", "wob"], "example": {"op": "reflect", "y0": 32, "y1": 64}},
+    "mist": {"summary": "Translucent animated mist/spray overlay.", "required": [], "optional": ["x", "y", "w", "h", "color", "col", "strength", "seed"], "example": {"op": "mist", "x": 0, "y": 24, "w": 64, "h": 16}},
+    "rock_surface": {"summary": "Voronoi cracked-block rock heightfield with directional slope lighting and optional upward-facing moss.", "required": [], "optional": ["x", "y", "w", "h", "sx", "sy", "seed", "crack", "colors", "cols", "moss"], "example": {"op": "rock_surface", "w": 48, "h": 32}},
+    "leaf_flicker": {"summary": "Subtle edge-only leaf-pixel wind flicker between still and moved defs.", "required": ["still"], "optional": ["moved", "x", "y", "density", "seed"], "example": {"op": "leaf_flicker", "still": "tree_a", "moved": "tree_b"}},
 }
 
 # Generator fields are explicit so ignored agent inventions cannot masquerade
@@ -230,6 +242,11 @@ POST_OP_SPECS: dict[str, dict[str, Any]] = {
     "cleanup": {"required": [], "optional": ["tol", "keep_lone"]},
     "pixel_perfect": {"required": [], "optional": []},
     "rim_light": {"required": [], "optional": ["ramp", "dir", "direction", "steps"]},
+    "remove_bg": {"required": [], "optional": ["tol", "color", "flood", "erode"]},
+    "erode": {"required": [], "optional": ["n"]},
+    "trim": {"required": [], "optional": ["pad"]},
+    "quantize": {"required": [], "optional": ["n", "colors", "palette", "dither"]},
+    "smooth_edge": {"required": [], "optional": ["fill"]},
     "scale": {"required": ["factor"], "optional": []},
 }
 
