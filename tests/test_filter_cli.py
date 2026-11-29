@@ -111,6 +111,29 @@ class TestFilterCli(unittest.TestCase):
                 colors = set(img.convert("RGBA").getdata())
             self.assertLessEqual(len(colors), 4)
 
+    def test_text_stamp_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "blank.png"
+            out = Path(tmpdir) / "labeled.png"
+            export_png(Canvas(32, 16), src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "filter", str(src),
+                    "-o", str(out), "--text", "HP 9", "--text-pos", "2,2",
+                    "--text-color", "#ff0000", "--text-scale", "1", "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(proc.stdout)
+            self.assertTrue(data["ok"])
+            with Image.open(out) as img:
+                rgba = img.convert("RGBA")
+                red_pixels = sum(1 for px in rgba.getdata() if px == (255, 0, 0, 255))
+            self.assertGreater(red_pixels, 10)
+
 
 if __name__ == "__main__":
     unittest.main()

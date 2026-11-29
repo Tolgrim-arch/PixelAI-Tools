@@ -238,6 +238,13 @@ def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
     if pad_n > 0:
         out = flt.pad(out, size=pad_n)
 
+    text_str = getattr(args, "text", None)
+    if text_str:
+        tx, ty = _parse_xy(getattr(args, "text_pos", "2,2") or "2,2", "--text-pos")
+        tcol = parse_color(getattr(args, "text_color", "#ffffff") or "#ffffff")
+        tscale = max(1, int(getattr(args, "text_scale", 1) or 1))
+        out.draw_bitmap_text(tx, ty, str(text_str), tcol, scale=tscale)
+
     scale_n = int(getattr(args, "scale", 1) or 1)
     if scale_n > 1:
         out = flt.scale(out, scale_n)
@@ -376,6 +383,10 @@ def register(subparsers: Any) -> None:
     p.add_argument("--shift", help="Shift pixels by 'dx,dy' (e.g. '4,-2'). Combine with --wrap for seamless tile offset.")
     p.add_argument("--wrap", action="store_true", help="Wrap pixels around edges when using --shift (ideal for seamless tiles).")
     p.add_argument("--pad", type=int, default=0, help="Add N pixels of transparent padding on all sides.")
+    p.add_argument("--text", help="Stamp crisp 3x5 bitmap pixel text onto the sprite.")
+    p.add_argument("--text-pos", default="2,2", help="Text position 'x,y' (default: 2,2).")
+    p.add_argument("--text-color", default="#ffffff", help="Text hex color (default: #ffffff).")
+    p.add_argument("--text-scale", type=int, default=1, help="Integer pixel scale for --text (default: 1).")
     p.add_argument("--scale", type=int, default=1, help="Nearest-neighbor integer upscale factor (default: 1).")
     p.add_argument(
         "--compare-outlines",
