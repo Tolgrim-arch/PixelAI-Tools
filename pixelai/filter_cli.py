@@ -56,6 +56,41 @@ def _parse_crop(raw: str) -> tuple[int, int, int, int]:
     return parts[0], parts[1], parts[2], parts[3]
 
 
+def _parse_xy(raw: str, flag: str) -> tuple[int, int]:
+    parts = [int(v.strip()) for v in raw.split(",")]
+    if len(parts) != 2:
+        raise ValueError(f"Expected dx,dy for {flag}, got {raw!r}")
+    return parts[0], parts[1]
+
+
+def _parse_seeds(raw: str | None) -> list[tuple[int, int]] | None:
+    if not raw:
+        return None
+    seeds: list[tuple[int, int]] = []
+    for item in raw.split(";"):
+        item = item.strip()
+        if not item:
+            continue
+        seeds.append(_parse_xy(item, "--bg-seeds"))
+    return seeds or None
+
+
+def _load_palette_arg(args: Any) -> list[tuple[int, int, int, int]] | None:
+    pal_file = getattr(args, "palette_file", None)
+    if pal_file:
+        data = json.loads(Path(pal_file).read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "palette" in data:
+            data = data["palette"]
+        return [parse_color(c) for c in data]
+    pal_name = getattr(args, "palette", None)
+    if pal_name:
+        from pixelai.palettes import get_palette
+
+        pal = get_palette(pal_name)
+        return [parse_color(c) for c in pal.values()] if isinstance(pal, dict) else [parse_color(c) for c in pal]
+    return None
+
+
 def _flip_canvas(canvas: Canvas, flip_h: bool = False, flip_v: bool = False) -> Canvas:
     out = Canvas(canvas.width, canvas.height)
     for y in range(canvas.height):
@@ -66,12 +101,57 @@ def _flip_canvas(canvas: Canvas, flip_h: bool = False, flip_v: bool = False) -> 
     return out
 
 
+def _rotate_canvas(canvas: Canvas, degrees: int) -> Canvas:
+    deg = degrees % 360
+    if deg == 0:
+        return canvas
+    w, h = canvas.width, canvas.height
+    if deg == 90:
+        out = Canvas(h, w)
+        for y in range(h):
+            for x in range(w):
+                out.set_pixel(h - 1 - y, x, canvas.get_pixel(x, y))
+        return out
+    if deg == 180:
+        return _flip_canvas(canvas, flip_h=True, flip_v=True)
+    if deg == 270:
+        out = Canvas(h, w)
+        for y in range(h):
+            for x in range(w):
+                out.set_pixel(y, w - 1 - x, canvas.get_pixel(x, y))
+        return out
+    raise ValueError(f"Unsupported --rotate angle: {degrees} (expected 90, 180, or 270)")
+
+
+def _shift_canvas(canvas: Canvas, dx: int, dy: int, wrap: bool = False) -> Canvas:
+    w, h = canvas.width, canvas.height
+    out = Canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            sx = x - dx
+            sy = y - dy
+            if wrap:
+                sx %= w
+                sy %= h
+                out.set_pixel(x, y, canvas.get_pixel(sx, sy))
+            elif 0 <= sx < w and 0 <= sy < h:
+                out.set_pixel(x, y, canvas.get_pixel(sx, sy))
+    return out
+
+
 def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
     """Apply requested post-processing filters to a single Canvas in deterministic order."""
+    from pixelai.pixelate import quantize_canvas, remove_bg as pix_remove_bg
+
     out = canvas
 
     if getattr(args, "remove_bg", False):
-        out = flt.remove_bg(out, tol=float(getattr(args, "bg_tol", 28.0)))
+        out = pix_remove_bg(
+            out,
+            tol=float(getattr(args, "bg_tol", 28.0)),
+            flood=not bool(getattr(args, "no_flood", False)),
+            seeds=_parse_seeds(getattr(args, "bg_seeds", None)),
+        )
 
     erode_n = int(getattr(args, "erode", 0) or 0)
     if erode_n > 0:
@@ -98,8 +178,15 @@ def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
         out = resize_pixel(out, rw, rh, mode=str(getattr(args, "resize_mode", "mode")))
 
     q_colors = int(getattr(args, "quantize", 0) or 0)
-    if q_colors > 0:
-        out = flt.quantize(out, n=q_colors, dither=bool(getattr(args, "dither", False)))
+    target_pal = _load_palette_arg(args)
+    if q_colors > 0 or target_pal is not None:
+        out, _pal = quantize_canvas(
+            out,
+            n=q_colors if q_colors > 0 else len(target_pal or []),
+            palette=target_pal,
+            dither=bool(getattr(args, "dither", False)),
+            dither_width=float(getattr(args, "dither_width", 0.35)),
+        )
 
     if getattr(args, "pixel_perfect", False):
         out = flt.pixel_perfect(out)
@@ -107,8 +194,11 @@ def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
     if getattr(args, "smooth_edge", False):
         out = flt.smooth_edge(out, fill=True)
 
+    light_dir_raw = getattr(args, "light_dir", None)
+    light_dir = _parse_xy(light_dir_raw, "--light-dir") if light_dir_raw else (-1, -1)
+
     if getattr(args, "rim_light", False):
-        out = flt.rim_light(out)
+        out = flt.rim_light(out, direction=light_dir)
 
     outline_hex = getattr(args, "outline", None)
     selout_lit_hex = getattr(args, "selout_lit", None)
@@ -130,6 +220,15 @@ def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
 
     if getattr(args, "flip_h", False) or getattr(args, "flip_v", False):
         out = _flip_canvas(out, flip_h=bool(getattr(args, "flip_h", False)), flip_v=bool(getattr(args, "flip_v", False)))
+
+    rotate_deg = int(getattr(args, "rotate", 0) or 0)
+    if rotate_deg:
+        out = _rotate_canvas(out, rotate_deg)
+
+    shift_raw = getattr(args, "shift", None)
+    if shift_raw:
+        sdx, sdy = _parse_xy(shift_raw, "--shift")
+        out = _shift_canvas(out, sdx, sdy, wrap=bool(getattr(args, "wrap", False)))
 
     pad_n = int(getattr(args, "pad", 0) or 0)
     if pad_n > 0:
@@ -190,14 +289,16 @@ def register(subparsers: Any) -> None:
         help="Apply composable pixel-art post-processing filters to any PNG sprite or animated GIF.",
         description=(
             "Run one or more pixel-art post-processing operations (remove-bg, erode, crop, trim, "
-            "resize, quantize, cleanup, pixel-perfect, smooth-edge, rim-light, outline/selout, "
-            "drop-shadow, flip, pad, scale) directly on an existing PNG or animated GIF."
+            "resize, quantize/palette, cleanup, pixel-perfect, smooth-edge, rim-light, outline/selout, "
+            "drop-shadow, flip, rotate, shift/wrap, pad, scale) directly on an existing PNG or animated GIF."
         ),
     )
     p.add_argument("input", help="Input PNG or animated GIF file.")
     p.add_argument("-o", "--output", required=True, help="Output PNG or animated GIF path.")
     p.add_argument("--remove-bg", action="store_true", help="Flood-fill remove solid background from border.")
     p.add_argument("--bg-tol", type=float, default=28.0, help="Background color tolerance (default: 28.0).")
+    p.add_argument("--bg-seeds", help="Explicit flood-fill seed coordinates 'x1,y1;x2,y2' for interior background holes.")
+    p.add_argument("--no-flood", action="store_true", help="Remove matching background color everywhere (including interior holes).")
     p.add_argument("--erode", type=int, default=0, help="Erode silhouette alpha by N pixels.")
     p.add_argument("--crop", help="Crop region as x,y,w,h.")
     p.add_argument("--trim", action="store_true", help="Trim transparent border to tight bounding box.")
@@ -205,13 +306,17 @@ def register(subparsers: Any) -> None:
     p.add_argument("--resize", help="Resize canvas to WxH (e.g. 64x64).")
     p.add_argument("--resize-mode", choices=["mode", "nearest", "box"], default="mode", help="Downscale sampling mode (default: mode).")
     p.add_argument("--quantize", type=int, default=0, help="Quantize palette to N colors (0 = off).")
-    p.add_argument("--dither", action="store_true", help="Enable Bayer dithering during --quantize.")
+    p.add_argument("--palette", help="Map colors to a named palette (e.g. cozy24, sweetie16, endesga32).")
+    p.add_argument("--palette-file", help="Load hex palette from a JSON file for consistent multi-frame quantization.")
+    p.add_argument("--dither", action="store_true", help="Enable band-edge Bayer 4x4 dithering during --quantize/--palette.")
+    p.add_argument("--dither-width", type=float, default=0.35, help="Band-edge Bayer dither strip width in [0.0..1.0] (default: 0.35).")
     p.add_argument("--cleanup", action="store_true", help="Remove stray 1px speckles and smooth isolated outliers.")
     p.add_argument("--cleanup-tol", type=float, default=60.0, help="Color tolerance for --cleanup (default: 60.0).")
     p.add_argument("--keep-lone", action="store_true", help="Keep isolated single pixels during --cleanup.")
     p.add_argument("--pixel-perfect", action="store_true", help="Remove L-shaped stair-step jaggies on 1px strokes.")
     p.add_argument("--smooth-edge", action="store_true", help="Smooth jagged silhouette edges.")
     p.add_argument("--rim-light", action="store_true", help="Brighten light-facing silhouette edge pixels.")
+    p.add_argument("--light-dir", default="-1,-1", help="Light direction 'dx,dy' for --rim-light (default: -1,-1).")
     p.add_argument("--outline", help="Add 1px external outline with hex color (e.g. #1a1218).")
     p.add_argument("--selout", action="store_true", help="Use selective tinted outline (selout) with --outline.")
     p.add_argument("--directional-selout", action="store_true", help="Use light-directional selout with --outline.")
@@ -221,6 +326,9 @@ def register(subparsers: Any) -> None:
     p.add_argument("--drop-shadow", action="store_true", help="Add subtle ground drop shadow.")
     p.add_argument("--flip-h", action="store_true", help="Flip sprite horizontally.")
     p.add_argument("--flip-v", action="store_true", help="Flip sprite vertically.")
+    p.add_argument("--rotate", type=int, choices=[90, 180, 270], default=0, help="Rotate sprite clockwise by 90, 180, or 270 degrees.")
+    p.add_argument("--shift", help="Shift pixels by 'dx,dy' (e.g. '4,-2'). Combine with --wrap for seamless tile offset.")
+    p.add_argument("--wrap", action="store_true", help="Wrap pixels around edges when using --shift (ideal for seamless tiles).")
     p.add_argument("--pad", type=int, default=0, help="Add N pixels of transparent padding on all sides.")
     p.add_argument("--scale", type=int, default=1, help="Nearest-neighbor integer upscale factor (default: 1).")
     p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
