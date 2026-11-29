@@ -1,0 +1,57 @@
+---
+name: pixelai-sprite-stack
+description: Volumetric sprite stacking (fake-3D) CLI workflow in PixelAI-Tools. Use when creating rotating pixel-art models, isometric/fake-3D vehicles, buildings, trees, or multi-directional sprite packs (e.g., 16-angle spritesheets for game engines or itch.io).
+---
+
+# PixelAI-Tools: Volumetric Sprite Stacking (`pixelai stack`)
+
+Use `pixelai stack` whenever the user asks for:
+- A rotating 3D-style pixel-art asset (vehicles, buildings, crates, barrels, trees, pillars, props).
+- Multi-directional spritesheets (8, 16, or 32 angles) ready for game engines or commercial asset packs (e.g., itch.io).
+- A voxel slice strip PNG + normal map + emissive mask + interactive HTML5 turntable viewer.
+
+## End-to-End Agent Workflow
+
+### 1. Obtain or Generate a 4-View Orthographic Sheet
+The input sheet must contain **4 orthographic views** (`TOP`, `SIDE`, `FRONT`, `BACK`) in a clean `1x4` horizontal row or `2x2` grid on a flat solid or transparent background:
+- **TOP:** looking straight down, front pointing DOWN (`--top-nose down`).
+- **SIDE:** front pointing LEFT (`--side-nose left`, or pass `--side-nose right` if facing right).
+- **FRONT & BACK:** matching height with SIDE and matching width with TOP.
+
+To bootstrap a clean 4-view sheet from a built-in preset (`crate`, `barrel`, `car`, `house`, `tree`, `pillar`):
+```bash
+pixelai stack ortho car -o car_views.png --width 16 --depth 22 --height 14 --scale 4
+```
+
+### 2. Carve into Voxel Slice Strip (+ Normals, Emissive, QA Check Sheet & HTML Viewer)
+```bash
+pixelai stack carve car_views.png -o car_slices.png \
+  --slices 14 --bevel 1 --shade 0.2 --colors 24 \
+  --normals car_normals.png \
+  --emissive car_emissive.png \
+  --preview car_check.png \
+  --html car_viewer.html
+```
+
+Key flags:
+- `--slices N`: target vertical slice count (`15-20` chunky, `32-48` hi-bit, `0` keeps raw height).
+- `--round`: clips each slice to the ellipse described by SIDE/FRONT spans (use for barrels, pots, towers, trees; leave off for boxy vehicles/crates).
+- `--bevel N`: chamfers harsh 3-axis outer box corners without eroding flat walls or thin 1-2px details.
+- `--colors N`: shared palette quantization across all 4 views (`0` keeps all colors).
+- `--normals PATH`: exports smoothed 3D normal-map slice strip for directional lighting.
+- `--emissive PATH`: exports auto-detected luminous accent mask (headlights, lamps, screens).
+- `--lineless`: pure lineless output (default is PixelAI-Tools' mandatory `ext_outline`: lineless interior + 1px external silhouette outline).
+
+### 3. Bake Multi-Directional Spritesheets & Turntable GIFs
+```bash
+pixelai stack bake car_slices.png --slices 14 -o car_16dir.png \
+  --directions 16 --cols 4 --squash 0.5 --spacing 1.0 --scale 2 \
+  --normals car_normals.png --emissive car_emissive.png \
+  --meta car_16dir.json --gif car_spin.gif --html car_viewer.html
+```
+
+### 4. Standalone Interactive Viewer
+```bash
+pixelai stack view car_slices.png --slices 14 -o car_viewer.html --emissive car_emissive.png
+```
+The generated `.html` file is 100% self-contained (all PNGs inlined as base64) with Turntable, Exploded, and Slice Scan modes, Time of Day lighting, and one-click 16-direction PNG spritesheet export.

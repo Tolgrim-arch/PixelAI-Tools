@@ -80,5 +80,6 @@ identical frames can be intentional pauses.
   - `pixelai vfx <gem|hellfire|fire-breath|nova-smoke|beams|flame|smoke|flow> -o fx.gif --frames 12` (procedural VFX & faceted gems directly from CLI).
   - `pixelai parallax --layer sky.png:0.25 --layer hills.png:0.75 --layer fg.png:1.5 --frames 16 --scale 2 -o bg.gif` (seamless multi-layer parallax scrolling GIFs and spritesheets with smooth sub-pixel upscaled motion).
   - `pixelai composite --layer bg.png --layer fx.gif:align=center --layer hero.png:align=bottom-center -o scene.gif` (stack and alpha-blend PNG and animated GIF layers back-to-front with offsets, alignment, opacity, and flips).
+  - `pixelai stack <ortho|carve|bake|view>` (volumetric fake-3D sprite stacking: generate or carve 4-view orthographic sheets into voxel slice strips with `--round`, `--bevel`, `--normals`, `--emissive`, QA check sheets, 16-direction game spritesheets, turntable GIFs, and self-contained HTML5 interactive viewers — see `skills/pixelai-sprite-stack/SKILL.md`).
   - `surface` op (`mode: "fbm|voronoi|ridges|dunes|water|terrace|rock"`, optional `ao` ambient occlusion and `top_colors` for moss/snow/foam).
 
