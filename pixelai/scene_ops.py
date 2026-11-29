@@ -575,3 +575,131 @@ def draw_flow(
                 canvas.set_pixel(x, y, _blend_rgba(dst, cols[c_idx], a))
 
 
+def wrap_blit(dst: Canvas, src: Canvas, shift_x: int = 0, y_offset: int = 0) -> None:
+    """Blit ``src`` onto ``dst`` wrapping horizontally with integer pixel shift."""
+    if src.width <= 0 or src.height <= 0:
+        return
+    sw, sh = src.width, src.height
+    for sy in range(sh):
+        dy = sy + y_offset
+        if dy < 0 or dy >= dst.height:
+            continue
+        for dx in range(dst.width):
+            sx = (dx - shift_x) % sw
+            px = src.get_pixel(sx, sy)
+            if px[3] > 0:
+                dst.set_pixel(dx, dy, px)
+
+
+def blit_scaled(
+    dst: Canvas,
+    src: Canvas,
+    shift_x: float = 0.0,
+    scale: int = 1,
+    y_offset: int = 0,
+) -> None:
+    """Blit ``src`` onto ``dst`` scaled by integer ``scale`` with smooth sub-pixel ``shift_x``.
+
+    Keeps pixel blocks crisp at ``scale``x while allowing smooth fractional
+    horizontal parallax motion across frames.
+    """
+    if src.width <= 0 or src.height <= 0:
+        return
+    s = max(1, int(scale))
+    sw, sh = src.width, src.height
+    # Convert shift in source-pixel units to destination-pixel units
+    shift_px = int(round(shift_x * s))
+    period = sw * s
+    for dy in range(dst.height):
+        rel_y = dy - y_offset
+        if rel_y < 0:
+            continue
+        sy = rel_y // s
+        if sy >= sh:
+            continue
+        for dx in range(dst.width):
+            wrapped = (dx - shift_px) % period
+            sx = wrapped // s
+            px = src.get_pixel(sx, sy)
+            if px[3] > 0:
+                dst.set_pixel(dx, dy, px)
+
+
+_BAYER4: tuple[float, ...] = tuple(
+    (v + 0.5) / 16.0
+    for v in (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+)
+
+
+def _band_index(v: float, n: int, x: int, y: int, strip: float = 0.33) -> int:
+    """Map scalar v in [0, 1] to one of n palette bands with Bayer dithering strictly at band edges."""
+    if n <= 1:
+        return 0
+    clamped = max(0.0, min(0.999999, v))
+    scaled = clamped * (n - 1)
+    lo = int(math.floor(scaled))
+    frac = scaled - lo
+    if strip <= 0.0:
+        return min(n - 1, int(round(scaled)))
+    half = min(0.5, strip * 0.5)
+    if frac < 0.5 - half:
+        return lo
+    if frac > 0.5 + half:
+        return min(n - 1, lo + 1)
+    u = (frac - (0.5 - half)) / max(1e-6, 2.0 * half)
+    thresh = _BAYER4[((y & 3) << 2) | (x & 3)]
+    return min(n - 1, lo + (1 if u > thresh else 0))
+
+
+def draw_field(
+    canvas: Canvas,
+    spec: dict[str, Any],
+    palette: dict[str, RGBA],
+    frame_idx: int = 0,
+    total_frames: int = 1,
+) -> None:
+    """Evaluate a procedural scalar field and map it to a color ramp with band-edge Bayer dithering."""
+    mode = str(spec.get("mode", "radial")).lower()
+    x0 = max(0, int(spec.get("x0", spec.get("x", 0))))
+    y0 = max(0, int(spec.get("y0", spec.get("y", 0))))
+    x1 = min(canvas.width, int(spec.get("x1", x0 + int(spec.get("w", canvas.width - x0)))))
+    y1 = min(canvas.height, int(spec.get("y1", y0 + int(spec.get("h", canvas.height - y0)))))
+    strip = float(spec.get("band_width", spec.get("strip", 0.33)))
+    freq = float(spec.get("freq", 0.08))
+    seed = int(spec.get("seed", 17))
+    speed = float(spec.get("speed", 1.0))
+
+    cols = _resolve_colors(
+        spec.get("colors", spec.get("cols")),
+        [(24, 32, 64, 255), (48, 86, 148, 255), (104, 168, 214, 255), (206, 238, 252, 255)],
+        palette,
+    )
+    cx = float(spec.get("cx", (x0 + x1) * 0.5))
+    cy = float(spec.get("cy", (y0 + y1) * 0.5))
+    max_r = max(1.0, float(spec.get("radius", math.hypot(x1 - x0, y1 - y0) * 0.5)))
+    t = float(frame_idx)
+    T = float(max(1, total_frames))
+    phase = (2.0 * math.pi * t) / T
+
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if mode == "radial":
+                val = 1.0 - min(1.0, math.hypot(x - cx, y - cy) / max_r)
+            elif mode == "linear":
+                val = (y - y0) / max(1, y1 - y0 - 1)
+            elif mode == "wave":
+                val = 0.5 + 0.5 * math.sin((x * freq) + math.cos(y * freq) + phase * speed)
+            elif mode == "rings":
+                d = math.hypot(x - cx, y - cy) * freq
+                val = 0.5 + 0.5 * math.sin(d * 2.0 - phase * speed)
+            elif mode == "voronoi":
+                f1, f2 = _voronoi_crack(x * freq, y * freq, seed=seed)
+                val = max(0.0, min(1.0, f2 - f1))
+            else:  # fbm
+                val = loop_noise(x * freq, y * freq, t, T, speed=speed * 0.3, octaves=3, seed=seed)
+
+            idx = _band_index(val, len(cols), x, y, strip=strip)
+            canvas.set_pixel(x, y, cols[idx])
+
+
+
