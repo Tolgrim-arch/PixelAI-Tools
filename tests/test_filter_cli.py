@@ -85,6 +85,32 @@ class TestFilterCli(unittest.TestCase):
             with Image.open(out) as img:
                 self.assertEqual(getattr(img, "n_frames", 1), 3)
 
+    def test_band_dither_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "grad.png"
+            out = Path(tmpdir) / "banded.png"
+            c = Canvas(32, 16)
+            for y in range(16):
+                for x in range(32):
+                    v = int((x / 31.0) * 255)
+                    c.set_pixel(x, y, (v, v, v, 255))
+            export_png(c, src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "filter", str(src),
+                    "-o", str(out), "--band-dither", "4", "--band-strip", "0.33", "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(proc.stdout)
+            self.assertTrue(data["ok"])
+            with Image.open(out) as img:
+                colors = set(img.convert("RGBA").getdata())
+            self.assertLessEqual(len(colors), 4)
+
 
 if __name__ == "__main__":
     unittest.main()

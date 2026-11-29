@@ -188,6 +188,10 @@ def apply_filter_pipeline(canvas: Canvas, args: Any) -> Canvas:
             dither_width=float(getattr(args, "dither_width", 0.35)),
         )
 
+    band_n = int(getattr(args, "band_dither", 0) or 0)
+    if band_n > 1:
+        out = flt.band_dither(out, bands=band_n, strip=float(getattr(args, "band_strip", 0.33)))
+
     if getattr(args, "pixel_perfect", False):
         out = flt.pixel_perfect(out)
 
@@ -350,6 +354,8 @@ def register(subparsers: Any) -> None:
     p.add_argument("--palette-file", help="Load hex palette from a JSON file for consistent multi-frame quantization.")
     p.add_argument("--dither", action="store_true", help="Enable band-edge Bayer 4x4 dithering during --quantize/--palette.")
     p.add_argument("--dither-width", type=float, default=0.35, help="Band-edge Bayer dither strip width in [0.0..1.0] (default: 0.35).")
+    p.add_argument("--band-dither", type=int, default=0, help="Apply banded luminance posterization with N bands and Bayer dither strips at band boundaries (0 = off).")
+    p.add_argument("--band-strip", type=float, default=0.33, help="Boundary dither strip width in [0.0..1.0] for --band-dither (default: 0.33).")
     p.add_argument("--cleanup", action="store_true", help="Remove stray 1px speckles and smooth isolated outliers.")
     p.add_argument("--cleanup-tol", type=float, default=60.0, help="Color tolerance for --cleanup (default: 60.0).")
     p.add_argument("--keep-lone", action="store_true", help="Keep isolated single pixels during --cleanup.")
