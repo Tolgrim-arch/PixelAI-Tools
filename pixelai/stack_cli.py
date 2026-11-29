@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from typing import Optional
 
 from PIL import Image
 
 from pixelai.stack_core import (
     carve_views_to_voxels,
+    detect_thin_runs,
     extract_four_views,
     generate_ortho_sheet,
 )
@@ -90,6 +92,20 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
         _ensure_parent(args.emissive)
         emissive_strip.save(args.emissive)
 
+    if args.materials:
+        mat_strip = vol.compute_material_strip()
+        _ensure_parent(args.materials)
+        mat_strip.save(args.materials)
+
+    thin_runs = detect_thin_runs(vol)
+    thin_warnings = [
+        f"slices {z0}..{z1} contain 1px-thin geometry that may blink during rotation; widen to >=2px"
+        for z0, z1 in thin_runs
+    ]
+    if thin_warnings and not args.json:
+        for w in thin_warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+
     style = "lineless" if args.lineless else "ext_outline"
 
     if args.preview:
@@ -150,6 +166,8 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
         "solid_voxels": vol.solid_count(),
         "normals": args.normals,
         "emissive": args.emissive,
+        "materials": args.materials,
+        "thin_run_warnings": thin_warnings,
         "preview": args.preview,
         "html": args.html,
         "bake": args.bake,
@@ -293,13 +311,14 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_carve.add_argument("--round", action="store_true", help="Clip each slice to the ellipse described by SIDE/FRONT spans.")
     p_carve.add_argument("--bevel", type=int, default=0, help="Chamfer 3-axis outer box corners N passes (default: 0).")
     p_carve.add_argument("--side-nose", choices=["left", "right"], default="left", help="Direction SIDE view faces (default: left).")
-    p_carve.add_argument("--top-nose", choices=["down", "up"], default="down", help="Direction TOP view faces (default: down).")
+    p_carve.add_argument("--top-nose", choices=["auto", "down", "up"], default="down", help="Direction TOP view faces (default: down; auto matches SIDE).")
     p_carve.add_argument("--shade", type=float, default=0.2, help="Height shading strength 0..0.5 (default: 0.2).")
     p_carve.add_argument("--colors", type=int, default=24, help="Shared palette size; 0 keeps all colors (default: 24).")
     p_carve.add_argument("--bg-tol", type=int, default=28, help="Background flood-fill tolerance (default: 28).")
     p_carve.add_argument("--dark-thresh", type=int, default=70, help="1px dark outline strip threshold; 0 disables (default: 70).")
     p_carve.add_argument("--normals", default=None, help="Optional output path for smoothed 3D normal-map slice strip PNG.")
     p_carve.add_argument("--emissive", default=None, help="Optional output path for auto-detected emissive mask slice strip PNG.")
+    p_carve.add_argument("--materials", default=None, help="Optional output path for PBR material slice strip PNG (id/roughness/metallic).")
     p_carve.add_argument("--preview", default=None, help="Optional output path for QA check sheet PNG.")
     p_carve.add_argument("--html", default=None, help="Optional output path for standalone interactive HTML viewer.")
     p_carve.add_argument("--bake", default=None, help="Optional output path to also bake a multi-directional spritesheet PNG.")

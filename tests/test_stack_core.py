@@ -70,6 +70,46 @@ class TestStackCore(unittest.TestCase):
         with self.assertRaises(ValueError):
             extract_four_views(blank)
 
+    def test_material_strip_tube_and_shade_surface(self):
+        from pixelai.stack_core import MAT_CHROME, MAT_GLASS, MATERIAL_LUT
+
+        vol = VoxelVolume(10, 10, 10)
+        vol.tube((2, 2, 2), (7, 7, 7), radius=1.5, color=(180, 180, 190, 255), material=MAT_CHROME)
+        vol.set(5, 5, 9, (120, 200, 240, 255), material=MAT_GLASS)
+        self.assertGreater(vol.solid_count(), 10)
+
+        mat_strip = vol.compute_material_strip()
+        self.assertEqual(mat_strip.size, (100, 10))
+        self.assertEqual(mat_strip.getpixel((9 * 10 + 5, 5))[:3], MATERIAL_LUT[MAT_GLASS])
+
+        before_top = vol.get(5, 5, 9)
+        vol.shade_surface()
+        after_top = vol.get(5, 5, 9)
+        self.assertIsNotNone(after_top)
+        self.assertGreaterEqual(after_top[0], before_top[0])
+
+    def test_detect_thin_runs_and_top_nose_auto(self):
+        from pixelai.stack_core import detect_thin_runs, detect_top_nose
+
+        # 1px-wide vertical antenna across 5 slices should trigger a thin-run warning
+        vol = VoxelVolume(8, 8, 8)
+        vol.fill_box(1, 1, 0, 7, 7, 2, (120, 120, 120, 255))
+        for z in range(2, 7):
+            vol.set(4, 4, z, (200, 200, 200, 255))
+        runs = detect_thin_runs(vol, min_run=3)
+        self.assertEqual(runs, [(2, 6)])
+
+        # TOP nose auto-detection: red front, blue back
+        top_down = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        side_left = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        for y in range(8):
+            for x in range(8):
+                top_down.putpixel((x, y), (220, 30, 30, 255) if y >= 4 else (30, 60, 220, 255))
+                side_left.putpixel((x, y), (220, 30, 30, 255) if x < 4 else (30, 60, 220, 255))
+        self.assertEqual(detect_top_nose(top_down, side_left), "down")
+        top_up = top_down.rotate(180, resample=Image.Resampling.NEAREST)
+        self.assertEqual(detect_top_nose(top_up, side_left), "up")
+
 
 if __name__ == "__main__":
     unittest.main()
