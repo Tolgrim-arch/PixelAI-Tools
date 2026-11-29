@@ -277,8 +277,36 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_inspect_bands(
+    raw_bands: list[str] | None,
+    auto_bands: int | None,
+    height: int,
+) -> list[tuple[str, int, int]] | None:
+    parsed: list[tuple[str, int, int]] = []
+    if raw_bands:
+        for spec in raw_bands:
+            if "=" in spec:
+                name, rng = spec.split("=", 1)
+            else:
+                name, rng = f"band_{len(parsed)}", spec
+            parts = rng.split(":")
+            if len(parts) != 2:
+                raise ValueError(f"Invalid --band '{spec}'; expected NAME=Y0:Y1 or Y0:Y1")
+            parsed.append((name.strip(), int(parts[0]), int(parts[1])))
+    elif auto_bands and auto_bands > 0:
+        n = max(1, int(auto_bands))
+        for idx in range(n):
+            y0 = (idx * height) // n
+            y1 = ((idx + 1) * height) // n
+            parsed.append((f"band_{idx}", y0, y1))
+    return parsed or None
+
+
 def _cmd_inspect(args: argparse.Namespace) -> int:
     stats, frames = analyze_image_file(args.image)
+    bands = _parse_inspect_bands(args.band, args.bands, frames[0].height)
+    if bands and len(frames) > 1:
+        stats, frames = analyze_image_file(args.image, bands=bands)
     if args.ruler:
         ruler_canvas = render_ruler(frames[0], scale=args.ruler_scale, step=args.ruler_step)
         ruler_out = export_png(ruler_canvas, args.ruler)
@@ -711,6 +739,18 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_p.add_argument("--ruler", default=None, help="Optional output PNG path for an upscaled coordinate-grid ruler overlay.")
     inspect_p.add_argument("--ruler-scale", type=int, default=4, help="Upscale factor for --ruler output (default: 4).")
     inspect_p.add_argument("--ruler-step", type=int, default=8, help="Coordinate grid step in native pixels for --ruler (default: 8).")
+    inspect_p.add_argument(
+        "--band",
+        action="append",
+        default=None,
+        help="Horizontal motion band 'NAME=Y0:Y1' (repeatable) to measure per-region frame-to-frame change rate on GIFs.",
+    )
+    inspect_p.add_argument(
+        "--bands",
+        type=int,
+        default=None,
+        help="Auto-split GIF height into N equal horizontal motion bands (e.g. --bands 3 for sky/mid/ground).",
+    )
     inspect_p.set_defaults(func=_cmd_inspect)
 
     qa_p = sub.add_parser("qa", help="Assess commercial readiness against eleven evidenced review criteria; metrics alone never approve art.")

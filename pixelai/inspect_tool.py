@@ -257,7 +257,62 @@ def load_frames_as_canvases(path: str | Path) -> list[Canvas]:
     return frames
 
 
-def analyze_image_file(path: str | Path) -> tuple[dict[str, Any], list[Canvas]]:
+def band_motion_metrics(
+    frames: list[Canvas],
+    bands: list[tuple[str, int, int]],
+) -> list[dict[str, Any]]:
+    """Measure frame-to-frame pixel change rates within horizontal row bands [y0, y1)."""
+    if len(frames) < 2 or not bands:
+        return []
+    w, h = frames[0].width, frames[0].height
+    results: list[dict[str, Any]] = []
+    for name, raw_y0, raw_y1 in bands:
+        y0 = max(0, min(h, int(raw_y0)))
+        y1 = max(y0, min(h, int(raw_y1)))
+        band_px = max(1, (y1 - y0) * w)
+        start, end = y0 * w, y1 * w
+        deltas = [
+            round(
+                sum(
+                    1
+                    for a, b in zip(frames[i - 1].pixels[start:end], frames[i].pixels[start:end])
+                    if a != b
+                )
+                / band_px,
+                4,
+            )
+            for i in range(1, len(frames))
+        ]
+        seam = round(
+            sum(
+                1
+                for a, b in zip(frames[-1].pixels[start:end], frames[0].pixels[start:end])
+                if a != b
+            )
+            / band_px,
+            4,
+        )
+        avg_d = round(sum(deltas) / len(deltas), 4) if deltas else 0.0
+        max_d = max(deltas) if deltas else 0.0
+        results.append(
+            {
+                "name": name,
+                "y0": y0,
+                "y1": y1,
+                "avg_delta": avg_d,
+                "max_delta": max_d,
+                "loop_seam_delta": seam,
+                "boiling": avg_d > 0.20,
+                "frame_deltas": deltas,
+            }
+        )
+    return results
+
+
+def analyze_image_file(
+    path: str | Path,
+    bands: list[tuple[str, int, int]] | None = None,
+) -> tuple[dict[str, Any], list[Canvas]]:
     """Analyze a single-frame PNG or multi-frame GIF across all frames with QA warnings."""
     frames = load_frames_as_canvases(path)
     first_stats = analyze_canvas(frames[0])
@@ -283,14 +338,37 @@ def analyze_image_file(path: str | Path) -> tuple[dict[str, Any], list[Canvas]]:
             )
             for i in range(1, len(frames))
         ]
+        avg_delta = round(sum(deltas) / len(deltas), 4) if deltas else 0.0
+        max_delta = max(deltas) if deltas else 0.0
+        loop_seam_delta = round(
+            sum(1 for a, b in zip(frames[-1].pixels, frames[0].pixels) if a != b) / total_px,
+            4,
+        )
         first_stats["frame_deltas"] = deltas
-        first_stats["avg_frame_delta"] = round(sum(deltas) / len(deltas), 4) if deltas else 0.0
-        first_stats["max_frame_delta"] = max(deltas) if deltas else 0.0
+        first_stats["avg_frame_delta"] = avg_delta
+        first_stats["max_frame_delta"] = max_delta
+        first_stats["loop_seam_delta"] = loop_seam_delta
         for side, val in min_margins.items():
             if val == 0:
                 warnings.append(f"Frame touches '{side}' border (min_margins.{side}=0); risk of clipping.")
         if dup_count > 0:
             warnings.append(f"{dup_count} adjacent duplicate frame(s) detected; animation may stutter.")
+        if avg_delta > 0.0 and loop_seam_delta > max(0.05, avg_delta * 2.0):
+            warnings.append(
+                f"Loop seam pop detected (last->first delta={loop_seam_delta} vs avg={avg_delta})."
+            )
+        if len(deltas) >= 3 and avg_delta > 0.0 and max_delta > max(0.05, avg_delta * 2.5):
+            warnings.append(
+                f"Single-frame motion spike detected (max_frame_delta={max_delta} vs avg={avg_delta})."
+            )
+        if bands:
+            band_metrics = band_motion_metrics(frames, bands)
+            first_stats["motion_bands"] = band_metrics
+            for bm in band_metrics:
+                if bm["boiling"]:
+                    warnings.append(
+                        f"Band '{bm['name']}' ({bm['y0']}:{bm['y1']}) changes {bm['avg_delta']*100:.1f}%/frame (>20%); motion may look like boiling."
+                    )
     else:
         for side, val in first_stats["margins"].items():
             if val == 0:
