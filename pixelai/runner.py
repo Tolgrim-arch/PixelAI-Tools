@@ -683,6 +683,24 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             from pixelai import scene_ops
 
             scene_ops.draw_flow(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "field":
+            from pixelai import scene_ops
+
+            scene_ops.draw_field(canvas, op, palette, frame_idx=frame_idx, total_frames=max(1, total_frames))
+        elif kind == "parallax_blit":
+            from pixelai import scene_ops
+
+            def_name = str(op["def"])
+            if def_name not in defs:
+                raise ValueError(f"parallax_blit references unknown def: {def_name!r}")
+            src = defs[def_name]
+            shift_x = float(op.get("shift_x", 0.0)) + float(op.get("speed_x", 0.0)) * frame_idx
+            scale = int(op.get("scale", 1))
+            y_offset = int(op.get("y", 0))
+            if scale > 1:
+                scene_ops.blit_scaled(canvas, src, shift_x=shift_x, scale=scale, y_offset=y_offset)
+            else:
+                scene_ops.wrap_blit(canvas, src, shift_x=int(round(shift_x)), y_offset=y_offset)
         else:
             raise ValueError(f"Unknown op: {kind!r}")
         canvas.mark_no_outline = False
