@@ -35,6 +35,13 @@ MATERIAL_NAMES = {
     MAT_GLASS: "glass",
 }
 
+MATERIAL_LUT = {
+    MAT_MATTE: (0, 235, 0),
+    MAT_SATIN: (85, 120, 170),
+    MAT_CHROME: (170, 24, 255),
+    MAT_GLASS: (255, 16, 40),
+}
+
 
 def _clamp_u8(val: float) -> int:
     if val <= 0:
@@ -326,6 +333,83 @@ class VoxelVolume:
                         px[x_off + x, y] = col
         return strip
 
+    def compute_material_strip(self) -> Image.Image:
+        """Export a PBR material slice strip (R=id*85, G=roughness, B=metallic, A=255)."""
+        strip = Image.new("RGBA", (self.width * self.height, self.depth), (0, 0, 0, 0))
+        px = strip.load()
+        for z in range(self.height):
+            x_off = z * self.width
+            for y in range(self.depth):
+                for x in range(self.width):
+                    idx = self._idx(x, y, z)
+                    if self._colors[idx] is None:
+                        continue
+                    mat_id = self._materials[idx] & 3
+                    r, g, b = MATERIAL_LUT.get(mat_id, MATERIAL_LUT[MAT_MATTE])
+                    px[x_off + x, y] = (r, g, b, 255)
+        return strip
+
+    def tube(
+        self,
+        p0: Tuple[float, float, float],
+        p1: Tuple[float, float, float],
+        radius: float,
+        color: RGBA,
+        material: int = MAT_MATTE,
+        emissive: bool = False,
+    ) -> None:
+        """Rasterize a 3D capsule/rod between p0 and p1 with given radius."""
+        x0, y0, z0 = p0
+        x1, y1, z1 = p1
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        seg_len_sq = dx * dx + dy * dy + dz * dz
+        r_sq = radius * radius
+        xa = max(0, int(math.floor(min(x0, x1) - radius)))
+        xb = min(self.width - 1, int(math.ceil(max(x0, x1) + radius)))
+        ya = max(0, int(math.floor(min(y0, y1) - radius)))
+        yb = min(self.depth - 1, int(math.ceil(max(y0, y1) + radius)))
+        za = max(0, int(math.floor(min(z0, z1) - radius)))
+        zb = min(self.height - 1, int(math.ceil(max(z0, z1) + radius)))
+        for z in range(za, zb + 1):
+            for y in range(ya, yb + 1):
+                for x in range(xa, xb + 1):
+                    if seg_len_sq <= 1e-9:
+                        px, py, pz = x0, y0, z0
+                    else:
+                        t = ((x - x0) * dx + (y - y0) * dy + (z - z0) * dz) / seg_len_sq
+                        t = max(0.0, min(1.0, t))
+                        px, py, pz = x0 + t * dx, y0 + t * dy, z0 + t * dz
+                    dist_sq = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2
+                    if dist_sq <= r_sq:
+                        self.set(x, y, z, color, material=material, emissive=emissive)
+
+    def shade_surface(
+        self,
+        warm_top: float = 1.12,
+        cool_shadow: float = 0.78,
+        z_ao_min: float = 0.86,
+    ) -> None:
+        """Apply directional warm-top / cool-shadow shading and Z-height AO to non-emissive voxels."""
+        inv_h = 1.0 / max(1, self.height - 1)
+        for z in range(self.height):
+            z_ao = z_ao_min + (1.0 - z_ao_min) * (z * inv_h)
+            for y in range(self.depth):
+                for x in range(self.width):
+                    idx = self._idx(x, y, z)
+                    col = self._colors[idx]
+                    if col is None or self._emissive[idx]:
+                        continue
+                    top_exposed = not self.is_solid(x, y, z + 1)
+                    if top_exposed:
+                        r = _clamp_u8(col[0] * warm_top * z_ao)
+                        g = _clamp_u8(col[1] * (warm_top * 0.99) * z_ao)
+                        b = _clamp_u8(col[2] * (warm_top * 0.96) * z_ao)
+                    else:
+                        r = _clamp_u8(col[0] * (cool_shadow * 0.97) * z_ao)
+                        g = _clamp_u8(col[1] * (cool_shadow * 0.99) * z_ao)
+                        b = _clamp_u8(col[2] * (cool_shadow * 1.04) * z_ao)
+                    self._colors[idx] = (r, g, b, col[3])
+
 
 @dataclass
 class ExtractedViews:
@@ -587,6 +671,109 @@ def quantize_views_shared_palette(views: ExtractedViews, colors: int = 24) -> Ex
     return ExtractedViews(top=out[0], side=out[1], front=out[2], back=out[3])
 
 
+def detect_top_nose(top_img: Image.Image, side_img: Image.Image) -> str:
+    """Heuristically match TOP view nose direction ('down' or 'up') against SIDE view.
+
+    Assumes side_img has already been normalized so its nose faces left (x=0).
+    Compares average RGB along the TOP view's top-to-bottom depth profile against
+    the SIDE view's roof color profile (left=front -> right=back).
+    """
+    depth = max(4, min(32, side_img.width))
+    t_small = top_img.resize((max(4, min(32, top_img.width)), depth), Image.Resampling.NEAREST)
+    s_small = side_img.resize((depth, max(4, min(32, side_img.height))), Image.Resampling.NEAREST)
+    tpx = t_small.load()
+    spx = s_small.load()
+
+    # Extract top-most opaque color at each x in side_img (x=0 is front/nose)
+    side_roof: List[Optional[Tuple[int, int, int]]] = []
+    for sx in range(depth):
+        found = None
+        for sy in range(s_small.height):
+            r, g, b, a = spx[sx, sy]
+            if a >= 128:
+                found = (r, g, b)
+                break
+        side_roof.append(found)
+
+    # Extract mean opaque color at each row y in top_img
+    top_rows: List[Optional[Tuple[int, int, int]]] = []
+    for ty in range(depth):
+        rs = gs = bs = cnt = 0
+        for tx in range(t_small.width):
+            r, g, b, a = tpx[tx, ty]
+            if a >= 128:
+                rs += r
+                gs += g
+                bs += b
+                cnt += 1
+        top_rows.append((rs // cnt, gs // cnt, bs // cnt) if cnt else None)
+
+    def _err(nose_down: bool) -> float:
+        total = 0.0
+        n = 0
+        for y in range(depth):
+            # If nose_down: y=depth-1 is front -> side_x=0; y=0 is back -> side_x=depth-1
+            sx = (depth - 1 - y) if nose_down else y
+            tc = top_rows[y]
+            sc = side_roof[sx]
+            if tc is not None and sc is not None:
+                total += abs(tc[0] - sc[0]) + abs(tc[1] - sc[1]) + abs(tc[2] - sc[2])
+                n += 1
+        return total / max(1, n)
+
+    return "up" if _err(False) + 1e-6 < _err(True) else "down"
+
+
+def detect_thin_runs(vol: VoxelVolume, min_run: int = 3) -> List[Tuple[int, int]]:
+    """Detect vertical runs of 1px-thin features that may blink during rotation.
+
+    Returns a list of (z_start, z_end) inclusive slice ranges where at least
+    `min_run` consecutive slices have a maximum contiguous solid span of 1 px
+    along X or Y.
+    """
+    thin_z: List[int] = []
+    for z in range(vol.height):
+        has_solid = False
+        max_span_x = 0
+        max_span_y = 0
+        for y in range(vol.depth):
+            run = 0
+            for x in range(vol.width):
+                if vol.is_solid(x, y, z):
+                    has_solid = True
+                    run += 1
+                    if run > max_span_x:
+                        max_span_x = run
+                else:
+                    run = 0
+        for x in range(vol.width):
+            run = 0
+            for y in range(vol.depth):
+                if vol.is_solid(x, y, z):
+                    run += 1
+                    if run > max_span_y:
+                        max_span_y = run
+                else:
+                    run = 0
+        if has_solid and (max_span_x <= 1 or max_span_y <= 1):
+            thin_z.append(z)
+
+    runs: List[Tuple[int, int]] = []
+    if not thin_z:
+        return runs
+    start = prev = thin_z[0]
+    for z in thin_z[1:]:
+        if z == prev + 1:
+            prev = z
+        else:
+            if prev - start + 1 >= min_run:
+                runs.append((start, prev))
+            start = prev = z
+    if prev - start + 1 >= min_run:
+        runs.append((start, prev))
+    return runs
+
+
 def carve_views_to_voxels(
     views: ExtractedViews,
     slices: Optional[int] = None,
@@ -603,10 +790,11 @@ def carve_views_to_voxels(
     front_img = views.front
     back_img = views.back
 
-    if top_nose == "up":
-        top_img = top_img.rotate(180, resample=Image.Resampling.NEAREST)
     if side_nose == "right":
         side_img = side_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    resolved_top_nose = detect_top_nose(top_img, side_img) if top_nose == "auto" else top_nose
+    if resolved_top_nose == "up":
+        top_img = top_img.rotate(180, resample=Image.Resampling.NEAREST)
 
     norm_views = quantize_views_shared_palette(
         ExtractedViews(top=top_img, side=side_img, front=front_img, back=back_img),
