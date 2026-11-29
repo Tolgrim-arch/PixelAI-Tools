@@ -25,6 +25,30 @@ from .vfx_gem import (
 )
 
 
+def _composite_with_bg(
+    vfx_frames: list[Canvas],
+    bg_path: str,
+    bg_x: int = 0,
+    bg_y: int = 0,
+    behind: bool = False,
+) -> list[Canvas]:
+    from .filter_cli import load_image_frames
+
+    bg_frames, _durations, _loop = load_image_frames(bg_path)
+    out: list[Canvas] = []
+    for idx, vfx in enumerate(vfx_frames):
+        bg = bg_frames[idx % len(bg_frames)]
+        comp = Canvas(vfx.width, vfx.height)
+        if behind:
+            comp.blit(vfx, 0, 0)
+            comp.blit(bg, bg_x, bg_y)
+        else:
+            comp.blit(bg, bg_x, bg_y)
+            comp.blit(vfx, 0, 0)
+        out.append(comp)
+    return out
+
+
 def _export_frames(
     frames: list[Canvas],
     args: argparse.Namespace,
@@ -33,8 +57,17 @@ def _export_frames(
     if not args.output and not args.sheet and not args.pack:
         raise ValueError("Specify at least one of -o/--output, --sheet, or --pack.")
 
+    if getattr(args, "bg", None):
+        frames = _composite_with_bg(
+            frames,
+            str(args.bg),
+            bg_x=int(getattr(args, "bg_x", 0) or 0),
+            bg_y=int(getattr(args, "bg_y", 0) or 0),
+            behind=bool(getattr(args, "behind", False)),
+        )
+
     scale = max(1, int(args.scale))
-    scaled = [filters.scale_nearest(f, scale) if scale > 1 else f for f in frames]
+    scaled = [filters.scale(f, scale) if scale > 1 else f for f in frames]
 
     out_path = str(args.output) if args.output else None
     if out_path:
@@ -237,6 +270,10 @@ def _add_common_args(p: argparse.ArgumentParser, default_w: int = 64, default_h:
     p.add_argument("--frames", type=int, default=1, help="Number of frames to render (default: 1).")
     p.add_argument("--fps", type=int, default=12, help="Animation FPS when exporting GIF (default: 12).")
     p.add_argument("--scale", type=int, default=1, help="Nearest-neighbor output scale factor (default: 1).")
+    p.add_argument("--bg", default=None, help="Optional PNG sprite or animated GIF to composite the VFX with.")
+    p.add_argument("--bg-x", type=int, default=0, help="Horizontal offset for --bg placement (default: 0).")
+    p.add_argument("--bg-y", type=int, default=0, help="Vertical offset for --bg placement (default: 0).")
+    p.add_argument("--behind", action="store_true", help="Render the VFX behind --bg instead of in front.")
     p.add_argument("--seed", type=int, default=1, help="Deterministic RNG seed (default: 1).")
     p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
 

@@ -70,6 +70,37 @@ class TestVfxCli(unittest.TestCase):
             with Image.open(pack_out) as im:
                 self.assertEqual(im.size, (64, 80))
 
+    def test_vfx_bg_compositing_and_scale(self) -> None:
+        from PIL import Image
+        from pixelai.canvas import Canvas
+        from pixelai.cli import main as cli_main
+        from pixelai.exporter import export_png
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bg_path = root / "hero.png"
+            out_gif = root / "hero_aura.gif"
+
+            bg = Canvas(16, 16)
+            for y in range(4, 12):
+                for x in range(4, 12):
+                    bg.set_pixel(x, y, (40, 120, 220, 255))
+            export_png(bg, bg_path)
+
+            rc = cli_main([
+                "vfx", "flame",
+                "--width", "32", "--height", "32",
+                "--frames", "3",
+                "--bg", str(bg_path), "--bg-x", "8", "--bg-y", "8", "--behind",
+                "--scale", "2",
+                "-o", str(out_gif),
+            ])
+            self.assertEqual(rc, 0)
+            self.assertTrue(out_gif.exists())
+            with Image.open(out_gif) as im:
+                self.assertEqual(im.size, (64, 64))
+                self.assertEqual(getattr(im, "n_frames", 1), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
