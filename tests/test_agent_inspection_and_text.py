@@ -12,6 +12,7 @@ from pixelai.exporter import export_gif, export_png
 from pixelai.inspect_tool import (
     diff_frames_ascii,
     export_palette_grid,
+    render_onion_ascii,
     render_onion_skin,
 )
 from pixelai.knowledge_cli import KNOWLEDGE_TOPICS
@@ -160,3 +161,21 @@ def test_text_measure_only_matches_rendered_dimensions() -> None:
 def test_knowledge_has_cold_read_review_topic() -> None:
     assert "cold-read-review" in KNOWLEDGE_TOPICS
     assert "pixelai ab compare" in KNOWLEDGE_TOPICS["generated-tells"]["body"]
+
+
+def test_render_onion_ascii_marks_before_target_after_and_both() -> None:
+    f0 = Canvas(5, 3)
+    f1 = Canvas(5, 3)
+    f2 = Canvas(5, 3)
+    f0.set_pixel(0, 1, (255, 255, 255, 255))  # before only -> '<'
+    f1.set_pixel(1, 1, (255, 255, 255, 255))  # target -> '#'
+    f2.set_pixel(2, 1, (255, 255, 255, 255))  # after only -> '>'
+    f0.set_pixel(3, 1, (255, 255, 255, 255))  # before + after -> '='
+    f2.set_pixel(3, 1, (255, 255, 255, 255))
+
+    res = render_onion_ascii([f0, f1, f2], target_index=1, before=1, after=1)
+    assert res["target_frame"] == 1
+    assert res["before_frames"] == [0]
+    assert res["after_frames"] == [2]
+    assert res["rows"][1] == "<#>=."
+

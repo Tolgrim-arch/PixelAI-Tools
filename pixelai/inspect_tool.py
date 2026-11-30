@@ -657,6 +657,76 @@ def render_onion_skin(
     return out
 
 
+def render_onion_ascii(
+    frames: list[Canvas],
+    target_index: int = 0,
+    before: int = 1,
+    after: int = 1,
+) -> dict[str, Any]:
+    """Render an ASCII onion-skin map of target frame vs. neighboring frames for zero-vision-token QA.
+
+    Legend:
+      '#' = solid in target frame
+      '<' = ghost from previous frame(s) only
+      '>' = ghost from next frame(s) only
+      '=' = ghost in both previous and next frames (not in target)
+      '.' = empty in all compared frames
+    """
+    if not frames:
+        raise ValueError("Cannot render ASCII onion skin from empty frames list")
+    idx = max(0, min(len(frames) - 1, int(target_index)))
+    target = frames[idx]
+    w, h = target.width, target.height
+
+    before_indices = [
+        idx - step for step in range(1, max(0, int(before)) + 1) if 0 <= idx - step < len(frames)
+    ]
+    after_indices = [
+        idx + step for step in range(1, max(0, int(after)) + 1) if 0 <= idx + step < len(frames)
+    ]
+
+    rows: list[str] = []
+    for y in range(h):
+        chars: list[str] = []
+        for x in range(w):
+            if target.get_pixel(x, y)[3] > 0:
+                chars.append("#")
+                continue
+            in_before = any(
+                frames[bi].in_bounds(x, y) and frames[bi].get_pixel(x, y)[3] > 0
+                for bi in before_indices
+            )
+            in_after = any(
+                frames[ai].in_bounds(x, y) and frames[ai].get_pixel(x, y)[3] > 0
+                for ai in after_indices
+            )
+            if in_before and in_after:
+                chars.append("=")
+            elif in_before:
+                chars.append("<")
+            elif in_after:
+                chars.append(">")
+            else:
+                chars.append(".")
+        rows.append("".join(chars))
+
+    return {
+        "target_frame": idx,
+        "before_frames": before_indices,
+        "after_frames": after_indices,
+        "width": w,
+        "height": h,
+        "legend": {
+            "#": "target",
+            "<": "before_ghost",
+            ">": "after_ghost",
+            "=": "before_and_after_ghost",
+            ".": "empty",
+        },
+        "rows": rows,
+    }
+
+
 def diff_frames_ascii(frame_a: Canvas, frame_b: Canvas) -> dict[str, Any]:
     """Compute a pixel-level ASCII diff between two frames for fast agent animation QA.
 

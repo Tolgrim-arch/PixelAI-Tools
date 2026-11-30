@@ -23,6 +23,7 @@ from pixelai.inspect_tool import (
     render_ascii,
     render_contact_sheet,
     render_diff_sheet,
+    render_onion_ascii,
     render_onion_skin,
     render_ruler,
 )
@@ -338,6 +339,13 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
         )
         onion_out = export_png(onion_canvas, args.onion)
         stats["onion"] = str(onion_out.resolve())
+    if args.onion_ascii:
+        stats["onion_ascii"] = render_onion_ascii(
+            frames,
+            target_index=args.onion_frame,
+            before=args.onion_before,
+            after=args.onion_after,
+        )
     if args.diff_frames:
         parts = args.diff_frames.split(":")
         if len(parts) != 2:
@@ -810,6 +818,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--onion",
         default=None,
         help="Optional output PNG path for an onion-skin composite (previous frames tinted blue, next tinted amber).",
+    )
+    inspect_p.add_argument(
+        "--onion-ascii",
+        action="store_true",
+        help="Include ASCII onion-skin map ('#' target, '<' before, '>' after, '=' both) for zero-vision-token QA.",
     )
     inspect_p.add_argument("--onion-frame", type=int, default=0, help="Target 0-based frame index for --onion (default: 0).")
     inspect_p.add_argument("--onion-before", type=int, default=1, help="Number of preceding ghost frames for --onion (default: 1).")
