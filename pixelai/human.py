@@ -230,6 +230,12 @@ def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str
     if outfit not in ("overalls", "coat", "apron", "base"):
         raise ValueError(f"Unsupported top-down outfit: {outfit!r}")
     is_base = outfit == "base"
+    if is_base:
+        _draw_base_human(
+            human, canvas, direction, pose, frame, size, palette, op,
+            layers, skin, hair, eye, hair_style,
+        )
+        return
 
     if op.get("shadow", True) and "shadow" in layers:
         old_shadow, old_outline = canvas.mark_shadow, canvas.mark_no_outline
@@ -563,3 +569,239 @@ def _draw_hat(human: Human, back: bool, side: bool, bob: float, hat: RGBA, ribbo
       (19.65, 5.25), (19.9, 6.18), (17.4, 6.55), (13.8, 6.6), (11.65, 6.2))
     if not back:
         human.dot(brighten(hat, 1.28), 17.6 + offset, 6.15 + bob, .3, .3)
+
+
+def _skin_ramp(skin: RGBA) -> tuple[RGBA, RGBA, RGBA, RGBA]:
+    """Build a warm hue-shifted 4-tone skin ramp: (hi, base, mid, deep)."""
+    r, g, b, a = skin
+    hi = (min(255, r + 18), min(255, g + 16), min(255, b + 10), a)
+    mid = (max(0, int(r * 0.87)), max(0, int(g * 0.74)), max(0, int(b * 0.70)), a)
+    deep = (max(0, int(r * 0.72)), max(0, int(g * 0.56)), max(0, int(b * 0.54)), a)
+    return hi, skin, mid, deep
+
+
+def _draw_base_human(
+    human: Human,
+    canvas: Canvas,
+    direction: str,
+    pose: str,
+    frame: int,
+    size: int,
+    palette: dict[str, RGBA],
+    op: dict[str, Any],
+    layers: set[str],
+    skin: RGBA,
+    hair: RGBA,
+    eye: RGBA,
+    hair_style: str,
+) -> None:
+    """Render a clean, aesthetically balanced 32px cozy-RPG anatomical base human."""
+    side = direction in ("right", "left")
+    back = direction == "up"
+    p, d = human.plane, human.dot
+    skin_hi, skin_base, skin_mid, skin_deep = _skin_ramp(skin)
+    blush = (min(255, skin_base[0] + 6), max(0, skin_base[1] - 32), max(0, skin_base[2] - 24), skin_base[3])
+    eye_hi = (248, 244, 240, 255)
+    under_base = parse_color(op["pants"], palette) if "pants" in op else (106, 98, 122, 255)
+    under_hi = brighten(under_base, 1.16)
+    under_sh = darken(under_base, 0.78)
+
+    if op.get("shadow", True) and "shadow" in layers:
+        old_shadow, old_outline = canvas.mark_shadow, canvas.mark_no_outline
+        canvas.mark_shadow = canvas.mark_no_outline = True
+        sh_col = ground_shadow_color(parse_color(op.get("shadow_color", "shadow" if "shadow" in palette else "#33293a"), palette))
+        d(sh_col, 15.5, 28.4, 4.8 if not side else 4.0, 1.3)
+        canvas.mark_shadow, canvas.mark_no_outline = old_shadow, old_outline
+
+    walking = pose in ("walk", "run")
+    stride = (1.0, 0.0, -1.0, 0.0)[frame] if walking else 0.0
+    travel = stride * (3.2 if pose == "run" else 2.4)
+    bob = -1.0 if (walking and frame % 2 == 1) else (1.0 if pose == "idle" and frame == 2 else 0.0)
+    shoulder_y = 14.8 + bob
+    hip_y = 21.0 + bob
+
+    # 1. Legs & compact feet
+    for far in (True, False):
+        sign = -1 if far else 1
+        if side:
+            hip_x = 15.4 + sign * 0.35
+            foot_x = 15.4 + sign * (0.45 + travel)
+            lift = 1.2 if (walking and frame % 2 == 1 and stride * sign < 0) else 0.0
+            knee_x = (hip_x + foot_x) * 0.5 + 0.35
+        else:
+            hip_x = 15.5 + sign * 1.95
+            foot_x = hip_x + sign * 0.15
+            lift = max(0.0, stride * sign * 1.8 * (-1 if back else 1))
+            knee_x = hip_x
+        floor_y = 27.6 - lift + min(0.0, bob * 0.5)
+        human.legs.append(((hip_x, hip_y), (knee_x, (hip_y + floor_y) * 0.5), (foot_x, floor_y)))
+        if "legs" in layers:
+            # Side view darkens far leg for depth; front/back stays symmetrically lit
+            use_depth = side and far
+            leg_col = skin_mid if use_depth else skin_base
+            shin_col = skin_deep if use_depth else skin_mid
+            human.link(leg_col, (hip_x, hip_y), (knee_x, (hip_y + floor_y) * 0.5), 1.35, 1.15)
+            human.link(leg_col, (knee_x, (hip_y + floor_y) * 0.5), (foot_x, floor_y - 0.5), 1.15, 0.95)
+            # Compact foot
+            toe = 1.45 if side else 0.75
+            p(shin_col, (foot_x - 0.85, floor_y - 0.8), (foot_x + toe, floor_y - 0.5),
+              (foot_x + toe, floor_y + 0.45), (foot_x - 0.9, floor_y + 0.45))
+            p(leg_col, (foot_x - 0.75, floor_y - 1.0), (foot_x + toe - 0.2, floor_y - 0.7),
+              (foot_x + toe - 0.3, floor_y - 0.05), (foot_x - 0.75, floor_y - 0.05))
+
+    # 2. Far arm
+    if side:
+        far_arm = (
+            (15.6, shoulder_y + 0.9),
+            (15.8 - travel * 0.55, 18.2 + bob),
+            (16.0 - travel * 0.95, 20.8 + bob),
+        )
+    else:
+        far_arm = (
+            (11.6, shoulder_y + 0.8),
+            (10.8, 18.1 + bob),
+            (11.1, 20.8 + bob + stride * 0.75),
+        )
+    human.arms.append(far_arm)
+    if "arms_far" in layers:
+        far_col = skin_mid if side else skin_base
+        human.link(far_col, far_arm[0], far_arm[1], 1.1, 0.9)
+        human.link(far_col, far_arm[1], far_arm[2], 0.9, 0.75)
+        d(far_col, far_arm[2][0], far_arm[2][1], 0.75, 0.8)
+
+    # 3. Clean sculpted torso + subtle base shorts
+    if "torso" in layers:
+        if side:
+            # Upright, balanced side torso
+            p(skin_base, (13.4, shoulder_y - 0.2), (17.5, shoulder_y - 0.2),
+              (18.0, shoulder_y + 1.4), (17.7, 18.8 + bob), (17.9, 21.4 + bob),
+              (13.2, 21.4 + bob), (13.3, 18.8 + bob), (12.9, shoulder_y + 1.4))
+            p(skin_mid, (12.9, shoulder_y + 1.4), (14.4, shoulder_y + 1.4),
+              (14.5, 20.0 + bob), (13.2, 20.0 + bob))
+            p(skin_hi, (15.4, shoulder_y + 0.3), (17.4, shoulder_y + 0.4),
+              (17.5, 17.4 + bob), (15.7, 17.4 + bob))
+            # Base shorts
+            p(under_base, (13.1, 19.6 + bob), (17.9, 19.6 + bob),
+              (18.0, 21.9 + bob), (13.1, 21.9 + bob))
+            p(under_sh, (13.1, 19.6 + bob), (14.8, 19.6 + bob),
+              (14.8, 21.9 + bob), (13.1, 21.9 + bob))
+            p(under_hi, (16.0, 19.7 + bob), (17.7, 19.7 + bob),
+              (17.7, 20.6 + bob), (16.0, 20.6 + bob))
+        else:
+            # Symmetrical sculpted front/back torso
+            p(skin_base, (12.3, shoulder_y - 0.2), (18.7, shoulder_y - 0.2),
+              (19.3, shoulder_y + 1.1), (18.6, 18.6 + bob), (19.0, 21.3 + bob),
+              (12.0, 21.3 + bob), (12.4, 18.6 + bob), (11.7, shoulder_y + 1.1))
+            # Subtle side shading & chest highlight
+            p(skin_mid, (17.7, shoulder_y + 0.9), (19.2, shoulder_y + 1.1),
+              (18.6, 18.6 + bob), (18.9, 19.6 + bob), (17.6, 19.6 + bob))
+            p(skin_hi, (13.2, shoulder_y + 0.4), (16.8, shoulder_y + 0.4),
+              (16.5, 17.2 + bob), (13.3, 17.2 + bob))
+            # Subtle 1px armpit crease to separate arms from torso
+            p(skin_mid, (12.2, shoulder_y + 1.8), (12.6, shoulder_y + 1.8),
+              (12.6, shoulder_y + 3.0), (12.2, shoulder_y + 3.0))
+            p(skin_mid, (18.4, shoulder_y + 1.8), (18.8, shoulder_y + 1.8),
+              (18.8, shoulder_y + 3.0), (18.4, shoulder_y + 3.0))
+            # Base shorts
+            p(under_base, (12.1, 19.5 + bob), (18.9, 19.5 + bob),
+              (19.1, 21.9 + bob), (11.9, 21.9 + bob))
+            p(under_sh, (17.2, 19.5 + bob), (18.9, 19.5 + bob),
+              (19.1, 21.9 + bob), (17.3, 21.9 + bob))
+            p(under_hi, (12.5, 19.7 + bob), (16.0, 19.7 + bob),
+              (15.8, 20.6 + bob), (12.5, 20.6 + bob))
+
+    # 4. Near arm
+    if side:
+        near_arm = (
+            (15.2, shoulder_y + 1.0),
+            (15.0 + travel * 0.55, 18.3 + bob),
+            (15.2 + travel * 0.95, 20.9 + bob - abs(stride) * 0.35),
+        )
+    else:
+        near_arm = (
+            (19.4, shoulder_y + 0.8),
+            (20.2, 18.1 + bob),
+            (19.9, 20.8 + bob - stride * 0.75),
+        )
+    human.arms.append(near_arm)
+    if "arms_near" in layers:
+        arm_col = skin_base
+        human.link(arm_col, near_arm[0], near_arm[1], 1.1, 0.9)
+        human.link(arm_col, near_arm[1], near_arm[2], 0.9, 0.75)
+        if side:
+            human.link(skin_hi, near_arm[0], near_arm[1], 0.65, 0.45)
+        d(skin_base, near_arm[2][0], near_arm[2][1], 0.75, 0.8)
+
+    # 5. Neck + Sculpted symmetrical head
+    if "head" in layers:
+        # Neck with chin shadow occlusion
+        p(skin_deep, (14.4, 13.0 + bob), (16.6, 13.0 + bob),
+          (16.7, 14.8 + bob), (14.3, 14.8 + bob))
+        if side:
+            # Smooth rounded side cranium (no pointy nose artifact)
+            d(skin_mid, 15.5, 8.9 + bob, 4.4, 4.4)
+            d(skin_base, 15.7, 8.5 + bob, 4.2, 4.1)
+            d(skin_hi, 15.2, 6.4 + bob, 2.3, 1.5)
+            # Subtle small ear
+            p(skin_mid, (13.6, 9.2 + bob), (14.4, 9.2 + bob), (14.4, 10.6 + bob), (13.6, 10.6 + bob))
+        else:
+            # Integrated small ears
+            d(skin_mid, 10.6, 9.6 + bob, 0.65, 0.85)
+            d(skin_mid, 20.4, 9.6 + bob, 0.65, 0.85)
+            # Clean symmetrical rounded head
+            d(skin_mid, 15.5, 8.9 + bob, 4.85, 4.45)
+            d(skin_base, 15.5, 8.5 + bob, 4.65, 4.15)
+            # Soft forehead/crown highlight
+            d(skin_hi, 14.6, 6.3 + bob, 2.5, 1.45)
+            if back:
+                # Subtle nape shadow on back of head
+                p(skin_mid, (12.2, 11.4 + bob), (18.8, 11.4 + bob),
+                  (17.6, 13.2 + bob), (13.4, 13.2 + bob))
+
+    # 6. Expressive clean facial features (integer-aligned 2px eyes)
+    if "face" in layers and not back:
+        if side:
+            d(blush, 17.3, 10.7 + bob, 0.65, 0.35)
+            p(eye, (17.7, 8.9 + bob), (18.5, 8.9 + bob), (18.5, 10.4 + bob), (17.7, 10.4 + bob))
+            d(eye_hi, 17.9, 9.0 + bob, 0.25, 0.25)
+        else:
+            d(blush, 12.4, 10.8 + bob, 0.65, 0.35)
+            d(blush, 18.6, 10.8 + bob, 0.65, 0.35)
+            for ex in (13.5, 17.5):
+                p(eye, (ex - 0.4, 8.9 + bob), (ex + 0.4, 8.9 + bob),
+                  (ex + 0.4, 10.4 + bob), (ex - 0.4, 10.4 + bob))
+                d(eye_hi, ex - 0.15, 9.0 + bob, 0.25, 0.25)
+
+    # 7. Optional hair/hat overlay when requested on base body
+    if "hair" in layers and hair_style != "none":
+        _draw_head(
+            human, back, side, bob, skin_base, skin_mid, skin_hi, eye,
+            hair, brighten(hair, 1.25), darken(hair, 0.70), hair_style,
+            draw_head=False, draw_face=False, draw_hair=True,
+        )
+    if "hat" in op and "hat" in layers:
+        hat_col = parse_color(op["hat"], palette)
+        _draw_hat(human, back, side, bob, hat_col, darken(hat_col, 0.75))
+
+    if op.get("emit_anchors"):
+        face_pt = None if back else list(human.point((18.0, 9.6 + bob) if side else (15.5, 9.7 + bob)))
+        canvas.attachments.append({
+            "type": "human_anchors",
+            "schema_version": 1,
+            "view": direction,
+            "action": pose,
+            "frame": frame,
+            "size": size,
+            "anchors": {
+                "ground": list(human.point((15.5, 27.6))),
+                "legs": list(human.point((15.5, hip_y))),
+                "torso": list(human.point((15.5, shoulder_y))),
+                "neck": list(human.point((15.5, 13.8 + bob))),
+                "head": list(human.point((15.5, 8.7 + bob))),
+                "face": face_pt,
+                "hair": list(human.point((15.5, 4.8 + bob))),
+                "hat": list(human.point((15.5, 4.0 + bob))),
+                "hand_far": list(human.point(far_arm[2])),
+                "hand_near": list(human.point(near_arm[2])),
+            },
+        })
