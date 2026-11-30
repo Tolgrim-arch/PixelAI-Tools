@@ -118,25 +118,47 @@ def remove_bg(
         return canvas.copy()
 
     if isinstance(color, str):
-        bg_col: RGBA = parse_color(color, {})
+        bg_colors: list[RGBA] = [parse_color(color, {})]
     elif color is not None:
-        bg_col = color
+        bg_colors = [color]
     else:
         border_counts: Counter[tuple[int, int, int]] = Counter()
+        total_border = 0
         for x in range(w):
             for y in (0, h - 1):
                 px = canvas.pixels[y * w + x]
                 if px[3] > 0:
                     border_counts[(px[0], px[1], px[2])] += 1
+                    total_border += 1
         for y in range(1, h - 1):
             for x in (0, w - 1):
                 px = canvas.pixels[y * w + x]
                 if px[3] > 0:
                     border_counts[(px[0], px[1], px[2])] += 1
+                    total_border += 1
         if not border_counts:
             return canvas.copy()
-        top_rgb = border_counts.most_common(1)[0][0]
-        bg_col = (top_rgb[0], top_rgb[1], top_rgb[2], 255)
+        # Group border pixels into dominant clusters separated by tol to detect
+        # both solid backgrounds (1 cluster) and 2-color checkerboards (2 clusters).
+        tol2_detect = float(tol) * float(tol)
+        clusters: list[tuple[tuple[int, int, int], int]] = []
+        for rgb, cnt in border_counts.most_common():
+            merged = False
+            for idx, (c_rgb, c_cnt) in enumerate(clusters):
+                if _rgb_dist2((rgb[0], rgb[1], rgb[2], 255), (c_rgb[0], c_rgb[1], c_rgb[2], 255)) <= tol2_detect:
+                    clusters[idx] = (c_rgb, c_cnt + cnt)
+                    merged = True
+                    break
+            if not merged:
+                clusters.append((rgb, cnt))
+        clusters.sort(key=lambda item: item[1], reverse=True)
+        top1_rgb, top1_cnt = clusters[0]
+        bg_colors = [(top1_rgb[0], top1_rgb[1], top1_rgb[2], 255)]
+        if len(clusters) >= 2 and total_border > 0:
+            top2_rgb, top2_cnt = clusters[1]
+            # Two dominant border colors (each >= 20%, together >= 75%) => checkerboard bg
+            if (top2_cnt / total_border) >= 0.20 and ((top1_cnt + top2_cnt) / total_border) >= 0.75:
+                bg_colors.append((top2_rgb[0], top2_rgb[1], top2_rgb[2], 255))
 
     tol2 = float(tol) * float(tol)
     out = canvas.copy()
@@ -144,7 +166,7 @@ def remove_bg(
     def _is_bg(px: RGBA) -> bool:
         if px[3] == 0:
             return True
-        return _rgb_dist2(px, bg_col) <= tol2
+        return any(_rgb_dist2(px, bg_col) <= tol2 for bg_col in bg_colors)
 
     if not flood:
         for i, px in enumerate(out.pixels):
