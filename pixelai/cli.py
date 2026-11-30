@@ -64,6 +64,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Surgical Pixel Grid Edit: `pixelai grid read out.png --region x,y,w,h --save-palette pal.json` then `pixelai grid patch out.png -o fixed.png --region x,y,w,h --palette-file pal.json --stdin`
 - On-Demand Craft Knowledge: `pixelai knowledge list` / `pixelai knowledge get <topic>` / `pixelai knowledge search <query>`
 - Curated Palettes & Bitmap Text: `pixelai palette search cozy` / `pixelai text "PACK TITLE" -o title.png --font 5x7 --outline #21181b --scale 3`
+- Clean Pixel-Art Restoration (Single Sprite or Multi-Icon Sheet, Solid or Checkerboard BG): `pixelai pixelate in.png -o clean_1x.png --remove-bg --bg-tol 32 --trim --pad 2 --width <native_w> --mode --palette endesga32 --no-dither --cleanup --pixel-perfect --outline "#181425"`
 - Environment & Agent Setup: `pixelai doctor` / `pixelai install <claude|codex|gemini|cursor>`
 - Extract Embedded Spec from PNG: `pixelai extract out.png`
 
