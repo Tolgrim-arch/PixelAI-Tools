@@ -156,7 +156,65 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
 3. **Orphan pixel noise:** Random scattered pixels pretending to be texture; run `cleanup` and use structured `material` or `scatter` patterns.
 4. **Pillow shading:** Uniform dark ring around every shape instead of directional light.
 5. **Unreadable 1x silhouette:** If you fill the sprite solid black and cannot tell what it is, fix the silhouette before shading.
-6. **Regression during edits:** Use `pixelai qa ab <old.png> <new.png> --blind` to verify an edit actually improved the sprite.
+6. **Regression during edits:** Use `pixelai ab compare <old.png> <new.png> -o ab.png --blind` then `pixelai ab reveal ab.ab_key.json --pick A|B` to verify an edit actually improved the sprite.
+""",
+    },
+    "cold-read-review": {
+        "title": "Cold-Read Critique & Blind A/B Verification Loop",
+        "category": "qa",
+        "tags": ["review", "cold-read", "critic", "onion", "diff", "ab", "blind"],
+        "summary": "Review sprites with fresh eyes: cold-read before brief, inspect onion-skin and frame diffs, and keep edits only if they win a blind A/B.",
+        "body": """# Cold-Read Critique & Blind A/B Verification Loop
+
+## 1. Cold Read First (Before Reading the Brief)
+- Inspect the rendered PNG/GIF at native 1x and 4x zoom without assuming what it is supposed to be.
+- State in one sentence what the image reads as to a stranger, and the top three focal points.
+- If the cold read misses the subject or a central prop, treat it as a **BLOCKING read failure** regardless of mechanical metrics.
+
+## 2. Mechanical & Animation Inspection
+- Run `pixelai inspect sprite.png --ruler ruler.png --grid-json` to verify bounding box, margins, islands, and exact pixel placement.
+- For animations, inspect spacing and limb-length consistency with `pixelai inspect anim.gif --onion onion.png --onion-frame 1` and pixel-level frame deltas with `pixelai inspect anim.gif --diff-frames 0:1`.
+
+## 3. One Fix at a Time + Blind A/B Gate
+- Snapshot the baseline before editing.
+- Fix only the highest-value blocking defect per round.
+- Compare with `pixelai ab compare baseline.png candidate.png -o ab.png --blind --key ab.key.json`.
+- Pick the winner blind (`A` or `B`), then run `pixelai ab reveal ab.key.json --pick A|B`. Keep the edit only if the candidate wins.
+""",
+    },
+    "sdf-3d-multidir": {
+        "title": "3D SDF Modeling & Procedural Animation for 4/8/16-Direction Sprites",
+        "category": "craft",
+        "tags": ["sdf", "3d", "8dir", "16dir", "multidir", "animation", "idle", "creatures", "turnaround"],
+        "summary": "Build ONE smooth-blended 3D SDF model to guarantee 100% silhouette, volume, and lighting consistency across 4, 8, or 16 directions plus looping procedural animations.",
+        "body": """# 3D SDF Modeling & Procedural Animation (4 / 8 / 16 Directions)
+
+## When to Use `pixelai sdf` First
+- **Always prefer `pixelai sdf`** over hand-authored 2D polygons or large ASCII grids whenever you need:
+  - **8-direction or 16-direction** top-down sprites (creatures, flying units, mounts, vehicles, props).
+  - **Complex organic silhouettes** (wings, fins, tails, curved torsos) that must preserve volume across angles.
+  - **Consistent multi-direction animations** (idle breathing/hovering, wing flapping, tail undulation, walk bobs).
+
+## Modeling Workflow
+1. **Coordinate system:** `+z` = forward (facing camera at `yaw=0` = `down`), `-z` = back/tail, `+y` = up, `±x` = left/right.
+2. **Smooth-blended body:** Use tapered `capsule` (`a`, `b`, `r0`, `r1`) and `ellipsoid` (`center`, `radii`, `rot`) combined with `op: "smooth_union"` (`k: 0.05..0.15`).
+3. **Symmetry:** Set `"mirror_x": true` on wings, limbs, eyes, and tail flukes so left/right sides are mathematically symmetric.
+4. **Surface markings (`op: "paint"`):** Recolor belly, eyes, specular glints, or armor trim without altering the 3D silhouette.
+5. **Hue-shifted ramps:** Define 3-4 step discrete color ramps in `materials` (darkest -> brightest) and keep `style: "ext_outline"` for crisp 1px external outlines with zero dark internal lines.
+
+## Procedural Animation (`animate` blocks)
+Add `"animate": {"offset": [dx, dy, dz], "offset_b": [dx, dy, dz], "rot": [rx, ry, rz], "phase": 0.0}` to any part:
+- **Idle / hover:** subtle `offset: [0, 0.04, 0]` on body parts (`phase: 0.25`).
+- **Wing flap:** `rot: [0, 0, 22..32]` + `offset: [0, 0.09..0.22, 0]` on mirrored wing segments with staggered `phase` (`0.0`, `0.05`, `0.08`).
+- **Tail wave:** `offset_b: [0, -0.10, 0]` on the tail capsule and `rot: [14, 0, 0]` on tail flukes.
+
+## CLI Commands
+- 8- or 16-direction static turnaround:
+  `pixelai sdf model.json --directions 8 -o sheet.png --contact-sheet contact.png`
+  `pixelai sdf model.json --directions 16 -o sheet16.png --contact-sheet contact16.png`
+- Full 8- or 16-direction **animated** spritesheet + multi-dir showcase GIF:
+  `pixelai sdf model.json --directions 8 --frames 6 --all-dirs -o anim_8x6.png --gif anim_8dir.gif --fps 8`
+  `pixelai sdf model.json --directions 16 --frames 6 --all-dirs -o anim_16x6.png --gif anim_16dir.gif --fps 8`
 """,
     },
 }

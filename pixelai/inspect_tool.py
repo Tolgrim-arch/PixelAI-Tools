@@ -499,3 +499,288 @@ def render_contact_sheet(
         _blit_checker(out, frame, ox, oy + label_h, s)
     return out
 
+
+_GRID_GLYPHS = (
+    "abcdefghijklmnopqrstuvwxyz"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "0123456789"
+    "!@#$%^&*()-_=+[]{}|;:<>?/"
+)
+
+
+def _rgba_to_hex(px: RGBA) -> str:
+    r, g, b, a = px
+    if a == 255:
+        return f"#{r:02x}{g:02x}{b:02x}"
+    return f"#{r:02x}{g:02x}{b:02x}{a:02x}"
+
+
+def export_palette_grid(
+    canvas: Canvas,
+    region: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Export a deterministic palette-indexed ASCII grid for exact agent read->edit->write loops.
+
+    Transparent pixels map to '.'. Opaque/semi-transparent colors are assigned stable
+    single-character glyphs sorted by RGBA value so regions of the same sprite share
+    a consistent legend.
+    """
+    if region is not None:
+        rx, ry, rw, rh = region
+        x0 = max(0, min(canvas.width, int(rx)))
+        y0 = max(0, min(canvas.height, int(ry)))
+        x1 = max(x0, min(canvas.width, x0 + max(0, int(rw))))
+        y1 = max(y0, min(canvas.height, y0 + max(0, int(rh))))
+    else:
+        x0, y0, x1, y1 = 0, 0, canvas.width, canvas.height
+
+    # Collect unique non-transparent colors across the whole canvas for stable glyph assignment
+    unique_colors = sorted({px for px in canvas.pixels if px[3] > 0})
+    if len(unique_colors) > len(_GRID_GLYPHS):
+        raise ValueError(
+            f"Canvas has {len(unique_colors)} unique colors, exceeding max grid legend size ({len(_GRID_GLYPHS)})."
+        )
+    color_to_glyph: dict[RGBA, str] = {
+        col: _GRID_GLYPHS[i] for i, col in enumerate(unique_colors)
+    }
+
+    rows: list[str] = []
+    used_glyphs: set[str] = set()
+    for y in range(y0, y1):
+        chars: list[str] = []
+        for x in range(x0, x1):
+            px = canvas.get_pixel(x, y)
+            if px[3] == 0:
+                chars.append(".")
+            else:
+                g = color_to_glyph[px]
+                used_glyphs.add(g)
+                chars.append(g)
+        rows.append("".join(chars))
+
+    legend: dict[str, str | None] = {".": None}
+    for col, g in color_to_glyph.items():
+        if g in used_glyphs:
+            legend[g] = _rgba_to_hex(col)
+
+    return {
+        "origin": [x0, y0],
+        "width": x1 - x0,
+        "height": y1 - y0,
+        "legend": legend,
+        "rows": rows,
+    }
+
+
+def _blend_pixel_over(bg: RGBA, fg: RGBA, opacity: float) -> RGBA:
+    alpha = (fg[3] / 255.0) * max(0.0, min(1.0, opacity))
+    if alpha <= 0.0:
+        return bg
+    inv = 1.0 - alpha
+    return (
+        int(round(fg[0] * alpha + bg[0] * inv)),
+        int(round(fg[1] * alpha + bg[1] * inv)),
+        int(round(fg[2] * alpha + bg[2] * inv)),
+        255,
+    )
+
+
+def render_onion_skin(
+    frames: list[Canvas],
+    target_index: int = 0,
+    before: int = 1,
+    after: int = 1,
+    ghost_opacity: float = 0.35,
+    scale: int = 4,
+) -> Canvas:
+    """Composite a target animation frame at full opacity over tinted ghosted neighbor frames.
+
+    Previous frames are tinted cool blue; following frames are tinted warm amber so
+    agents can inspect limb length, arc continuity, and spacing in a single image.
+    """
+    if not frames:
+        raise ValueError("Cannot render onion skin from empty frames list")
+    idx = max(0, min(len(frames) - 1, int(target_index)))
+    s = max(1, int(scale))
+    target = frames[idx]
+    w, h = target.width, target.height
+    out = Canvas(w * s, h * s, fill=(36, 36, 42, 255))
+
+    k1: RGBA = (44, 44, 50, 255)
+    k2: RGBA = (36, 36, 42, 255)
+    for j in range(h * s):
+        for i in range(w * s):
+            out.pixels[j * (w * s) + i] = k1 if ((i >> 3) ^ (j >> 3)) & 1 else k2
+
+    # Build ordered ghost list: oldest before -> newest before -> farthest after -> nearest after
+    ghosts: list[tuple[Canvas, RGBA, float]] = []
+    for step in range(max(0, int(before)), 0, -1):
+        gi = idx - step
+        if 0 <= gi < len(frames):
+            fade = ghost_opacity / step
+            ghosts.append((frames[gi], (80, 150, 255, 255), fade))
+    for step in range(max(0, int(after)), 0, -1):
+        gi = idx + step
+        if 0 <= gi < len(frames):
+            fade = ghost_opacity / step
+            ghosts.append((frames[gi], (255, 165, 70, 255), fade))
+
+    for ghost_canvas, tint, opacity in ghosts:
+        gw = min(w, ghost_canvas.width)
+        gh = min(h, ghost_canvas.height)
+        for y in range(gh):
+            for x in range(gw):
+                px = ghost_canvas.get_pixel(x, y)
+                if px[3] == 0:
+                    continue
+                tinted = lerp_rgba(px, tint, 0.45)
+                tinted = (tinted[0], tinted[1], tinted[2], px[3])
+                for dy in range(s):
+                    row_off = (y * s + dy) * (w * s) + x * s
+                    for dx in range(s):
+                        out.pixels[row_off + dx] = _blend_pixel_over(
+                            out.pixels[row_off + dx], tinted, opacity
+                        )
+
+    # Target frame at full opacity on top
+    for y in range(h):
+        for x in range(w):
+            px = target.get_pixel(x, y)
+            if px[3] == 0:
+                continue
+            for dy in range(s):
+                row_off = (y * s + dy) * (w * s) + x * s
+                for dx in range(s):
+                    out.pixels[row_off + dx] = _blend_pixel_over(
+                        out.pixels[row_off + dx], px, 1.0
+                    )
+    return out
+
+
+def render_onion_ascii(
+    frames: list[Canvas],
+    target_index: int = 0,
+    before: int = 1,
+    after: int = 1,
+) -> dict[str, Any]:
+    """Render an ASCII onion-skin map of target frame vs. neighboring frames for zero-vision-token QA.
+
+    Legend:
+      '#' = solid in target frame
+      '<' = ghost from previous frame(s) only
+      '>' = ghost from next frame(s) only
+      '=' = ghost in both previous and next frames (not in target)
+      '.' = empty in all compared frames
+    """
+    if not frames:
+        raise ValueError("Cannot render ASCII onion skin from empty frames list")
+    idx = max(0, min(len(frames) - 1, int(target_index)))
+    target = frames[idx]
+    w, h = target.width, target.height
+
+    before_indices = [
+        idx - step for step in range(1, max(0, int(before)) + 1) if 0 <= idx - step < len(frames)
+    ]
+    after_indices = [
+        idx + step for step in range(1, max(0, int(after)) + 1) if 0 <= idx + step < len(frames)
+    ]
+
+    rows: list[str] = []
+    for y in range(h):
+        chars: list[str] = []
+        for x in range(w):
+            if target.get_pixel(x, y)[3] > 0:
+                chars.append("#")
+                continue
+            in_before = any(
+                frames[bi].in_bounds(x, y) and frames[bi].get_pixel(x, y)[3] > 0
+                for bi in before_indices
+            )
+            in_after = any(
+                frames[ai].in_bounds(x, y) and frames[ai].get_pixel(x, y)[3] > 0
+                for ai in after_indices
+            )
+            if in_before and in_after:
+                chars.append("=")
+            elif in_before:
+                chars.append("<")
+            elif in_after:
+                chars.append(">")
+            else:
+                chars.append(".")
+        rows.append("".join(chars))
+
+    return {
+        "target_frame": idx,
+        "before_frames": before_indices,
+        "after_frames": after_indices,
+        "width": w,
+        "height": h,
+        "legend": {
+            "#": "target",
+            "<": "before_ghost",
+            ">": "after_ghost",
+            "=": "before_and_after_ghost",
+            ".": "empty",
+        },
+        "rows": rows,
+    }
+
+
+def diff_frames_ascii(frame_a: Canvas, frame_b: Canvas) -> dict[str, Any]:
+    """Compute a pixel-level ASCII diff between two frames for fast agent animation QA.
+
+    Legend: '.' unchanged, '-' erased (opaque -> transparent), '+' added (transparent -> opaque),
+    '*' recolored (opaque -> different opaque).
+    """
+    w = max(frame_a.width, frame_b.width)
+    h = max(frame_a.height, frame_b.height)
+    rows: list[str] = []
+    changed = 0
+    min_x, min_y = w, h
+    max_x, max_y = -1, -1
+
+    for y in range(h):
+        chars: list[str] = []
+        for x in range(w):
+            pa = frame_a.get_pixel(x, y) if frame_a.in_bounds(x, y) else (0, 0, 0, 0)
+            pb = frame_b.get_pixel(x, y) if frame_b.in_bounds(x, y) else (0, 0, 0, 0)
+            if pa == pb:
+                chars.append(".")
+            else:
+                changed += 1
+                if x < min_x:
+                    min_x = x
+                if y < min_y:
+                    min_y = y
+                if x > max_x:
+                    max_x = x
+                if y > max_y:
+                    max_y = y
+                if pa[3] > 0 and pb[3] == 0:
+                    chars.append("-")
+                elif pa[3] == 0 and pb[3] > 0:
+                    chars.append("+")
+                else:
+                    chars.append("*")
+        rows.append("".join(chars))
+
+    total = max(1, w * h)
+    bounds = [min_x, min_y, max_x, max_y] if changed > 0 else None
+    return {
+        "width": w,
+        "height": h,
+        "changed_pixels": changed,
+        "total_pixels": w * h,
+        "percent_changed": round((changed / total) * 100.0, 2),
+        "changed_bounds": bounds,
+        "legend": {
+            ".": "unchanged",
+            "-": "erased",
+            "+": "added",
+            "*": "recolored",
+        },
+        "rows": rows,
+    }
+
+

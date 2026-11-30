@@ -192,7 +192,97 @@ def render_bitmap_text(
     return img
 
 
+def measure_bitmap_text(
+    text: str,
+    font: str = "5x7",
+    outline: Optional[str] = None,
+    shadow: Optional[str] = None,
+    scale: int = 1,
+    padding: int = 2,
+    letter_spacing: int = 1,
+    line_spacing: int = 2,
+) -> dict:
+    """Measure exact native and scaled dimensions of rendered bitmap text without writing a file."""
+    if font not in FONTS:
+        raise ValueError(f"Unknown font {font!r}. Available: {', '.join(sorted(FONTS))}")
+    if scale < 1:
+        raise ValueError("scale must be >= 1")
+
+    glyphs, gw, gh = FONTS[font]
+    lines = text.upper().splitlines() or [""]
+    max_cols = max((len(line) for line in lines), default=1)
+    text_w = max(1, max_cols * gw + max(0, max_cols - 1) * letter_spacing)
+    text_h = max(1, len(lines) * gh + max(0, len(lines) - 1) * line_spacing)
+
+    extra_border = (1 if outline else 0) + (1 if shadow else 0)
+    native_w = text_w + padding * 2 + extra_border * 2
+    native_h = text_h + padding * 2 + extra_border * 2
+
+    ox = padding + (1 if outline else 0)
+    oy = padding + (1 if outline else 0)
+    min_x, min_y = native_w, native_h
+    max_x, max_y = -1, -1
+    for li, line in enumerate(lines):
+        cy = oy + li * (gh + line_spacing)
+        for ci, ch in enumerate(line):
+            cx = ox + ci * (gw + letter_spacing)
+            bitmap = glyphs.get(ch, glyphs[" "])
+            for gy, row in enumerate(bitmap):
+                for gx, bit in enumerate(row):
+                    if bit == "#":
+                        px_x, px_y = cx + gx, cy + gy
+                        if px_x < min_x:
+                            min_x = px_x
+                        if px_y < min_y:
+                            min_y = px_y
+                        if px_x > max_x:
+                            max_x = px_x
+                        if px_y > max_y:
+                            max_y = px_y
+
+    ink_bounds = (
+        {"x": min_x, "y": min_y, "width": max_x - min_x + 1, "height": max_y - min_y + 1}
+        if max_x >= min_x
+        else None
+    )
+    return {
+        "font": font,
+        "line_count": len(lines),
+        "native_width": native_w,
+        "native_height": native_h,
+        "width": native_w * scale,
+        "height": native_h * scale,
+        "scale": scale,
+        "ink_bounds": ink_bounds,
+    }
+
+
 def _cmd_text(args: argparse.Namespace) -> int:
+    if args.measure_only:
+        metrics = measure_bitmap_text(
+            text=args.text,
+            font=args.font,
+            outline=args.outline,
+            shadow=args.shadow,
+            scale=args.scale,
+            padding=args.padding,
+            letter_spacing=args.letter_spacing,
+            line_spacing=args.line_spacing,
+        )
+        metrics["ok"] = True
+        if args.json:
+            print(json.dumps(metrics, indent=2))
+        else:
+            print(
+                f"Measured bitmap text ({metrics['width']}x{metrics['height']}, "
+                f"native {metrics['native_width']}x{metrics['native_height']}, "
+                f"lines={metrics['line_count']})"
+            )
+        return 0
+
+    if not args.output:
+        raise SystemExit("error: -o/--output is required unless --measure-only is set")
+
     img = render_bitmap_text(
         text=args.text,
         font=args.font,
@@ -230,7 +320,12 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Render crisp pixel-perfect bitmap font labels for UI, signs, and showcase banners.",
     )
     txt_p.add_argument("text", help="Text string to render (use \\n for multiple lines).")
-    txt_p.add_argument("-o", "--output", required=True, help="Output PNG path.")
+    txt_p.add_argument("-o", "--output", default=None, help="Output PNG path (optional with --measure-only).")
+    txt_p.add_argument(
+        "--measure-only",
+        action="store_true",
+        help="Return exact native/scaled dimensions and ink bounds without writing a PNG.",
+    )
     txt_p.add_argument("--font", choices=sorted(FONTS), default="5x7", help="Bitmap font preset (default: 5x7).")
     txt_p.add_argument("--color", default="#ffffff", help="Foreground hex color (default: #ffffff).")
     txt_p.add_argument("--outline", default=None, help="Optional 1px external outline hex color (e.g. #21181b).")

@@ -216,7 +216,33 @@ Swap sprites across 14+ built-in palettes (`pixelai palette search|swap`), rende
       <sub><b>In-Sprite UI Label</b> (<code>"op": "text"</code>)</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <img src="samples/showcase/inspect_onion_chicken.png" width="160" alt="Animation Onion-Skinning" /><br />
+      <sub><b>Onion-Skinning QA</b> (<code>pixelai inspect --onion</code>)</sub>
+    </td>
+    <td align="center">
+      <img src="samples/showcase/text_banner_measure.png" width="240" alt="Measured Bitmap Banner" /><br />
+      <sub><b>Pre-Measured Banner</b> (<code>pixelai text --measure-only</code>)</sub>
+    </td>
+  </tr>
 </table>
+
+---
+
+### 7. 3D SDF Multi-Direction & Procedural Animation (`pixelai sdf`)
+Model complex organic creatures and props **once** in 3D Signed Distance Fields (`capsule`, `ellipsoid`, `box`, `smooth_union`, `mirror_x`, `paint`) with per-part sinusoidal `animate` blocks, then automatically render **4-, 8-, or 16-direction** animated spritesheets with 100% silhouette, volume, and lighting consistency.
+
+<p align="center">
+  <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="520" alt="8-Direction Simultaneously Animated 3D SDF Winged Dolphin" /><br />
+  <sub><b>8-Direction Simultaneous Animation (8 dirs × 6 frames = 48 frames)</b> — <code>pixelai sdf specs/winged_dolphin_sdf.json --directions 8 --frames 6 --all-dirs</code></sub>
+</p>
+
+```bash
+# Render an 8-direction (or 16-direction) animated spritesheet + simultaneous multi-dir showcase GIF
+pixelai sdf specs/winged_dolphin_sdf.json --directions 8 --frames 6 --all-dirs \
+  -o dolphin_8x6.png --gif dolphin_8dir_animated.gif --fps 8 --contact-scale 3
+```
 
 ---
 
