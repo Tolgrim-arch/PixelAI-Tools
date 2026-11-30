@@ -216,6 +216,16 @@ Swap sprites across 14+ built-in palettes (`pixelai palette search|swap`), rende
       <sub><b>In-Sprite UI Label</b> (<code>"op": "text"</code>)</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <img src="samples/showcase/inspect_onion_chicken.png" width="160" alt="Animation Onion-Skinning" /><br />
+      <sub><b>Onion-Skinning QA</b> (<code>pixelai inspect --onion</code>)</sub>
+    </td>
+    <td align="center">
+      <img src="samples/showcase/text_banner_measure.png" width="240" alt="Measured Bitmap Banner" /><br />
+      <sub><b>Pre-Measured Banner</b> (<code>pixelai text --measure-only</code>)</sub>
+    </td>
+  </tr>
 </table>
 
 ---
