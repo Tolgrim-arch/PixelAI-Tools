@@ -1010,6 +1010,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_stack(sub)
     from pixelai.grid_cli import register as register_grid
     register_grid(sub)
+    from pixelai.knowledge_cli import register as register_knowledge
+    register_knowledge(sub)
     return parser
 
 
