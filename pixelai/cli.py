@@ -1014,6 +1014,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_knowledge(sub)
     from pixelai.text_cli import register as register_text
     register_text(sub)
+    from pixelai.ab_cli import register as register_ab
+    register_ab(sub)
     return parser
 
 
