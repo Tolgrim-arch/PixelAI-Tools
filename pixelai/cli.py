@@ -50,6 +50,11 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
   `pixelai inspect out.png --ascii --ruler ruler.png`
 - Commercial QA Template: `pixelai qa out.png --template reviews/out.review.json`
 - Commercial QA Decision: `pixelai qa out.png --review reviews/out.review.json --catalog reviews/catalog.json --record` (0 approved, 1 rejected, 2 needs review; metrics alone never approve)
+- Blind A/B Regression Check: `pixelai ab compare old.png new.png -o ab.png --blind --key ab.key.json` then `pixelai ab reveal ab.key.json --pick A|B`
+- Surgical Pixel Grid Edit: `pixelai grid read out.png --region x,y,w,h --save-palette pal.json` then `pixelai grid patch out.png -o fixed.png --region x,y,w,h --palette-file pal.json --stdin`
+- On-Demand Craft Knowledge: `pixelai knowledge list` / `pixelai knowledge get <topic>` / `pixelai knowledge search <query>`
+- Curated Palettes & Bitmap Text: `pixelai palette search cozy` / `pixelai text "PACK TITLE" -o title.png --font 5x7 --outline #21181b --scale 3`
+- Environment & Agent Setup: `pixelai doctor` / `pixelai install <claude|codex|gemini|cursor>`
 - Extract Embedded Spec from PNG: `pixelai extract out.png`
 
 ## Drawing Operations (`ops`)
