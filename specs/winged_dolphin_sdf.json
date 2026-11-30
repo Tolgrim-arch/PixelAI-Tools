@@ -1,0 +1,140 @@
+{
+  "width": 48,
+  "height": 48,
+  "extent": 1.32,
+  "pitch": 34.0,
+  "style": "ext_outline",
+  "outline_color": "#13203d",
+  "light": [-0.5, 0.8, 0.45],
+  "materials": {
+    "body": ["#1d3f7a", "#2b6bc4", "#4aa3eb", "#7ed4ff"],
+    "fin": ["#173263", "#2357a6", "#3b88d9"],
+    "belly": ["#8ecae6", "#c6f1ff", "#eefcff"],
+    "wing": ["#95b9e0", "#cbe4ff", "#eef7ff", "#ffffff"],
+    "eye": ["#13203d"],
+    "glint": ["#ffffff"]
+  },
+  "parts": [
+    {
+      "kind": "capsule",
+      "op": "union",
+      "material": "body",
+      "a": [0.0, 0.04, 0.42],
+      "b": [0.0, 0.08, -0.18],
+      "r0": 0.28,
+      "r1": 0.25,
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "capsule",
+      "op": "smooth_union",
+      "k": 0.14,
+      "material": "body",
+      "a": [0.0, 0.07, -0.16],
+      "b": [0.0, -0.03, -0.78],
+      "r0": 0.23,
+      "r1": 0.08,
+      "animate": {"offset": [0.0, 0.05, 0.0], "offset_b": [0.0, -0.10, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.10,
+      "material": "body",
+      "center": [0.0, 0.06, 0.50],
+      "radii": [0.24, 0.24, 0.26],
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "capsule",
+      "op": "smooth_union",
+      "k": 0.09,
+      "material": "body",
+      "a": [0.0, -0.04, 0.56],
+      "b": [0.0, -0.07, 0.94],
+      "r0": 0.12,
+      "r1": 0.055,
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.07,
+      "material": "fin",
+      "center": [0.0, 0.36, -0.06],
+      "radii": [0.045, 0.24, 0.15],
+      "rot": [-28, 0, 0],
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.06,
+      "mirror_x": true,
+      "material": "fin",
+      "center": [0.21, -0.04, -0.84],
+      "radii": [0.24, 0.04, 0.13],
+      "rot": [0, 26, -8],
+      "animate": {"offset": [0.0, -0.07, 0.0], "rot": [14, 0, 0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.05,
+      "mirror_x": true,
+      "material": "wing",
+      "center": [0.46, 0.22, 0.08],
+      "radii": [0.42, 0.055, 0.20],
+      "rot": [10, -14, 22],
+      "animate": {"offset": [0.0, 0.09, 0.0], "rot": [0, 0, 22], "phase": 0.0}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.05,
+      "mirror_x": true,
+      "material": "wing",
+      "center": [0.76, 0.36, -0.02],
+      "radii": [0.38, 0.045, 0.15],
+      "rot": [8, -22, 26],
+      "animate": {"offset": [-0.04, 0.22, 0.0], "rot": [0, 0, 32], "phase": 0.05}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "smooth_union",
+      "k": 0.04,
+      "mirror_x": true,
+      "material": "wing",
+      "center": [0.58, 0.16, -0.10],
+      "radii": [0.34, 0.04, 0.14],
+      "rot": [6, -18, 16],
+      "animate": {"offset": [-0.02, 0.16, 0.0], "rot": [0, 0, 26], "phase": 0.08}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "paint",
+      "material": "belly",
+      "center": [0.0, -0.22, 0.18],
+      "radii": [0.24, 0.18, 0.62],
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "paint",
+      "mirror_x": true,
+      "material": "eye",
+      "center": [0.21, 0.04, 0.56],
+      "radii": [0.065, 0.065, 0.065],
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    },
+    {
+      "kind": "ellipsoid",
+      "op": "paint",
+      "mirror_x": true,
+      "material": "glint",
+      "center": [0.22, 0.07, 0.59],
+      "radii": [0.032, 0.032, 0.032],
+      "animate": {"offset": [0.0, 0.05, 0.0], "phase": 0.25}
+    }
+  ]
+}
