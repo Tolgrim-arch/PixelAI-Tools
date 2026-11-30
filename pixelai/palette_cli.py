@@ -314,3 +314,40 @@ def register(subparsers: Any) -> None:
     swap_p.add_argument("--palette-file", default=None, help="Remap to nearest colors in a JSON palette file.")
     swap_p.add_argument("--json", action="store_true", help="Print JSON output.")
     swap_p.set_defaults(func=_cmd_palette_swap)
+
+    list_p = pal_sub.add_parser("list", help="List all built-in curated palettes with color counts and tags.")
+    list_p.add_argument("--json", action="store_true", help="Print JSON output.")
+    list_p.set_defaults(func=_cmd_palette_list)
+
+    search_p = pal_sub.add_parser("search", help="Search built-in palettes by name or style tag (e.g. cozy, dungeon, 16-color).")
+    search_p.add_argument("query", help="Search keyword.")
+    search_p.add_argument("--json", action="store_true", help="Print JSON output.")
+    search_p.set_defaults(func=_cmd_palette_search)
+
+
+def _cmd_palette_list(args: Any) -> int:
+    from pixelai.palettes import search_palettes
+
+    items = search_palettes("")
+    if args.json:
+        print(json.dumps({"palettes": items}, indent=2))
+    else:
+        for item in items:
+            tags = ", ".join(item["tags"])
+            print(f"- {item['name']} ({item['count']} colors) [{tags}]")
+    return 0
+
+
+def _cmd_palette_search(args: Any) -> int:
+    from pixelai.palettes import search_palettes
+
+    items = search_palettes(args.query)
+    if args.json:
+        print(json.dumps({"query": args.query, "matches": items}, indent=2))
+    else:
+        if not items:
+            print(f"No palettes matched {args.query!r}.")
+        for item in items:
+            tags = ", ".join(item["tags"])
+            print(f"- {item['name']} ({item['count']} colors) [{tags}]")
+    return 0

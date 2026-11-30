@@ -52,12 +52,100 @@ _RAW_PALETTES: dict[str, dict[str, str]] = {
         "hat_color": "#d69b4b", "hat_light": "#fff0c9", "hat_dark": "#9a613b",
         "cream": "#fff0c9",
     },
+    "dawnbringer16": {
+        "0": "#140c1c", "1": "#442434", "2": "#30346d", "3": "#4e4a4e",
+        "4": "#854c30", "5": "#346524", "6": "#d04648", "7": "#757161",
+        "8": "#597dce", "9": "#d27d2c", "a": "#8595a1", "b": "#6daa2c",
+        "c": "#d2aa99", "d": "#6dc2ca", "e": "#dad45e", "f": "#deeed6",
+    },
+    "slso8": {
+        "0": "#0d2b45", "1": "#203c56", "2": "#544e68", "3": "#8d697a",
+        "4": "#d08159", "5": "#ffaa5e", "6": "#ffd4a3", "7": "#ffecd6",
+    },
+    "oil6": {
+        "0": "#fbf5ef", "1": "#f2d3ab", "2": "#c69fa5",
+        "3": "#8b6d9c", "4": "#494d7e", "5": "#272744",
+    },
+    "nyx8": {
+        "0": "#08141e", "1": "#0f2a3f", "2": "#20394f", "3": "#f6d6bd",
+        "4": "#c3a38a", "5": "#997577", "6": "#816271", "7": "#4e495f",
+    },
+    "dungeon16": {
+        "0": "#141013", "1": "#261c24", "2": "#3b2c38", "3": "#574652",
+        "4": "#7a6874", "5": "#a899a2", "6": "#d9cfc8", "7": "#fff6e8",
+        "8": "#6e222b", "9": "#b53636", "a": "#e07a3b", "b": "#f5c259",
+        "c": "#2e4d3e", "d": "#518259", "e": "#35537a", "f": "#6ba2c9",
+    },
+    "cyberpunk16": {
+        "0": "#0b0a14", "1": "#19152b", "2": "#2c2247", "3": "#4c326e",
+        "4": "#7d3c8a", "5": "#c44594", "6": "#ff5ca8", "7": "#ffb8dc",
+        "8": "#10324a", "9": "#185d7d", "a": "#23a3bd", "b": "#5cf2e6",
+        "c": "#e0f7ff", "d": "#ff9e3d", "e": "#ffe65c", "f": "#7aff7a",
+    },
+    "autumn16": {
+        "0": "#1f1414", "1": "#3d221c", "2": "#663624", "3": "#994f2b",
+        "4": "#cc7633", "5": "#eba84b", "6": "#fae08c", "7": "#fff7d6",
+        "8": "#423926", "9": "#6e6138", "a": "#9c8c4b", "b": "#c4b668",
+        "c": "#3b4d47", "d": "#5f7a6c", "e": "#8fa899", "f": "#c7d6cc",
+    },
+    "resurrect64": {
+        "0": "#2e222f", "1": "#3e3546", "2": "#625565", "3": "#966c6c",
+        "4": "#ab947a", "5": "#694f62", "6": "#7f708a", "7": "#9babb2",
+        "8": "#c7dcd0", "9": "#ffffff", "a": "#6e2727", "b": "#b33831",
+        "c": "#ea4f36", "d": "#f57d4a", "e": "#ae2334", "f": "#e83b3b",
+        "g": "#fb6b1d", "h": "#f79617", "i": "#f9c22b", "j": "#7a3045",
+        "k": "#9e4539", "l": "#cd683d", "m": "#e6904e", "n": "#fbb954",
+        "o": "#4c3e24", "p": "#676633", "q": "#a2a947", "r": "#d5e04b",
+        "s": "#fbff86", "t": "#165a4c", "u": "#239063", "v": "#1ebc73",
+        "w": "#91db69", "x": "#cddf6c", "y": "#313638", "z": "#374e4a",
+        "A": "#547e64", "B": "#92a984", "C": "#b2ba90", "D": "#0b5e65",
+        "E": "#0b8a8f", "F": "#0eaf9b", "G": "#30e1b9", "H": "#8ff8e2",
+        "I": "#323353", "J": "#484a77", "K": "#4d65b4", "L": "#4d9be6",
+        "M": "#8fd3ff", "N": "#45293f", "O": "#6b3e75", "P": "#905ea9",
+        "Q": "#a884f3", "R": "#eaaded", "S": "#753c54", "T": "#a24b6f",
+        "U": "#cf657f", "V": "#ed8099", "W": "#831c5d", "X": "#c32454",
+        "Y": "#f04f78", "Z": "#f68181", "!": "#fca790", "@": "#fdcbb0",
+    },
+}
+
+_PALETTE_TAGS: dict[str, list[str]] = {
+    "pico8": ["retro", "console", "16-color", "vibrant"],
+    "gameboy": ["retro", "handheld", "4-color", "monochrome", "green"],
+    "sweetie16": ["indie", "16-color", "versatile", "vibrant"],
+    "endesga32": ["indie", "32-color", "rpg", "versatile"],
+    "cozy24": ["cozy", "farm", "24-color", "warm", "rpg"],
+    "mistria_portrait": ["portrait", "cozy", "warm", "character"],
+    "dawnbringer16": ["classic", "16-color", "rpg", "fantasy"],
+    "slso8": ["8-color", "sunset", "warm", "minimal"],
+    "oil6": ["6-color", "pastel", "cozy", "minimal"],
+    "nyx8": ["8-color", "night", "moody", "minimal"],
+    "dungeon16": ["16-color", "dungeon", "dark", "rpg", "fantasy"],
+    "cyberpunk16": ["16-color", "neon", "scifi", "cyberpunk"],
+    "autumn16": ["16-color", "autumn", "warm", "nature", "cozy"],
+    "resurrect64": ["64-color", "indie", "rich", "versatile"],
 }
 
 
 def list_palettes() -> dict[str, dict[str, str]]:
     """Return all built-in palette definitions."""
     return _RAW_PALETTES
+
+
+def search_palettes(query: str = "") -> list[dict[str, Any]]:
+    """Search built-in palettes by name or tag."""
+    q = query.strip().lower()
+    results = []
+    for name in sorted(_RAW_PALETTES):
+        colors = _RAW_PALETTES[name]
+        tags = _PALETTE_TAGS.get(name, [])
+        if not q or q in name.lower() or any(q in t for t in tags):
+            results.append({
+                "name": name,
+                "count": len(colors),
+                "tags": tags,
+                "colors": list(colors.values()),
+            })
+    return results
 
 
 def get_palette(name: str) -> dict[str, RGBA]:
