@@ -88,8 +88,18 @@ class Human:
         self.plane(color, *tapered_polygon(start, end, root, tip))
 
     def boot(self, pants: RGBA, shoes: RGBA, hip: Point, knee: Point, foot: Point,
-             side: bool, far: bool) -> None:
+             side: bool, far: bool, bare: bool = False) -> None:
         self.legs.append((hip, knee, foot))
+        if bare:
+            self.link(pants, hip, knee, 1.7, 1.25)
+            self.link(pants, knee, foot, 1.25, .95)
+            x, y = foot
+            toe = 2.05 if side else (1.15 if far else 1.35)
+            self.plane(shoes, (x - 1.0, y - 1.0), (x + .65, y - .95),
+                       (x + toe, y - .25), (x + toe - .2, y + .65), (x - 1.2, y + .65))
+            self.plane(pants, (x - .9, y - 1.15), (x + .6, y - 1.15),
+                       (x + toe, y - .25), (x + toe - .25, y + .15), (x - 1.0, y + .15))
+            return
         self.link(pants, hip, knee, 1.85, 1.35)
         self.link(pants, knee, foot, 1.35, 1.05)
         x, y = foot
@@ -101,14 +111,16 @@ class Human:
         self.plane(brighten(shoes, 1.24), (x + .3, y - .65),
                    (x + toe, y - .2), (x + toe - .75, y + .25), (x + .15, y + .15))
 
-    def arm(self, shirt: RGBA, skin: RGBA, shoulder: Point, elbow: Point, hand: Point) -> None:
+    def arm(self, shirt: RGBA, skin: RGBA, shoulder: Point, elbow: Point, hand: Point,
+            cuff: bool = True) -> None:
         self.arms.append((shoulder, elbow, hand))
         self.link(shirt, shoulder, elbow, 1.35, 1.0)
-        self.link(darken(shirt, .83), elbow, hand, 1.0, .7)
-        # Subtle sleeve cuff accent just above the hand
-        cuff_x = elbow[0] * 0.25 + hand[0] * 0.75
-        cuff_y = elbow[1] * 0.25 + hand[1] * 0.75
-        self.dot(brighten(shirt, 1.18), cuff_x, cuff_y, .72, .45)
+        self.link(darken(shirt, .83) if cuff else shirt, elbow, hand, 1.0, .7)
+        if cuff:
+            # Subtle sleeve cuff accent just above the hand
+            cuff_x = elbow[0] * 0.25 + hand[0] * 0.75
+            cuff_y = elbow[1] * 0.25 + hand[1] * 0.75
+            self.dot(brighten(shirt, 1.18), cuff_x, cuff_y, .72, .45)
         self.dot(skin, *hand, .8, .9)
 
     def axe(self, wood: RGBA, metal: RGBA, hand: Point, tip: Point) -> Point:
@@ -145,12 +157,41 @@ class Human:
         return hand
 
 
+ALL_HUMAN_LAYERS = ("shadow", "legs", "arms_far", "torso", "arms_near", "head", "face", "hair", "hat")
+_LAYER_ALIASES = {
+    "body": ("legs", "arms_far", "torso", "arms_near", "head"),
+    "arms": ("arms_far", "arms_near"),
+}
+
+
+def _resolve_layers(raw: Any) -> set[str]:
+    if raw is None:
+        return set(ALL_HUMAN_LAYERS)
+    if isinstance(raw, str):
+        items = [raw]
+    elif isinstance(raw, (list, tuple, set)):
+        items = list(raw)
+    else:
+        raise ValueError(f"layers must be a list of layer names, got {type(raw).__name__}")
+    resolved: set[str] = set()
+    for item in items:
+        key = str(item).lower()
+        if key in _LAYER_ALIASES:
+            resolved.update(_LAYER_ALIASES[key])
+        elif key in ALL_HUMAN_LAYERS:
+            resolved.add(key)
+        else:
+            raise ValueError(f"Unsupported top-down human layer: {item!r}")
+    return resolved
+
+
 def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str,
                        pose: str, frame: int, palette: dict[str, RGBA],
                        op: dict[str, Any]) -> None:
     """Draw one facing and one pose using 32px design coordinates."""
     side = direction in ("right", "left")
     back = direction == "up"
+    layers = _resolve_layers(op.get("layers"))
     morphology = None
     if "morphology" in op or "posture" in op:
         from pixelai.morphology import Morphology
@@ -177,18 +218,20 @@ def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str
         max(0, min(255, int(skin[2] * 0.68))),
         skin[3],
     )
+    skin_light = brighten(skin, 1.12)
     hair_shadow = darken(hair, .70)
     hair_light = brighten(hair, 1.25)
     shade = darken(shirt, .77)
     light = brighten(shirt, 1.19)
     hair_style = op.get("hair_style", "swept")
     outfit = op.get("outfit", "overalls")
-    if hair_style not in ("swept", "crop", "ponytail"):
+    if hair_style not in ("swept", "crop", "ponytail", "none"):
         raise ValueError(f"Unsupported top-down hair style: {hair_style!r}")
-    if outfit not in ("overalls", "coat", "apron"):
+    if outfit not in ("overalls", "coat", "apron", "base"):
         raise ValueError(f"Unsupported top-down outfit: {outfit!r}")
+    is_base = outfit == "base"
 
-    if op.get("shadow", True):
+    if op.get("shadow", True) and "shadow" in layers:
         old_shadow, old_outline = canvas.mark_shadow, canvas.mark_no_outline
         canvas.mark_shadow = canvas.mark_no_outline = True
         d(ground_shadow_color(color("shadow_color", "shadow", "#33293a")), 15.5, 28.7, 5.65, 1.4)
@@ -224,75 +267,105 @@ def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str
         elif pose in ("jump", "fall"):
             lift = 1.4 if far else .6
         floor_y = 28 - lift + min(0, bob + 1)
-        human.boot(darken(pants, .71) if far else pants, darken(shoes, .79) if far else shoes,
-                   (upper, hip_y), (knee, (hip_y + floor_y) / 2), (foot, floor_y), side, far)
+        if "legs" in layers:
+            if is_base:
+                leg_col = skin_shadow if far else skin
+                foot_col = darken(skin_shadow, .88) if far else skin_shadow
+                human.boot(leg_col, foot_col, (upper, hip_y), (knee, (hip_y + floor_y) / 2),
+                           (foot, floor_y), side, far, bare=True)
+            else:
+                human.boot(darken(pants, .71) if far else pants, darken(shoes, .79) if far else shoes,
+                           (upper, hip_y), (knee, (hip_y + floor_y) / 2), (foot, floor_y), side, far)
+        else:
+            human.legs.append(((upper, hip_y), (knee, (hip_y + floor_y) / 2), (foot, floor_y)))
 
     left, right = (12, 19.2) if side else (10.6, 20.4)
-    spread = 1.25 if outfit == "coat" else .35
+    spread = 1.25 if outfit == "coat" else (.1 if is_base else .35)
     sh_far, sh_near = (left + .5, right - .6)
     if side:
-        human.arm(shade, skin_shadow, (sh_near, shoulder_y + .75),
-                  (18.2 - travel * .75, 18.5 + bob), (18.1 - travel, 21.1 + bob))
+        far_arm = ((sh_near, shoulder_y + .75), (18.2 - travel * .75, 18.5 + bob), (18.1 - travel, 21.1 + bob))
     else:
         free_x = left - 1.3
-        human.arm(shade, skin_shadow, (sh_far, shoulder_y + .75),
-                  (free_x - .15, 18.5 + bob), (free_x + .35, 21.2 + bob + stride))
-
-    apron = darken(trim, .76)
-    if outfit == "apron":
-        p(apron, (left + 1.1, 19.15 + bob), (right - .7, 19.15 + bob),
-          (right + .8, hem_y - .3), (right + .95, hem_y + .6),
-          (left - .8, hem_y + 1.25), (left - .55, hem_y - .4))
-    p(shirt, (left + 1.4, shoulder_y - .55), (right - 1.5, shoulder_y - .55),
-      (right, shoulder_y + .75), (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
-      (right - .8, hem_y), (left + .55, hem_y), (left - spread, hem_y - 1),
-      (left + .65, 18.7 + bob), (left, shoulder_y + .7))
-    p(shade, (right - 1.8, shoulder_y + .25), (right, shoulder_y + .75),
-      (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
-      (right - .8, hem_y), (right - 2.4, hem_y - .1), (right - 2.0, 18.7 + bob))
-    p(light, (left + 1.1, shoulder_y + .2), (left + 3.2, shoulder_y - .45),
-      (left + 3.7, shoulder_y + 1.4), (left + .85, shoulder_y + 2.1))
-    if outfit == "coat":
-        if back:
-            p(light, (left + 1.6, 16.1 + bob), (right - 1.8, 16.1 + bob),
-              (right - 2.7, 17.65 + bob), (left + 2.45, 17.5 + bob))
-            p(shade, (15, 20.6 + bob), (16.3, hem_y), (14.4, hem_y))
-        else:
-            collar = 17.8 if side else 15.4
-            p(trim, (collar - 2.1, 14.3 + bob), (collar, 15.45 + bob),
-              (collar + 1.7, 14.25 + bob), (collar + .55, 17.5 + bob))
-            p(shade, (collar + .12, 17.35 + bob), (collar + 1.15, 18.3 + bob),
-              (collar + .8, hem_y), (collar + .2, hem_y))
-            d(trim, collar - .5, 19.1 + bob, .13, .13)
-    elif outfit == "apron" and back:
-        human.link(apron, (13.25, 15.55 + bob), (17.6, 19.15 + bob), .37, .37)
-        human.link(apron, (17.8, 15.5 + bob), (13.55, 19.2 + bob), .37, .37)
-        p(apron, (left + 1, 19.25 + bob), (right - 1, 19.15 + bob),
-          (right - 1.1, 20.0 + bob), (left + 1, 20.2 + bob))
-        p(trim, (15, 19.05 + bob), (16.8, 19.45 + bob), (17.1, 21.5 + bob),
-          (15.5, 20.2 + bob), (14.0, 21.05 + bob))
-    elif outfit == "apron":
-        bib = right - 1.8 if side else 15.5
-        p(apron, (bib - 1.8, 16.7 + bob), (bib + 1.3, 16.45 + bob),
-          (right + .15, hem_y), (left + .4, hem_y + 1.4), (left + .9, 20 + bob))
-        p(trim, (bib - 1.7, 16.65 + bob), (bib + 1.2, 16.45 + bob),
-          (bib + .9, 17.45 + bob), (bib - 1.85, 17.6 + bob))
-        p(darken(apron, .82), (bib - 1.45, 19.2 + bob), (bib + 1.1, 19.1 + bob),
-          (bib + .7, 21.05 + bob), (bib - 1.1, 21.1 + bob))
+        far_arm = ((sh_far, shoulder_y + .75), (free_x - .15, 18.5 + bob), (free_x + .35, 21.2 + bob + stride))
+    if "arms_far" in layers:
+        human.arm(skin_shadow if is_base else shade, skin_shadow, *far_arm, cuff=not is_base)
     else:
-        p(pants, (left + 1.0, 19.4 + bob), (right - 1.0, 19.4 + bob),
-          (right - .4, hem_y), (left + .45, hem_y))
-        if not back:
-            bib = right - 1.8 if side else 15.5
-            p(brighten(pants, 1.14), (bib - 2.15, 15.1 + bob), (bib - 1.2, 15.1 + bob),
-              (bib - 1.0, 17.35 + bob), (bib + 1.25, 17.35 + bob), (bib + 1.75, 15.2 + bob),
-              (bib + 2.45, 15.2 + bob), (bib + 2.1, 19.8 + bob), (bib - 2.05, 19.8 + bob))
+        human.arms.append(far_arm)
+
+    if "torso" in layers:
+        if is_base:
+            # Clean anatomical mannequin torso with subtle neutral base shorts for RPG paper-doll layering
+            p(skin, (left + 1.4, shoulder_y - .55), (right - 1.5, shoulder_y - .55),
+              (right, shoulder_y + .75), (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
+              (right - .8, hem_y), (left + .55, hem_y), (left - spread, hem_y - 1),
+              (left + .65, 18.7 + bob), (left, shoulder_y + .7))
+            p(skin_shadow, (right - 1.8, shoulder_y + .25), (right, shoulder_y + .75),
+              (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
+              (right - .8, hem_y), (right - 2.4, hem_y - .1), (right - 2.0, 18.7 + bob))
+            p(skin_light, (left + 1.1, shoulder_y + .2), (left + 3.2, shoulder_y - .45),
+              (left + 3.7, shoulder_y + 1.4), (left + .85, shoulder_y + 2.1))
+            under_col = parse_color(op["pants"], palette) if "pants" in op else (122, 112, 128, 255)
+            p(under_col, (left + .9, 19.6 + bob), (right - .9, 19.6 + bob),
+              (right - .5, hem_y), (left + .5, hem_y))
+            p(darken(under_col, .80), (right - 2.2, 19.6 + bob), (right - .9, 19.6 + bob),
+              (right - .5, hem_y), (right - 2.0, hem_y))
+        else:
+            apron = darken(trim, .76)
+            if outfit == "apron":
+                p(apron, (left + 1.1, 19.15 + bob), (right - .7, 19.15 + bob),
+                  (right + .8, hem_y - .3), (right + .95, hem_y + .6),
+                  (left - .8, hem_y + 1.25), (left - .55, hem_y - .4))
+            p(shirt, (left + 1.4, shoulder_y - .55), (right - 1.5, shoulder_y - .55),
+              (right, shoulder_y + .75), (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
+              (right - .8, hem_y), (left + .55, hem_y), (left - spread, hem_y - 1),
+              (left + .65, 18.7 + bob), (left, shoulder_y + .7))
+            p(shade, (right - 1.8, shoulder_y + .25), (right, shoulder_y + .75),
+              (right - .8, 18.7 + bob), (right + spread, hem_y - .5),
+              (right - .8, hem_y), (right - 2.4, hem_y - .1), (right - 2.0, 18.7 + bob))
+            p(light, (left + 1.1, shoulder_y + .2), (left + 3.2, shoulder_y - .45),
+              (left + 3.7, shoulder_y + 1.4), (left + .85, shoulder_y + 2.1))
+            if outfit == "coat":
+                if back:
+                    p(light, (left + 1.6, 16.1 + bob), (right - 1.8, 16.1 + bob),
+                      (right - 2.7, 17.65 + bob), (left + 2.45, 17.5 + bob))
+                    p(shade, (15, 20.6 + bob), (16.3, hem_y), (14.4, hem_y))
+                else:
+                    collar = 17.8 if side else 15.4
+                    p(trim, (collar - 2.1, 14.3 + bob), (collar, 15.45 + bob),
+                      (collar + 1.7, 14.25 + bob), (collar + .55, 17.5 + bob))
+                    p(shade, (collar + .12, 17.35 + bob), (collar + 1.15, 18.3 + bob),
+                      (collar + .8, hem_y), (collar + .2, hem_y))
+                    d(trim, collar - .5, 19.1 + bob, .13, .13)
+            elif outfit == "apron" and back:
+                human.link(apron, (13.25, 15.55 + bob), (17.6, 19.15 + bob), .37, .37)
+                human.link(apron, (17.8, 15.5 + bob), (13.55, 19.2 + bob), .37, .37)
+                p(apron, (left + 1, 19.25 + bob), (right - 1, 19.15 + bob),
+                  (right - 1.1, 20.0 + bob), (left + 1, 20.2 + bob))
+                p(trim, (15, 19.05 + bob), (16.8, 19.45 + bob), (17.1, 21.5 + bob),
+                  (15.5, 20.2 + bob), (14.0, 21.05 + bob))
+            elif outfit == "apron":
+                bib = right - 1.8 if side else 15.5
+                p(apron, (bib - 1.8, 16.7 + bob), (bib + 1.3, 16.45 + bob),
+                  (right + .15, hem_y), (left + .4, hem_y + 1.4), (left + .9, 20 + bob))
+                p(trim, (bib - 1.7, 16.65 + bob), (bib + 1.2, 16.45 + bob),
+                  (bib + .9, 17.45 + bob), (bib - 1.85, 17.6 + bob))
+                p(darken(apron, .82), (bib - 1.45, 19.2 + bob), (bib + 1.1, 19.1 + bob),
+                  (bib + .7, 21.05 + bob), (bib - 1.1, 21.1 + bob))
+            else:
+                p(pants, (left + 1.0, 19.4 + bob), (right - 1.0, 19.4 + bob),
+                  (right - .4, hem_y), (left + .45, hem_y))
+                if not back:
+                    bib = right - 1.8 if side else 15.5
+                    p(brighten(pants, 1.14), (bib - 2.15, 15.1 + bob), (bib - 1.2, 15.1 + bob),
+                      (bib - 1.0, 17.35 + bob), (bib + 1.25, 17.35 + bob), (bib + 1.75, 15.2 + bob),
+                      (bib + 2.45, 15.2 + bob), (bib + 2.1, 19.8 + bob), (bib - 2.05, 19.8 + bob))
 
     if working:
         hand, elbow, tip = (PROFILE_SWING if side else BACK_SWING if back else FRONT_SWING)[frame]
         hand, elbow, tip = ((px, py + bob) for px, py in (hand, elbow, tip))
         old_hand = hand
-        hand = human.axe(color("handle", "wood", "#9c603c"), color("tool", "stone_l", "#b5bfd1"), hand, tip)
+        if "arms_near" in layers:
+            hand = human.axe(color("handle", "wood", "#9c603c"), color("tool", "stone_l", "#b5bfd1"), hand, tip)
         elbow = elbow[0]+(hand[0]-old_hand[0])*.5, elbow[1]+(hand[1]-old_hand[1])*.5
     elif side:
         elbow = 14.5 + travel * .72, 18.2 + bob
@@ -300,13 +373,49 @@ def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str
     else:
         elbow = right + 1.1, 18.35 + bob
         hand = right + .8, 21.1 + bob - stride
-    human.arm(shirt, skin, (14 if side else sh_near, shoulder_y + 1.15), elbow, hand)
+    near_arm = ((14 if side else sh_near, shoulder_y + 1.15), elbow, hand)
+    if "arms_near" in layers:
+        human.arm(skin if is_base else shirt, skin, *near_arm, cuff=not is_base)
+    else:
+        human.arms.append(near_arm)
 
-    human.link(skin_shadow, (15.95, 12.55 + bob), (16.05, 15.55 + bob), 1.5, 1.0)
-    _draw_head(human, back, side, bob, skin, skin_shadow, eye, hair, hair_light, hair_shadow, hair_style)
-    if "hat" in op:
+    if "head" in layers:
+        human.link(skin_shadow, (15.95, 12.55 + bob), (16.05, 15.55 + bob), 1.5, 1.0)
+    if layers & {"head", "face", "hair"}:
+        _draw_head(
+            human, back, side, bob, skin, skin_shadow, skin_light, eye,
+            hair, hair_light, hair_shadow, hair_style,
+            draw_head="head" in layers,
+            draw_face="face" in layers,
+            draw_hair="hair" in layers and hair_style != "none",
+        )
+    if "hat" in op and "hat" in layers:
         hat = parse_color(op["hat"], palette)
         _draw_hat(human, back, side, bob, hat, shade)
+
+    if op.get("emit_anchors"):
+        face_pt = None if back else list(human.point((18.65, 9.5 + bob) if side else (15.65, 9.85 + bob)))
+        canvas.attachments.append({
+            "type": "human_anchors",
+            "schema_version": 1,
+            "view": direction,
+            "action": pose,
+            "frame": frame,
+            "size": size,
+            "anchors": {
+                "ground": list(human.point((15.5, 28))),
+                "legs": list(human.point((15.5, hip_y))),
+                "torso": list(human.point((15.5, shoulder_y))),
+                "neck": list(human.point((15.95, 13.8 + bob))),
+                "head": list(human.point((15.5, 8.5 + bob))),
+                "face": face_pt,
+                "hair": list(human.point((15.5, 5.0 + bob))),
+                "hat": list(human.point((15.5, 4.0 + bob))),
+                "hand_far": list(human.point(far_arm[2])),
+                "hand_near": list(human.point(near_arm[2])),
+            },
+        })
+
     if morphology is not None:
         nodes = [{"id": "ground", "parent": None, "point": list(human.point((15.5, 28))), "role": "ground", "radius": 0},
                  {"id": "pelvis", "parent": "ground", "point": list(human.point((15.5, hip_y))), "role": "pelvis", "radius": 0},
@@ -335,55 +444,90 @@ def draw_topdown_human(canvas: Canvas, x: int, y: int, size: int, direction: str
 
 
 def _draw_head(human: Human, back: bool, side: bool, bob: float, skin: RGBA,
-               shadow: RGBA, eye: RGBA, hair: RGBA, light: RGBA,
-               dark: RGBA, style: str) -> None:
+               shadow: RGBA, skin_light: RGBA, eye: RGBA, hair: RGBA, light: RGBA,
+               dark: RGBA, style: str, *, draw_head: bool = True,
+               draw_face: bool = True, draw_hair: bool = True) -> None:
     def p(color: RGBA, *points: Point) -> None:
         human.plane(color, *((x, y + bob) for x, y in points))
 
     def d(color: RGBA, x: float, y: float, rx: float, ry: float) -> None:
         human.dot(color, x, y + bob, rx, ry)
 
+    blush = (min(255, skin[0]), max(0, skin[1] - 34), max(0, skin[2] - 28), skin[3])
+
     if side:
-        p(dark, (10.25, 8.0), (11.1, 5.75), (13.8, 3.9), (17.1, 4.15),
-          (19.5, 5.8), (20.4, 8.5), (19.2, 12.6), (16.0, 13.7), (12.25, 12.6), (10.6, 10.9))
-        p(skin, (16.5, 6.75), (19.0, 6.65), (20.3, 7.9), (20.4, 9.25),
-          (21.3, 10.2), (20.35, 10.8), (20.2, 12.1), (18.6, 13.5),
-          (16.4, 13.55), (14.7, 12.3), (14.2, 10.1))
-        p(shadow, (15.1, 11.35), (17.45, 12.57), (20.05, 12.15),
-          (18.6, 13.5), (16.4, 13.55), (14.7, 12.3))
-        d(shadow, 15.3, 10.5, .65, .8)
-        blush = (min(255, skin[0]), max(0, skin[1] - 34), max(0, skin[2] - 28), skin[3])
-        d(blush, 17.6, 10.7, .55, .35)
-        d(eye, 18.65, 9.2, .4, .54)
-        p(hair, (10.6, 7.2), (12.0, 5.5), (14.05, 4.0), (17.4, 4.0),
-          (19.65, 5.7), (20.35, 7.9), (18.2, 7.35), (16.7, 8.0),
-          (15.55, 9.65), (13.9, 9.35), (13.9, 11.7), (11.35, 11.15), (10.25, 9.3))
-        p(light, (11.4, 7.5), (13.2, 5.2), (15.9, 4.6), (18.1, 5.3),
-          (15.25, 5.55), (13.35, 6.25))
+        if draw_head:
+            if style == "none":
+                p(skin, (10.6, 8.1), (11.5, 5.8), (13.9, 4.25), (17.2, 4.45),
+                  (19.5, 6.0), (20.4, 8.6), (21.25, 10.1), (20.35, 10.8),
+                  (20.1, 12.1), (18.6, 13.5), (16.0, 13.7), (12.4, 12.6), (10.8, 10.7))
+                p(shadow, (10.8, 10.7), (12.4, 12.6), (16.0, 13.7), (18.6, 13.5),
+                  (20.05, 12.15), (17.45, 12.57), (14.7, 11.4), (12.6, 10.8))
+                p(skin_light, (12.6, 6.2), (14.6, 4.8), (17.2, 5.0), (18.4, 6.2), (15.4, 6.1))
+                d(shadow, 15.1, 10.4, .65, .85)
+            else:
+                if draw_hair:
+                    p(dark, (10.25, 8.0), (11.1, 5.75), (13.8, 3.9), (17.1, 4.15),
+                      (19.5, 5.8), (20.4, 8.5), (19.2, 12.6), (16.0, 13.7), (12.25, 12.6), (10.6, 10.9))
+                p(skin, (16.5, 6.75), (19.0, 6.65), (20.3, 7.9), (20.4, 9.25),
+                  (21.3, 10.2), (20.35, 10.8), (20.2, 12.1), (18.6, 13.5),
+                  (16.4, 13.55), (14.7, 12.3), (14.2, 10.1))
+                p(shadow, (15.1, 11.35), (17.45, 12.57), (20.05, 12.15),
+                  (18.6, 13.5), (16.4, 13.55), (14.7, 12.3))
+                d(shadow, 15.3, 10.5, .65, .8)
+        if draw_face:
+            d(blush, 17.6, 10.7, .55, .35)
+            d(eye, 18.65, 9.2, .4, .54)
+        if draw_hair:
+            p(hair, (10.6, 7.2), (12.0, 5.5), (14.05, 4.0), (17.4, 4.0),
+              (19.65, 5.7), (20.35, 7.9), (18.2, 7.35), (16.7, 8.0),
+              (15.55, 9.65), (13.9, 9.35), (13.9, 11.7), (11.35, 11.15), (10.25, 9.3))
+            p(light, (11.4, 7.5), (13.2, 5.2), (15.9, 4.6), (18.1, 5.3),
+              (15.25, 5.55), (13.35, 6.25))
     else:
-        p(dark, (10.6, 7.7), (11.4, 5.7), (13.4, 4.2), (16.7, 3.75),
-          (19.15, 4.55), (20.8, 6.5), (21.25, 9.15), (20.5, 11.75),
-          (18.25, 13.35), (15, 13.65), (12.15, 12.75), (10.55, 10.5))
-        if back:
-            p(hair, (10.8, 8.1), (12.2, 5.45), (14.5, 4.35), (17.6, 4.0),
-              (20.0, 5.45), (20.65, 7.6), (19.4, 10.3), (17.55, 11.8),
-              (14.75, 11.3), (12.6, 10.7))
-            p(light, (12.0, 6.5), (14.25, 4.75), (17.25, 4.35), (19.6, 5.65),
-              (16.95, 5.45), (14.35, 6.15), (12.8, 7.35))
-        else:
-            d(shadow, 11, 10.45, .8, .95)
+        if draw_head and style == "none":
+            d(shadow, 11.0, 10.45, .8, .95)
             d(shadow, 20.1, 10.45, .8, .95)
-            p(skin, (11.8, 7.35), (14.25, 6.5), (17.65, 6.7), (19.55, 7.8),
-              (20.1, 10.2), (19.25, 12.0), (17.4, 13.5), (14.45, 13.8),
-              (12.4, 12.5), (11.35, 10.7))
-            p(shadow, (15.95, 13.05), (18.2, 12.35), (19.55, 11.0),
-              (19.3, 12.15), (17.4, 13.5), (14.45, 13.8), (12.95, 12.95))
-            blush = (min(255, skin[0]), max(0, skin[1] - 34), max(0, skin[2] - 28), skin[3])
+            p(skin, (11.0, 8.0), (11.8, 5.8), (13.7, 4.4), (16.7, 4.15),
+              (19.1, 4.9), (20.4, 6.8), (20.6, 9.5), (19.6, 12.0),
+              (17.6, 13.5), (14.5, 13.75), (12.2, 12.6), (11.0, 10.5))
+            if back:
+                p(shadow, (11.4, 11.0), (13.2, 12.4), (16.0, 12.7), (18.6, 12.2),
+                  (19.9, 10.8), (19.4, 12.1), (17.5, 13.5), (14.5, 13.75), (12.2, 12.6))
+            else:
+                p(shadow, (15.95, 13.05), (18.2, 12.35), (19.55, 11.0),
+                  (19.3, 12.15), (17.4, 13.5), (14.45, 13.8), (12.95, 12.95))
+            p(skin_light, (12.7, 6.5), (14.4, 4.95), (16.9, 4.75), (18.7, 5.8),
+              (16.6, 5.85), (14.2, 6.35))
+        elif draw_head or draw_hair:
+            if draw_hair and (draw_head or back):
+                p(dark, (10.6, 7.7), (11.4, 5.7), (13.4, 4.2), (16.7, 3.75),
+                  (19.15, 4.55), (20.8, 6.5), (21.25, 9.15), (20.5, 11.75),
+                  (18.25, 13.35), (15, 13.65), (12.15, 12.75), (10.55, 10.5))
+            if back:
+                if draw_hair:
+                    p(hair, (10.8, 8.1), (12.2, 5.45), (14.5, 4.35), (17.6, 4.0),
+                      (20.0, 5.45), (20.65, 7.6), (19.4, 10.3), (17.55, 11.8),
+                      (14.75, 11.3), (12.6, 10.7))
+                    p(light, (12.0, 6.5), (14.25, 4.75), (17.25, 4.35), (19.6, 5.65),
+                      (16.95, 5.45), (14.35, 6.15), (12.8, 7.35))
+            elif draw_head:
+                d(shadow, 11, 10.45, .8, .95)
+                d(shadow, 20.1, 10.45, .8, .95)
+                p(skin, (11.8, 7.35), (14.25, 6.5), (17.65, 6.7), (19.55, 7.8),
+                  (20.1, 10.2), (19.25, 12.0), (17.4, 13.5), (14.45, 13.8),
+                  (12.4, 12.5), (11.35, 10.7))
+                p(shadow, (15.95, 13.05), (18.2, 12.35), (19.55, 11.0),
+                  (19.3, 12.15), (17.4, 13.5), (14.45, 13.8), (12.95, 12.95))
+
+        if not back and draw_face:
             d(blush, 12.55, 11.15, .55, .32)
             d(blush, 18.75, 11.15, .55, .32)
             d(eye, 13.55, 9.85, .35, .52)
             d(eye, 17.82, 9.85, .35, .52)
             d(shadow, 15.65, 11.15, .35, .22)
+
+        if not back and draw_hair:
             fringe = 7.2 if style == "crop" else 8.25
             p(hair, (10.6, 8.85), (11.45, 6.0), (13.45, 4.25), (16.8, 3.75),
               (19.1, 4.55), (20.8, 6.65), (20.65, 9.4), (19.2, 9.05),
@@ -391,7 +535,7 @@ def _draw_head(human: Human, back: bool, side: bool, bob: float, skin: RGBA,
             p(light, (11.9, 7.0), (13.8, 5.0), (16.4, 4.45),
               (18.35, 5.0), (15.75, 5.4), (13.75, 6.7))
 
-    if style == "ponytail":
+    if draw_hair and style == "ponytail":
         base = 11.5 if side else 18.5 if back else 11.5
         end = base - 3.25 if side or not back else base + 3.25
         p(dark, (base - 1.15, 8.8), (base + 1.0, 9.55),
@@ -399,7 +543,7 @@ def _draw_head(human: Human, back: bool, side: bool, bob: float, skin: RGBA,
           (end - 1.5, 12.25), (base - 2, 10.3))
         p(hair, (base - .8, 9.65), (end - .25, 11),
           (end - .65, 12.65), (end - 1.4, 11.9), (base - 1.75, 10.5))
-    elif style == "swept":
+    elif draw_hair and style == "swept":
         p(hair, (11.85, 6.5), (12.15, 4.3), (14.35, 3.25), (16.65, 3.0),
           (15.75, 3.85), (18.65, 3.95), (18.15, 4.65), (13.95, 5.25))
 
