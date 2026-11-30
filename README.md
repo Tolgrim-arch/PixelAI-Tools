@@ -192,6 +192,34 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
 
 ---
 
+### 6. Curated Palettes, Bitmap Typography & Blind A/B QA
+Swap sprites across 14+ built-in palettes (`pixelai palette search|swap`), render crisp `3x5` / `5x7` bitmap typography for UI and itch.io banners (`pixelai text`), surgically patch pixels (`pixelai grid read|patch`), and prevent visual regressions with randomized blind A/B sheets (`pixelai ab compare|reveal`).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="samples/showcase/palettes_test.png" width="320" alt="Curated Palette Swaps" /><br />
+      <sub><b>Curated Palette Swaps</b> (<code>dungeon16</code>, <code>cyberpunk16</code>, <code>autumn16</code>, <code>slso8</code>)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="samples/showcase/ab.png" width="220" alt="Blind A/B QA Sheet" /><br />
+      <sub><b>Blind A/B QA</b> (<code>pixelai ab compare</code>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="samples/showcase/text_cli.png" width="200" alt="Bitmap Text CLI" /><br />
+      <sub><b>Bitmap Typography CLI</b> (<code>pixelai text</code>)</sub>
+    </td>
+    <td align="center">
+      <img src="samples/showcase/text_op.png" width="200" alt="Bitmap Text JSON Op" /><br />
+      <sub><b>In-Sprite UI Label</b> (<code>"op": "text"</code>)</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## CLI Toolkit Overview
 
 Run `pixelai --help` or `pixelai <command> --help` for full built-in documentation.
