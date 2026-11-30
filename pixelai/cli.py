@@ -17,10 +17,13 @@ from pixelai.exporter import (
 )
 from pixelai.inspect_tool import (
     analyze_image_file,
+    diff_frames_ascii,
+    export_palette_grid,
     load_png_as_canvas,
     render_ascii,
     render_contact_sheet,
     render_diff_sheet,
+    render_onion_skin,
     render_ruler,
 )
 from pixelai.palettes import list_palettes
@@ -307,6 +310,15 @@ def _parse_inspect_bands(
     return parsed or None
 
 
+def _parse_region(raw: str | None) -> tuple[int, int, int, int] | None:
+    if not raw:
+        return None
+    parts = [p.strip() for p in raw.split(",")]
+    if len(parts) != 4:
+        raise ValueError(f"Invalid --region '{raw}'; expected X,Y,W,H")
+    return (int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]))
+
+
 def _cmd_inspect(args: argparse.Namespace) -> int:
     stats, frames = analyze_image_file(args.image)
     bands = _parse_inspect_bands(args.band, args.bands, frames[0].height)
@@ -316,6 +328,28 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
         ruler_canvas = render_ruler(frames[0], scale=args.ruler_scale, step=args.ruler_step)
         ruler_out = export_png(ruler_canvas, args.ruler)
         stats["ruler"] = str(ruler_out.resolve())
+    if args.onion:
+        onion_canvas = render_onion_skin(
+            frames,
+            target_index=args.onion_frame,
+            before=args.onion_before,
+            after=args.onion_after,
+            scale=args.onion_scale,
+        )
+        onion_out = export_png(onion_canvas, args.onion)
+        stats["onion"] = str(onion_out.resolve())
+    if args.diff_frames:
+        parts = args.diff_frames.split(":")
+        if len(parts) != 2:
+            raise ValueError(f"Invalid --diff-frames '{args.diff_frames}'; expected A:B (0-based frame indices)")
+        fa_idx, fb_idx = int(parts[0]), int(parts[1])
+        if not (0 <= fa_idx < len(frames)) or not (0 <= fb_idx < len(frames)):
+            raise ValueError(f"Frame indices {fa_idx}:{fb_idx} out of range for {len(frames)} frame(s)")
+        stats["frame_diff"] = diff_frames_ascii(frames[fa_idx], frames[fb_idx])
+    if args.grid_json:
+        region = _parse_region(args.region)
+        target_f = frames[max(0, min(len(frames) - 1, args.grid_frame))]
+        stats["grid"] = export_palette_grid(target_f, region=region)
     print(json.dumps(stats, indent=2))
     if args.ascii:
         for idx, f in enumerate(frames if args.all_frames else frames[:1]):
@@ -755,6 +789,36 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Auto-split GIF height into N equal horizontal motion bands (e.g. --bands 3 for sky/mid/ground).",
+    )
+    inspect_p.add_argument(
+        "--grid-json",
+        action="store_true",
+        help="Include deterministic palette-indexed ASCII grid (legend + rows) for exact read->edit->write loops.",
+    )
+    inspect_p.add_argument(
+        "--grid-frame",
+        type=int,
+        default=0,
+        help="0-based frame index to export with --grid-json (default: 0).",
+    )
+    inspect_p.add_argument(
+        "--region",
+        default=None,
+        help="Optional crop region 'X,Y,W,H' for --grid-json.",
+    )
+    inspect_p.add_argument(
+        "--onion",
+        default=None,
+        help="Optional output PNG path for an onion-skin composite (previous frames tinted blue, next tinted amber).",
+    )
+    inspect_p.add_argument("--onion-frame", type=int, default=0, help="Target 0-based frame index for --onion (default: 0).")
+    inspect_p.add_argument("--onion-before", type=int, default=1, help="Number of preceding ghost frames for --onion (default: 1).")
+    inspect_p.add_argument("--onion-after", type=int, default=1, help="Number of following ghost frames for --onion (default: 1).")
+    inspect_p.add_argument("--onion-scale", type=int, default=4, help="Integer upscale factor for --onion output (default: 4).")
+    inspect_p.add_argument(
+        "--diff-frames",
+        default=None,
+        help="Pixel-level ASCII diff between two 0-based GIF frames 'A:B' (e.g. --diff-frames 0:1).",
     )
     inspect_p.set_defaults(func=_cmd_inspect)
 

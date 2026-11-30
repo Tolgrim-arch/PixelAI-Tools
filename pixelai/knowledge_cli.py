@@ -156,7 +156,30 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
 3. **Orphan pixel noise:** Random scattered pixels pretending to be texture; run `cleanup` and use structured `material` or `scatter` patterns.
 4. **Pillow shading:** Uniform dark ring around every shape instead of directional light.
 5. **Unreadable 1x silhouette:** If you fill the sprite solid black and cannot tell what it is, fix the silhouette before shading.
-6. **Regression during edits:** Use `pixelai qa ab <old.png> <new.png> --blind` to verify an edit actually improved the sprite.
+6. **Regression during edits:** Use `pixelai ab compare <old.png> <new.png> -o ab.png --blind` then `pixelai ab reveal ab.ab_key.json --pick A|B` to verify an edit actually improved the sprite.
+""",
+    },
+    "cold-read-review": {
+        "title": "Cold-Read Critique & Blind A/B Verification Loop",
+        "category": "qa",
+        "tags": ["review", "cold-read", "critic", "onion", "diff", "ab", "blind"],
+        "summary": "Review sprites with fresh eyes: cold-read before brief, inspect onion-skin and frame diffs, and keep edits only if they win a blind A/B.",
+        "body": """# Cold-Read Critique & Blind A/B Verification Loop
+
+## 1. Cold Read First (Before Reading the Brief)
+- Inspect the rendered PNG/GIF at native 1x and 4x zoom without assuming what it is supposed to be.
+- State in one sentence what the image reads as to a stranger, and the top three focal points.
+- If the cold read misses the subject or a central prop, treat it as a **BLOCKING read failure** regardless of mechanical metrics.
+
+## 2. Mechanical & Animation Inspection
+- Run `pixelai inspect sprite.png --ruler ruler.png --grid-json` to verify bounding box, margins, islands, and exact pixel placement.
+- For animations, inspect spacing and limb-length consistency with `pixelai inspect anim.gif --onion onion.png --onion-frame 1` and pixel-level frame deltas with `pixelai inspect anim.gif --diff-frames 0:1`.
+
+## 3. One Fix at a Time + Blind A/B Gate
+- Snapshot the baseline before editing.
+- Fix only the highest-value blocking defect per round.
+- Compare with `pixelai ab compare baseline.png candidate.png -o ab.png --blind --key ab.key.json`.
+- Pick the winner blind (`A` or `B`), then run `pixelai ab reveal ab.key.json --pick A|B`. Keep the edit only if the candidate wins.
 """,
     },
 }
