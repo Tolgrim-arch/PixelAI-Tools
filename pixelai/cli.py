@@ -1109,6 +1109,23 @@ def build_parser() -> argparse.ArgumentParser:
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    from pixelai.voxel.cli_cmds import register as register_voxel
+    register_voxel(sub)
+
+    studio_p = sub.add_parser(
+        "studio",
+        help="Launch the PixelAI Voxel Skeleton Suite local browser GUI (127.0.0.1).",
+    )
+    studio_p.add_argument("file", nargs="?", default=None, help="Optional .vox.json, .skel.json, .json, or .png file to open.")
+    studio_p.add_argument("--port", type=int, default=5190, help="Localhost port (default: 5190).")
+    studio_p.add_argument("--no-browser", action="store_true", help="Do not automatically open the system browser.")
+
+    def _run_studio(args: argparse.Namespace) -> int:
+        from pixelai.studio import run_studio_server
+        run_studio_server(args.file, port=args.port, open_browser=not args.no_browser)
+        return 0
+
+    studio_p.set_defaults(func=_run_studio)
     return parser
 
 
