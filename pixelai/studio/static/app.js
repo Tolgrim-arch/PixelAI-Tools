@@ -218,13 +218,21 @@ function drawSkeletonOverlay(bones, w, h) {
 }
 
 function bindEvents() {
+  $("closeDiagnostics").onclick = () => $("diagnosticsDialog").close();
+  $("studioDiagnostics").onclick = async () => {
+    const result = await api("/api/diagnostics");
+    $("doctorResults").textContent = result.doctor.checks.map(check => `${check.ok ? "OK" : "FAIL"} ${check.name}: ${check.detail}`).join("\n");
+    $("diagnosticCommand").replaceChildren();
+    for (const name of Object.keys(result.commands)) { const option = document.createElement("option"); option.value = option.textContent = name; $("diagnosticCommand").append(option); }
+    $("diagnosticCommand").onchange = () => { $("commandHelp").textContent = result.commands[$("diagnosticCommand").value]; };
+    $("diagnosticCommand").onchange(); $("diagnosticsDialog").showModal();
+  };
   for (const [id, redo] of [["undoVoxel", false], ["redoVoxel", true]]) {
     $(id).onclick = async () => { state.suite = await api("/api/suite/undo", {redo}); state.poseOverrides = {}; renderAllUI(); await renderViewport(); };
   }
   $("saveVoxelProject").onclick = async () => {
     const project = await api("/api/suite/project", {});
-    const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], {type: "application/json"}));
-    const link = document.createElement("a"); link.href = url; link.download = "skeleton-project.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    StudioUI.saveJSON(project, "skeleton-project.json");
   };
   $("openVoxelProject").onchange = async event => {
     try { const file = event.target.files[0]; if (!file) return; const project = JSON.parse(await file.text()); state.suite = await api("/api/suite/project", {project}); state.poseOverrides = {}; state.currentFrame = 0; renderAllUI(); await renderViewport(); } catch(error) { toast(error.message); }

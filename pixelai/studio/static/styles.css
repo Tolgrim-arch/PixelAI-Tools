@@ -264,6 +264,9 @@ body {
 .viewport-area { min-height: 0; overflow: auto; }
 .optional-fields { margin: 10px 0; }
 .optional-fields summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+dialog { margin: auto; width: min(800px, 90vw); max-height: 85vh; overflow: auto; padding: 20px; color: var(--text); background: var(--panel); border: 1px solid var(--border); }
+dialog::backdrop { background: #0009; }
+dialog pre { white-space: pre-wrap; margin: 16px 0; }
 
 /* Shared compact editor controls. */
 button, input, select { font: inherit; accent-color: var(--accent-2); }

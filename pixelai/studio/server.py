@@ -55,6 +55,17 @@ def make_handler(state: StudioState, suite: SuiteState | None = None) -> type[Ba
                         "example": {"op": name, **{key: ("#211b29" if key == "color" else 1) for key in metadata["required"]}}}
                 self._send_json({"operations": operations})
                 return
+            if path == "/api/diagnostics":
+                from pixelai.doctor_cli import run_doctor
+                from pixelai.cli import build_parser
+                import argparse
+                parser = build_parser()
+                commands = {}
+                for action in parser._actions:
+                    if isinstance(action, argparse._SubParsersAction):
+                        commands = {name: command.format_help() for name, command in action.choices.items()}
+                self._send_json({"doctor": run_doctor(), "commands": commands})
+                return
             if path == "/api/project":
                 self._send_json({
                     "file_path": str(state.file_path) if state.file_path else None,

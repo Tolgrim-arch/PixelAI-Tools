@@ -31,7 +31,9 @@
     <button class="btn-sm active" data-mode="voxel">Voxel / Skeleton</button>
     <button class="btn-sm" data-mode="raster">Pixel art 2D</button>
     <button class="btn-sm" data-mode="stack">Sprite stacking</button>
+    <button class="btn-sm" id="studioDiagnostics">Diagnostics / CLI reference</button>
   </nav>
+  <dialog id="diagnosticsDialog"><button class="btn-sm" id="closeDiagnostics">Close</button><h2>Environment and CLI reference</h2><pre id="doctorResults"></pre><label class="field">Command<select id="diagnosticCommand"></select></label><pre id="commandHelp"></pre></dialog>
   <main class="workspace" id="voxelWorkspace">
     <!-- Left Sidebar: Skeleton Tree + Reusable Library -->
     <aside class="panel left-panel">
@@ -131,6 +133,7 @@
     <div id="timelineTrack" class="timeline-track"></div>
   </footer>
 
+  <script src="/components.js"></script>
   <script src="/app.js"></script>
   <script src="/editor.js"></script>
 </body>

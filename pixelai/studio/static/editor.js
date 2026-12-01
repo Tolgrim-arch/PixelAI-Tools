@@ -160,10 +160,7 @@
   el("saveDocument").onclick = () => {
     const stack = Object.fromEntries(settings.map(id => [id, el(id).value]));
     const project = {...documentState, source: el("sourceSpec").value, mode, stack};
-    const blob = new Blob([JSON.stringify(project, null, 2)], {type: "application/json"});
-    const url = URL.createObjectURL(blob), link = document.createElement("a");
-    link.href = url; link.download = "pixelai-studio.json"; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    StudioUI.saveJSON(project, "pixelai-studio.json");
   };
   el("documentFile").addEventListener("change", guarded(async event => {
     const file = event.target.files[0]; if (!file?.name.endsWith(".json")) return;
@@ -200,10 +197,9 @@
     }
     for (const [key, value] of Object.entries(fields)) {
       if (key === "op") continue;
-      const label = document.createElement("label"); label.className = "field"; label.textContent = key;
-      const input = document.createElement("input"); input.dataset.parameter = key;
-      input.value = typeof value === "string" ? value : JSON.stringify(value);
-      input.dataset.valueType = typeof value; input.dataset.optional = String(!(key in (entry.example || {}))); label.append(input);
+      const {label, input} = StudioUI.field(key, value);
+      input.dataset.parameter = key;
+      input.dataset.valueType = typeof value; input.dataset.optional = String(!(key in (entry.example || {})));
       if (input.dataset.optional === "true") optional.append(label); else el("operationFields").append(label);
     }
     if (optional.children.length > 1) el("operationFields").append(optional);
