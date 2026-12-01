@@ -88,8 +88,8 @@ class TestStackCLI(unittest.TestCase):
                 meta = json.load(fh)
             self.assertEqual(meta["directions"], 16)
             self.assertEqual(meta["cols"], 4)
-            baked_im = Image.open(baked_path)
-            self.assertEqual(baked_im.size, (meta["frame_width"] * 4, meta["frame_height"] * 4))
+            with Image.open(baked_path) as baked_im:
+                self.assertEqual(baked_im.size, (meta["frame_width"] * 4, meta["frame_height"] * 4))
 
             # 4. Standalone HTML viewer subcommand
             rc = main(["stack", "view", slices_path, "--slices", "10", "-o", view2_path, "--emissive", emissive_path])

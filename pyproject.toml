@@ -15,3 +15,6 @@ pixelai = "pixelai.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["pixelai*"]
+
+[tool.setuptools.package-data]
+"pixelai.studio" = ["static/*.html", "static/*.css", "static/*.js"]

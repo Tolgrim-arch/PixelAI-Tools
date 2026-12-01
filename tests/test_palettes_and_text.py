@@ -41,8 +41,8 @@ class TestPalettesAndText(unittest.TestCase):
             ])
             self.assertEqual(rc, 0)
             self.assertTrue(out.exists())
-            loaded = Image.open(out)
-            self.assertGreater(loaded.width, 100)
+            with Image.open(out) as loaded:
+                self.assertGreater(loaded.width, 100)
 
 
 if __name__ == "__main__":

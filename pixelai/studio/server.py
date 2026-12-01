@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import webbrowser
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,12 +20,15 @@ from pixelai.studio.api import (
     render_studio_payload,
 )
 from pixelai.studio.suite_api import SuiteState
+from pixelai.studio.documents import preview, export_document
+from pixelai.schema import OP_SPECS, POST_OP_SPECS
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 
 def make_handler(state: StudioState, suite: SuiteState | None = None) -> type[BaseHTTPRequestHandler]:
     suite_state = suite or SuiteState()
+    suite_lock = threading.RLock()
     class StudioHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return  # keep CLI output clean
@@ -44,6 +48,13 @@ def make_handler(state: StudioState, suite: SuiteState | None = None) -> type[Ba
 
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
+            if path == "/api/document/operations":
+                operations = dict(OP_SPECS)
+                for name, metadata in POST_OP_SPECS.items():
+                    operations["post/" + name] = {**metadata, "summary": "Post-processing: " + name,
+                        "example": {"op": name, **{key: ("#211b29" if key == "color" else 1) for key in metadata["required"]}}}
+                self._send_json({"operations": operations})
+                return
             if path == "/api/project":
                 self._send_json({
                     "file_path": str(state.file_path) if state.file_path else None,
@@ -74,9 +85,31 @@ def make_handler(state: StudioState, suite: SuiteState | None = None) -> type[Ba
             self.wfile.write(raw)
 
         def do_POST(self) -> None:
+            with suite_lock:
+                self._post_locked()
+
+        def _post_locked(self) -> None:
             path = self.path.split("?", 1)[0]
             try:
                 body = self._read_json()
+                if path == "/api/suite/undo":
+                    self._send_json(suite_state.undo(bool(body.get("redo"))))
+                    return
+                if path == "/api/suite/project":
+                    if "project" in body:
+                        suite_state.checkpoint()
+                        self._send_json(suite_state.restore(body["project"]))
+                    else:
+                        self._send_json(suite_state.snapshot())
+                    return
+                if path in {"/api/suite/load-body", "/api/suite/equip-item", "/api/suite/load-anim", "/api/suite/edit-voxel", "/api/suite/keyframe"}:
+                    suite_state.checkpoint()
+                if path == "/api/document/preview":
+                    self._send_json(preview(body))
+                    return
+                if path == "/api/document/export":
+                    self._send_json(export_document(body))
+                    return
                 if path == "/api/suite/load-body":
                     self._send_json(suite_state.load_body(str(body["name"])))
                     return

@@ -20,6 +20,7 @@ const $ = (id) => document.getElementById(id);
 
 function toast(msg) {
   $("statusToast").textContent = msg;
+  $("statusToast").title = msg;
 }
 
 async function api(path, body = null) {
@@ -73,6 +74,7 @@ function selectBone(name) {
   $("selectedBoneLabel").textContent = name;
   renderBoneTree();
   syncSlidersFromCurrentPose();
+  renderViewport().catch(error => toast(error.message));
 }
 
 function renderLibrary() {
@@ -147,6 +149,7 @@ function renderTimeline() {
 }
 
 let lastRenderedPose = {};
+let renderSequence = 0;
 
 function syncSlidersFromCurrentPose() {
   const p = state.poseOverrides[state.selectedBone] || lastRenderedPose[state.selectedBone] || {};
@@ -163,6 +166,7 @@ function syncSlidersFromCurrentPose() {
 }
 
 async function renderViewport() {
+  const sequence = ++renderSequence;
   const res = await api("/api/suite/render-frame", {
     frame: state.currentFrame,
     yaw: state.yaw,
@@ -172,6 +176,7 @@ async function renderViewport() {
     height: 48,
     pose_overrides: state.poseOverrides,
   });
+  if (sequence !== renderSequence) return;
   $("renderImg").src = res.image;
   lastRenderedPose = res.pose || {};
   syncSlidersFromCurrentPose();
@@ -213,6 +218,18 @@ function drawSkeletonOverlay(bones, w, h) {
 }
 
 function bindEvents() {
+  for (const [id, redo] of [["undoVoxel", false], ["redoVoxel", true]]) {
+    $(id).onclick = async () => { state.suite = await api("/api/suite/undo", {redo}); state.poseOverrides = {}; renderAllUI(); await renderViewport(); };
+  }
+  $("saveVoxelProject").onclick = async () => {
+    const project = await api("/api/suite/project", {});
+    const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], {type: "application/json"}));
+    const link = document.createElement("a"); link.href = url; link.download = "skeleton-project.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $("openVoxelProject").onchange = async event => {
+    try { const file = event.target.files[0]; if (!file) return; const project = JSON.parse(await file.text()); state.suite = await api("/api/suite/project", {project}); state.poseOverrides = {}; state.currentFrame = 0; renderAllUI(); await renderViewport(); } catch(error) { toast(error.message); }
+  };
+  window.addEventListener("unhandledrejection", event => { toast(event.reason?.message || "Operation failed"); });
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
@@ -338,11 +355,14 @@ function bindEvents() {
     $("btnPlay").textContent = state.playing ? "⏸ Pause" : "▶ Play";
     if (state.playing) {
       const fps = Math.max(1, Number($("clipFps").value) || 8);
-      state.playTimer = setInterval(async () => {
+      const tick = async () => {
+        if (!state.playing) return;
         state.currentFrame = (state.currentFrame + 1) % state.suite.clip.frame_count;
         renderTimeline();
-        await renderViewport();
-      }, Math.round(1000 / fps));
+        try { await renderViewport(); } catch (error) { toast(error.message); state.playing = false; $("btnPlay").textContent = "Play"; }
+        if (state.playing) state.playTimer = setTimeout(tick, Math.round(1000 / fps));
+      };
+      state.playTimer = setTimeout(tick, Math.round(1000 / fps));
     } else if (state.playTimer) {
       clearInterval(state.playTimer);
       state.playTimer = null;
@@ -365,6 +385,7 @@ function bindEvents() {
       yaw: state.yaw,
       elev: state.elev,
       scale: state.scale,
+      pose_overrides: state.poseOverrides,
     });
     toast("Exported -> " + res.exported);
   };
