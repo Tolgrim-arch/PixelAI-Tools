@@ -56,7 +56,9 @@ class StudioState:
         if p.suffix.lower() == ".png":
             extracted = extract_spec_from_png(str(p))
             if extracted is None:
-                raise ValueError(f"PNG {p} does not contain embedded PixelAI-Tools spec metadata")
+                with Image.open(p) as image:
+                    extracted = {"width": image.width, "height": image.height,
+                                 "style": "lineless", "ops": [{"op": "load_png", "path": str(p.resolve()), "x": 0, "y": 0}]}
             return cls(file_path=p, spec=extracted)
         data = json.loads(p.read_text(encoding="utf-8"))
         return cls(file_path=p, spec=data)

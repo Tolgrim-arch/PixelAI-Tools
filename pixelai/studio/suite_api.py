@@ -39,6 +39,29 @@ class SuiteState:
     skeleton: VoxelSkeleton = field(default_factory=lambda: VoxelSuiteLibrary().load_body("organic_adventurer"))
     clip: VoxelAnimationClip = field(default_factory=lambda: VoxelSuiteLibrary().load_animation("walk"))
     current_frame: int = 0
+    history: list = field(default_factory=list)
+    future: list = field(default_factory=list)
+
+    def snapshot(self):
+        return {"skeleton": self.skeleton.to_dict(), "clip": self.clip.to_dict()}
+
+    def restore(self, snapshot):
+        skeleton = VoxelSkeleton.from_dict(snapshot["skeleton"])
+        clip = VoxelAnimationClip.from_dict(snapshot["clip"])
+        self.skeleton, self.clip = skeleton, clip
+        return self.get_state_payload()
+
+    def checkpoint(self):
+        self.history.append(self.snapshot())
+        self.history = self.history[-60:]
+        self.future.clear()
+
+    def undo(self, redo=False):
+        source, target = (self.future, self.history) if redo else (self.history, self.future)
+        if source:
+            target.append(self.snapshot())
+            self.restore(source.pop())
+        return self.get_state_payload()
 
     def __post_init__(self) -> None:
         if not self.skeleton.attached_items:
@@ -209,6 +232,8 @@ class SuiteState:
         if kind == "png":
             frame = int(payload.get("frame", self.current_frame))
             pose = self.clip.evaluate(frame)
+            for name, value in (payload.get("pose_overrides") or {}).items():
+                pose[name] = BonePose.from_dict(value)
             canvas = self.skeleton.render_pose(pose, yaw=yaw, elev=elev, scale=scale, size=size)
             export_png(canvas, str(out_path))
         elif kind == "sheet":

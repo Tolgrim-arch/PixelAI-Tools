@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PixelAI — Voxel Skeleton Suite</title>
+  <title>PixelAI Studio</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="dot"></span>
-      <strong>PixelAI</strong>
-      <span class="badge">Voxel Skeleton Suite</span>
+      <strong>PixelAI Studio</strong>
+      <span class="badge">Voxel · Skeleton</span>
     </div>
     <div class="cam-presets">
       <button class="btn-sm" data-cam="0,12">Front</button>
@@ -24,10 +24,17 @@
         Skeleton Overlay
       </label>
     </div>
-    <div id="statusToast" class="status-toast">Ready</div>
+    <div id="statusToast" class="status-toast" role="status" aria-live="polite">Ready</div>
   </header>
 
-  <main class="workspace">
+  <nav id="documentModes" class="document-modes" aria-label="Document mode">
+    <button class="btn-sm active" data-mode="voxel">Voxel / Skeleton</button>
+    <button class="btn-sm" data-mode="raster">Pixel art 2D</button>
+    <button class="btn-sm" data-mode="stack">Sprite stacking</button>
+    <button class="btn-sm" id="studioDiagnostics">Diagnostics / CLI reference</button>
+  </nav>
+  <dialog id="diagnosticsDialog"><button class="btn-sm" id="closeDiagnostics">Close</button><h2>Environment and CLI reference</h2><pre id="doctorResults"></pre><label class="field">Command<select id="diagnosticCommand"></select></label><pre id="commandHelp"></pre></dialog>
+  <main class="workspace" id="voxelWorkspace">
     <!-- Left Sidebar: Skeleton Tree + Reusable Library -->
     <aside class="panel left-panel">
       <section class="panel-section">
@@ -90,6 +97,8 @@
 
       <section class="panel-section">
         <h3>Save to Library</h3>
+        <div class="export-btns"><button id="undoVoxel" class="btn-sm">Undo</button><button id="redoVoxel" class="btn-sm">Redo</button><button id="saveVoxelProject" class="btn-sm">Save project</button></div>
+        <label class="field">Open skeleton project<input id="openVoxelProject" type="file" accept=".json,.skel"></label>
         <div class="save-row">
           <input type="text" id="saveName" placeholder="asset_name" />
           <select id="saveKind">
@@ -124,6 +133,8 @@
     <div id="timelineTrack" class="timeline-track"></div>
   </footer>
 
+  <script src="/components.js"></script>
   <script src="/app.js"></script>
+  <script src="/editor.js"></script>
 </body>
 </html>
