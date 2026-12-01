@@ -128,7 +128,7 @@
     mode = button.dataset.mode; host.hidden = mode === "voxel"; el("voxelWorkspace").hidden = mode !== "voxel";
     document.querySelector(".cam-presets").hidden = mode !== "voxel";
     document.querySelector(".badge").textContent = mode === "voxel" ? "Voxel · Skeleton" : mode === "stack" ? "Sprite stacking" : "Pixel art 2D";
-    document.querySelector(".timeline").hidden = mode !== "voxel";
+    document.querySelector(".timeline").hidden = mode !== "voxel" || (window.VoxelWorkbench?.isModeling() || false);
     if (state.playing) el("btnPlay").click(); playing = false;
     document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === button)); draw();
   });

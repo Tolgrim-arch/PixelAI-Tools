@@ -13,7 +13,7 @@ const state = {
   yaw: 35,
   elev: 18,
   scale: 5,
-  showOverlay: true,
+  showOverlay: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -46,11 +46,15 @@ async function init() {
 }
 
 function renderAllUI() {
+  if (!state.suite.bones.some(b=>b.name===state.selectedBone)) state.selectedBone=state.suite.bones[0]?.name;
+  if (state.suite.voxel_colors && !state.suite.voxel_colors[state.selectedColor]) state.selectedColor=state.suite.palette[0]?.voxel_value || 1;
+  $("selectedBoneLabel").textContent = window.VoxelWorkbench?.label(state.selectedBone) || state.selectedBone;
   renderBoneTree();
   renderLibrary();
   renderPalette();
   renderTimeline();
   $("clipFps").value = state.suite.clip.fps;
+  window.VoxelWorkbench?.refresh();
 }
 
 function renderBoneTree() {
@@ -61,9 +65,13 @@ function renderBoneTree() {
     depthMap[b.name] = b.parent ? (depthMap[b.parent] || 0) + 1 : 0;
     const row = document.createElement("div");
     row.className = "bone-item" + (b.name === state.selectedBone ? " selected" : "");
-    row.style.paddingLeft = `${8 + depthMap[b.name] * 12}px`;
-    const sock = b.socket_name ? ` [${b.socket_name}]` : "";
-    row.innerHTML = `<span>${b.name}${sock}</span><span class="bone-meta">${b.voxel_count}v</span>`;
+    row.style.paddingLeft = `${8 + Math.min(depthMap[b.name], 2) * 6}px`;
+    const text = document.createElement("span");
+    text.textContent = window.VoxelWorkbench?.label(b.name) || b.name;
+    const count = document.createElement("span"); count.className = "bone-meta"; count.textContent = b.voxel_count;
+    row.replaceChildren(text, count);
+    row.setAttribute("role", "button"); row.tabIndex = 0;
+    row.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectBone(b.name); } };
     row.onclick = () => selectBone(b.name);
     el.appendChild(row);
   }
@@ -71,7 +79,7 @@ function renderBoneTree() {
 
 function selectBone(name) {
   state.selectedBone = name;
-  $("selectedBoneLabel").textContent = name;
+  $("selectedBoneLabel").textContent = window.VoxelWorkbench?.label(name) || name;
   renderBoneTree();
   syncSlidersFromCurrentPose();
   renderViewport().catch(error => toast(error.message));
@@ -82,27 +90,36 @@ function renderLibrary() {
   el.innerHTML = "";
   const items = state.library[state.activeTab] || [];
   const equippedNames = new Set(Object.values(state.suite.attached_items || {}).map((x) => x.name));
+  state.suite.bones.filter(b=>b.part_group?.startsWith("item:")).forEach(b=>equippedNames.add(b.part_group.slice(5)));
 
   for (const entry of items) {
     const card = document.createElement("div");
     const isEq = state.activeTab === "items" && equippedNames.has(entry.name);
     card.className = "lib-card" + (isEq ? " equipped" : "");
-    const btnLabel =
-      state.activeTab === "items" ? (isEq ? "Unequip" : "Equip") : "Load";
-    card.innerHTML = `<span class="lib-name">${entry.name}</span><button class="btn-xs ${isEq ? "danger" : "primary"}">${btnLabel}</button>`;
+    const libraryNames = {organic_adventurer:"Aventurero",organic_knight:"Caballero",organic_mage:"Mago",walk:"Caminar",idle:"Reposo",run:"Correr",attack_slash:"Ataque",sword:"Espada",shield:"Escudo",axe:"Hacha",staff:"Bastón"};
+    const btnLabel = state.activeTab === "items" ? (isEq ? "Quitar" : "Añadir y editar") : state.activeTab === "bodies" ? "Cargar personaje" : "Aplicar animación";
+    const title = document.createElement("span"); title.className = "lib-name"; title.textContent = libraryNames[entry.name] || entry.name.replaceAll("_"," ");
+    const action = document.createElement("button"); action.className = "btn-xs " + (isEq ? "danger" : "primary"); action.textContent = btnLabel;
+    card.replaceChildren(title, action);
     card.querySelector("button").onclick = async () => {
       if (state.activeTab === "bodies") {
+        if (window.VoxelWorkbench?.hasChanges() && !confirm("Hay cambios sin descargar. ¿Quieres reemplazar el personaje? Puedes cancelar y descargar el proyecto primero.")) return;
         state.suite = await api("/api/suite/load-body", { name: entry.name });
         state.poseOverrides = {};
         toast("Body loaded: " + entry.name);
       } else if (state.activeTab === "items") {
-        state.suite = await api("/api/suite/equip-item", { name: entry.name, remove: isEq });
+        if (isEq) state.suite = await api("/api/suite/workbench", {action:"remove_item",item:entry.name});
+        else {
+          await api("/api/suite/equip-item", {name:entry.name});
+          state.suite = await api("/api/suite/workbench", {action:"convert_items"});
+        }
         toast((isEq ? "Unequipped: " : "Equipped: ") + entry.name);
       } else if (state.activeTab === "animations") {
         state.suite = await api("/api/suite/load-anim", { name: entry.name });
         state.currentFrame = 0;
         state.poseOverrides = {};
         toast("Animation loaded: " + entry.name);
+        window.VoxelWorkbench?.activate("pose");
       }
       renderAllUI();
       await renderViewport();
@@ -116,13 +133,15 @@ function renderPalette() {
   el.innerHTML = "";
   for (const sw of state.suite.palette) {
     const d = document.createElement("div");
-    d.className = "swatch" + (sw.voxel_value === state.selectedColor ? " active" : "");
+    d.className = "swatch" + (Math.floor((sw.voxel_value - 1) / 16) === Math.floor((state.selectedColor - 1) / 16) ? " active" : "");
     d.style.background = sw.hex;
     d.title = sw.name;
+    d.setAttribute("role", "button"); d.setAttribute("aria-label", "Color " + sw.name); d.tabIndex = 0;
     d.onclick = () => {
       state.selectedColor = sw.voxel_value;
       renderPalette();
     };
+    d.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); d.click(); } };
     el.appendChild(d);
   }
 }
@@ -132,12 +151,13 @@ function renderTimeline() {
   track.innerHTML = "";
   const count = state.suite.clip.frame_count;
   const kfFrames = new Set((state.suite.clip.keyframes || []).map((k) => k.frame));
-  $("frameIndicator").textContent = `Frame ${state.currentFrame} / ${count - 1}`;
+  $("frameIndicator").textContent = `Fotograma ${state.currentFrame + 1} de ${count}`;
 
   for (let i = 0; i < count; i++) {
     const cell = document.createElement("div");
     cell.className = "frame-cell" + (i === state.currentFrame ? " active" : "");
-    cell.innerHTML = `<span>${i}</span><span class="kf-dot">${kfFrames.has(i) ? "◆" : "·"}</span>`;
+    cell.innerHTML = `<span>${i + 1}</span><span class="kf-dot">${kfFrames.has(i) ? "◆" : "·"}</span>`;
+    cell.title = kfFrames.has(i) ? "Pose guardada en este fotograma" : "Fotograma interpolado. Puedes guardar una nueva pose.";
     cell.onclick = async () => {
       state.currentFrame = i;
       state.poseOverrides = {};
@@ -175,12 +195,14 @@ async function renderViewport() {
     width: 48,
     height: 48,
     pose_overrides: state.poseOverrides,
+    rest_pose: window.VoxelWorkbench?.isModeling() || false,
   });
   if (sequence !== renderSequence) return;
   $("renderImg").src = res.image;
   lastRenderedPose = res.pose || {};
   syncSlidersFromCurrentPose();
   drawSkeletonOverlay(res.overlay || [], res.width, res.height);
+  window.VoxelWorkbench?.refresh(res.transforms);
 }
 
 function drawSkeletonOverlay(bones, w, h) {
@@ -228,14 +250,27 @@ function bindEvents() {
     $("diagnosticCommand").onchange(); $("diagnosticsDialog").showModal();
   };
   for (const [id, redo] of [["undoVoxel", false], ["redoVoxel", true]]) {
-    $(id).onclick = async () => { state.suite = await api("/api/suite/undo", {redo}); state.poseOverrides = {}; renderAllUI(); await renderViewport(); };
+    $(id).onclick = async () => { state.suite = await api("/api/suite/undo", {redo}); state.poseOverrides = {}; renderAllUI(); await renderViewport(); window.VoxelWorkbench?.changed(); };
   }
   $("saveVoxelProject").onclick = async () => {
     const project = await api("/api/suite/project", {});
+    project.view = {frame:state.currentFrame,pose:state.poseOverrides,yaw:state.yaw,elev:state.elev,scale:state.scale,stage:window.VoxelWorkbench?.getStage() || "model"};
     StudioUI.saveJSON(project, "skeleton-project.json");
+    window.VoxelWorkbench?.saved();
   };
   $("openVoxelProject").onchange = async event => {
-    try { const file = event.target.files[0]; if (!file) return; const project = JSON.parse(await file.text()); state.suite = await api("/api/suite/project", {project}); state.poseOverrides = {}; state.currentFrame = 0; renderAllUI(); await renderViewport(); } catch(error) { toast(error.message); }
+    try {
+      const file = event.target.files[0]; if (!file) return;
+      const project = JSON.parse(await file.text());
+      if (window.VoxelWorkbench?.hasChanges() && !confirm("¿Abrir este proyecto y reemplazar los cambios actuales? Descarga primero el proyecto actual si quieres conservarlo.")) return;
+      state.suite = project.skeleton ? await api("/api/suite/project", {project}) : await api("/api/suite/workbench", {action:"import",document:project});
+      if (Object.keys(state.suite.attached_items).length) state.suite=await api("/api/suite/workbench", {action:"convert_items"});
+      state.poseOverrides = project.view?.pose || {};
+      state.currentFrame = Math.max(0,Math.min(state.suite.clip.frame_count-1,project.view?.frame || 0));
+      for (const key of ["yaw","elev","scale"]) if (Number.isFinite(project.view?.[key])) state[key]=project.view[key];
+      window.VoxelWorkbench?.activate(project.view?.stage || "model");
+      renderAllUI(); await renderViewport(); window.VoxelWorkbench?.saved();
+    } catch(error) { toast(error.message); }
   };
   window.addEventListener("unhandledrejection", event => { toast(event.reason?.message || "Operation failed"); });
   document.querySelectorAll(".tab").forEach((btn) => {
@@ -293,6 +328,7 @@ function bindEvents() {
       tz: Number($("posZ").value),
     };
     state.poseOverrides[state.selectedBone] = pose;
+    window.VoxelWorkbench?.changed();
     await renderViewport();
   };
   ["rotX", "rotY", "rotZ", "posX", "posY", "posZ"].forEach((id) => {
@@ -345,6 +381,7 @@ function bindEvents() {
     state.poseOverrides = {};
     renderTimeline();
     toast("Saved keyframe at frame " + state.currentFrame);
+    window.VoxelWorkbench?.changed();
   };
 
   $("btnDelKey").onclick = async () => {
@@ -360,7 +397,7 @@ function bindEvents() {
 
   $("btnPlay").onclick = () => {
     state.playing = !state.playing;
-    $("btnPlay").textContent = state.playing ? "⏸ Pause" : "▶ Play";
+    $("btnPlay").textContent = state.playing ? "Pausar" : "Reproducir";
     if (state.playing) {
       const fps = Math.max(1, Number($("clipFps").value) || 8);
       const tick = async () => {
@@ -394,8 +431,10 @@ function bindEvents() {
       elev: state.elev,
       scale: state.scale,
       pose_overrides: state.poseOverrides,
+      rest_pose: window.VoxelWorkbench?.isModeling() || false,
     });
-    toast("Exported -> " + res.exported);
+    if (res.download) StudioUI.saveDataURL(res.download, res.filename);
+    toast("Archivo exportado: " + res.exported);
   };
   $("btnExportPng").onclick = () => doExport("png");
   $("btnExportSheet").onclick = () => doExport("sheet");

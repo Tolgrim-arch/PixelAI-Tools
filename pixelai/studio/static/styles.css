@@ -267,6 +267,54 @@ body {
 dialog { margin: auto; width: min(800px, 90vw); max-height: 85vh; overflow: auto; padding: 20px; color: var(--text); background: var(--panel); border: 1px solid var(--border); }
 dialog::backdrop { background: #0009; }
 dialog pre { white-space: pre-wrap; margin: 16px 0; }
+.viewport-area:has(.voxel-workbench) { display: block; padding: 0; overflow: auto; }
+.voxel-workbench { padding: 16px; width: 100%; }
+.workbench-header { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.workbench-header h2 { font-size: 18px; margin-bottom: 5px; }
+.workbench-header p, #pixelPreviewPane p, #rigEditor p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.workbench-tabs, .voxel-tools, .rig-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tool-instruction { padding: 10px; background: #292e37; border-left: 3px solid var(--accent-2); line-height: 1.5; min-height: 52px; margin-bottom: 12px; }
+.volume-layout { display: grid; grid-template-columns: minmax(280px, 1.5fr) minmax(180px, 1fr); gap: 12px; }
+.volume-view { min-width: 0; background: #222831; border: 1px solid var(--border); }
+.view-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; font-size: 12px; }
+#volumeCanvas { width: 100%; height: 390px; display: block; touch-action: none; cursor: crosshair; }
+#volumeCanvas { height: clamp(200px, calc(100vh - 490px), 390px); }
+.panel-help { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+.left-panel .lib-card { flex-wrap: wrap; gap: 6px; }
+.left-panel .tabs { flex-wrap: wrap; }
+.left-panel .lib-name { overflow-wrap: anywhere; }
+.bone-item { min-width: 0; gap: 5px; }
+.bone-item > span:first-child { overflow-wrap: anywhere; }
+#volumeCanvas.saving { opacity: .65; cursor: progress; }
+.volume-footer { display: flex; flex-direction: column; gap: 6px; padding: 10px; font-size: 11px; color: var(--muted); }
+#pixelPreviewPane { min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+#pixelPreviewPane h3 { font-size: 13px; }
+#pixelPreviewPane .viewport-stage { width: 100%; max-height: none; aspect-ratio: 1; box-shadow: none; }
+#pixelPreviewPane .viewport-stage { width: min(100%, max(180px, calc(100vh - 480px))); }
+#pixelPreviewPane #renderImg { width: 100%; height: 100%; object-fit: contain; }
+#pixelPreviewPane .viewport-controls { flex-direction: column; padding: 8px; gap: 8px; }
+#pixelPreviewPane .viewport-controls input { width: 80px; min-width: 0; }
+#rigEditor { margin-top: 16px; padding: 12px; border: 1px solid var(--border); }
+.right-panel #rigEditor { margin: 0; border-width: 0 0 1px; }
+.right-panel .rig-actions { flex-direction: column; }
+.right-panel .rig-coordinates { flex-direction: column; }
+.right-panel .rig-coordinates input { width: 48px; }
+.voxel-workbench[data-stage="model"] #skeletonOverlay { display: none; }
+.voxel-workbench[data-stage="model"] #volumeCanvas, .voxel-workbench[data-stage="rig"] #volumeCanvas { height: clamp(260px, calc(100vh - 390px), 500px); }
+.rig-coordinates label { display: inline-flex; align-items: center; gap: 3px; }
+.bone-item { font-size: 12px; }
+.box-options { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.box-options input { width: 60px; }
+.sliders input[type="range"] { min-width: 0; width: 100%; }
+.right-panel { overflow-x: hidden; }
+.rig-actions label { display: flex; flex-direction: column; gap: 5px; }
+.rig-actions input, .rig-actions select { max-width: 160px; }
+.rig-coordinates { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.rig-coordinates fieldset { border: 1px solid var(--border); padding: 8px; }
+.rig-coordinates input { width: 64px; }
+.workspace:has(.voxel-workbench) { grid-template-columns: 190px minmax(0,1fr) 235px; }
+@media(max-width:1100px) { .volume-layout { grid-template-columns: 1fr; } #pixelPreviewPane { display: grid; grid-template-columns: 1fr 1fr; } #pixelPreviewPane h3, #pixelPreviewPane p { grid-column: 1/-1; } #volumeCanvas { height: 340px; } }
+@media(max-width:760px) { .workspace:has(.voxel-workbench) { grid-template-columns: 1fr; } .workbench-header { flex-direction: column; } }
 
 /* Shared compact editor controls. */
 button, input, select { font: inherit; accent-color: var(--accent-2); }

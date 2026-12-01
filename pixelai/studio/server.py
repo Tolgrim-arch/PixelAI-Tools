@@ -21,6 +21,7 @@ from pixelai.studio.api import (
 )
 from pixelai.studio.suite_api import SuiteState
 from pixelai.studio.documents import preview, export_document
+from pixelai.studio.workbench import edit_workbench
 from pixelai.schema import OP_SPECS, POST_OP_SPECS
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -103,6 +104,9 @@ def make_handler(state: StudioState, suite: SuiteState | None = None) -> type[Ba
             path = self.path.split("?", 1)[0]
             try:
                 body = self._read_json()
+                if path == "/api/suite/workbench":
+                    self._send_json(edit_workbench(suite_state, body))
+                    return
                 if path == "/api/suite/undo":
                     self._send_json(suite_state.undo(bool(body.get("redo"))))
                     return

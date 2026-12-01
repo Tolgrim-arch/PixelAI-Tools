@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,14 +14,15 @@
       <span class="badge">Voxel · Skeleton</span>
     </div>
     <div class="cam-presets">
-      <button class="btn-sm" data-cam="0,12">Front</button>
+      <span>Cámara del pixelart</span>
+      <button class="btn-sm" data-cam="0,12">Frente</button>
       <button class="btn-sm active" data-cam="35,18">3/4</button>
-      <button class="btn-sm" data-cam="90,12">Side</button>
-      <button class="btn-sm" data-cam="180,15">Back</button>
+      <button class="btn-sm" data-cam="90,12">Lado</button>
+      <button class="btn-sm" data-cam="180,15">Atrás</button>
       <button class="btn-sm" data-cam="45,32">Iso</button>
       <label class="toggle-lbl">
-        <input type="checkbox" id="toggleOverlay" checked />
-        Skeleton Overlay
+        <input type="checkbox" id="toggleOverlay" />
+        Mostrar huesos en el preview
       </label>
     </div>
     <div id="statusToast" class="status-toast" role="status" aria-live="polite">Ready</div>
@@ -38,16 +39,17 @@
     <!-- Left Sidebar: Skeleton Tree + Reusable Library -->
     <aside class="panel left-panel">
       <section class="panel-section">
-        <h3>Skeleton Hierarchy</h3>
+        <h3>Partes y huesos</h3>
+        <p class="panel-help">Selecciona la parte que quieres modelar o el hueso que quieres mover.</p>
         <div id="boneTree" class="bone-tree"></div>
       </section>
 
       <section class="panel-section library-section">
-        <h3>Reusable Library</h3>
+        <h3>Recursos para empezar</h3>
         <div class="tabs">
-          <button class="tab active" data-tab="bodies">Bodies</button>
-          <button class="tab" data-tab="items">Items</button>
-          <button class="tab" data-tab="animations">Anims</button>
+          <button class="tab active" data-tab="bodies">Personajes</button>
+          <button class="tab" data-tab="items">Objetos</button>
+          <button class="tab" data-tab="animations">Animaciones</button>
         </div>
         <div id="libraryList" class="library-list"></div>
       </section>
@@ -60,9 +62,9 @@
         <svg id="skeletonOverlay" class="skeleton-svg"></svg>
       </div>
       <div class="viewport-controls">
-        <label>Yaw <input type="range" id="camYaw" min="-180" max="180" value="35" /><span id="camYawVal">35°</span></label>
-        <label>Elev <input type="range" id="camElev" min="-30" max="75" value="18" /><span id="camElevVal">18°</span></label>
-        <label>Zoom <input type="range" id="camScale" min="2" max="8" value="5" /><span id="camScaleVal">5x</span></label>
+        <label>Ángulo <input type="range" id="camYaw" min="-180" max="180" value="35" /><span id="camYawVal">35°</span></label>
+        <label>Elevación <input type="range" id="camElev" min="-30" max="75" value="18" /><span id="camElevVal">18°</span></label>
+        <label>Escala de salida <input type="range" id="camScale" min="2" max="8" value="5" /><span id="camScaleVal">5x</span></label>
       </div>
     </section>
 
@@ -70,8 +72,8 @@
     <aside class="panel right-panel">
       <section class="panel-section">
         <div class="section-head">
-          <h3>Bone: <span id="selectedBoneLabel">arm_r</span></h3>
-          <button id="btnResetBone" class="btn-xs">Reset</button>
+          <h3>Posar <span id="selectedBoneLabel">Brazo derecho</span></h3>
+          <button id="btnResetBone" class="btn-xs">Restablecer</button>
         </div>
         <div class="sliders">
           <label>Rot X <input type="range" id="rotX" min="-180" max="180" value="0" /><span id="rotXVal">0°</span></label>
@@ -84,38 +86,41 @@
       </section>
 
       <section class="panel-section">
-        <h3>Voxel Sculpt (Part)</h3>
+        <h3>Color de los vóxeles</h3>
+        <p class="panel-help">Elige un material y pinta o añade bloques en el volumen 3D.</p>
         <div id="paletteSwatches" class="swatches"></div>
-        <div class="sculpt-row">
+        <label class="field">Nuevo color<input type="color" id="newVoxelColor" value="#df734b"></label><button id="addVoxelColor" class="btn-sm">Añadir color a la paleta</button>
+        <details><summary>Edición avanzada por coordenadas</summary><div class="sculpt-row">
           <input type="number" id="voxX" value="0" title="X" />
           <input type="number" id="voxY" value="0" title="Y" />
           <input type="number" id="voxZ" value="18" title="Z" />
           <button id="btnVoxAdd" class="btn-xs primary">+Add</button>
           <button id="btnVoxErase" class="btn-xs danger">Erase</button>
-        </div>
+        </div></details>
       </section>
 
       <section class="panel-section">
-        <h3>Save to Library</h3>
-        <div class="export-btns"><button id="undoVoxel" class="btn-sm">Undo</button><button id="redoVoxel" class="btn-sm">Redo</button><button id="saveVoxelProject" class="btn-sm">Save project</button></div>
-        <label class="field">Open skeleton project<input id="openVoxelProject" type="file" accept=".json,.skel"></label>
-        <div class="save-row">
+        <h3>Guardar el proyecto editable</h3>
+        <div class="export-btns"><button id="undoVoxel" class="btn-sm">Deshacer</button><button id="redoVoxel" class="btn-sm">Rehacer</button><button id="saveVoxelProject" class="btn-sm">Descargar proyecto</button></div>
+        <label class="field">Abrir modelo o proyecto voxel<input id="openVoxelProject" type="file" accept=".json,.skel"></label>
+        <details><summary>Guardar como recurso reutilizable</summary><div class="save-row">
           <input type="text" id="saveName" placeholder="asset_name" />
           <select id="saveKind">
             <option value="body">Body (.skel)</option>
             <option value="animation">Anim (.anim)</option>
             <option value="item">Item (hand_r)</option>
           </select>
-          <button id="btnSaveAsset" class="btn-xs primary">Save</button>
-        </div>
+          <button id="btnSaveAsset" class="btn-xs primary">Guardar</button>
+        </div></details>
       </section>
 
       <section class="panel-section">
-        <h3>Export Pixel Art</h3>
+        <h3>Exportar pixelart</h3>
+        <p class="panel-help">PNG guarda la pose actual. GIF y hoja de sprites guardan el clip de animación.</p>
         <div class="export-btns">
-          <button id="btnExportPng" class="btn-sm">Frame PNG</button>
-          <button id="btnExportSheet" class="btn-sm">Spritesheet</button>
-          <button id="btnExportGif" class="btn-sm primary">Export GIF</button>
+          <button id="btnExportPng" class="btn-sm">Descargar PNG</button>
+          <button id="btnExportSheet" class="btn-sm">Hoja de sprites</button>
+          <button id="btnExportGif" class="btn-sm primary">Descargar GIF</button>
         </div>
       </section>
     </aside>
@@ -124,11 +129,11 @@
   <!-- Bottom Keyframe Timeline -->
   <footer class="timeline">
     <div class="timeline-controls">
-      <button id="btnPlay" class="btn-sm primary">▶ Play</button>
+      <button id="btnPlay" class="btn-sm primary">Reproducir</button>
       <label class="fps-lbl">FPS <input type="number" id="clipFps" min="1" max="30" value="10" /></label>
       <span id="frameIndicator" class="frame-ind">Frame 0 / 7</span>
-      <button id="btnSetKey" class="btn-sm">◆ Set Keyframe</button>
-      <button id="btnDelKey" class="btn-sm danger">✕ Del Keyframe</button>
+      <button id="btnSetKey" class="btn-sm">Guardar pose en este fotograma</button>
+      <button id="btnDelKey" class="btn-sm danger">Eliminar pose guardada</button>
     </div>
     <div id="timelineTrack" class="timeline-track"></div>
   </footer>
@@ -136,5 +141,6 @@
   <script src="/components.js"></script>
   <script src="/app.js"></script>
   <script src="/editor.js"></script>
+  <script src="/voxel-workbench.js"></script>
 </body>
 </html>

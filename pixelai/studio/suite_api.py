@@ -63,10 +63,6 @@ class SuiteState:
             self.restore(source.pop())
         return self.get_state_payload()
 
-    def __post_init__(self) -> None:
-        if not self.skeleton.attached_items:
-            self.skeleton.attach_item(self.library.load_item("sword"))
-
     def get_library_payload(self) -> dict[str, Any]:
         return {
             "bodies": self.library.list_bodies(),
@@ -95,6 +91,7 @@ class SuiteState:
                     "socket_name": b.socket_name,
                     "part_group": b.part_group,
                     "voxel_count": len(b.voxels),
+                    "voxels": [[*coordinate, value] for coordinate, value in b.voxels.items()],
                 }
                 for b in self.skeleton.bones
             ],
@@ -103,6 +100,11 @@ class SuiteState:
                 for sock, it in self.skeleton.attached_items.items()
             },
             "palette": palette_swatches,
+            "voxel_colors": {
+                str(encode_voxel_value(index, shade)): f"#{color[0]:02x}{color[1]:02x}{color[2]:02x}"
+                for index, ramp in enumerate(self.skeleton.palette.ramps)
+                for shade, color in enumerate(ramp.colors)
+            },
             "clip": self.clip.to_dict(),
             "current_frame": self.current_frame,
         }
@@ -143,7 +145,9 @@ class SuiteState:
 
         # Start from evaluated clip pose, then apply any live interactive overrides
         pose = self.clip.evaluate(frame)
-        overrides = payload.get("pose_overrides") or {}
+        if payload.get("rest_pose"):
+            pose = {}
+        overrides = {} if payload.get("rest_pose") else payload.get("pose_overrides") or {}
         for bname, pdict in overrides.items():
             pose[str(bname)] = BonePose.from_dict(pdict)
 
@@ -164,6 +168,7 @@ class SuiteState:
             "height": canvas.height,
             "frame": frame,
             "pose": {k: v.to_dict() for k, v in pose.items()},
+            "transforms": self.skeleton.compute_world_transforms(pose),
             "overlay": overlay,
         }
 
@@ -232,7 +237,10 @@ class SuiteState:
         if kind == "png":
             frame = int(payload.get("frame", self.current_frame))
             pose = self.clip.evaluate(frame)
-            for name, value in (payload.get("pose_overrides") or {}).items():
+            if payload.get("rest_pose"):
+                pose = {}
+            overrides = {} if payload.get("rest_pose") else payload.get("pose_overrides") or {}
+            for name, value in overrides.items():
                 pose[name] = BonePose.from_dict(value)
             canvas = self.skeleton.render_pose(pose, yaw=yaw, elev=elev, scale=scale, size=size)
             export_png(canvas, str(out_path))
@@ -245,4 +253,7 @@ class SuiteState:
             export_animation_gif(frames, out_path, ms=ms)
         else:
             raise ValueError(f"Unknown export kind: {kind}")
-        return {"exported": str(out_path), "kind": kind}
+        mime = "image/gif" if kind == "gif" else "image/png"
+        return {"exported": str(out_path), "kind": kind,
+                "download": f"data:{mime};base64," + base64.b64encode(out_path.read_bytes()).decode("ascii"),
+                "filename": out_path.name}
