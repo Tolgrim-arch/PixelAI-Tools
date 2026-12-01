@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelAI — Voxel Skeleton Suite</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <strong>PixelAI</strong>
+      <span class="badge">Voxel Skeleton Suite</span>
+    </div>
+    <div class="cam-presets">
+      <button class="btn-sm" data-cam="0,12">Front</button>
+      <button class="btn-sm active" data-cam="35,18">3/4</button>
+      <button class="btn-sm" data-cam="90,12">Side</button>
+      <button class="btn-sm" data-cam="180,15">Back</button>
+      <button class="btn-sm" data-cam="45,32">Iso</button>
+      <label class="toggle-lbl">
+        <input type="checkbox" id="toggleOverlay" checked />
+        Skeleton Overlay
+      </label>
+    </div>
+    <div id="statusToast" class="status-toast">Ready</div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Skeleton Tree + Reusable Library -->
+    <aside class="panel left-panel">
+      <section class="panel-section">
+        <h3>Skeleton Hierarchy</h3>
+        <div id="boneTree" class="bone-tree"></div>
+      </section>
+
+      <section class="panel-section library-section">
+        <h3>Reusable Library</h3>
+        <div class="tabs">
+          <button class="tab active" data-tab="bodies">Bodies</button>
+          <button class="tab" data-tab="items">Items</button>
+          <button class="tab" data-tab="animations">Anims</button>
+        </div>
+        <div id="libraryList" class="library-list"></div>
+      </section>
+    </aside>
+
+    <!-- Center Viewport -->
+    <section class="viewport-area">
+      <div class="viewport-stage">
+        <img id="renderImg" alt="Voxel Pixel Art Preview" />
+        <svg id="skeletonOverlay" class="skeleton-svg"></svg>
+      </div>
+      <div class="viewport-controls">
+        <label>Yaw <input type="range" id="camYaw" min="-180" max="180" value="35" /><span id="camYawVal">35°</span></label>
+        <label>Elev <input type="range" id="camElev" min="-30" max="75" value="18" /><span id="camElevVal">18°</span></label>
+        <label>Zoom <input type="range" id="camScale" min="2" max="8" value="5" /><span id="camScaleVal">5x</span></label>
+      </div>
+    </section>
+
+    <!-- Right Inspector -->
+    <aside class="panel right-panel">
+      <section class="panel-section">
+        <div class="section-head">
+          <h3>Bone: <span id="selectedBoneLabel">arm_r</span></h3>
+          <button id="btnResetBone" class="btn-xs">Reset</button>
+        </div>
+        <div class="sliders">
+          <label>Rot X <input type="range" id="rotX" min="-180" max="180" value="0" /><span id="rotXVal">0°</span></label>
+          <label>Rot Y <input type="range" id="rotY" min="-180" max="180" value="0" /><span id="rotYVal">0°</span></label>
+          <label>Rot Z <input type="range" id="rotZ" min="-180" max="180" value="0" /><span id="rotZVal">0°</span></label>
+          <label>Pos X <input type="range" id="posX" min="-10" max="10" step="0.5" value="0" /><span id="posXVal">0</span></label>
+          <label>Pos Y <input type="range" id="posY" min="-10" max="10" step="0.5" value="0" /><span id="posYVal">0</span></label>
+          <label>Pos Z <input type="range" id="posZ" min="-10" max="10" step="0.5" value="0" /><span id="posZVal">0</span></label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3>Voxel Sculpt (Part)</h3>
+        <div id="paletteSwatches" class="swatches"></div>
+        <div class="sculpt-row">
+          <input type="number" id="voxX" value="0" title="X" />
+          <input type="number" id="voxY" value="0" title="Y" />
+          <input type="number" id="voxZ" value="18" title="Z" />
+          <button id="btnVoxAdd" class="btn-xs primary">+Add</button>
+          <button id="btnVoxErase" class="btn-xs danger">Erase</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3>Save to Library</h3>
+        <div class="save-row">
+          <input type="text" id="saveName" placeholder="asset_name" />
+          <select id="saveKind">
+            <option value="body">Body (.skel)</option>
+            <option value="animation">Anim (.anim)</option>
+            <option value="item">Item (hand_r)</option>
+          </select>
+          <button id="btnSaveAsset" class="btn-xs primary">Save</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3>Export Pixel Art</h3>
+        <div class="export-btns">
+          <button id="btnExportPng" class="btn-sm">Frame PNG</button>
+          <button id="btnExportSheet" class="btn-sm">Spritesheet</button>
+          <button id="btnExportGif" class="btn-sm primary">Export GIF</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Bottom Keyframe Timeline -->
+  <footer class="timeline">
+    <div class="timeline-controls">
+      <button id="btnPlay" class="btn-sm primary">▶ Play</button>
+      <label class="fps-lbl">FPS <input type="number" id="clipFps" min="1" max="30" value="10" /></label>
+      <span id="frameIndicator" class="frame-ind">Frame 0 / 7</span>
+      <button id="btnSetKey" class="btn-sm">◆ Set Keyframe</button>
+      <button id="btnDelKey" class="btn-sm danger">✕ Del Keyframe</button>
+    </div>
+    <div id="timelineTrack" class="timeline-track"></div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
