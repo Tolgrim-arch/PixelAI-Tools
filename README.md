@@ -300,6 +300,38 @@ pixelai inspect farmhouse_128x128.png
 
 ---
 
+## Strengths & Limitations Analysis
+
+Based on the codebase (`pixelai/`) and visual/QA results (`GENERATION_QUALITY.md`, `reports/commercial_catalog.json`), `PixelAI-Tools` has a clear profile of where it excels and where it struggles:
+
+### Where It Excels (Strengths)
+1. **Volumetric Sprite Stacking & Fake-3D Vehicles/Props (`stack_core.py`, `stack_render.py`, `stack_rig.py`)**
+   - Carving 4-view orthographic sheets (`TOP`, `SIDE`, `FRONT`, `BACK`) into beveled voxel slice strips, 16-direction baked spritesheets, normal/emissive/PBR maps, and turntable GIFs produces crisp, consistent, engine-ready results.
+2. **2:1 Isometric Architecture & Modular Buildings (`iso.py`, `building.py`, `architecture.py`)**
+   - Deterministic bevels, eave shadows, gable/pyramid roofs, and runtime metadata (origin, y-sort, entrance, collision polygons) make buildings and cozy-RPG structures one of its strongest outputs.
+3. **Parametric RPG Items, Gems & Procedural VFX (`items.py`, `vfx_gem.py`, `fx.py`)**
+   - Faceted gems, potions, swords, shields, lanterns, and post-process motion FX (`sheen_sweep`, `sparkle_glint`, `aura_glow`, `wind_sway`) are clean, readable at 16×16/24×24/32×32, and loop seamlessly.
+4. **Cozy-RPG Farm Creatures & Chibi Characters (`animals_farm.py`, `human.py`, `pack`)**
+   - Integrated presets (`chicken`, `cow`, `human` 4-dir) can export 13-animation packs, emotes, and contact sheets in a single CLI command with strict silhouette control (`ext_outline` / `--lineless`).
+5. **Deterministic QA, Grid Recovery & Style Normalization (`grid_detect.py`, `grid_reconstruct.py`, `pixelate.py`, `tileqa.py`)**
+   - Strong tooling for recovering 1:1 native pixel grids from upscaled images, checking Wang-16 tile seams, and inspecting islands, jaggies, and loop-seam deltas.
+
+### Where It Struggles (Limitations)
+1. **Freeform / Non-Chibi Humanoid Anatomy & Dynamic Poses (`human.py`, `bone_rig.py`)**
+   - Characters are tied to fixed chibi proportions and a single clothing family; 2D bone/IK rigging deforms flat pixel regions, which can introduce pixel tearing or silhouette artifacts on large rotations.
+2. **Unsupported Creature Species (`animals_farm.py`)**
+   - Only `cow` and `chicken` are fully integrated in the commercial pack pipeline; other species fail explicitly or require manual JSON spec authoring.
+3. **Seamless Autotiles & Periodic Material Tiling (`materials.py`, `tileqa.py`)**
+   - Bounded material samples (rock, soil, grass, water) use clustered motifs rather than true periodic/seamless edge synthesis, so arbitrary material patches are not automatically seamless autotiles.
+4. **Complex Multi-Frame Character Animation via Raw JSON Specs**
+   - Without a 3D skeletal/voxel rig, animating custom characters frame-by-frame in pure 2D JSON ops is verbose and harder to keep volumetrically consistent across angles.
+5. **Complete UI Screens & Text Layout (`ui.py`, `nine_slice.py`)**
+   - Generates individual 9-slice panels, buttons, slots, and bars, but does not provide a full UI layout engine or rich text rendering.
+6. **GIF Alpha & Commercial Review Gate (`GENERATION_QUALITY.md`)**
+   - PNGs preserve partial shadow alpha, whereas GIF exports are limited to binary transparency; several commercial sheets remain diagnostic fixtures rather than final approved deliverables.
+
+---
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
