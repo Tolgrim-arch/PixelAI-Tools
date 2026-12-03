@@ -11,7 +11,7 @@ from pixelai.exporter import export_gif
 
 ROOT = Path(__file__).resolve().parent
 SCALE = 4
-ATLAS_NAMES = ("goblin-idle", "goblin-idle-agresivo", "goblin-walk", "goblin-acciones")
+ATLAS_NAMES = ("goblin-idle", "goblin-idle-agresivo", "goblin-walk", "goblin-acciones", "goblin-muerte-estallido")
 
 
 def export_gallery():

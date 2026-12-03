@@ -1,6 +1,6 @@
 # Goblin salvaje · animaciones laterales
 
-[Galería del README: los diez GIF independientes](../../../README.md#goblin-salvaje--animaciones-2d). Para regenerarlos desde la raíz, con PixelBot instalado: `python samples/goblin/animaciones/exportar_gifs.py`.
+[Galería del README: los once GIF independientes](../../../README.md#goblin-salvaje--animaciones-2d). Para regenerarlos desde la raíz, con PixelBot instalado: `python samples/goblin/animaciones/exportar_gifs.py`.
 
 El hombro de la pose base se une al pecho con un grupo continuo de tonos verdes en lugar de un contorno oscuro interior. Se mantienen las proporciones, la vista hacia la derecha, el taparrabos y la daga de piedra.
 
@@ -49,3 +49,11 @@ pixelai render goblin-acciones.json -o goblin-acciones.png --fresh --columns 8 -
 ```
 
 El PNG publicado conserva la receta incrustada comprimida. Al regenerarlo puedes obtener el mismo atlas de píxeles con un archivo PNG de distinto tamaño; usa siempre el manifiesto generado junto con su PNG.
+
+
+### Muerte alternativa: estallido
+`goblin-muerte-estallido.png` es una hoja independiente de **224×32**, con siete cuadros de **32×32** y un ciclo de **1,18 s**. Comienza en la pose de guardia, se comprime, estalla en una nube verde y deja la daga en el suelo. El clip `death_burst` comparte el anclaje **(12, 30)** y no se repite en el juego. La muerte por caída se conserva en el atlas de acciones.
+
+```sh
+pixelai render goblin-muerte-estallido.json -o goblin-muerte-estallido.png --fresh --columns 7 --manifest goblin-muerte-estallido-manifest.json
+```

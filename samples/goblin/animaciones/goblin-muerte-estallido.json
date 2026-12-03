@@ -1,0 +1,333 @@
+{
+  "width": 32,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "palette": {
+    "ink": "#1E2128",
+    "deep": "#2E4640",
+    "moss": "#4A684A",
+    "leaf": "#709449",
+    "light": "#A8B75D",
+    "ear": "#805453",
+    "red": "#9A574C",
+    "cloth": "#533A3F",
+    "ochre": "#B27E58",
+    "bone": "#E4C898",
+    "eye": "#F5B752",
+    "rock": "#4E5358",
+    "slate": "#76817F",
+    "edge": "#AAB0A0"
+  },
+  "craft": {
+    "lock_canvas_size": true,
+    "max_colors": 14
+  },
+  "asset_id": "goblin_salvaje",
+  "fps": 10,
+  "columns": 7,
+  "durations_ms": [150,90,60,90,110,140,540],
+  "runtime": {
+    "view": "side_right",
+    "action": "death_burst",
+    "pivot": [12,30],
+    "sort_origin": [12,30],
+    "ground_anchor": [12,30]
+  },
+  "clips": {
+    "death_burst": {
+      "frames": [0,1,2,3,4,5,6],
+      "loop": false,
+      "interruptible": false
+    }
+  },
+  "defs": {
+    "pierna_lejana": {
+      "ops": [
+        {"op":"polygon","points":[[11,17],[15,18],[17,21],[16,24],[17,27],[20,27],[21,29],[15,29],[14,28],[13,25],[13,23],[11,22]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[13,18],[15,19],[16,21],[15,24],[16,27],[19,28],[16,28],[15,27],[14,24],[14,22],[12,21]],"color":"deep","filled":true},
+        {"op":"rect","x":16,"y":28,"w":3,"h":1,"color":"moss"}
+      ]
+    },
+    "brazo_lejano": {
+      "ops": [
+        {"op":"polygon","points":[[14,11],[17,12],[18,15],[17,17],[16,19],[14,19],[14,17],[15,15],[14,14]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[15,12],[16,13],[17,15],[16,17],[15,18],[15,17],[16,15],[15,14]],"color":"deep","filled":true}
+      ]
+    },
+    "torso_guardia": {
+      "ops": [
+        {"op":"polygon","points":[[15,8],[18,9],[18,12],[16,14],[15,16],[14,18],[14,21],[12,23],[10,24],[9,27],[11,27],[13,28],[13,29],[6,29],[6,28],[7,26],[8,23],[9,21],[9,19],[7,17],[6,15],[6,12],[7,10],[9,9],[12,9]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[15,9],[17,10],[17,12],[15,14],[14,16],[13,18],[13,21],[11,23],[9,24],[8,27],[11,28],[7,28],[8,26],[9,23],[10,21],[10,19],[8,17],[7,15],[7,12],[8,10],[12,10]],"color":"deep","filled":true},
+        {"op":"polygon","points":[[8,11],[10,10],[13,10],[15,9],[16,10],[15,12],[13,13],[12,14],[11,16],[11,18],[9,17],[8,16],[7,14]],"color":"moss","filled":true},
+        {"op":"polygon","points":[[8,11],[10,10],[12,10],[13,11],[11,12],[9,13],[8,14]],"color":"leaf","filled":true},
+        {"op":"rect","x":12,"y":14,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":11,"y":16,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":11,"y":18,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[10,21],[12,22],[10,23],[9,25],[8,27],[8,25],[9,23]],"color":"moss","filled":true},
+        {"op":"rect","x":9,"y":24,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":9,"y":28,"w":2,"h":1,"color":"leaf"}
+      ]
+    },
+    "taparrabos": {
+      "ops": [
+        {"op":"polygon","points":[[8,18],[11,19],[14,18],[16,19],[15,22],[14,23],[12,23],[11,22],[10,22],[9,23],[8,22],[7,21]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[8,19],[11,20],[14,19],[15,19],[14,21],[14,22],[12,22],[11,21],[10,21],[9,22],[8,21]],"color":"cloth","filled":true},
+        {"op":"polygon","points":[[11,20],[13,20],[14,19],[14,21],[13,22],[12,21]],"color":"red","filled":true},
+        {"op":"rect","x":8,"y":19,"w":2,"h":1,"color":"ochre"},
+        {"op":"rect","x":12,"y":20,"w":2,"h":1,"color":"ochre"}
+      ]
+    },
+    "daga": {
+      "ops": [
+        {"op":"polygon","points":[[19,20],[21,18],[23,17],[25,16],[27,15],[30,14],[29,16],[27,18],[25,19],[23,20],[21,22],[19,22]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[22,19],[24,17],[26,16],[29,15],[27,17],[25,18],[23,19],[22,20]],"color":"rock","filled":true},
+        {"op":"polygon","points":[[23,19],[25,17],[27,16],[29,15],[27,17],[25,18]],"color":"slate","filled":true},
+        {"op":"rect","x":27,"y":16,"w":1,"h":1,"color":"edge"},
+        {"op":"rect","x":21,"y":20,"w":2,"h":1,"color":"ochre"},
+        {"op":"rect","x":22,"y":19,"w":1,"h":1,"color":"bone"}
+      ]
+    },
+    "brazo_guardia": {
+      "ops": [
+        {"op":"polygon","points":[[8,12],[10,12],[12,14],[11,16],[9,18],[11,19],[14,20],[17,19],[19,18],[21,18],[22,19],[22,21],[20,22],[17,22],[14,23],[11,22],[8,21],[6,19],[6,17],[7,15],[7,13]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[8,13],[10,13],[11,14],[10,16],[8,18],[9,19],[12,21],[14,21],[17,20],[19,19],[21,19],[21,21],[18,21],[14,22],[11,21],[8,20],[7,19],[7,17],[8,15]],"color":"deep","filled":true},
+        {"op":"polygon","points":[[9,13],[10,14],[9,16],[8,17],[7,18],[8,19],[10,20],[13,21],[15,21],[14,22],[11,21],[8,20],[7,19],[7,17]],"color":"moss","filled":true},
+        {"op":"rect","x":8,"y":14,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":7,"y":18,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":10,"y":20,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":16,"y":20,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":19,"y":19,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":20,"y":19,"w":1,"h":1,"color":"light"},
+        {"op":"rect","x":20,"y":20,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[8,12],[10,12],[12,13],[11,14],[9,15],[8,14]],"color":"moss","filled":true},
+        {"op":"rect","x":12,"y":14,"color":"deep","w":1,"h":1},
+        {"op":"rect","x":12,"y":15,"color":"deep","w":1,"h":1},
+        {"op":"rect","x":11,"y":16,"color":"deep","w":1,"h":1}
+      ]
+    },
+    "caida_de_tela": {
+      "ops": [
+        {"op":"polygon","points":[[11,23],[14,23],[15,23],[14,24],[13,25],[12,24],[11,24],[10,23]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[11,23],[14,23],[14,24],[13,24],[12,23],[11,23]],"color":"cloth","filled":true},
+        {"op":"rect","x":12,"y":23,"w":2,"h":1,"color":"red"},
+        {"op":"rect","x":12,"y":23,"w":1,"h":1,"color":"ochre"}
+      ]
+    },
+    "cabeza": {
+      "ops": [
+        {"op":"polygon","points":[[8,4],[11,5],[13,6],[15,4],[17,3],[20,3],[22,4],[23,6],[24,6],[26,7],[24,8],[22,8],[22,10],[20,12],[18,13],[16,12],[14,10],[11,9],[9,7]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[9,5],[11,6],[13,7],[15,5],[17,4],[20,4],[22,5],[22,6],[24,7],[22,7],[21,8],[21,10],[20,11],[18,12],[16,11],[15,9],[12,8],[11,8],[10,7]],"color":"deep","filled":true},
+        {"op":"polygon","points":[[10,6],[12,7],[14,7],[16,5],[19,4],[21,5],[22,6],[24,7],[22,7],[20,6],[18,7],[17,8],[15,8],[13,8],[11,7]],"color":"moss","filled":true},
+        {"op":"polygon","points":[[15,6],[17,5],[19,4],[20,4],[21,5],[19,5],[17,6],[16,7]],"color":"leaf","filled":true},
+        {"op":"rect","x":18,"y":4,"w":2,"h":1,"color":"light"},
+        {"op":"rect","x":23,"y":7,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":11,"y":7,"w":2,"h":1,"color":"ear"},
+        {"op":"rect","x":19,"y":6,"w":3,"h":1,"color":"ink"},
+        {"op":"rect","x":20,"y":7,"w":1,"h":1,"color":"eye"},
+        {"op":"rect","x":18,"y":8,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[16,9],[17,8],[18,8],[18,10],[19,11],[18,11],[17,10]],"color":"moss","filled":true},
+        {"op":"rect","x":19,"y":9,"w":3,"h":1,"color":"ink"},
+        {"op":"rect","x":18,"y":10,"w":3,"h":1,"color":"ink"},
+        {"op":"rect","x":20,"y":9,"w":1,"h":1,"color":"bone"},
+        {"op":"rect","x":18,"y":11,"w":1,"h":1,"color":"leaf"}
+      ]
+    },
+    "tronco": {
+      "ops": [
+        {"op":"polygon","points":[[15,8],[18,9],[18,12],[16,14],[15,16],[14,18],[14,21],[12,23],[10,24],[9,27],[11,27],[13,28],[13,29],[6,29],[6,28],[7,26],[8,23],[9,21],[9,19],[7,17],[6,15],[6,12],[7,10],[9,9],[12,9]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[15,9],[17,10],[17,12],[15,14],[14,16],[13,18],[13,21],[11,23],[9,24],[8,27],[11,28],[7,28],[8,26],[9,23],[10,21],[10,19],[8,17],[7,15],[7,12],[8,10],[12,10]],"color":"deep","filled":true},
+        {"op":"polygon","points":[[8,11],[10,10],[13,10],[15,9],[16,10],[15,12],[13,13],[12,14],[11,16],[11,18],[9,17],[8,16],[7,14]],"color":"moss","filled":true},
+        {"op":"polygon","points":[[8,11],[10,10],[12,10],[13,11],[11,12],[9,13],[8,14]],"color":"leaf","filled":true},
+        {"op":"rect","x":12,"y":14,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":11,"y":16,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":11,"y":18,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[10,21],[12,22],[10,23],[9,25],[8,27],[8,25],[9,23]],"color":"moss","filled":true},
+        {"op":"rect","x":9,"y":24,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":9,"y":28,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":0,"y":22,"w":32,"h":10,"color":"transparent"}
+      ]
+    },
+    "cabeza_dolor": {
+      "ops": [
+        {"op":"polygon","points":[[8,4],[11,5],[13,6],[15,4],[17,3],[20,3],[22,4],[23,6],[24,6],[26,7],[24,8],[22,8],[22,10],[20,12],[18,13],[16,12],[14,10],[11,9],[9,7]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[9,5],[11,6],[13,7],[15,5],[17,4],[20,4],[22,5],[22,6],[24,7],[22,7],[21,8],[21,10],[20,11],[18,12],[16,11],[15,9],[12,8],[11,8],[10,7]],"color":"deep","filled":true},
+        {"op":"polygon","points":[[10,6],[12,7],[14,7],[16,5],[19,4],[21,5],[22,6],[24,7],[22,7],[20,6],[18,7],[17,8],[15,8],[13,8],[11,7]],"color":"moss","filled":true},
+        {"op":"polygon","points":[[15,6],[17,5],[19,4],[20,4],[21,5],[19,5],[17,6],[16,7]],"color":"leaf","filled":true},
+        {"op":"rect","x":18,"y":4,"w":2,"h":1,"color":"light"},
+        {"op":"rect","x":23,"y":7,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":11,"y":7,"w":2,"h":1,"color":"ear"},
+        {"op":"rect","x":19,"y":6,"w":3,"h":1,"color":"ink"},
+        {"op":"rect","x":18,"y":8,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[16,9],[17,8],[18,8],[18,10],[19,11],[18,11],[17,10]],"color":"moss","filled":true},
+        {"op":"polygon","points":[[17,9],[19,9],[21,8],[22,9],[22,11],[20,13],[18,13],[16,12]],"color":"ink","filled":true},
+        {"op":"polygon","points":[[17,10],[18,11],[20,11],[21,10],[21,11],[19,12],[17,12]],"color":"deep","filled":true},
+        {"op":"rect","x":19,"y":10,"color":"ear","w":2,"h":1},
+        {"op":"rect","x":20,"y":9,"color":"bone","w":1,"h":1},
+        {"op":"rect","x":17,"y":12,"color":"moss","w":1,"h":1},
+        {"op":"rect","x":20,"y":7,"w":1,"h":1,"color":"ink"},
+        {"op":"rect","x":19,"y":8,"w":1,"h":1,"color":"moss"}
+      ]
+    }
+  },
+  "frames": [
+    {
+      "name": "guardia",
+      "ops": [
+        {"op":"stamp","def":"pierna_lejana","x":0,"y":0},
+        {"op":"stamp","def":"brazo_lejano","x":0,"y":0},
+        {"op":"stamp","def":"torso_guardia","x":0,"y":0},
+        {"op":"stamp","def":"taparrabos","x":0,"y":0},
+        {"op":"stamp","def":"daga","x":0,"y":0},
+        {"op":"stamp","def":"brazo_guardia","x":0,"y":0},
+        {"op":"stamp","def":"caida_de_tela","x":0,"y":0},
+        {"op":"stamp","def":"cabeza","x":0,"y":0}
+      ]
+    },
+    {
+      "name": "se_encoge",
+      "ops": [
+        {"op":"line","x0":12,"y0":24,"x1":14,"y1":25,"width":4,"color":"ink"},
+        {"op":"line","x0":14,"y0":25,"x1":16,"y1":27,"width":3,"color":"ink"},
+        {"op":"polygon","points":[[14,28],[15,26],[17,26],[19,27],[19,28],[14,28]],"filled":true,"color":"ink"},
+        {"op":"line","x0":12,"y0":24,"x1":14,"y1":25,"width":2,"color":"ink"},
+        {"op":"line","x0":14,"y0":25,"x1":16,"y1":27,"width":1,"color":"deep"},
+        {"op":"rect","x":15,"y":27,"w":4,"h":1,"color":"deep"},
+        {"op":"rect","x":17,"y":27,"w":2,"h":1,"color":"moss"},
+        {"op":"stamp","def":"brazo_lejano","x":-1,"y":4},
+        {"op":"line","x0":10,"y0":24,"x1":8,"y1":26,"width":4,"color":"ink"},
+        {"op":"line","x0":8,"y0":26,"x1":7,"y1":28,"width":3,"color":"ink"},
+        {"op":"polygon","points":[[5,29],[6,27],[8,27],[10,28],[10,29],[5,29]],"filled":true,"color":"ink"},
+        {"op":"line","x0":10,"y0":24,"x1":8,"y1":26,"width":2,"color":"deep"},
+        {"op":"line","x0":8,"y0":26,"x1":7,"y1":28,"width":1,"color":"moss"},
+        {"op":"rect","x":6,"y":28,"w":4,"h":1,"color":"moss"},
+        {"op":"rect","x":8,"y":28,"w":2,"h":1,"color":"leaf"},
+        {"op":"stamp","def":"tronco","x":-1,"y":4},
+        {"op":"stamp","def":"taparrabos","x":-1,"y":4},
+        {"op":"polygon","points":[[15,24],[18,24],[20,23],[22,24],[24,25],[21,26],[19,26],[16,26]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[18,25],[20,24],[23,25],[20,25],[19,26]],"filled":true,"color":"rock"},
+        {"op":"line","x0":20,"y0":25,"x1":22,"y1":25,"width":1,"color":"slate"},
+        {"op":"rect","x":18,"y":25,"w":1,"h":1,"color":"ochre"},
+        {"op":"line","x0":9,"y0":18,"x1":7,"y1":23,"width":4,"color":"ink"},
+        {"op":"line","x0":7,"y0":23,"x1":16,"y1":25,"width":4,"color":"ink"},
+        {"op":"line","x0":9,"y0":18,"x1":7,"y1":23,"width":2,"color":"moss"},
+        {"op":"line","x0":7,"y0":23,"x1":16,"y1":25,"width":2,"color":"deep"},
+        {"op":"line","x0":7,"y0":23,"x1":11,"y1":24,"width":1,"color":"moss"},
+        {"op":"polygon","points":[[7,16],[10,16],[12,18],[10,19],[8,19]],"filled":true,"color":"moss"},
+        {"op":"rect","x":15,"y":24,"w":3,"h":3,"color":"ink"},
+        {"op":"rect","x":15,"y":25,"w":3,"h":1,"color":"moss"},
+        {"op":"rect","x":16,"y":24,"w":1,"h":1,"color":"leaf"},
+        {"op":"stamp","def":"caida_de_tela","x":-1,"y":4},
+        {"op":"stamp","def":"cabeza_dolor","x":0,"y":5}
+      ]
+    },
+    {
+      "name": "estalla",
+      "ops": [
+        {"op":"polygon","points":[[4,16],[9,15],[5,10],[12,11],[11,4],[16,10],[19,4],[20,11],[27,8],[24,14],[29,15],[24,19],[28,23],[21,22],[20,28],[16,23],[11,28],[11,22],[5,24],[8,19]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[6,16],[11,15],[8,12],[13,13],[13,8],[16,12],[18,8],[19,13],[24,11],[22,15],[26,16],[22,18],[24,21],[20,20],[19,25],[16,21],[13,24],[13,20],[8,22],[10,18]],"filled":true,"color":"deep"},
+        {"op":"polygon","points":[[9,16],[13,15],[11,13],[14,14],[14,10],[17,13],[18,10],[18,14],[23,13],[21,16],[23,17],[20,18],[22,20],[18,19],[18,23],[16,20],[13,22],[14,18],[10,20],[12,17]],"filled":true,"color":"moss"},
+        {"op":"polygon","points":[[11,16],[15,15],[13,13],[16,14],[17,11],[18,15],[22,15],[19,17],[20,19],[17,18],[16,21],[15,18],[12,19],[13,17]],"filled":true,"color":"leaf"},
+        {"op":"polygon","points":[[13,16],[16,15],[17,13],[18,16],[20,16],[18,17],[18,19],[16,18],[14,18]],"filled":true,"color":"light"},
+        {"op":"rect","x":16,"y":16,"w":2,"h":1,"color":"bone"},
+        {"op":"rect","x":2,"y":13,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":8,"y":5,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":24,"y":5,"w":1,"h":1,"color":"moss"},
+        {"op":"rect","x":28,"y":11,"w":1,"h":1,"color":"light"},
+        {"op":"rect","x":5,"y":26,"w":1,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[23,24],[25,22],[30,21],[29,24],[26,25],[23,25]],"filled":true,"color":"ink"},
+        {"op":"rect","x":24,"y":24,"w":1,"h":1,"color":"ochre"},
+        {"op":"polygon","points":[[26,23],[29,22],[28,24],[26,24]],"filled":true,"color":"rock"},
+        {"op":"rect","x":28,"y":23,"w":1,"h":1,"color":"slate"}
+      ]
+    },
+    {
+      "name": "nube",
+      "ops": [
+        {"op":"polygon","points":[[5,15],[6,13],[8,12],[12,12],[14,14],[14,17],[12,18],[7,18],[5,17]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[6,15],[7,14],[8,13],[12,13],[13,14],[13,17],[11,17],[7,17],[6,16]],"filled":true,"color":"moss"},
+        {"op":"rect","x":7,"y":14,"w":5,"h":1,"color":"leaf"},
+        {"op":"rect","x":8,"y":15,"w":2,"h":1,"color":"leaf"},
+        {"op":"polygon","points":[[13,10],[14,8],[16,7],[21,7],[23,9],[23,12],[21,13],[15,13],[13,12]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[14,10],[15,9],[16,8],[21,8],[22,9],[22,12],[20,12],[15,12],[14,11]],"filled":true,"color":"moss"},
+        {"op":"rect","x":15,"y":9,"w":6,"h":1,"color":"leaf"},
+        {"op":"rect","x":16,"y":10,"w":2,"h":1,"color":"leaf"},
+        {"op":"polygon","points":[[19,17],[20,15],[22,14],[26,14],[28,16],[28,19],[26,20],[21,20],[19,19]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[20,17],[21,16],[22,15],[26,15],[27,16],[27,19],[25,19],[21,19],[20,18]],"filled":true,"color":"deep"},
+        {"op":"rect","x":21,"y":16,"w":5,"h":1,"color":"moss"},
+        {"op":"rect","x":22,"y":17,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[10,22],[11,20],[13,19],[17,19],[19,21],[19,24],[17,25],[12,25],[10,24]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[11,22],[12,21],[13,20],[17,20],[18,21],[18,24],[16,24],[12,24],[11,23]],"filled":true,"color":"deep"},
+        {"op":"rect","x":12,"y":21,"w":5,"h":1,"color":"moss"},
+        {"op":"rect","x":13,"y":22,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":16,"y":16,"w":2,"h":2,"color":"leaf"},
+        {"op":"rect","x":7,"y":8,"w":2,"h":1,"color":"leaf"},
+        {"op":"rect","x":23,"y":5,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":28,"y":10,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":3,"y":20,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":19,"y":25,"w":1,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[24,26],[26,24],[31,23],[30,26],[27,27],[24,27]],"filled":true,"color":"ink"},
+        {"op":"rect","x":25,"y":26,"w":1,"h":1,"color":"ochre"},
+        {"op":"polygon","points":[[27,25],[30,24],[29,26],[27,26]],"filled":true,"color":"rock"},
+        {"op":"rect","x":29,"y":25,"w":1,"h":1,"color":"slate"}
+      ]
+    },
+    {
+      "name": "se_abre",
+      "ops": [
+        {"op":"polygon","points":[[2,11],[3,9],[5,8],[7,8],[9,10],[9,13],[7,14],[4,14],[2,13]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[3,11],[4,10],[5,9],[7,9],[8,10],[8,13],[6,13],[4,13],[3,12]],"filled":true,"color":"deep"},
+        {"op":"rect","x":4,"y":10,"w":3,"h":1,"color":"moss"},
+        {"op":"rect","x":5,"y":11,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[15,7],[16,5],[18,4],[21,4],[23,6],[23,9],[21,10],[17,10],[15,9]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[16,7],[17,6],[18,5],[21,5],[22,6],[22,9],[20,9],[17,9],[16,8]],"filled":true,"color":"deep"},
+        {"op":"rect","x":17,"y":6,"w":4,"h":1,"color":"moss"},
+        {"op":"rect","x":18,"y":7,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[24,15],[25,13],[27,12],[28,12],[30,14],[30,17],[28,18],[26,18],[24,17]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[25,15],[26,14],[27,13],[28,13],[29,14],[29,17],[27,17],[26,17],[25,16]],"filled":true,"color":"deep"},
+        {"op":"rect","x":26,"y":14,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":27,"y":15,"w":2,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[7,22],[8,20],[10,19],[11,19],[13,21],[13,24],[11,25],[9,25],[7,24]],"filled":true,"color":"ink"},
+        {"op":"polygon","points":[[8,22],[9,21],[10,20],[11,20],[12,21],[12,24],[10,24],[9,24],[8,23]],"filled":true,"color":"deep"},
+        {"op":"rect","x":9,"y":21,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":10,"y":22,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":16,"y":15,"w":2,"h":2,"color":"moss"},
+        {"op":"rect","x":22,"y":21,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":11,"y":6,"w":1,"h":1,"color":"leaf"},
+        {"op":"rect","x":27,"y":6,"w":1,"h":1,"color":"moss"},
+        {"op":"polygon","points":[[24,28],[26,26],[31,25],[30,28],[27,29],[24,29]],"filled":true,"color":"ink"},
+        {"op":"rect","x":25,"y":28,"w":1,"h":1,"color":"ochre"},
+        {"op":"polygon","points":[[27,27],[30,26],[29,28],[27,28]],"filled":true,"color":"rock"},
+        {"op":"rect","x":29,"y":27,"w":1,"h":1,"color":"slate"}
+      ]
+    },
+    {
+      "name": "se_disipa",
+      "ops": [
+        {"op":"rect","x":3,"y":8,"w":2,"h":2,"color":"deep"},
+        {"op":"rect","x":8,"y":13,"w":2,"h":1,"color":"deep"},
+        {"op":"rect","x":13,"y":2,"w":1,"h":1,"color":"deep"},
+        {"op":"rect","x":20,"y":5,"w":2,"h":1,"color":"moss"},
+        {"op":"rect","x":29,"y":11,"w":2,"h":1,"color":"deep"},
+        {"op":"rect","x":26,"y":16,"w":2,"h":1,"color":"deep"},
+        {"op":"rect","x":6,"y":20,"w":2,"h":1,"color":"deep"},
+        {"op":"rect","x":15,"y":16,"w":1,"h":1,"color":"deep"},
+        {"op":"rect","x":12,"y":24,"w":2,"h":1,"color":"deep"},
+        {"op":"rect","x":20,"y":23,"w":1,"h":1,"color":"deep"},
+        {"op":"polygon","points":[[24,28],[26,26],[31,25],[30,28],[27,29],[24,29]],"filled":true,"color":"ink"},
+        {"op":"rect","x":25,"y":28,"w":1,"h":1,"color":"ochre"},
+        {"op":"polygon","points":[[27,27],[30,26],[29,28],[27,28]],"filled":true,"color":"rock"},
+        {"op":"rect","x":29,"y":27,"w":1,"h":1,"color":"slate"}
+      ]
+    },
+    {
+      "name": "daga_en_suelo",
+      "ops": [
+        {"op":"polygon","points":[[24,28],[26,26],[31,25],[30,28],[27,29],[24,29]],"filled":true,"color":"ink"},
+        {"op":"rect","x":25,"y":28,"w":1,"h":1,"color":"ochre"},
+        {"op":"polygon","points":[[27,27],[30,26],[29,28],[27,28]],"filled":true,"color":"rock"},
+        {"op":"rect","x":29,"y":27,"w":1,"h":1,"color":"slate"}
+      ]
+    }
+  ]
+}
