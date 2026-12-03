@@ -7,3 +7,9 @@ La [hoja transparente](ojos-spritesheet.png) mide 64×32; cada pose ocupa 16×32
 ```sh
 pixelai render samples/jugador-topdown/ojos-referencia/ojos-esmeralda.json -o esmeralda.png --fresh --qa-strict
 ```
+
+## Ámbar entornado v2
+
+Conserva la expresión entornada con un escalón en la esquina externa de la pestaña superior, blanco cálido a ambos lados del iris y sin línea oscura inferior. La silueta, las cejas, la nariz y la boca no cambian. La hoja de las cuatro expresiones anteriores se conserva.
+
+[Comparación](ambar-v2-comparacion.png) · [PNG transparente de 16×32](ojos-ambar-v2.png) · [Receta editable](ojos-ambar-v2.json)
