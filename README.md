@@ -1,0 +1,2 @@
+# PixelBot
+CLI tool.
