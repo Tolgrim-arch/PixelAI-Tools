@@ -3,7 +3,7 @@
 from collections import deque
 import math
 import random
-from pixelai.color import RGBA, TRANSPARENT, bayer_threshold, brighten, darken, dither_band_index
+from pixelai.color import RGBA, TRANSPARENT, bayer2_threshold, bayer_threshold, brighten, darken, dither_band_index
 
 
 class Canvas:
@@ -392,15 +392,17 @@ class Canvas:
         mode: str = "checker",
         ratio: float = 0.5,
     ) -> None:
-        """Fill a rectangle with a 2-color checkerboard or 4x4 Bayer ordered dither pattern."""
+        """Fill a rectangle with a checkerboard or a canvas-anchored Bayer pattern."""
         if w <= 0 or h <= 0:
             return
-        use_bayer = mode.lower() in ("bayer", "bayer4", "bayer_4x4")
+        modes = {"bayer": bayer_threshold, "bayer4": bayer_threshold, "bayer_4x4": bayer_threshold,
+                 "bayer2": bayer2_threshold, "bayer2x2": bayer2_threshold, "bayer_2x2": bayer2_threshold}
+        threshold = modes.get(mode.lower())
         t = max(0.0, min(1.0, float(ratio)))
         for py in range(y, y + h):
             for px in range(x, x + w):
-                if use_bayer:
-                    col = color_b if bayer_threshold(px, py) < t else color_a
+                if threshold is not None:
+                    col = color_b if threshold(px, py) < t else color_a
                 else:
                     col = color_a if (px + py) % 2 == 0 else color_b
                 self.set_pixel(px, py, col)

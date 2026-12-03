@@ -70,10 +70,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "grid", "x": 0, "y": 0, "rows": ["..oo..", ".oggo."]},
     },
     "dither": {
-        "summary": "Fill a rectangle with checkerboard or Bayer 4x4 ordered dithering.",
+        "summary": "Fill a rectangle with checkerboard or ordered Bayer 2x2 / 4x4 dithering.",
         "required": ["x", "y", "w", "h", "color_a", "color_b"],
         "optional": ["mode", "ratio"],
-        "example": {"op": "dither", "x": 0, "y": 0, "w": 16, "h": 16, "color_a": "grass", "color_b": "grass_d", "mode": "bayer4", "ratio": 0.5},
+        "example": {"op": "dither", "x": 0, "y": 0, "w": 16, "h": 16, "color_a": "grass", "color_b": "grass_d", "mode": "bayer2x2", "ratio": 0.5},
     },
     "band_gradient": {
         "summary": "Flat color bands with Bayer 4x4 dithering strictly along band edges.",

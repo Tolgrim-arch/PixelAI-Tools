@@ -218,6 +218,14 @@ MATERIAL_PRESETS: dict[str, dict[str, object]] = {
 }
 
 
+BAYER_2X2: tuple[float, ...] = tuple((v + 0.5) / 4.0 for v in (0, 2, 3, 1))
+
+
+def bayer2_threshold(x: int, y: int) -> float:
+    """Return the normalized 2x2 Bayer threshold for a canvas coordinate."""
+    return BAYER_2X2[((y & 1) << 1) | (x & 1)]
+
+
 BAYER_4X4: tuple[float, ...] = tuple(
     (v + 0.5) / 16.0
     for v in (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)

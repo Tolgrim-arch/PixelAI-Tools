@@ -79,7 +79,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - `{"op": "polygon", "points": [[0,0], [8,4], [0,8]], "color": "roof", "filled": true}`
 - `{"op": "fill", "x": 4, "y": 4, "color": "water"}`
 - `{"op": "grid", "x": 0, "y": 0, "rows": ["..oo..", ".oggo."]}` (`.` and ` ` = transparent)
-- `{"op": "dither", "x": 0, "y": 0, "w": 8, "h": 8, "color_a": "grass", "color_b": "grass_d", "mode": "checker|bayer4", "ratio": 0.5}`
+- `{"op": "dither", "x": 0, "y": 0, "w": 8, "h": 8, "color_a": "grass", "color_b": "grass_d", "mode": "checker|bayer2x2|bayer4", "ratio": 0.5}`
 - `{"op": "band_gradient", "x": 0, "y": 0, "w": 32, "h": 16, "ramp": ["#263b4d", "#4c7c9e", "#9bd4e8"], "direction": "vertical|horizontal|diagonal|radial", "strip": 0.33}` (Flat color bands with 4x4 Bayer dithering strictly along band edges; also accepts `"hue_ramp": {"n": 5, "hue": 120}`)
 - `{"op": "solid", "primitives": [{"type": "capsule", "ax": 16, "ay": 10, "bx": 16, "by": 24, "ra": 5, "rb": 7}, {"type": "ellipse", "x": 16, "y": 8, "rx": 5, "ry": 4}], "ramp": [...], "k": 0.8, "inflate": 0, "dither_strip": 0}` (Smooth-min SDF metaball union with normal-mapped lighting)
 - `{"op": "flame", "x": 16, "ground": 30, "height": 22, "width": 7, "embers": 4}` / `{"op": "smoke", "x": 16, "ground": 28, "height": 32, "width": 2.5, "warp": 18}` (Deterministic FBM + warp organic effects; auto-animates across `frame_count`)
