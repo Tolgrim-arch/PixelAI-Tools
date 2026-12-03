@@ -2,6 +2,7 @@
 
 from typing import Any
 from pixelai.color import RGBA, parse_color
+from pixelai.craft import profile as craft_profile
 
 _RAW_PALETTES: dict[str, dict[str, str]] = {
     "pico8": {
@@ -125,6 +126,10 @@ _PALETTE_TAGS: dict[str, list[str]] = {
     "resurrect64": ["64-color", "indie", "rich", "versatile"],
 }
 
+
+_CRAFT = craft_profile()
+_RAW_PALETTES[_CRAFT["palette_name"]] = _CRAFT["palette"]
+_PALETTE_TAGS[_CRAFT["palette_name"]] = ["pixelbot", "13-color", "hue-shifted", "shared-ramps"]
 
 def list_palettes() -> dict[str, dict[str, str]]:
     """Return all built-in palette definitions."""

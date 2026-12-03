@@ -1,6 +1,6 @@
 # Manzana V3: luz, color y brillo
 
-Sprite de inventario de 32×32, transparente, dibujado con tramos de píxeles opacos en PixelBot. La V2 se conserva como referencia.
+Sprite de inventario de 32×32, transparente, dibujado con tramos de píxeles opacos en PixelBot. La V2 se conserva como referencia. En PixelBot, la V3 usa el perfil ejecutable `pixelbot_craft` con la paleta compartida `pixelbot13`. El GIF valida la misma máscara alfa que el primer fotograma y un presupuesto de hasta cuatro píxeles por fotograma, sin un segundo contorno automático.
 
 | Técnica | Aplicación en V3 |
 | --- | --- |

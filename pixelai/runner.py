@@ -9,7 +9,7 @@ from pixelai.exporter import extract_spec_from_png
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.schema import lint_op_fields, lint_post_fields
-from pixelai import autotile, building, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
+from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
 
 
 _GENERATOR_OPS = frozenset({
@@ -760,10 +760,13 @@ def _resolve_post_ops(
     profile_cfg: dict[str, Any] = {}
     if profile_name:
         key = str(profile_name).strip().lower()
-        if key not in _STYLE_PROFILES:
-            avail = ", ".join(sorted(_STYLE_PROFILES))
+        if key == craft.PROFILE_ID:
+            profile_cfg = craft.profile()["outline"]
+        elif key in _STYLE_PROFILES:
+            profile_cfg = _STYLE_PROFILES[key]
+        else:
+            avail = ", ".join(sorted([*_STYLE_PROFILES, craft.PROFILE_ID]))
             raise ValueError(f"Unknown style_profile {profile_name!r}. Available: {avail}")
-        profile_cfg = _STYLE_PROFILES[key]
 
     raw_post = list(spec.get("post", []))
 
@@ -779,9 +782,10 @@ def _resolve_post_ops(
             if lum < 65:
                 fallback_col = "0"
         default_col = spec.get("outline_color", fallback_col)
-        outline_op: dict[str, Any] = {"op": "outline", "color": default_col, **profile_cfg}
-        if spec.get("auto_pad"):
-            outline_op["auto_pad"] = True
+        outline_op: dict[str, Any] = {"op": "outline", **profile_cfg,
+                                     "color": spec.get("outline_color", profile_cfg.get("color", default_col))}
+        if "auto_pad" in spec:
+            outline_op["auto_pad"] = bool(spec["auto_pad"])
         # Insert before 'scale' so the outline stays 1px in art resolution
         out_ops = []
         inserted = False
@@ -849,6 +853,7 @@ def _apply_post(
                 selout_lit=selout_lit,
                 selout_shade=selout_shade,
                 light_dir=light_dir,
+                exterior_only=bool(post.get("exterior_only", False)),
             )
         elif kind == "recolor_material":
             targets = (
@@ -1150,7 +1155,7 @@ def _ordered_layers(spec: dict[str, Any]) -> list[dict[str, Any]]:
 
 def run_layers(spec: dict[str, Any]) -> list[tuple[str, Canvas]]:
     """Render each visible named layer in `spec['layers']` (sorted back-to-front by `z`) into its own Canvas."""
-    spec = _resolve_style_ref(_resolve_extends(spec))
+    spec = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
     width = int(spec["width"])
     height = int(spec["height"])
     palette = resolve_palette(spec.get("palette"), spec.get("palette_ext"))
@@ -1225,8 +1230,9 @@ def _apply_animation_post(
 
 def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     """Execute a spec into one or more post-processed frames and their names."""
-    spec = _resolve_style_ref(_resolve_extends(spec))
+    spec = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
     from pixelai.runtime_contract import attach_runtime
+    craft_checks = craft.settings(spec)
     width = int(spec["width"])
     height = int(spec["height"])
     palette = resolve_palette(spec.get("palette"), spec.get("palette_ext"))
@@ -1281,7 +1287,10 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
                 palette=palette,
                 total_frames=spec.get("frame_count"),
             )
-            return fx_frames, [f"frame_{i}" for i in range(len(fx_frames))]
+            names = [f"frame_{i}" for i in range(len(fx_frames))]
+            craft.review(fx_frames, names, craft_checks)
+            return fx_frames, names
+        craft.review([base_frame], ["frame_0"], craft_checks)
         return [base_frame], ["frame_0"]
 
     total = len(raw_frames)
@@ -1301,6 +1310,7 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     frames = _apply_animation_post(frames, post_ops, palette)
     if fx_list:
         frames = fx.apply_fx_pipeline(frames, fx_list, palette=palette)
+    craft.review(frames, names, craft_checks)
     return frames, names
 
 

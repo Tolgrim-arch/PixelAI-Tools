@@ -247,7 +247,7 @@ OP_SPECS["ui_rig"]["notes"] = [
 
 
 POST_OP_SPECS: dict[str, dict[str, Any]] = {
-    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir"]},
+    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir", "exterior_only"]},
     "recolor_material": {"required": ["material"], "optional": ["target_colors", "reflectance", "recolor_outline"]},
     "drop_shadow": {"required": [], "optional": ["dx", "dy", "color"]},
     "pad": {"required": [], "optional": ["size"]},
@@ -395,7 +395,12 @@ def build_json_schema() -> dict[str, Any]:
             "palette": {"oneOf": [{"type": "string", "enum": palette_names}, {"type": "object"}]},
             "palette_ext": {"type": "object", "additionalProperties": {"type": "string"}},
             "style": {"type": "string", "enum": ["ext_outline", "lineless"]},
-            "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd"]},
+            "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd", "pixelbot_craft"]},
+            "craft": {"type": "object", "additionalProperties": False, "properties": {
+                "max_colors": {"type": "integer", "minimum": 1},
+                "lock_silhouette": {"type": "boolean"},
+                "subpixel_budget": {"type": "integer", "minimum": 0},
+            }},
             "outline_color": {"type": "string"},
             "auto_pad": {"type": "boolean"},
             "fresh": {"type": "boolean"},

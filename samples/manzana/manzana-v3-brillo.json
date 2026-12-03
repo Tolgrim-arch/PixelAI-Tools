@@ -1,5 +1,7 @@
 {
   "extends": "manzana-v3.json",
+  "style": "lineless",
+  "craft": {"lock_silhouette": true, "subpixel_budget": 4},
   "durations_ms": [
     760,
     140,

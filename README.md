@@ -278,6 +278,28 @@ For animated specs, `outline` with `auto_pad: true` adds the same one-pixel
 transparent margin on all sides of every frame if any frame touches the border
 at that outline stage. Runtime coordinates shift with the artwork.
 
+### PixelBot Craft
+
+For new PixelBot sprites, use `"style_profile": "pixelbot_craft"`. It selects
+the shared `pixelbot13` palette unless you supply another, and draws
+a light-directed, color-tinted one-pixel outline only on the outside of the
+silhouette. Transparent holes stay open; automatic padding is shared across
+frames. Use `"style": "lineless"` to keep hand-authored edges without adding
+an outline pass.
+
+```bash
+pixelai guide --craft
+pixelai validate samples/manzana/manzana-v3-brillo.json
+```
+
+Use `"craft": {"lock_silhouette": true, "subpixel_budget": 4}` for color-only
+motions: every rendered frame must preserve the first frame's dimensions and
+alpha mask, and may change up to four visible RGB pixels relative to it. This
+is optional for walk and action cycles. The profile warns when the total
+visible palette exceeds 24 colors; override with `craft.max_colors`. It never
+quantizes, dithers, or blurs the art automatically. Compose light/shadow
+clusters and place any intermediate colors intentionally.
+
 ### Run Your First Commands
 ```bash
 # Discover all commands and op primitives

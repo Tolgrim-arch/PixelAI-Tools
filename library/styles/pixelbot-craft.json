@@ -1,0 +1,65 @@
+{
+  "id": "pixelbot_craft",
+  "palette_name": "pixelbot13",
+  "palette": {
+    "ink": "#46233F",
+    "plum": "#6B2852",
+    "berry": "#9C305E",
+    "carmin": "#BF3D58",
+    "rojo": "#D55052",
+    "coral": "#EF7056",
+    "melocoton": "#FFA46D",
+    "crema": "#FBD59A",
+    "oliva": "#777A44",
+    "hoja": "#9CAE57",
+    "lima": "#C3CE72",
+    "madera": "#9A5547",
+    "tallo": "#C58354"
+  },
+  "ramps": {
+    "fruit": [
+      "ink",
+      "plum",
+      "berry",
+      "carmin",
+      "rojo",
+      "coral",
+      "melocoton",
+      "crema"
+    ],
+    "leaf": [
+      "ink",
+      "oliva",
+      "hoja",
+      "lima"
+    ],
+    "wood": [
+      "ink",
+      "madera",
+      "tallo",
+      "crema"
+    ]
+  },
+  "outline": {
+    "color": "#46233f",
+    "selout": true,
+    "directional_selout": true,
+    "selout_amount": 0.68,
+    "light_dir": [
+      -1,
+      -1
+    ],
+    "auto_pad": true,
+    "exterior_only": true
+  },
+  "checks": {
+    "max_colors": 24
+  },
+  "art_direction": [
+    "Design a readable silhouette and broad, directional clusters before small detail.",
+    "Use hue-shifted light and shadow ramps; share colors between materials when possible.",
+    "Review at native size. Place opaque AA pixels only where they improve a curve or focal edge.",
+    "Use dithering intentionally for optical mixing, texture, or a deliberate retro style; do not add it by default.",
+    "For subpixel accents, keep the silhouette fixed and shift the color weight of a small interior cluster."
+  ]
+}

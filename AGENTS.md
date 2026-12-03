@@ -19,6 +19,11 @@
   Co-authored-by: Codex <noreply@openai.com>
   ```
 
+## PixelBot Craft for New Art
+- Use `"style_profile": "pixelbot_craft"` in new PixelBot art specs. Run `pixelai guide --craft` for the shared ramps, contour defaults, and animation checks.
+- Build readable silhouettes and directional color clusters first. Use hand-placed AA and dithering only when they support the intended material and readability.
+- For color-only animation, declare a small `craft.subpixel_budget` and keep the silhouette fixed. Review sprites at native size. Preserve the compatibility of existing specs unless asked to update them.
+
 ## Core Constraints
 - **100% CLI:** Executed directly via CLI (Python). Do **not** build, bundle, or distribute `.exe` binaries.
 - **Built-in Help:** Every command and subcommand must provide clear, concise `--help` documentation so agents and users can discover usage without reading source code.

@@ -1,5 +1,6 @@
 """Post-processing filters for pixel art canvases."""
 
+from collections import deque
 from copy import deepcopy
 
 from pixelai.canvas import Canvas
@@ -50,6 +51,33 @@ def _blend_selout(neighbor: RGBA, base_ink: RGBA, amount: float) -> RGBA:
     return (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), 255)
 
 
+def _outside_background(canvas: Canvas) -> set[tuple[int, int]]:
+    """Four-connected transparency (including ground shadows) reachable from an edge."""
+    w, h = canvas.width, canvas.height
+    outside: set[tuple[int, int]] = set()
+    queue = deque()
+
+    def enqueue(x: int, y: int) -> None:
+        if not canvas.in_bounds(x, y) or (x, y) in outside:
+            return
+        idx = y * w + x
+        if canvas.pixels[idx][3] == 0 or idx in canvas.shadow_pixels:
+            outside.add((x, y))
+            queue.append((x, y))
+
+    for x in range(w):
+        enqueue(x, 0)
+        enqueue(x, h - 1)
+    for y in range(h):
+        enqueue(0, y)
+        enqueue(w - 1, y)
+    while queue:
+        x, y = queue.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            enqueue(x + dx, y + dy)
+    return outside
+
+
 def outline(
     canvas: Canvas,
     color: RGBA,
@@ -61,6 +89,7 @@ def outline(
     selout_lit: RGBA | None = None,
     selout_shade: RGBA | None = None,
     light_dir: tuple[int, int] = (-1, -1),
+    exterior_only: bool = False,
 ) -> Canvas:
     """Add a 1px outline (flat, selective, or light-directional) around opaque pixels."""
     if canvas.touches_border():
@@ -72,6 +101,7 @@ def outline(
                 "1px outline was clipped at the edge (use larger canvas, y>=1, or auto_pad=true)."
             )
 
+    outside = _outside_background(canvas) if exterior_only else None
     out = canvas.copy()
     out.mark_no_outline = False
     out.mark_shadow = False
@@ -81,6 +111,8 @@ def outline(
 
     for y in range(canvas.height):
         for x in range(canvas.width):
+            if outside is not None and (x, y) not in outside:
+                continue
             idx = y * canvas.width + x
             # Outline can be drawn on transparent pixels OR over ground shadow / no_outline pixels
             if (

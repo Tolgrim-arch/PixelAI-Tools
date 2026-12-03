@@ -455,6 +455,10 @@ def _cmd_extract(args: argparse.Namespace) -> int:
 
 
 def _cmd_guide(args: argparse.Namespace) -> int:
+    if args.craft:
+        from pixelai.craft import guide
+        print(guide())
+        return 0
     if getattr(args, "style", None):
         from pixelai.style_profile import format_style_guide, load_style_profile
         print(format_style_guide(load_style_profile(args.style)))
@@ -969,6 +973,7 @@ def build_parser() -> argparse.ArgumentParser:
     guide_p.add_argument("--list", action="store_true", help="Print a compact, token-efficient index of all ops and palettes.")
     guide_p.add_argument("--op", default=None, help="Print focused documentation and JSON example for a single op or post op.")
     guide_p.add_argument("--style", default=None, help="Print an agent-ready style brief from a `.style.json` profile.")
+    guide_p.add_argument("--craft", action="store_true", help="Show PixelBot Craft palette, outline, and animation checks.")
     guide_p.set_defaults(func=_cmd_guide)
 
     style_p = sub.add_parser(

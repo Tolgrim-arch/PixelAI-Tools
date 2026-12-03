@@ -2,21 +2,8 @@
   "width": 32,
   "height": 32,
   "style": "lineless",
-  "palette": {
-    "ink": "#46233F",
-    "plum": "#6B2852",
-    "berry": "#9C305E",
-    "carmin": "#BF3D58",
-    "rojo": "#D55052",
-    "coral": "#EF7056",
-    "melocoton": "#FFA46D",
-    "crema": "#FBD59A",
-    "oliva": "#777A44",
-    "hoja": "#9CAE57",
-    "lima": "#C3CE72",
-    "madera": "#9A5547",
-    "tallo": "#C58354"
-  },
+  "style_profile": "pixelbot_craft",
+  "palette": "pixelbot13",
   "ops": [
     {"op": "rect", "x": 17, "y": 3, "w": 1, "h": 1, "color": "madera"},
     {"op": "rect", "x": 18, "y": 3, "w": 1, "h": 1, "color": "ink"},
