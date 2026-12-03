@@ -13,3 +13,9 @@ pixelai render samples/jugador-topdown/ojos-referencia/ojos-esmeralda.json -o es
 Conserva la expresión entornada con un escalón en la esquina externa de la pestaña superior, blanco cálido a ambos lados del iris y sin línea oscura inferior. La silueta, las cejas, la nariz y la boca no cambian. La hoja de las cuatro expresiones anteriores se conserva.
 
 [Comparación](ambar-v2-comparacion.png) · [PNG transparente de 16×32](ojos-ambar-v2.png) · [Receta editable](ojos-ambar-v2.json)
+
+## Ámbar entornado v3
+
+La pestaña superior tiene un escalón en el extremo; la ceja más corta deja aire encima. El iris tiene una columna continua de color, con sombra arriba y ámbar abajo, y la esclera forma bloques claros a ambos lados en vez de puntos alternados. El borde inferior queda sin trazar.
+
+[Comparación con v2](ambar-v3-comparacion.png) · [PNG transparente de 16×32](ojos-ambar-v3.png) · [Receta editable](ojos-ambar-v3.json)
