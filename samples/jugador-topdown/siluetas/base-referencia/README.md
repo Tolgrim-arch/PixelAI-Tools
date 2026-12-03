@@ -23,3 +23,9 @@ Se redibuja solo la cabeza: parte superior más plana, mandíbula de base horizo
 La figura visible mide 12×28 px dentro del mismo lienzo de 16×32. La cabeza conserva una coronilla corta y una base de mandíbula plana, y las orejas de dos filas. Los brazos caen cerca del torso; las manos se rematan sin picos y las piernas tienen una transición de muslo a tobillo y pie. Sigue siendo una sola pose frontal sin pintar.
 
 [Comparación](comparacion-v3.png) · [PNG](base-frontal-v3.png) · [Receta](base-frontal-v3.json)
+
+## V4 · Construcción por masas
+
+La referencia de personalización se usó para comparar relaciones de tamaño y conexiones, no como archivo de producción. Se bloquearon cabeza, torso, brazos y piernas antes de limpiar el contorno. La figura visible mide 14×25 px en el lienzo de 16×32. Orejas de 2 px, manos redondeadas sin dedos dibujados y huecos abiertos entre los brazos y el torso. Una sola pose sin pintar.
+
+[Vista sobre baldosas](vista-v4.png) · [PNG](base-frontal-v4.png) · [Receta](base-frontal-v4.json)
