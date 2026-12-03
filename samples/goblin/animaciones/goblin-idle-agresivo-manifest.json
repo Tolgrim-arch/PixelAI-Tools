@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "asset_id": "goblin_salvaje",
+  "texture": "goblin-idle-agresivo.png",
+  "frames": [
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "0",
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 270
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "1",
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "2",
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 150
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "3",
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 110
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "4",
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 210
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle_agresivo",
+      "id": "5",
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 160
+    }
+  ],
+  "clips": {
+    "idle_agresivo": {
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "loop": true
+    }
+  },
+  "transitions": [],
+  "texture_sha256": "f6798ed6bf0139e45ef9f3278d7fc3d16f05f81e05ec236e6bf3430e97e9fdff"
+}
