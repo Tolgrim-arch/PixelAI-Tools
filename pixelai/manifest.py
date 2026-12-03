@@ -171,6 +171,8 @@ def simulate(source):
 
 
 def register(sub):
+    from pixelai.animation_qa import register as register_animation_qa
+    register_animation_qa(sub)
     from pixelai.motion_qa import register as register_motion
     register_motion(sub)
     parser = sub.add_parser("simulate", help="Validate a universal manifest and trace exported clip timing (experimental).")

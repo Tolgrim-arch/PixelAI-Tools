@@ -1,0 +1,48 @@
+# Detector de fallos de animación
+
+`animation-check` encuentra defectos medibles en los **cuadros exportados**, sin necesitar anotar cada pose. Añade las reglas de `motion-check` cuando quieras comprobar pies, agarres y empalmes específicos. No cambia el sprite ni juzga si una pose o efecto intencional se ve bien.
+
+## Cómo usarlo
+
+```sh
+# Auditar el atlas del goblin y sus 8 anclajes / empalmes de referencia.
+pixelai animation-check samples/goblin/animaciones/goblin-acciones-manifest.json \
+  --rules samples/goblin/animaciones/goblin-motion-check.json --strict
+
+# Ver los fallos en una copia alterada a propósito, con cuadros vecinos marcados.
+pixelai animation-check samples/animation-check/goblin-fallos.gif \
+  --json --sheet /tmp/reporte.png
+
+# PNG en cuadrícula: indica el ancho y alto nativos de la celda, cuántas utilizas y su FPS.
+pixelai animation-check tira.png --cell 32 32 --frames 8 --fps 10 --loop
+```
+
+Para GIF se respetan sus duraciones y el indicador de repetición. Usa `--once` si el GIF se repite solo para la galería, o `--loop` para forzar la revisión del empalme. Con manifiesto se usan sus nombres de clips, rectángulos, tiempos, pivotes y bandera de bucle; el hash protege la asociación con el atlas. Una cuadrícula PNG se lee de izquierda a derecha y de arriba abajo. Para detectar un píxel aislado a tamaño del juego, analiza el **export nativo**, no un GIF ampliado previamente.
+
+## Qué busca
+
+| Código | Señal que verifica |
+| --- | --- |
+| `empty_frame` | No hay píxeles visibles en un cuadro de personaje. |
+| `duration_missing` | El cuadro no tiene un tiempo positivo. |
+| `partial_alpha` | Hay píxeles semitransparentes en el perfil de personaje. |
+| `duplicate_frame` | Dos cuadros seguidos son idénticos, incluido su pivote. Una pausa larga puede ser intencional. |
+| `timing_spike` | Un cuadro interior dura al menos 320 ms y al menos cuatro veces lo que dura el vecino más largo. |
+| `border_pop` | Una pose toca un borde que ninguno de sus vecinos toca. Es un indicio, no prueba de recorte. |
+| `stray_pixel` | Un grupo separado de uno o dos píxeles aparece solo en el cuadro central. |
+| `silhouette_pop` | El cuadro central cambia el área de silueta al menos 35 % frente a ambos vecinos, los cuales se parecen entre sí. |
+| `palette_flicker` | Al menos 42 % de los píxeles cambian y vuelven a su color anterior, con siluetas casi iguales entre los tres cuadros. |
+| `rough_loop_seam` | En un bucle, el corte final→inicio cambia al menos 40 % y más de 1,8 veces el salto típico (mediana) del clip. |
+
+Los porcentajes usan la unión de los píxeles visibles de dos cuadros. El análisis los alinea por pivote si hay un manifiesto. Las reglas explícitas comprueban apoyos plantados, puntos visibles y contiguos, y diferencias de pose/suelo entre clips: [documentación de motion-check](motion-check.md).
+
+### Aviso frente a error
+
+- Un cuadro vacío en perfil `sprite`, una duración ausente o una regla de anclaje incumplida hacen fallar el comando. El resto son avisos. `--strict` también falla con avisos; en JSON, `gate_passed` refleja ese resultado.
+- Para efectos como humo, destellos o partículas, usa `--profile vfx`. Permite cuadros vacíos y no marca semitransparencia, fragmentos, cambios de silueta/color ni bordes de un solo cuadro. La comprobación de tiempos y el empalme del bucle siguen activos.
+- Usa `--ignore CÓDIGO` para una decisión artística documentada. Puede repetirse. No silencia una regla explícita de movimiento.
+- El informe muestra índices de cuadro desde **0 dentro del clip**, más el ID de la celda del atlas. El PNG muestra hasta 18 hallazgos y sus cuadros vecinos; el JSON lista todos. Una regla de otro asset aparece como texto para no mostrar por error un cuadro de otra hoja.
+
+## Casos de verificación
+
+El [goblin alterado](../samples/animation-check/README.md) prueba seis fallos visibles. El goblin aprobado, su reposo agresivo y el estallido VFX sirven de controles limpios. Las pruebas también cubren alfa parcial, duración ausente, cuadros repetidos, bucles, lectura de PNG/GIF, y el uso de reglas de anclajes sin cambiar el arte. La revisión a 1× sigue siendo el paso final para actuación, intención, anatomía y física.
