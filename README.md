@@ -289,8 +289,24 @@ an outline pass.
 
 ```bash
 pixelai guide --craft
-pixelai validate samples/manzana/manzana-v3-brillo.json
+pixelai validate samples/bistec/32-v2/crudo.json --fresh
+pixelai render samples/bistec/32-v2/crudo.json -o crudo.png --fresh
 ```
+
+Pixel-perfect output is the default: `craft.pixel_perfect` makes render and
+validate reject partially transparent pixels in the final frames. Set it to
+`false` only when the asset intentionally needs an effect such as smoke,
+glow or translucent glass. For fixed-size assets, `craft.lock_canvas_size`
+rejects any final frame whose size differs from the declared canvas, including
+unintended outline padding. Leave a native margin or disable auto padding when
+appropriate. The profile does not modify the pixels to pass these checks.
+
+Build light and shadow as directional clusters, not rings. Lighten the
+lit outline, deepen the shaded side, and use opaque bridge pixels only where
+the interior shadow boundary or a curve needs them. Review at 1× first, then
+use integer nearest-neighbor zoom. The [approved steak V2](samples/bistec/32-v2/README.md)
+shows these techniques across four aligned 32×32 variants. Composition,
+banding and material readability still require visual judgment.
 
 Use `"craft": {"lock_silhouette": true, "subpixel_budget": 4}` for color-only
 motions: every rendered frame must preserve the first frame's dimensions and
@@ -300,7 +316,7 @@ visible palette exceeds 24 colors; override with `craft.max_colors`. It never
 quantizes, dithers, or blurs the art automatically. Compose light/shadow
 clusters and place any intermediate colors intentionally.
 
-For small assets, compare a clean version and a subtly dithered one at native size.
+For optical mixing or texture, compare a clean version and a subtly dithered one at native size. Keep smooth skin clean unless the texture is an intentional design choice.
 Use `dither_pairs` for controlled two-pixel groups along a light/shadow boundary
 when a checkerboard reads as noise. Supply a bridge color and its allowed
 source colors. The filter rejects boundary pixels, overlapping pairs and

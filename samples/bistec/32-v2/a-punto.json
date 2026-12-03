@@ -22,7 +22,9 @@
     "toast": "#613334"
   },
   "craft": {
-    "max_colors": 16
+    "max_colors": 16,
+    "pixel_perfect": true,
+    "lock_canvas_size": true
   },
   "layers": [
     {"name": "silueta_canto_y_bisel", "z": 0, "ops": [

@@ -409,6 +409,8 @@ def build_json_schema() -> dict[str, Any]:
             "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd", "pixelbot_craft"]},
             "craft": {"type": "object", "additionalProperties": False, "properties": {
                 "max_colors": {"type": "integer", "minimum": 1},
+                "pixel_perfect": {"type": "boolean", "default": True},
+                "lock_canvas_size": {"type": "boolean", "default": False},
                 "lock_silhouette": {"type": "boolean"},
                 "subpixel_budget": {"type": "integer", "minimum": 0},
             }},

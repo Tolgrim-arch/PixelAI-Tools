@@ -19,10 +19,13 @@
   Co-authored-by: Codex <noreply@openai.com>
   ```
 
-## PixelBot Craft for New Art
-- Use `"style_profile": "pixelbot_craft"` in new PixelBot art specs. Run `pixelai guide --craft` for the shared ramps, contour defaults, and animation checks.
-- Build readable silhouettes and directional color clusters first. Use hand-placed AA and dithering only when they support the intended material and readability.
-- For color-only animation, declare a small `craft.subpixel_budget` and keep the silhouette fixed. Review sprites at native size. Preserve the compatibility of existing specs unless asked to update them.
+## PixelBot Craft for New Art (Mandatory)
+- **Always aim for pixel-perfect work.** Start at the intended native resolution with whole-pixel coordinates. Export and inspect at 1×; use integer nearest-neighbor zoom for close review. Use `"style_profile": "pixelbot_craft"` and run `pixelai guide --craft` before drawing. Keep the binary-alpha check on unless the material intentionally needs translucency, such as glass or smoke. Lock the canvas size for fixed-grid assets.
+- **Draw form with clusters.** Establish a single light direction; block the silhouette and make connected groups for light, midtone, and shadow. Give the top, bevel and side different values. Do not shade in concentric rings or trace parallel bands around the form. Use hue-shifted ramps and share compatible colors.
+- **Use selective edges.** Lighten the lit outline and deepen the shadow-facing outline with colored ink. Add a few **opaque** intermediate pixels on the inner shadow boundary or only where they help an important curve. Remove purposeless isolated pixels. If you draw the contour yourself, use `"style": "lineless"` to avoid a second outline pass.
+- **Use dithering only when it earns its pixels.** Use it locally for optical mixing or texture, not on smooth skin that should read cleanly. Compare with an untextured version at 1×. Prefer sparse, low-contrast `dither_pairs` when Bayer or a checkerboard reads as noise.
+- **Verify the deliverable.** Run `pixelai validate` and `pixelai render`. Check readability and volume by eye at 1× and at integer zoom, ideally on the intended backgrounds. Keep dimensions, silhouette and anchors consistent for interchangeable sprites; use `craft.lock_silhouette` and a small `craft.subpixel_budget` for color-only idle/glints, not for intentional silhouette motion.
+- **Reproduce the approved examples.** The [32×32 steak V2](samples/bistec/32-v2/README.md) shows form, relief and aligned cooking variants. The [apple V5](samples/manzana/NOTAS-V5.md) shows controlled tramado. Prefer the version that reads better at 1×, not the one with more effects.
 
 ## Core Constraints
 - **100% CLI:** Executed directly via CLI (Python). Do **not** build, bundle, or distribute `.exe` binaries.

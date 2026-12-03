@@ -76,10 +76,15 @@ def test_craft_rejects_mutations_before_export(tmp_path, ops, reason):
 
 
 def test_craft_cli_guide_schema_and_apple(tmp_path):
-    assert "pixelbot13" in cli("guide", "--craft").stdout
+    guide = cli("guide", "--craft").stdout
+    for required in ("pixelbot13", "concentric rings", "inner shadow boundary", "smooth skin",
+                     "1x first", "samples/bistec/32-v2/README.md", "dither_pairs"):
+        assert required in guide
     props = build_json_schema()["properties"]
     assert "pixelbot_craft" in props["style_profile"]["enum"]
     assert "subpixel_budget" in props["craft"]["properties"]
+    assert props["craft"]["properties"]["pixel_perfect"]["default"] is True
+    assert props["craft"]["properties"]["lock_canvas_size"]["default"] is False
     source = Path(__file__).resolve().parents[1] / "samples" / "manzana"
     still, gif = tmp_path / "v3.png", tmp_path / "v3.gif"
     for specfile, out in [("manzana-v3.json", still), ("manzana-v3-brillo.json", gif)]:
@@ -96,3 +101,82 @@ def test_craft_cli_guide_schema_and_apple(tmp_path):
         data = [im.tobytes() for im in frames]
         assert max(sum(raw[i:i + 4] != reference[i:i + 4]
                        for i in range(0, len(reference), 4)) for raw in data) == 3
+
+
+@pytest.mark.parametrize("option", ["pixel_perfect", "lock_canvas_size"])
+def test_craft_requires_real_booleans(option):
+    with pytest.raises(ValueError, match=rf"craft\.{option} must be a boolean"):
+        run_frames(spec(craft={option: "false"}))
+
+
+@pytest.mark.parametrize("command", ["validate", "render"])
+def test_pixel_perfect_checks_final_alpha_in_each_frame(tmp_path, command):
+    s = spec(
+        style="lineless",
+        frames=[
+            {"name": "solid", "ops": [rect(2, 3, 1, 1)]},
+            {"name": "translucent", "ops": [rect(2, 3, 1, 1, "#ff663388")]},
+        ],
+    )
+    p = tmp_path / "sprite.json"
+    p.write_text(json.dumps(s), encoding="utf-8")
+    out = tmp_path / "sprite.png"
+    args = [command, p, *(["-o", out] if command == "render" else [])]
+    result = cli(*args)
+    assert result.returncode == 1
+    assert "translucent" in result.stderr
+    assert "alpha 0 or 255" in result.stderr
+    assert "136 at (2, 3)" in result.stderr
+    assert not out.exists()
+    s["craft"] = {"pixel_perfect": False}
+    p.write_text(json.dumps(s), encoding="utf-8")
+    result = cli(*args)
+    assert result.returncode == 0, result.stderr
+    assert run_frames(s)[0][1].get_pixel(2, 3) == (255, 102, 51, 136)
+
+
+def test_craft_rejects_partial_alpha_added_by_post_processing():
+    s = spec(style="lineless", ops=[rect(2, 2, 3, 3, "#d55052")],
+             post=[{"op": "drop_shadow", "dx": 1, "dy": 1, "color": "#30152680"}])
+    with pytest.raises(ValueError, match="pixel-perfect output requires alpha"):
+        run_frames(s)
+    s.pop("style_profile")
+    frame = run_frames(s)[0][0]
+    assert any(0 < p[3] < 255 for p in frame.pixels)
+
+
+def test_craft_can_lock_canvas_size_without_disabling_auto_pad_globally():
+    s = spec(ops=[rect(0, 2, 3, 3)], craft={"lock_canvas_size": True})
+    with pytest.raises(ValueError, match="craft.lock_canvas_size expects 8x8, got 10x10"):
+        run_frames(s)
+    s["ops"] = [rect(2, 2, 3, 3)]
+    frame = run_frames(s)[0][0]
+    assert (frame.width, frame.height) == (8, 8)
+
+
+def test_approved_steak_v2_recipes_match_the_sheet_and_native_pngs(tmp_path):
+    root = Path(__file__).resolve().parents[1] / "samples" / "bistec" / "32-v2"
+    order = ["crudo", "jugoso", "a-punto", "bien-cocido"]
+    alpha_masks = set()
+    variants = set()
+    with Image.open(root / "bistec-spritesheet.png") as sheet:
+        assert sheet.size == (128, 32)
+        for i, name in enumerate(order):
+            recipe = root / f"{name}.json"
+            data = json.loads(recipe.read_text(encoding="utf-8"))
+            assert data["craft"]["pixel_perfect"] is True
+            assert data["craft"]["lock_canvas_size"] is True
+            out = tmp_path / f"{name}.png"
+            result = cli("render", recipe, "-o", out, "--fresh", "--json")
+            assert result.returncode == 0, result.stderr
+            assert not json.loads(result.stdout)["warnings"]
+            with Image.open(out) as rendered, Image.open(root / f"{name}.png") as approved:
+                frame = rendered.convert("RGBA")
+                assert frame.size == (32, 32)
+                assert set(frame.getchannel("A").tobytes()) == {0, 255}
+                assert frame.tobytes() == approved.convert("RGBA").tobytes()
+                assert frame.tobytes() == sheet.crop((32 * i, 0, 32 * (i + 1), 32)).convert("RGBA").tobytes()
+                alpha_masks.add(frame.getchannel("A").tobytes())
+                variants.add(frame.tobytes())
+    assert len(alpha_masks) == 1
+    assert len(variants) == 4

@@ -34,22 +34,45 @@ def settings(spec: dict) -> dict | None:
     options = spec.get("craft", {})
     if not isinstance(options, dict):
         raise ValueError("craft must be an object")
-    unknown = options.keys() - {"max_colors", "lock_silhouette", "subpixel_budget"}
+    unknown = options.keys() - {"max_colors", "pixel_perfect", "lock_canvas_size", "lock_silhouette", "subpixel_budget"}
     if unknown:
         raise ValueError(f"Unknown craft option(s): {', '.join(sorted(unknown))}")
     checks = {**profile()["checks"], **options}
     for key, minimum in (("max_colors", 1), ("subpixel_budget", 0)):
         if key in checks and (type(checks[key]) is not int or checks[key] < minimum):
             raise ValueError(f"craft.{key} must be an integer >= {minimum}")
-    if "lock_silhouette" in checks and type(checks["lock_silhouette"]) is not bool:
-        raise ValueError("craft.lock_silhouette must be a boolean")
+    for key in ("pixel_perfect", "lock_canvas_size", "lock_silhouette"):
+        if key in checks and type(checks[key]) is not bool:
+            raise ValueError(f"craft.{key} must be a boolean")
+    if checks.get("lock_canvas_size"):
+        checks["expected_size"] = (int(spec["width"]), int(spec["height"]))
     return checks
 
 
 def review(frames: list[Canvas], names: list[str], checks: dict | None) -> None:
     if not checks or not frames:
         return
-    colors = {pixel for frame in frames for pixel in frame.pixels if pixel[3]}
+    expected_size = checks.get("expected_size")
+    colors = set()
+    pixel_perfect = checks.get("pixel_perfect")
+    for frame, name in zip(frames, names, strict=True):
+        size = (frame.width, frame.height)
+        if expected_size is not None and size != expected_size:
+            raise ValueError(
+                f"PixelBot Craft ({name}): craft.lock_canvas_size expects "
+                f"{expected_size[0]}x{expected_size[1]}, got {size[0]}x{size[1]}"
+            )
+        for idx, pixel in enumerate(frame.pixels):
+            alpha = pixel[3]
+            if pixel_perfect and alpha not in (0, 255):
+                x, y = idx % frame.width, idx // frame.width
+                raise ValueError(
+                    f"PixelBot Craft ({name}): pixel-perfect output requires alpha 0 or 255; "
+                    f"got {alpha} at ({x}, {y}). Use opaque bridge colors instead of alpha AA. "
+                    "Set craft.pixel_perfect=false only for intentional translucency."
+                )
+            if alpha:
+                colors.add(pixel)
     if len(colors) > checks["max_colors"]:
         frames[0].warnings.append(
             f"PixelBot Craft: {len(colors)} visible colors across the animation or sprite "
@@ -83,10 +106,18 @@ def guide() -> str:
         "Default outline: one pixel, light-directed, exterior only, auto-padded across frames.",
         'Set "style": "lineless" to keep a hand-drawn outline without adding another one.',
         f'Default color budget: {cfg["checks"]["max_colors"]} visible colors (warning, never quantization).',
+        'Default "craft.pixel_perfect": true. Render and validate reject partial alpha on final pixels.',
+        'Use "craft.pixel_perfect": false only for intentional translucency (e.g. glow, smoke, glass).',
+        'Use "craft.lock_canvas_size": true for fixed-size tiles or sprites; keep margins inside the canvas.',
         'Use "craft": {"lock_silhouette": true, "subpixel_budget": 4} for color-only animation.',
         "The subpixel budget compares each frame to the first and also locks its alpha mask.",
     ]
+    lines.append("Art direction (review by eye; render checks do not judge composition):")
     lines.extend(f"- {rule}" for rule in cfg["art_direction"])
+    lines.append("Review before delivery:")
+    lines.extend(f"- {step}" for step in cfg["review_workflow"])
+    lines.append("Reproducible PixelBot references (paths relative to the repository):")
+    lines.extend(f"- {name}: {path}" for name, path in cfg["references"].items())
     lines.append("Shared ramps:")
     lines.extend(f"- {material}: {', '.join(ramp)}" for material, ramp in cfg["ramps"].items())
     return "\n".join(lines)
