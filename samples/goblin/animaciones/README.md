@@ -52,8 +52,8 @@ El PNG publicado conserva la receta incrustada comprimida. Al regenerarlo puedes
 
 
 ### Muerte alternativa: estallido
-`goblin-muerte-estallido.png` es una hoja independiente de **224×32**, con siete cuadros de **32×32** y un ciclo de **1,18 s**. Comienza en la pose de guardia, se comprime, estalla en una nube verde y deja la daga en el suelo. El clip `death_burst` comparte el anclaje **(12, 30)** y no se repite en el juego. La muerte por caída se conserva en el atlas de acciones.
+`goblin-muerte-estallido.png` es una hoja independiente de **288×32**, con nueve cuadros de **32×32** y un ciclo de **1,32 s**. Comienza en la pose de guardia, se comprime, estalla en un destello verde y abre una sola onda de humo que se deshace en trozos. La daga cae, rebota y queda en el suelo. El clip `death_burst` comparte el anclaje **(12, 30)** y no se repite en el juego. La muerte por caída se conserva en el atlas de acciones.
 
 ```sh
-pixelai render goblin-muerte-estallido.json -o goblin-muerte-estallido.png --fresh --columns 7 --manifest goblin-muerte-estallido-manifest.json
+pixelai render goblin-muerte-estallido.json -o goblin-muerte-estallido.png --fresh --columns 9 --manifest goblin-muerte-estallido-manifest.json
 ```
