@@ -23,3 +23,25 @@ pixelai render goblin-walk.json -o goblin-walk.png --fresh --columns 8 --manifes
 ```sh
 pixelai render goblin-idle-agresivo.json -o goblin-idle-agresivo.png --fresh --columns 6 --manifest goblin-idle-agresivo-manifest.json
 ```
+
+### Acciones de plataformas
+`goblin-acciones.png` es un atlas transparente de **256×160**, con 34 celdas de **32×32** en ocho columnas y el mismo ancla **(12, 30)**. Carga el PNG y su manifiesto juntos. El motor del juego sigue controlando el desplazamiento y la gravedad.
+
+| Clip | Cuadros | Total | Comportamiento |
+| --- | ---: | ---: | --- |
+| `run_crouched` | 8 | 540 ms | Bucle |
+| `jump` | 4 | 410 ms | Carga, impulso, subida y ápice |
+| `fall` | 3 | 330 ms | Empieza en el mismo ápice; sostén el último cuadro hasta tocar suelo |
+| `land` | 4 | 360 ms | Contacto, compresión y vuelta a guardia |
+| `attack` | 6 | 540 ms | Anticipación, arco visual y recuperación |
+| `hurt` | 4 | 360 ms | Retroceso y recuperación |
+| `death` | 5 | 1060 ms | Caída; conserva el último cuadro, sin bucle |
+
+Aterrizaje, ataque y golpe terminan en la primera pose de `idle_agresivo`. El GIF reinicia la demostración completa; los indicadores de bucle reales están en el manifiesto. Los clips son visuales, sin lógica de colisión.
+
+```sh
+pixelai validate goblin-acciones.json --fresh
+pixelai render goblin-acciones.json -o goblin-acciones.png --fresh --columns 8 --manifest goblin-acciones-manifest.json
+```
+
+El PNG publicado conserva la receta incrustada comprimida. Al regenerarlo puedes obtener el mismo atlas de píxeles con un archivo PNG de distinto tamaño; usa siempre el manifiesto generado junto con su PNG.

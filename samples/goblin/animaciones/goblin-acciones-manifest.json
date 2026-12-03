@@ -1,0 +1,916 @@
+{
+  "schema_version": 1,
+  "asset_id": "goblin_salvaje",
+  "texture": "goblin-acciones.png",
+  "frames": [
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "0",
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "1",
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "2",
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 60
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "3",
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 60
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "4",
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "5",
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "6",
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 60
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "run_crouched",
+      "id": "7",
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 60
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "jump",
+      "id": "8",
+      "rect": [
+        0,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 110
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "jump",
+      "id": "9",
+      "rect": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "jump",
+      "id": "10",
+      "rect": [
+        64,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "jump",
+      "id": "11",
+      "rect": [
+        96,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 130
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "fall",
+      "id": "12",
+      "rect": [
+        128,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 90
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "fall",
+      "id": "13",
+      "rect": [
+        160,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "fall",
+      "id": "14",
+      "rect": [
+        192,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 140
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "land",
+      "id": "15",
+      "rect": [
+        224,
+        32,
+        32,
+        32
+      ],
+      "duration_ms": 50
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "land",
+      "id": "16",
+      "rect": [
+        0,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 90
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "land",
+      "id": "17",
+      "rect": [
+        32,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "land",
+      "id": "18",
+      "rect": [
+        64,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "19",
+      "rect": [
+        96,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "20",
+      "rect": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "21",
+      "rect": [
+        160,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "22",
+      "rect": [
+        192,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "23",
+      "rect": [
+        224,
+        64,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "attack",
+      "id": "24",
+      "rect": [
+        0,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "hurt",
+      "id": "25",
+      "rect": [
+        32,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 70
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "hurt",
+      "id": "26",
+      "rect": [
+        64,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 90
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "hurt",
+      "id": "27",
+      "rect": [
+        96,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "hurt",
+      "id": "28",
+      "rect": [
+        128,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "death",
+      "id": "29",
+      "rect": [
+        160,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "death",
+      "id": "30",
+      "rect": [
+        192,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 110
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "death",
+      "id": "31",
+      "rect": [
+        224,
+        96,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "death",
+      "id": "32",
+      "rect": [
+        0,
+        128,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "death",
+      "id": "33",
+      "rect": [
+        32,
+        128,
+        32,
+        32
+      ],
+      "duration_ms": 650
+    }
+  ],
+  "clips": {
+    "run_crouched": {
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "loop": true,
+      "interruptible": true
+    },
+    "jump": {
+      "frames": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ],
+      "loop": false,
+      "interruptible": true
+    },
+    "fall": {
+      "frames": [
+        "12",
+        "13",
+        "14"
+      ],
+      "loop": false,
+      "interruptible": true
+    },
+    "land": {
+      "frames": [
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "loop": false,
+      "interruptible": true
+    },
+    "attack": {
+      "frames": [
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24"
+      ],
+      "loop": false,
+      "interruptible": false
+    },
+    "hurt": {
+      "frames": [
+        "25",
+        "26",
+        "27",
+        "28"
+      ],
+      "loop": false,
+      "interruptible": true
+    },
+    "death": {
+      "frames": [
+        "29",
+        "30",
+        "31",
+        "32",
+        "33"
+      ],
+      "loop": false,
+      "interruptible": false
+    }
+  },
+  "transitions": [
+    {
+      "from": "jump",
+      "to": "fall"
+    },
+    {
+      "from": "fall",
+      "to": "land"
+    },
+    {
+      "from": "land",
+      "to": "run_crouched"
+    }
+  ],
+  "texture_sha256": "2d6a2439280daa5e5ea7575287e3820783c8ba3b983b21f9e0d37ce4d8067bc1"
+}
