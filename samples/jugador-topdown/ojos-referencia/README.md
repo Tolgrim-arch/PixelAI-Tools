@@ -19,3 +19,9 @@ Conserva la expresión entornada con un escalón en la esquina externa de la pes
 La pestaña superior tiene un escalón en el extremo; la ceja más corta deja aire encima. El iris tiene una columna continua de color, con sombra arriba y ámbar abajo, y la esclera forma bloques claros a ambos lados en vez de puntos alternados. El borde inferior queda sin trazar.
 
 [Comparación con v2](ambar-v3-comparacion.png) · [PNG transparente de 16×32](ojos-ambar-v3.png) · [Receta editable](ojos-ambar-v3.json)
+
+## Ámbar entornado v4
+
+Reduce cada ojo de 5×4 a 4×2 píxeles, sin contar la ceja. Una sola fila de pestaña negra y un iris ámbar de un píxel entre dos blancos mantienen el gesto entornado sin que los ojos dominen la cara.
+
+[Comparación con v3](ambar-v4-comparacion.png) · [PNG transparente de 16×32](ojos-ambar-v4.png) · [Receta editable](ojos-ambar-v4.json)
