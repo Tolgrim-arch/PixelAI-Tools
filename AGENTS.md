@@ -11,12 +11,11 @@
 - **Instant Historical Error Resolution:** Any mistake or aesthetic shortcoming made in previous sprite/animation requests must be analyzed and resolved directly in the engine with extreme precision (better bevels, cleaner silhouettes, smarter shading/anti-aliasing/sub-pixel animation helpers, stricter validation, etc.).
 - **Zero Workarounds:** Never work around a limitation of `pixelai-tools` by writing ad-hoc one-off scripts. If the tool limits you or produces subpar art, upgrade the tool.
 
-## Git & GitHub Workflow (Mandatory)
-- **Repository:** https://github.com/Tolgrim-arch/pixelai-tools
-- **Continuous Sync:** Commit, push, open Pull Requests, and merge **constantly** throughout development to keep the remote repository up to date with every improvement.
-- **Required Co-Author Trailers:** Every single commit message and Pull Request body **must** include the following trailers at the end:
+## Git & GitHub Workflow
+- **Working repository:** https://github.com/Tolgrim-arch/PixelBot, based on `main`.
+- **Upstream reference:** https://github.com/Tolgrim-arch/PixelAI-Tools (read-only).
+- **Commit attribution:** Include the following trailer in every PixelBot commit:
   ```text
-  Co-authored-by: Claude <noreply@anthropic.com>
   Co-authored-by: Codex <noreply@openai.com>
   ```
 

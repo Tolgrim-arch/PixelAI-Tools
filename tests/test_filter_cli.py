@@ -108,7 +108,7 @@ class TestFilterCli(unittest.TestCase):
             data = json.loads(proc.stdout)
             self.assertTrue(data["ok"])
             with Image.open(out) as img:
-                colors = set(img.convert("RGBA").getdata())
+                colors = {color for _, color in img.convert("RGBA").getcolors(img.width * img.height)}
             self.assertLessEqual(len(colors), 4)
 
     def test_text_stamp_cli(self) -> None:
@@ -131,7 +131,8 @@ class TestFilterCli(unittest.TestCase):
             self.assertTrue(data["ok"])
             with Image.open(out) as img:
                 rgba = img.convert("RGBA")
-                red_pixels = sum(1 for px in rgba.getdata() if px == (255, 0, 0, 255))
+                red_pixels = sum(count for count, color in rgba.getcolors(rgba.width * rgba.height)
+                                 if color == (255, 0, 0, 255))
             self.assertGreater(red_pixels, 10)
 
 

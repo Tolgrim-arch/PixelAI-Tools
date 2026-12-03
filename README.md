@@ -4,7 +4,7 @@
 
 **Deterministic, CLI-only Pixel Art, Animation & Volumetric Sprite-Stacking Studio built for AI Coding Agents**
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![100% CLI](https://img.shields.io/badge/Interface-100%25%20CLI-111827?style=for-the-badge&logo=gnubash&logoColor=white)](#cli-toolkit-overview)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
 [![AI Agent Ready](https://img.shields.io/badge/AI%20Agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-6366F1?style=for-the-badge)](#ai-agent-integration)
@@ -265,11 +265,18 @@ Run `pixelai --help` or `pixelai <command> --help` for full built-in documentati
 
 ### Install
 ```bash
-git clone https://github.com/Tolgrim-arch/PixelAI-Tools.git
-cd PixelAI-Tools
-pip install -e .
+git clone https://github.com/Tolgrim-arch/PixelBot.git
+cd PixelBot
+python -m pip install -e .
 ```
-*Requires Python 3.10+ and Pillow.*
+*Requires Python 3.11+ and Pillow 10 or newer.*
+
+This is PixelBot's working copy. Its `main` branch is the base for changes;
+[PixelAI-Tools](https://github.com/Tolgrim-arch/PixelAI-Tools) is the upstream reference.
+
+For animated specs, `outline` with `auto_pad: true` adds the same one-pixel
+transparent margin on all sides of every frame if any frame touches the border
+at that outline stage. Runtime coordinates shift with the artwork.
 
 ### Run Your First Commands
 ```bash

@@ -1206,6 +1206,23 @@ def _merge_frame_ops_into_base(
     return merged + appended
 
 
+def _apply_animation_post(
+    frames: list[Canvas], post_ops: list[dict[str, Any]], palette: dict[str, RGBA]
+) -> list[Canvas]:
+    """Reserve identical margins at each auto-padded outline stage."""
+    for post in post_ops:
+        if (
+            post["op"] == "outline"
+            and post.get("auto_pad")
+            and any(frame.touches_border() for frame in frames)
+        ):
+            # Pad before outlining, so subsequent filters see the same coordinate
+            # shift in every frame. pad() also translates runtime attachments.
+            frames = [filters.pad(frame) for frame in frames]
+        frames = [_apply_post(frame, [post], palette) for frame in frames]
+    return frames
+
+
 def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     """Execute a spec into one or more post-processed frames and their names."""
     spec = _resolve_style_ref(_resolve_extends(spec))
@@ -1279,8 +1296,9 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
         )
         _execute_ops(canvas, effective_ops, palette, defs, frame_idx=idx, total_frames=total)
         attach_runtime(canvas, spec, idx, total)
-        frames.append(_apply_post(canvas, post_ops, palette))
+        frames.append(canvas)
         names.append(fspec.get("name", f"frame_{idx}"))
+    frames = _apply_animation_post(frames, post_ops, palette)
     if fx_list:
         frames = fx.apply_fx_pipeline(frames, fx_list, palette=palette)
     return frames, names
