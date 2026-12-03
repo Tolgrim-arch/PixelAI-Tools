@@ -25,7 +25,33 @@
         32,
         32
       ],
-      "duration_ms": 80
+      "duration_ms": 80,
+      "sockets": {
+        "foot_near": [
+          19,
+          29
+        ],
+        "foot_far": [
+          4,
+          27
+        ],
+        "hand": [
+          19,
+          21
+        ],
+        "grip": [
+          21,
+          20
+        ],
+        "shoulder": [
+          12,
+          17
+        ],
+        "elbow": [
+          10,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -49,7 +75,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          16,
+          29
+        ],
+        "foot_far": [
+          7,
+          25
+        ],
+        "hand": [
+          18,
+          21
+        ],
+        "grip": [
+          20,
+          21
+        ],
+        "shoulder": [
+          12,
+          18
+        ],
+        "elbow": [
+          10,
+          21
+        ]
+      }
     },
     {
       "pivot": [
@@ -73,7 +125,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          11,
+          29
+        ],
+        "foot_far": [
+          13,
+          25
+        ],
+        "hand": [
+          18,
+          20
+        ],
+        "grip": [
+          20,
+          19
+        ],
+        "shoulder": [
+          12,
+          17
+        ],
+        "elbow": [
+          10,
+          21
+        ]
+      }
     },
     {
       "pivot": [
@@ -97,7 +175,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          6,
+          27
+        ],
+        "foot_far": [
+          18,
+          26
+        ],
+        "hand": [
+          20,
+          19
+        ],
+        "grip": [
+          22,
+          18
+        ],
+        "shoulder": [
+          12,
+          16
+        ],
+        "elbow": [
+          10,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -121,7 +225,33 @@
         32,
         32
       ],
-      "duration_ms": 80
+      "duration_ms": 80,
+      "sockets": {
+        "foot_near": [
+          4,
+          27
+        ],
+        "foot_far": [
+          20,
+          29
+        ],
+        "hand": [
+          21,
+          20
+        ],
+        "grip": [
+          23,
+          19
+        ],
+        "shoulder": [
+          12,
+          17
+        ],
+        "elbow": [
+          11,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -145,7 +275,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          7,
+          25
+        ],
+        "foot_far": [
+          16,
+          29
+        ],
+        "hand": [
+          21,
+          21
+        ],
+        "grip": [
+          23,
+          20
+        ],
+        "shoulder": [
+          12,
+          18
+        ],
+        "elbow": [
+          11,
+          21
+        ]
+      }
     },
     {
       "pivot": [
@@ -169,7 +325,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          13,
+          25
+        ],
+        "foot_far": [
+          11,
+          29
+        ],
+        "hand": [
+          20,
+          20
+        ],
+        "grip": [
+          22,
+          19
+        ],
+        "shoulder": [
+          12,
+          17
+        ],
+        "elbow": [
+          11,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -193,7 +375,33 @@
         32,
         32
       ],
-      "duration_ms": 60
+      "duration_ms": 60,
+      "sockets": {
+        "foot_near": [
+          18,
+          26
+        ],
+        "foot_far": [
+          6,
+          27
+        ],
+        "hand": [
+          19,
+          19
+        ],
+        "grip": [
+          21,
+          18
+        ],
+        "shoulder": [
+          12,
+          16
+        ],
+        "elbow": [
+          10,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -481,7 +689,33 @@
         32,
         32
       ],
-      "duration_ms": 120
+      "duration_ms": 120,
+      "sockets": {
+        "foot_near": [
+          12,
+          29
+        ],
+        "foot_far": [
+          6,
+          29
+        ],
+        "hand": [
+          14,
+          19
+        ],
+        "grip": [
+          15,
+          17
+        ],
+        "shoulder": [
+          8,
+          16
+        ],
+        "elbow": [
+          7,
+          19
+        ]
+      }
     },
     {
       "pivot": [
@@ -505,7 +739,33 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 90,
+      "sockets": {
+        "foot_near": [
+          14,
+          29
+        ],
+        "foot_far": [
+          6,
+          29
+        ],
+        "hand": [
+          10,
+          10
+        ],
+        "grip": [
+          11,
+          8
+        ],
+        "shoulder": [
+          9,
+          14
+        ],
+        "elbow": [
+          8,
+          16
+        ]
+      }
     },
     {
       "pivot": [
@@ -529,7 +789,33 @@
         32,
         32
       ],
-      "duration_ms": 50
+      "duration_ms": 50,
+      "sockets": {
+        "foot_near": [
+          20,
+          28
+        ],
+        "foot_far": [
+          6,
+          29
+        ],
+        "hand": [
+          23,
+          15
+        ],
+        "grip": [
+          25,
+          15
+        ],
+        "shoulder": [
+          12,
+          13
+        ],
+        "elbow": [
+          17,
+          15
+        ]
+      }
     },
     {
       "pivot": [
@@ -553,7 +839,33 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 90,
+      "sockets": {
+        "foot_near": [
+          20,
+          29
+        ],
+        "foot_far": [
+          7,
+          29
+        ],
+        "hand": [
+          23,
+          22
+        ],
+        "grip": [
+          25,
+          23
+        ],
+        "shoulder": [
+          12,
+          16
+        ],
+        "elbow": [
+          17,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -577,7 +889,33 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 100,
+      "sockets": {
+        "foot_near": [
+          14,
+          28
+        ],
+        "foot_far": [
+          8,
+          29
+        ],
+        "hand": [
+          20,
+          21
+        ],
+        "grip": [
+          22,
+          20
+        ],
+        "shoulder": [
+          10,
+          15
+        ],
+        "elbow": [
+          11,
+          20
+        ]
+      }
     },
     {
       "pivot": [
@@ -601,7 +939,33 @@
         32,
         32
       ],
-      "duration_ms": 110
+      "duration_ms": 110,
+      "sockets": {
+        "shoulder": [
+          10,
+          13
+        ],
+        "elbow": [
+          8,
+          19
+        ],
+        "hand": [
+          20,
+          19
+        ],
+        "grip": [
+          22,
+          20
+        ],
+        "foot_near": [
+          9,
+          29
+        ],
+        "foot_far": [
+          17,
+          29
+        ]
+      }
     },
     {
       "pivot": [
@@ -913,7 +1277,33 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 90,
+      "sockets": {
+        "shoulder": [
+          10,
+          13
+        ],
+        "elbow": [
+          8,
+          19
+        ],
+        "hand": [
+          20,
+          19
+        ],
+        "grip": [
+          22,
+          20
+        ],
+        "foot_near": [
+          9,
+          29
+        ],
+        "foot_far": [
+          17,
+          29
+        ]
+      }
     },
     {
       "pivot": [
@@ -937,7 +1327,33 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 100,
+      "sockets": {
+        "foot_near": [
+          19,
+          29
+        ],
+        "foot_far": [
+          8,
+          29
+        ],
+        "hand": [
+          21,
+          23
+        ],
+        "grip": [
+          23,
+          23
+        ],
+        "shoulder": [
+          11,
+          16
+        ],
+        "elbow": [
+          15,
+          20
+        ]
+      }
     }
   ],
   "clips": {

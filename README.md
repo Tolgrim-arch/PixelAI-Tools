@@ -112,7 +112,7 @@ Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se 
 | [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
 | [Muerte por estallido](samples/goblin/animaciones/gifs/death_burst.gif) | ![Estallido de píxeles del goblin](samples/goblin/animaciones/gifs/death_burst.gif) | 9 | 1,32 s |
 
-[Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md).
+[Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md). Revisa los apoyos, los agarres y los empalmes con [`pixelai motion-check`](docs/motion-check.md).
 
 El estallido se puede reutilizar como `pixel_burst` en cualquier receta. Consulta `pixelai guide --op pixel_burst` o prueba el [cristal con una paleta propia](samples/pixel-burst/README.md).
 

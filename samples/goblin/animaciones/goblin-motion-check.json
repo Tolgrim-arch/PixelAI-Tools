@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "acciones": "goblin-acciones-manifest.json",
+    "reposo": "goblin-idle-agresivo-manifest.json"
+  },
+  "checks": [
+    {"id":"apoyo_cercano","kind":"plant","asset":"acciones","clip":"run_crouched",
+     "frames":[0,1,2],"socket":"foot_near","root_steps":[[3,0],[5,0]],"floor_offset_y":-1,"max_px":1},
+    {"id":"apoyo_lejano","kind":"plant","asset":"acciones","clip":"run_crouched",
+     "frames":[4,5,6],"socket":"foot_far","root_steps":[[3,0],[5,0]],"floor_offset_y":-1,"max_px":1},
+    {"id":"agarre_carrera","kind":"connection","asset":"acciones","clip":"run_crouched","sockets":["hand","grip"],"max_px":2},
+    {"id":"agarre_ataque","kind":"connection","asset":"acciones","clip":"attack","sockets":["hand","grip"],"max_px":2},
+    {"id":"hombro_ataque","kind":"connection","asset":"acciones","clip":"attack","sockets":["shoulder","elbow"],"max_px":6},
+    {"id":"reposo_a_ataque","kind":"transition","from":{"asset":"reposo","clip":"idle_agresivo","frame":0},
+     "to":{"asset":"acciones","clip":"attack"}},
+    {"id":"ataque_a_reposo","kind":"transition","from":{"asset":"acciones","clip":"attack"},
+     "to":{"asset":"reposo","clip":"idle_agresivo"}},
+    {"id":"salto_a_caida","kind":"transition","from":{"asset":"acciones","clip":"jump"},
+     "to":{"asset":"acciones","clip":"fall"}}
+  ]
+}
