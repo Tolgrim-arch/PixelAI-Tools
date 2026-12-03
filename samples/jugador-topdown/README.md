@@ -14,3 +14,13 @@ Base sin ropa ni cabello, con anatomía simplificada para superponer prendas y a
 ```sh
 pixelai render samples/jugador-topdown/maniqui-frente.json -o maniqui-frente.png --fresh --qa-strict
 ```
+
+## Maniquí chibi · rostro por capas
+
+Base de frente a **16×32**, con cabeza más ancha, cuerpo corto y contorno cálido. Las capas **ojos_anime**, **nariz** y **boca** son independientes de la cabeza y del cuerpo. Los iris usan tres claves (`iris_sombra`, `iris`, `iris_luz`); los reflejos y pestañas no cambian al recolorearlos. Las dos variantes solo sustituyen esos tonos.
+
+```sh
+pixelai render samples/jugador-topdown/maniqui-chibi.json -o chibi.png --fresh --qa-strict
+pixelai render samples/jugador-topdown/maniqui-chibi-jade.json -o chibi-jade.png --qa-strict
+pixelai render samples/jugador-topdown/maniqui-chibi-ambar.json -o chibi-ambar.png --qa-strict
+```

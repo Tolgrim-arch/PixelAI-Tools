@@ -1,0 +1,9 @@
+{
+  "extends": "maniqui-chibi.json",
+  "style": "lineless",
+  "palette_ext": {
+    "iris_sombra": "#90523E",
+    "iris": "#C48647",
+    "iris_luz": "#F4C773"
+  }
+}
