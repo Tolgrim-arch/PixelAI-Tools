@@ -29,7 +29,7 @@ pixelai render goblin-idle-agresivo.json -o goblin-idle-agresivo.png --fresh --c
 ### Acciones de plataformas
 
 Revisión de movimiento: carrera más baja con un apoyo claro y una fase aérea, salto con piernas recogidas, caída que las estira, y aterrizaje que amortigua. El ataque tiene un gesto más amplio y un arco pequeño al borde de la daga; las poses dejan libre la cara. Al recibir un golpe, la cara y el torso retroceden; la muerte sostiene la pose final. El reposo agresivo se conserva sin cambios.
-`goblin-acciones.png` es un atlas transparente de **256×160**, con 34 celdas de **32×32** en ocho columnas y el mismo ancla **(12, 30)**. Carga el PNG y su manifiesto juntos. El motor del juego sigue controlando el desplazamiento y la gravedad.
+`goblin-acciones.png` es un atlas transparente de **256×160**, con 35 celdas de **32×32** en ocho columnas y el mismo ancla **(12, 30)**. Carga el PNG y su manifiesto juntos. El motor del juego sigue controlando el desplazamiento y la gravedad.
 
 | Clip | Cuadros | Total | Comportamiento |
 | --- | ---: | ---: | --- |
@@ -38,7 +38,7 @@ Revisión de movimiento: carrera más baja con un apoyo claro y una fase aérea,
 | `fall` | 3 | 300 ms | Empieza en el mismo ápice; sostén el último cuadro hasta tocar suelo |
 | `land` | 4 | 390 ms | Contacto, compresión y vuelta a guardia |
 | `attack` | 6 | 580 ms | Anticipación, arco visual y recuperación |
-| `hurt` | 4 | 400 ms | Retroceso y recuperación |
+| `hurt` | 5 | 520 ms | Retroceso, paso atrás, apoyo y recuperación |
 | `death` | 5 | 1210 ms | Caída; conserva el último cuadro, sin bucle |
 
 Aterrizaje, ataque y golpe terminan en la primera pose de `idle_agresivo`. Los GIF individuales se repiten para la galería; los indicadores de bucle del juego están en el manifiesto. Los clips son visuales, sin lógica de colisión.

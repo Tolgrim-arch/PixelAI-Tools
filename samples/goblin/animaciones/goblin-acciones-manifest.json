@@ -625,7 +625,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 60
     },
     {
       "pivot": [
@@ -649,7 +649,7 @@
         32,
         32
       ],
-      "duration_ms": 110
+      "duration_ms": 90
     },
     {
       "pivot": [
@@ -673,7 +673,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 120
     },
     {
       "pivot": [
@@ -818,6 +818,30 @@
         32
       ],
       "duration_ms": 720
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "hurt",
+      "id": "34",
+      "rect": [
+        64,
+        128,
+        32,
+        32
+      ],
+      "duration_ms": 130
     }
   ],
   "clips": {
@@ -880,6 +904,7 @@
       "frames": [
         "25",
         "26",
+        "34",
         "27",
         "28"
       ],
@@ -912,5 +937,5 @@
       "to": "run_crouched"
     }
   ],
-  "texture_sha256": "b83154d7dbfe41c515bd3709a915b61c92353cb1bce5b94b9f1c41e46d137238"
+  "texture_sha256": "a7b2e5f869917bacac2f68a23802172ebb0a9a60b24b1586a78b366bd719c2b5"
 }
