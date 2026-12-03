@@ -15,6 +15,21 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "required": ["parts"], "optional": ["x", "y"],
         "example": {"op": "assembly", "parts": [{"id": "body", "width": 8, "height": 8, "offset": [4, 4], "ops": [{"op": "rect", "x": 0, "y": 0, "w": 8, "h": 8, "color": "#448855"}]}]},
     },
+    "pixel_burst": {
+        "summary": "Place a hand-drawn six-stage pixel burst: flash, opening smoke ring, and dissipation.",
+        "required": ["x", "y"],
+        "optional": ["age", "start", "scale", "colors"],
+        "example": {"op": "pixel_burst", "x": 16, "y": 16, "start": 0,
+                    "colors": {"smoke": "#605081", "lit_smoke": "#9676BF", "core": "#F5DFFF"}},
+        "notes": [
+            "Position x/y anchors the burst center on whole pixels. Use scale 1–8 (integer nearest neighbor).",
+            "Add frame_count: 6 (or slot it into an existing animation). start defaults to frame 0.",
+            "Instead of start, set age to choose a fixed stage (0–5). Outside the six stages nothing is drawn.",
+            "Suggested durations_ms: [50, 70, 90, 110, 120, 130]. The animation controls timing.",
+            "Override opaque colors by role: outline, shadow, smoke, lit_smoke, flash, core.",
+            "Holes reveal existing artwork. External outlines are disabled for the burst unless outline: true.",
+        ],
+    },
     "pixel": {
         "summary": "Set a single pixel at (x, y).",
         "required": ["x", "y", "color"],
@@ -446,6 +461,21 @@ def build_json_schema() -> dict[str, Any]:
                     "type": "object",
                     "required": ["op"],
                     "properties": {"op": {"type": "string", "enum": op_names}},
+                    "if": {"properties": {"op": {"const": "pixel_burst"}}},
+                    "then": {
+                        "required": ["x", "y"],
+                        "not": {"required": ["age", "start"]},
+                        "properties": {
+                            "x": {"type": "integer"},
+                            "y": {"type": "integer"},
+                            "age": {"type": "integer", "minimum": 0},
+                            "start": {"type": "integer", "minimum": 0},
+                            "scale": {"type": "integer", "minimum": 1, "maximum": 8},
+                            "colors": {"type": "object", "additionalProperties": False,
+                                       "properties": {k: {} for k in
+                                                      ("outline", "shadow", "smoke", "lit_smoke", "flash", "core")}},
+                        },
+                    },
                 },
             },
             "post": {

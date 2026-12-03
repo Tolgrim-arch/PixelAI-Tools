@@ -114,6 +114,8 @@ Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se 
 
 [Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md).
 
+El estallido se puede reutilizar como `pixel_burst` en cualquier receta. Consulta `pixelai guide --op pixel_burst` o prueba el [cristal con una paleta propia](samples/pixel-burst/README.md).
+
 ---
 
 ### 3. Architecture, Isometric Buildings & Aesthetic Standard

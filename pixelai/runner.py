@@ -59,7 +59,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
         canvas.mark_shadow = is_shadow_op
         if "outline" in op:
             canvas.mark_no_outline = not bool(op["outline"])
-        elif kind == "particles":
+        elif kind in ("particles", "pixel_burst"):
             canvas.mark_no_outline = True
         else:
             canvas.mark_no_outline = is_shadow_op
@@ -188,6 +188,9 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 target_color=tgt,
                 pattern=op.get("pattern", "noise"),
             )
+        elif kind == "pixel_burst":
+            from pixelai.pixel_burst import draw
+            draw(canvas, op, palette, frame_idx)
         elif kind == "stamp":
             def_name = op["def"]
             if def_name not in defs:
