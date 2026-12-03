@@ -188,13 +188,11 @@
       {"op": "rect", "x": 13, "y": 28, "w": 3, "h": 1, "color": "ink"},
       {"op": "rect", "x": 18, "y": 28, "w": 3, "h": 1, "color": "ink"}
   ],
+  "post": [
+    {"op": "dither_pairs", "pairs": [[21, 18], [19, 20], [15, 22], [12, 23]],
+     "color": "transition", "source_colors": ["rojo", "carmin", "berry"]}
+  ],
   "layers": [
-    {"name": "dither_low_contrast_pairs", "z": 1, "ops": [
-      {"op": "rect", "x": 21, "y": 18, "w": 2, "h": 1, "color": "transition"},
-      {"op": "rect", "x": 19, "y": 20, "w": 2, "h": 1, "color": "transition"},
-      {"op": "rect", "x": 15, "y": 22, "w": 2, "h": 1, "color": "transition"},
-      {"op": "rect", "x": 12, "y": 23, "w": 2, "h": 1, "color": "transition"}
-    ]},
     {"name": "broken_bounce_light", "z": 2, "ops": [
       {"op": "rect", "x": 24, "y": 21, "w": 1, "h": 1, "color": "berry"},
       {"op": "rect", "x": 23, "y": 22, "w": 2, "h": 1, "color": "bounce"},

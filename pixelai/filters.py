@@ -51,6 +51,44 @@ def _blend_selout(neighbor: RGBA, base_ink: RGBA, amount: float) -> RGBA:
     return (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), 255)
 
 
+def dither_pairs(
+    canvas: Canvas, pairs: list, color: RGBA, source_colors: list[RGBA], axis: str = "x"
+) -> Canvas:
+    """Apply hand-placed two-pixel transitions without touching the alpha mask."""
+    if axis not in ("x", "y"):
+        raise ValueError("dither_pairs.axis must be 'x' or 'y'")
+    if not isinstance(pairs, list) or not pairs:
+        raise ValueError("dither_pairs.pairs must be a nonempty array of [x, y] anchors")
+    sources = set(source_colors)
+    if len(sources) < 2 or color[3] != 255 or any(c[3] != 255 for c in sources):
+        raise ValueError("dither_pairs requires an opaque color and at least two distinct opaque source colors")
+    values = [luminance(c) for c in sources]
+    if not min(values) < luminance(color) < max(values):
+        raise ValueError("dither_pairs.color must have intermediate luminance between the source colors")
+    dx, dy = (1, 0) if axis == "x" else (0, 1)
+    targets: set[int] = set()
+    for anchor in pairs:
+        if (not isinstance(anchor, list) or len(anchor) != 2
+                or any(type(n) is not int for n in anchor)):
+            raise ValueError("dither_pairs anchors must be [x, y] with two integers")
+        x, y = anchor
+        for px, py in ((x, y), (x + dx, y + dy)):
+            if any(canvas.get_pixel(px + sx, py + sy)[3] != 255
+                   for sx, sy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))):
+                raise ValueError(f"dither_pairs ({px}, {py}) is not inside an opaque region")
+            if canvas.get_pixel(px, py) not in sources:
+                raise ValueError(f"dither_pairs ({px}, {py}) is not one of source_colors")
+            idx = py * canvas.width + px
+            if idx in targets:
+                raise ValueError(f"dither_pairs overlapping target at ({px}, {py})")
+            targets.add(idx)
+    out = canvas.copy()
+    for idx in targets:
+        # Keep alpha, z-buffer, and mark metadata untouched.
+        out.pixels[idx] = color
+    return out
+
+
 def _outside_background(canvas: Canvas) -> set[tuple[int, int]]:
     """Four-connected transparency (including ground shadows) reachable from an edge."""
     w, h = canvas.width, canvas.height

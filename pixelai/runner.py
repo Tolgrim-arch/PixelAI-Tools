@@ -855,6 +855,17 @@ def _apply_post(
                 light_dir=light_dir,
                 exterior_only=bool(post.get("exterior_only", False)),
             )
+        elif kind == "dither_pairs":
+            sources = post.get("source_colors")
+            if not isinstance(sources, list):
+                raise ValueError("dither_pairs.source_colors must be an array")
+            canvas = filters.dither_pairs(
+                canvas,
+                post.get("pairs"),
+                parse_color(post["color"], palette),
+                [parse_color(c, palette) for c in sources],
+                axis=post.get("axis", "x"),
+            )
         elif kind == "recolor_material":
             targets = (
                 [parse_color(c, palette) for c in post["target_colors"]]

@@ -300,6 +300,15 @@ visible palette exceeds 24 colors; override with `craft.max_colors`. It never
 quantizes, dithers, or blurs the art automatically. Compose light/shadow
 clusters and place any intermediate colors intentionally.
 
+For small assets, compare a clean version and a subtly dithered one at native size.
+Use `dither_pairs` for controlled two-pixel groups along a light/shadow boundary
+when a checkerboard reads as noise. Supply a bridge color and its allowed
+source colors. The filter rejects boundary pixels, overlapping pairs and
+bridge luminance outside the source range. See
+[the apple V5 recipe](samples/manzana/manzana-v5.json) and run
+`pixelai guide --op dither_pairs`.
+
+
 ### Run Your First Commands
 ```bash
 # Discover all commands and op primitives

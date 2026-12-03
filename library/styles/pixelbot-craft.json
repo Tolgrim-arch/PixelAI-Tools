@@ -60,6 +60,8 @@
     "Use hue-shifted light and shadow ramps; share colors between materials when possible.",
     "Review at native size. Place opaque AA pixels only where they improve a curve or focal edge.",
     "Use dithering intentionally for optical mixing, texture, or a deliberate retro style; do not add it by default.",
+    "If a high-contrast checkerboard looks dirty at native size, try dither_pairs with a restrained bridge color and sparse pairs along the transition.",
+    "Compare with the undithered or sparse alternative at native size and enlarged; keep the version that reads cleanly.",
     "For subpixel accents, keep the silhouette fixed and shift the color weight of a small interior cluster."
   ]
 }

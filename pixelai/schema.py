@@ -247,6 +247,15 @@ OP_SPECS["ui_rig"]["notes"] = [
 
 
 POST_OP_SPECS: dict[str, dict[str, Any]] = {
+    "dither_pairs": {
+        "required": ["pairs", "color", "source_colors"], "optional": ["axis"],
+        "notes": ["Places pairs at author-chosen [x, y] anchors along an interior color transition.",
+                  "Use axis x (default) for horizontal pairs or y for vertical pairs.",
+                  "Targets must have four opaque neighbors and match one of source_colors.",
+                  "The opaque bridge color must have luminance between the darkest and lightest source colors."],
+        "example": {"op": "dither_pairs", "pairs": [[21, 18], [19, 20]],
+                    "color": "transition", "source_colors": ["rojo", "carmin", "berry"]},
+    },
     "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir", "exterior_only"]},
     "recolor_material": {"required": ["material"], "optional": ["target_colors", "reflectance", "recolor_outline"]},
     "drop_shadow": {"required": [], "optional": ["dx", "dy", "color"]},
@@ -368,6 +377,8 @@ def format_op_guide(op_name: str) -> str:
             f"# post op: `{key}`",
             f"- Required fields: {', '.join(meta['required']) or 'none'}",
             f"- Optional fields: {', '.join(meta['optional']) or 'none'}",
+            *meta.get("notes", []),
+            *(["", "Example:", json.dumps(meta["example"], indent=2)] if "example" in meta else []),
         ])
     all_names = sorted(set(OP_SPECS) | set(POST_OP_SPECS))
     match = difflib.get_close_matches(key, all_names, n=3, cutoff=0.5)
@@ -441,6 +452,19 @@ def build_json_schema() -> dict[str, Any]:
                     "type": "object",
                     "required": ["op"],
                     "properties": {"op": {"type": "string", "enum": post_names}},
+                    "if": {"properties": {"op": {"const": "dither_pairs"}}},
+                    "then": {
+                        "required": ["pairs", "color", "source_colors"],
+                        "properties": {
+                            "axis": {"enum": ["x", "y"]},
+                            "pairs": {"type": "array", "minItems": 1, "items": {
+                                "type": "array", "minItems": 2, "maxItems": 2,
+                                "items": {"type": "integer"}
+                            }},
+                            "color": {},
+                            "source_colors": {"type": "array", "minItems": 2}
+                        }
+                    },
                 },
             },
             "fx": {"type": "array", "items": {"type": "object"}},
