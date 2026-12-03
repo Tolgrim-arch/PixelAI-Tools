@@ -29,3 +29,16 @@ El archivo de reglas tiene `schema_version: 1`, un objeto `assets` (alias → ru
 `frames` y `frame` son índices **dentro del clip** y empiezan en cero, no son celdas del atlas. Si no se indica `frames`, se comprueba el clip completo (para un apoyo, selecciona solo su contacto con el suelo). Las tolerancias omitidas valen cero. Las distancias se miden por el mayor desplazamiento de los dos ejes. Conserva el PNG y el manifiesto juntos.
 
 La carrera del goblin usa el mismo avance de 3 y 5 px para ambos pies, con tolerancia de 1 px. El ataque verifica el agarre y la unión hombro-codo; los empalmes con guardia se comparan píxel a píxel. Estas comprobaciones no reemplazan la revisión visual a 1× ni simulan la física, el desplazamiento o las colisiones del juego.
+
+
+## Demostración visual
+
+[Original y copia con fallos controlados](../samples/goblin/animaciones/motion-check-demo.png) · [Informe JSON](../samples/goblin/animaciones/motion-check-demo.json).
+
+La copia altera tres poses de forma temporal: desplaza la suela del apoyo, separa la daga de la mano y termina el ataque en la pose de anticipación en vez de la guardia. El original pasa ocho revisiones; la copia pasa cinco y el comando señala los tres fallos.
+
+Para repetir la prueba desde la raíz, con PixelBot instalado:
+
+```sh
+python samples/goblin/animaciones/demostrar_motion_check.py /tmp/pixelbot-motion-demo
+```
