@@ -32,7 +32,7 @@ class InstalledWorkflowTest(unittest.TestCase):
             spec = {"width": 16, "height": 16, "style": "lineless",
                     "ops": [{"op": "rect", "x": 4, "y": 4, "w": 5, "h": 8, "color": "#ff9090"}]}
             rendered = self.cli("render", "-", "-o", sprite, "--json", cwd=root, spec=spec)
-            self.assertEqual(Path(json.loads(rendered.stdout)["artifacts"]["image"]), sprite)
+            self.assertEqual(Path(json.loads(rendered.stdout)["artifacts"]["image"]), sprite.resolve())
             parent = {**spec, "ops": [{"op": "load_png", "path": sprite.name}]}
             (parents / "parent.json").write_text(json.dumps(parent), encoding="utf-8")
             child = root / "child spec.json"
