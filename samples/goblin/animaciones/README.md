@@ -1,5 +1,7 @@
 # Goblin salvaje · animaciones laterales
 
+[Galería del README: los diez GIF independientes](../../../README.md#goblin-salvaje--animaciones-2d). Para regenerarlos desde la raíz, con PixelBot instalado: `python samples/goblin/animaciones/exportar_gifs.py`.
+
 El hombro de la pose base se une al pecho con un grupo continuo de tonos verdes en lugar de un contorno oscuro interior. Se mantienen las proporciones, la vista hacia la derecha, el taparrabos y la daga de piedra.
 
 | Clip | Celdas de 32×32 | Hoja | Duración |
@@ -37,7 +39,7 @@ pixelai render goblin-idle-agresivo.json -o goblin-idle-agresivo.png --fresh --c
 | `hurt` | 4 | 360 ms | Retroceso y recuperación |
 | `death` | 5 | 1060 ms | Caída; conserva el último cuadro, sin bucle |
 
-Aterrizaje, ataque y golpe terminan en la primera pose de `idle_agresivo`. El GIF reinicia la demostración completa; los indicadores de bucle reales están en el manifiesto. Los clips son visuales, sin lógica de colisión.
+Aterrizaje, ataque y golpe terminan en la primera pose de `idle_agresivo`. Los GIF individuales se repiten para la galería; los indicadores de bucle del juego están en el manifiesto. Los clips son visuales, sin lógica de colisión.
 
 ```sh
 pixelai validate goblin-acciones.json --fresh

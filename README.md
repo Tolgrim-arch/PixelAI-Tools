@@ -94,6 +94,25 @@ Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, em
   </tr>
 </table>
 
+#### Goblin salvaje · animaciones 2D
+
+Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se reproduce por separado con todos sus cuadros y tiempos originales. Las vistas previas se repiten para facilitar la revisión; los bucles de juego se definen en los manifiestos.
+
+| Animación | GIF independiente | Cuadros | Duración |
+| --- | :---: | ---: | ---: |
+| [Reposo](samples/goblin/animaciones/gifs/idle.gif) | ![Reposo del goblin](samples/goblin/animaciones/gifs/idle.gif) | 5 | 1,60 s |
+| [Reposo agresivo](samples/goblin/animaciones/gifs/idle_agresivo.gif) | ![Reposo agresivo del goblin](samples/goblin/animaciones/gifs/idle_agresivo.gif) | 6 | 0,98 s |
+| [Caminata](samples/goblin/animaciones/gifs/walk.gif) | ![Caminata del goblin](samples/goblin/animaciones/gifs/walk.gif) | 8 | 0,80 s |
+| [Carrera agachada](samples/goblin/animaciones/gifs/run_crouched.gif) | ![Carrera agachada del goblin](samples/goblin/animaciones/gifs/run_crouched.gif) | 8 | 0,54 s |
+| [Salto](samples/goblin/animaciones/gifs/jump.gif) | ![Salto del goblin](samples/goblin/animaciones/gifs/jump.gif) | 4 | 0,41 s |
+| [Caída](samples/goblin/animaciones/gifs/fall.gif) | ![Caída del goblin](samples/goblin/animaciones/gifs/fall.gif) | 3 | 0,33 s |
+| [Aterrizaje](samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](samples/goblin/animaciones/gifs/land.gif) | 4 | 0,36 s |
+| [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 6 | 0,54 s |
+| [Reacción a un golpe](samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](samples/goblin/animaciones/gifs/hurt.gif) | 4 | 0,36 s |
+| [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 5 | 1,06 s |
+
+[Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md).
+
 ---
 
 ### 3. Architecture, Isometric Buildings & Aesthetic Standard
