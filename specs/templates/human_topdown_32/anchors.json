@@ -1,0 +1,1738 @@
+{
+  "template": "human_topdown_32",
+  "tile_size": [
+    32,
+    32
+  ],
+  "sheet_size": [
+    128,
+    256
+  ],
+  "layer_order": [
+    "shadow",
+    "legs",
+    "arms_far",
+    "torso",
+    "arms_near",
+    "head",
+    "face",
+    "hair",
+    "hat"
+  ],
+  "rows": [
+    {
+      "row": 0,
+      "pose": "idle",
+      "dir": "down"
+    },
+    {
+      "row": 1,
+      "pose": "idle",
+      "dir": "up"
+    },
+    {
+      "row": 2,
+      "pose": "idle",
+      "dir": "left"
+    },
+    {
+      "row": 3,
+      "pose": "idle",
+      "dir": "right"
+    },
+    {
+      "row": 4,
+      "pose": "walk",
+      "dir": "down"
+    },
+    {
+      "row": 5,
+      "pose": "walk",
+      "dir": "up"
+    },
+    {
+      "row": 6,
+      "pose": "walk",
+      "dir": "left"
+    },
+    {
+      "row": 7,
+      "pose": "walk",
+      "dir": "right"
+    }
+  ],
+  "frames": [
+    {
+      "row": 0,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        0
+      ],
+      "pose": "idle",
+      "dir": "down",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        0
+      ],
+      "pose": "idle",
+      "dir": "down",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        0
+      ],
+      "pose": "idle",
+      "dir": "down",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        0
+      ],
+      "pose": "idle",
+      "dir": "down",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        32
+      ],
+      "pose": "idle",
+      "dir": "up",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        32
+      ],
+      "pose": "idle",
+      "dir": "up",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        32
+      ],
+      "pose": "idle",
+      "dir": "up",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        32
+      ],
+      "pose": "idle",
+      "dir": "up",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          21
+        ],
+        "hand_near": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        64
+      ],
+      "pose": "idle",
+      "dir": "left",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          15,
+          21
+        ],
+        "hand_near": [
+          16,
+          21
+        ]
+      }
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        64
+      ],
+      "pose": "idle",
+      "dir": "left",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          15,
+          21
+        ],
+        "hand_near": [
+          16,
+          21
+        ]
+      }
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        64
+      ],
+      "pose": "idle",
+      "dir": "left",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          15,
+          21
+        ],
+        "hand_near": [
+          16,
+          21
+        ]
+      }
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        64
+      ],
+      "pose": "idle",
+      "dir": "left",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          15,
+          21
+        ],
+        "hand_near": [
+          16,
+          21
+        ]
+      }
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        96
+      ],
+      "pose": "idle",
+      "dir": "right",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          16,
+          21
+        ],
+        "hand_near": [
+          15,
+          21
+        ]
+      }
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        96
+      ],
+      "pose": "idle",
+      "dir": "right",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          16,
+          21
+        ],
+        "hand_near": [
+          15,
+          21
+        ]
+      }
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        96
+      ],
+      "pose": "idle",
+      "dir": "right",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          16,
+          21
+        ],
+        "hand_near": [
+          15,
+          21
+        ]
+      }
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        96
+      ],
+      "pose": "idle",
+      "dir": "right",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          16,
+          21
+        ],
+        "hand_near": [
+          15,
+          21
+        ]
+      }
+    },
+    {
+      "row": 4,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        128
+      ],
+      "pose": "walk",
+      "dir": "down",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          22
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        128
+      ],
+      "pose": "walk",
+      "dir": "down",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": [
+          16,
+          9
+        ],
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 4,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        128
+      ],
+      "pose": "walk",
+      "dir": "down",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          16,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          22
+        ]
+      }
+    },
+    {
+      "row": 4,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        128
+      ],
+      "pose": "walk",
+      "dir": "down",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": [
+          16,
+          9
+        ],
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 5,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        160
+      ],
+      "pose": "walk",
+      "dir": "up",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          22
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        160
+      ],
+      "pose": "walk",
+      "dir": "up",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": null,
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 5,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        160
+      ],
+      "pose": "walk",
+      "dir": "up",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": null,
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          22
+        ]
+      }
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        160
+      ],
+      "pose": "walk",
+      "dir": "up",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": null,
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          11,
+          20
+        ],
+        "hand_near": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "row": 6,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        192
+      ],
+      "pose": "walk",
+      "dir": "left",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          17,
+          21
+        ],
+        "hand_near": [
+          14,
+          21
+        ]
+      }
+    },
+    {
+      "row": 6,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        192
+      ],
+      "pose": "walk",
+      "dir": "left",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          20
+        ],
+        "torso": [
+          15,
+          14
+        ],
+        "neck": [
+          15,
+          13
+        ],
+        "head": [
+          15,
+          8
+        ],
+        "face": [
+          13,
+          9
+        ],
+        "hair": [
+          15,
+          4
+        ],
+        "hat": [
+          15,
+          3
+        ],
+        "hand_far": [
+          15,
+          20
+        ],
+        "hand_near": [
+          16,
+          20
+        ]
+      }
+    },
+    {
+      "row": 6,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        192
+      ],
+      "pose": "walk",
+      "dir": "left",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          21
+        ],
+        "torso": [
+          15,
+          15
+        ],
+        "neck": [
+          15,
+          14
+        ],
+        "head": [
+          15,
+          9
+        ],
+        "face": [
+          13,
+          10
+        ],
+        "hair": [
+          15,
+          5
+        ],
+        "hat": [
+          15,
+          4
+        ],
+        "hand_far": [
+          13,
+          21
+        ],
+        "hand_near": [
+          18,
+          21
+        ]
+      }
+    },
+    {
+      "row": 6,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        192
+      ],
+      "pose": "walk",
+      "dir": "left",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          15,
+          28
+        ],
+        "legs": [
+          15,
+          20
+        ],
+        "torso": [
+          15,
+          14
+        ],
+        "neck": [
+          15,
+          13
+        ],
+        "head": [
+          15,
+          8
+        ],
+        "face": [
+          13,
+          9
+        ],
+        "hair": [
+          15,
+          4
+        ],
+        "hat": [
+          15,
+          3
+        ],
+        "hand_far": [
+          15,
+          20
+        ],
+        "hand_near": [
+          16,
+          20
+        ]
+      }
+    },
+    {
+      "row": 7,
+      "col": 0,
+      "sheet_origin": [
+        0,
+        224
+      ],
+      "pose": "walk",
+      "dir": "right",
+      "frame": 0,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          14,
+          21
+        ],
+        "hand_near": [
+          17,
+          21
+        ]
+      }
+    },
+    {
+      "row": 7,
+      "col": 1,
+      "sheet_origin": [
+        32,
+        224
+      ],
+      "pose": "walk",
+      "dir": "right",
+      "frame": 1,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": [
+          18,
+          9
+        ],
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          16,
+          20
+        ],
+        "hand_near": [
+          15,
+          20
+        ]
+      }
+    },
+    {
+      "row": 7,
+      "col": 2,
+      "sheet_origin": [
+        64,
+        224
+      ],
+      "pose": "walk",
+      "dir": "right",
+      "frame": 2,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          21
+        ],
+        "torso": [
+          16,
+          15
+        ],
+        "neck": [
+          16,
+          14
+        ],
+        "head": [
+          16,
+          9
+        ],
+        "face": [
+          18,
+          10
+        ],
+        "hair": [
+          16,
+          5
+        ],
+        "hat": [
+          16,
+          4
+        ],
+        "hand_far": [
+          18,
+          21
+        ],
+        "hand_near": [
+          13,
+          21
+        ]
+      }
+    },
+    {
+      "row": 7,
+      "col": 3,
+      "sheet_origin": [
+        96,
+        224
+      ],
+      "pose": "walk",
+      "dir": "right",
+      "frame": 3,
+      "anchors_local": {
+        "ground": [
+          16,
+          28
+        ],
+        "legs": [
+          16,
+          20
+        ],
+        "torso": [
+          16,
+          14
+        ],
+        "neck": [
+          16,
+          13
+        ],
+        "head": [
+          16,
+          8
+        ],
+        "face": [
+          18,
+          9
+        ],
+        "hair": [
+          16,
+          4
+        ],
+        "hat": [
+          16,
+          3
+        ],
+        "hand_far": [
+          16,
+          20
+        ],
+        "hand_near": [
+          15,
+          20
+        ]
+      }
+    }
+  ]
+}

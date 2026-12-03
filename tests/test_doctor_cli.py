@@ -1,0 +1,38 @@
+"""Unit tests for pixelai doctor and pixelai install CLI."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from pixelai.cli import main
+from pixelai.doctor_cli import install_agent_config, run_doctor
+
+
+class TestDoctorAndInstallCLI(unittest.TestCase):
+    def test_doctor_health(self) -> None:
+        report = run_doctor()
+        self.assertTrue(report["ok"])
+        names = {c["name"] for c in report["checks"]}
+        self.assertIn("python", names)
+        self.assertIn("pillow", names)
+        self.assertIn("palettes", names)
+        self.assertIn("knowledge", names)
+        self.assertIn("agent_roles", names)
+        self.assertEqual(main(["doctor", "--json"]), 0)
+
+    def test_install_dry_run_and_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "codex-skill"
+            dry = install_agent_config("codex", target_override=str(target), dry_run=True)
+            self.assertTrue(dry["ok"])
+            self.assertFalse(target.exists())
+
+            rc = main(["install", "codex", "--target", str(target), "--json"])
+            self.assertEqual(rc, 0)
+            self.assertTrue((target / "SKILL.md").exists())
+            self.assertTrue((target / "roles" / "pixel-critic.md").exists())
+            self.assertTrue((target / "hooks" / "inspect_nudge.py").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

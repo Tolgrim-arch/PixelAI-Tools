@@ -1,0 +1,622 @@
+{
+  "width": 128,
+  "height": 256,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "ops": [
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "idle",
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "idle",
+      "frame": 1,
+      "x": 32,
+      "y": 0,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "idle",
+      "frame": 2,
+      "x": 64,
+      "y": 0,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "idle",
+      "frame": 3,
+      "x": 96,
+      "y": 0,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "idle",
+      "frame": 0,
+      "x": 0,
+      "y": 32,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "idle",
+      "frame": 1,
+      "x": 32,
+      "y": 32,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "idle",
+      "frame": 2,
+      "x": 64,
+      "y": 32,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "idle",
+      "frame": 3,
+      "x": 96,
+      "y": 32,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "idle",
+      "frame": 0,
+      "x": 0,
+      "y": 64,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "idle",
+      "frame": 1,
+      "x": 32,
+      "y": 64,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "idle",
+      "frame": 2,
+      "x": 64,
+      "y": 64,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "idle",
+      "frame": 3,
+      "x": 96,
+      "y": 64,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "idle",
+      "frame": 0,
+      "x": 0,
+      "y": 96,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "idle",
+      "frame": 1,
+      "x": 32,
+      "y": 96,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "idle",
+      "frame": 2,
+      "x": 64,
+      "y": 96,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "idle",
+      "frame": 3,
+      "x": 96,
+      "y": 96,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "walk",
+      "frame": 0,
+      "x": 0,
+      "y": 128,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "walk",
+      "frame": 1,
+      "x": 32,
+      "y": 128,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "walk",
+      "frame": 2,
+      "x": 64,
+      "y": 128,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "down",
+      "pose": "walk",
+      "frame": 3,
+      "x": 96,
+      "y": 128,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "walk",
+      "frame": 0,
+      "x": 0,
+      "y": 160,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "walk",
+      "frame": 1,
+      "x": 32,
+      "y": 160,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "walk",
+      "frame": 2,
+      "x": 64,
+      "y": 160,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "up",
+      "pose": "walk",
+      "frame": 3,
+      "x": 96,
+      "y": 160,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "walk",
+      "frame": 0,
+      "x": 0,
+      "y": 192,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "walk",
+      "frame": 1,
+      "x": 32,
+      "y": 192,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "walk",
+      "frame": 2,
+      "x": 64,
+      "y": 192,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "left",
+      "pose": "walk",
+      "frame": 3,
+      "x": 96,
+      "y": 192,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "walk",
+      "frame": 0,
+      "x": 0,
+      "y": 224,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "walk",
+      "frame": 1,
+      "x": 32,
+      "y": 224,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "walk",
+      "frame": 2,
+      "x": 64,
+      "y": 224,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    },
+    {
+      "op": "char_rig",
+      "size": 32,
+      "dir": "right",
+      "pose": "walk",
+      "frame": 3,
+      "x": 96,
+      "y": 224,
+      "skin": "#f2be98",
+      "eye": "#2c1e2a",
+      "shadow": true,
+      "emit_anchors": true,
+      "outfit": "base",
+      "hair_style": "none",
+      "layers": [
+        "shadow",
+        "body"
+      ]
+    }
+  ],
+  "post": [
+    {
+      "op": "outline",
+      "color": "#462930"
+    }
+  ]
+}

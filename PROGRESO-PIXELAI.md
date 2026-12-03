@@ -17,4 +17,4 @@ Registro separado del proyecto original. Repositorio de referencia: [PixelAI-Too
 
 ## Alcance del respaldo
 
-Este documento guarda el estado del trabajo. No importa el árbol ni el historial Git de PixelAI-Tools a PixelBot, y no cambia el repositorio original.
+Esta rama de PixelBot contiene una copia de los 429 archivos del commit `c03171a` de PixelAI-Tools, además de este registro. No se importaron las demás ramas ni el historial de commits de PixelAI-Tools. El repositorio original no se modificó.

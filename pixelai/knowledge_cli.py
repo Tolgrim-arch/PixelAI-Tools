@@ -1,0 +1,332 @@
+"""On-demand pixel-art craft knowledge base queryable by AI agents via CLI.
+
+Provides concise, actionable rules, size budgets, and checklists so agents can
+look up only the craft guidance relevant to the current asset without bloating
+their base prompt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from typing import Dict, List
+
+KNOWLEDGE_TOPICS: Dict[str, dict] = {
+    "core": {
+        "title": "Core Pixel Art Principles",
+        "category": "craft",
+        "tags": ["silhouette", "clusters", "readability", "workflow", "ext_outline"],
+        "summary": "Silhouette first, readable color clusters, lineless interior + 1px external outline.",
+        "body": """# Core Pixel Art Principles
+
+## Mandatory Workflow
+1. Establish silhouette at 1x native resolution before adding internal detail.
+2. Block major color planes using 3-5 value steps per material ramp.
+3. Keep internal surfaces lineless (pure color planes, bevels, and recessed shadows); wrap only the outer silhouette in a 1px dark outline (`style: "ext_outline"`).
+4. Inspect at both 1x native scale and 4x integer zoom (`pixelai inspect --ascii --ruler`).
+
+## Cluster Discipline
+- Group pixels into intentional shapes (clusters) rather than scattered 1px noise.
+- Remove stray orphan pixels (`cleanup` post-op) except deliberate eye highlights or specular glints.
+- Eliminate 1px L-step jaggies on curves (`pixel_perfect` post-op).
+""",
+    },
+    "palette": {
+        "title": "Color, Hue-Shifting & Limited Palettes",
+        "category": "color",
+        "tags": ["hue-shift", "ramps", "contrast", "saturation", "palettes"],
+        "summary": "Hue-shift shadows toward cool/purple and highlights toward warm/yellow; keep value steps distinct.",
+        "body": """# Color, Hue-Shifting & Limited Palettes
+
+## Hue-Shifting Ramps
+- Shadows: shift hue toward cool blues/purples and slightly increase saturation.
+- Highlights: shift hue toward warm yellows/creams and slightly lower saturation at the brightest peak.
+- Use `pixelai palette ramp --hue <deg> -n 5` to generate balanced 5-step ramps.
+
+## Contrast & Value Separation
+- Adjacent material planes must separate in luminance, not only in hue.
+- Reserve the darkest value for the 1px external silhouette outline and deep recessed cavities.
+- Limit a single sprite to 8-16 colors and a cohesive asset pack to 16-32 shared colors.
+""",
+    },
+    "shading": {
+        "title": "Shading, Light Direction & Specular Bevels",
+        "category": "craft",
+        "tags": ["light", "bevel", "pillow-shading", "rim-light", "dither"],
+        "summary": "Pick one consistent top-left light source; avoid pillow shading; use band-edge Bayer dithering sparingly.",
+        "body": """# Shading, Light Direction & Specular Bevels
+
+## Light Source Consistency
+- Default pack light direction: top-left (approx. 10-11 o'clock).
+- Top-facing planes receive the lightest value; right/bottom planes receive shadow values.
+- Never pillow-shade (darkening uniformly around the entire perimeter regardless of light angle).
+
+## Dithering & Rim Light
+- Use `band_gradient` with 4x4 Bayer dithering strictly along narrow band transitions, never across entire flat planes.
+- Apply `rim_light` before `outline` to separate silhouettes from dark backgrounds.
+""",
+    },
+    "proportions": {
+        "title": "Character Proportions by Sprite Size",
+        "category": "characters",
+        "tags": ["anatomy", "16x16", "32x32", "64x64", "chibi", "heads", "hands"],
+        "summary": "Size budgets for 16px, 32px, and 64px characters: head-to-body ratio, eyes, and limbs.",
+        "body": """# Character Proportions by Sprite Size
+
+## Size Budgets
+- **16x16 (micro RPG):** Head = 45-50% of height (7-8px), torso = 4px, legs = 3-4px. Eyes are 1x2px or 1x1px; omit mouth.
+- **32x32 (classic indie):** Head = 35-40% of height (11-12px), torso = 8-9px, legs = 8-9px. Clear hair silhouette, 2px arms, distinct footwear.
+- **64x64 (detailed / action):** Head = 25-30% of height, articulated joints, readable clothing folds, distinct weapon/tool silhouettes.
+
+## Top-Down 4-Direction Rule
+- Always generate and inspect `down`, `up`, `left`, and `right` views separately.
+- Never mirror a side view to fake a front or back view.
+""",
+    },
+    "animation": {
+        "title": "Animation Timing, Cycles & Game Feel",
+        "category": "animation",
+        "tags": ["walk", "idle", "attack", "timing", "frames", "subpixel"],
+        "summary": "Frame counts, contact/passing poses, anticipation/impact holds, and looping discipline.",
+        "body": """# Animation Timing, Cycles & Game Feel
+
+## Standard Frame Counts
+- **Idle / Breathing:** 2-4 frames (180-250ms per frame); subtle 1px vertical chest/head bob.
+- **Walk Cycle:** 4-8 frames (100-140ms per frame); contact -> down -> passing -> up. Keep feet grounded on contact frames.
+- **Attack / Action:** 4-6 frames with variable `durations_ms` — fast anticipation, snappy 1-2 frame smear/impact, longer recovery hold.
+
+## Continuity Checks
+- Keep limb lengths and head volume constant across frames.
+- Use `spine_rig` or `pixelai rig` for consistent joint kinematics; inspect with `pixelai inspect anim.gif --all-frames`.
+""",
+    },
+    "materials": {
+        "title": "Hard & Soft Material Rendering",
+        "category": "color",
+        "tags": ["metal", "wood", "stone", "cloth", "foliage", "water"],
+        "summary": "How to distinguish metal, wood, stone, foliage, and cloth via specular contrast and cluster shapes.",
+        "body": """# Hard & Soft Material Rendering
+
+- **Metal / Armor:** High value contrast, sharp 1-2px bright specular streaks, reflected bounce light on the shadow edge.
+- **Wood / Timber:** Horizontal or vertical grain streaks in mid-to-shadow tones; low specular contrast.
+- **Stone / Brick:** Faceted beveled blocks (`bevel: true`) with subtle chipped corners and crevices.
+- **Foliage / Trees:** Layered overlapping leaf clusters (dome volumes), never random single-pixel noise.
+- **Cloth / Capes:** Soft S-curve fold shadows following gravity and motion.
+""",
+    },
+    "tiles-and-iso": {
+        "title": "Seamless Autotiles & 2:1 Isometric Projection",
+        "category": "environments",
+        "tags": ["autotile", "wang", "isometric", "tileset", "seams"],
+        "summary": "16-tile Wang bitmask rules, seam verification, and 2:1 isometric slope discipline.",
+        "body": """# Seamless Autotiles & 2:1 Isometric Projection
+
+## Seamless Tiles
+- Keep tile interiors low-contrast so characters and props read clearly on top.
+- Avoid repeating high-contrast landmarks near tile edges that create visible grid tiling.
+- Always run `pixelai tilecheck` on autotiles to verify edge continuity.
+
+## 2:1 Isometric Geometry
+- Standard isometric diagonals step 2 pixels horizontally for every 1 pixel vertically (`2:1`).
+- Use `iso_structure` for automatic per-pixel Z-buffering and depth sorting (`gx + gy, gz`).
+""",
+    },
+    "ui-and-fonts": {
+        "title": "Pixel UI Panels, Icons & Bitmap Fonts",
+        "category": "ui",
+        "tags": ["ui", "icons", "fonts", "nine-slice", "banners", "itch"],
+        "summary": "Render UI at native target resolution, preserve border thickness, and use crisp bitmap fonts.",
+        "body": """# Pixel UI Panels, Icons & Bitmap Fonts
+
+- Render every UI panel, button, and bar directly at its final native `w` x `h` — never stretch a small panel.
+- Keep 9-slice corner borders crisp (3-8px frame width) with inner highlight bevels.
+- Use `pixelai text` with integer scaling (`--scale 1|2|3`) and 1px outline or drop shadow for HUD labels and itch.io showcase banners.
+""",
+    },
+    "generated-tells": {
+        "title": "Common Generated-Art Tells & How to Fix Them",
+        "category": "qa",
+        "tags": ["qa", "defects", "jaggies", "mixels", "noise", "review"],
+        "summary": "Checklist of defects that make pixel art look amateur or AI-generated: mixels, pillow shading, orphan noise, and muddy silhouettes.",
+        "body": """# Common Generated-Art Tells & How to Fix Them
+
+## Red Flags to Catch Before Shipping
+1. **Mixels (mixed pixel sizes):** Every element in a sprite or pack must share the same 1x pixel grid.
+2. **Dark internal outlines:** Breaks modern readability; keep interiors lineless (`ext_outline` or `lineless`).
+3. **Orphan pixel noise:** Random scattered pixels pretending to be texture; run `cleanup` and use structured `material` or `scatter` patterns.
+4. **Pillow shading:** Uniform dark ring around every shape instead of directional light.
+5. **Unreadable 1x silhouette:** If you fill the sprite solid black and cannot tell what it is, fix the silhouette before shading.
+6. **Regression during edits:** Use `pixelai ab compare <old.png> <new.png> -o ab.png --blind` then `pixelai ab reveal ab.ab_key.json --pick A|B` to verify an edit actually improved the sprite.
+""",
+    },
+    "cold-read-review": {
+        "title": "Cold-Read Critique & Blind A/B Verification Loop",
+        "category": "qa",
+        "tags": ["review", "cold-read", "critic", "onion", "diff", "ab", "blind"],
+        "summary": "Review sprites with fresh eyes: cold-read before brief, inspect onion-skin and frame diffs, and keep edits only if they win a blind A/B.",
+        "body": """# Cold-Read Critique & Blind A/B Verification Loop
+
+## 1. Cold Read First (Before Reading the Brief)
+- Inspect the rendered PNG/GIF at native 1x and 4x zoom without assuming what it is supposed to be.
+- State in one sentence what the image reads as to a stranger, and the top three focal points.
+- If the cold read misses the subject or a central prop, treat it as a **BLOCKING read failure** regardless of mechanical metrics.
+
+## 2. Mechanical & Animation Inspection
+- Run `pixelai inspect sprite.png --ruler ruler.png --grid-json` to verify bounding box, margins, islands, and exact pixel placement.
+- For animations, inspect spacing and limb-length consistency with `pixelai inspect anim.gif --onion onion.png --onion-frame 1` and pixel-level frame deltas with `pixelai inspect anim.gif --diff-frames 0:1`.
+
+## 3. One Fix at a Time + Blind A/B Gate
+- Snapshot the baseline before editing.
+- Fix only the highest-value blocking defect per round.
+- Compare with `pixelai ab compare baseline.png candidate.png -o ab.png --blind --key ab.key.json`.
+- Pick the winner blind (`A` or `B`), then run `pixelai ab reveal ab.key.json --pick A|B`. Keep the edit only if the candidate wins.
+""",
+    },
+    "sdf-3d-multidir": {
+        "title": "3D SDF Modeling & Procedural Animation for 4/8/16-Direction Sprites",
+        "category": "craft",
+        "tags": ["sdf", "3d", "8dir", "16dir", "multidir", "animation", "idle", "creatures", "turnaround"],
+        "summary": "Build ONE smooth-blended 3D SDF model to guarantee 100% silhouette, volume, and lighting consistency across 4, 8, or 16 directions plus looping procedural animations.",
+        "body": """# 3D SDF Modeling & Procedural Animation (4 / 8 / 16 Directions)
+
+## When to Use `pixelai sdf` First
+- **Always prefer `pixelai sdf`** over hand-authored 2D polygons or large ASCII grids whenever you need:
+  - **8-direction or 16-direction** top-down sprites (creatures, flying units, mounts, vehicles, props).
+  - **Complex organic silhouettes** (wings, fins, tails, curved torsos) that must preserve volume across angles.
+  - **Consistent multi-direction animations** (idle breathing/hovering, wing flapping, tail undulation, walk bobs).
+
+## Modeling Workflow
+1. **Coordinate system:** `+z` = forward (facing camera at `yaw=0` = `down`), `-z` = back/tail, `+y` = up, `±x` = left/right.
+2. **Smooth-blended body:** Use tapered `capsule` (`a`, `b`, `r0`, `r1`) and `ellipsoid` (`center`, `radii`, `rot`) combined with `op: "smooth_union"` (`k: 0.05..0.15`).
+3. **Symmetry:** Set `"mirror_x": true` on wings, limbs, eyes, and tail flukes so left/right sides are mathematically symmetric.
+4. **Surface markings (`op: "paint"`):** Recolor belly, eyes, specular glints, or armor trim without altering the 3D silhouette.
+5. **Hue-shifted ramps:** Define 3-4 step discrete color ramps in `materials` (darkest -> brightest) and keep `style: "ext_outline"` for crisp 1px external outlines with zero dark internal lines.
+
+## Procedural Animation (`animate` blocks)
+Add `"animate": {"offset": [dx, dy, dz], "offset_b": [dx, dy, dz], "rot": [rx, ry, rz], "phase": 0.0}` to any part:
+- **Idle / hover:** subtle `offset: [0, 0.04, 0]` on body parts (`phase: 0.25`).
+- **Wing flap:** `rot: [0, 0, 22..32]` + `offset: [0, 0.09..0.22, 0]` on mirrored wing segments with staggered `phase` (`0.0`, `0.05`, `0.08`).
+- **Tail wave:** `offset_b: [0, -0.10, 0]` on the tail capsule and `rot: [14, 0, 0]` on tail flukes.
+
+## CLI Commands
+- 8- or 16-direction static turnaround:
+  `pixelai sdf model.json --directions 8 -o sheet.png --contact-sheet contact.png`
+  `pixelai sdf model.json --directions 16 -o sheet16.png --contact-sheet contact16.png`
+- Full 8- or 16-direction **animated** spritesheet + multi-dir showcase GIF:
+  `pixelai sdf model.json --directions 8 --frames 6 --all-dirs -o anim_8x6.png --gif anim_8dir.gif --fps 8`
+  `pixelai sdf model.json --directions 16 --frames 6 --all-dirs -o anim_16x6.png --gif anim_16dir.gif --fps 8`
+""",
+    },
+}
+
+
+def list_topics(category: str | None = None) -> List[dict]:
+    items = []
+    for key, info in KNOWLEDGE_TOPICS.items():
+        if category and info["category"] != category:
+            continue
+        items.append({
+            "topic": key,
+            "title": info["title"],
+            "category": info["category"],
+            "tags": info["tags"],
+            "summary": info["summary"],
+        })
+    return items
+
+
+def search_topics(query: str) -> List[dict]:
+    q = query.strip().lower()
+    if not q:
+        return list_topics()
+    matches = []
+    for key, info in KNOWLEDGE_TOPICS.items():
+        haystack = " ".join([
+            key,
+            info["title"],
+            info["category"],
+            " ".join(info["tags"]),
+            info["summary"],
+            info["body"],
+        ]).lower()
+        if q in haystack:
+            matches.append({
+                "topic": key,
+                "title": info["title"],
+                "category": info["category"],
+                "tags": info["tags"],
+                "summary": info["summary"],
+            })
+    return matches
+
+
+def get_topic(topic: str) -> dict:
+    key = topic.strip().lower()
+    if key in KNOWLEDGE_TOPICS:
+        info = KNOWLEDGE_TOPICS[key]
+        return {"topic": key, **info}
+    # Allow partial/tag match if unique
+    candidates = [
+        k for k, v in KNOWLEDGE_TOPICS.items()
+        if key in k or key in v["tags"]
+    ]
+    if len(candidates) == 1:
+        k = candidates[0]
+        return {"topic": k, **KNOWLEDGE_TOPICS[k]}
+    available = ", ".join(sorted(KNOWLEDGE_TOPICS.keys()))
+    raise KeyError(f"Unknown knowledge topic {topic!r}. Available topics: {available}")
+
+
+def _cmd_knowledge_list(args: argparse.Namespace) -> int:
+    items = list_topics(category=args.category)
+    if args.json:
+        print(json.dumps({"topics": items}, indent=2))
+    else:
+        for item in items:
+            print(f"- {item['topic']} [{item['category']}]: {item['summary']}")
+    return 0
+
+
+def _cmd_knowledge_get(args: argparse.Namespace) -> int:
+    data = get_topic(args.topic)
+    if args.json:
+        print(json.dumps(data, indent=2))
+    else:
+        print(data["body"].strip())
+    return 0
+
+
+def _cmd_knowledge_search(args: argparse.Namespace) -> int:
+    items = search_topics(args.query)
+    if args.json:
+        print(json.dumps({"query": args.query, "matches": items}, indent=2))
+    else:
+        if not items:
+            print(f"No knowledge topics matched {args.query!r}.")
+        for item in items:
+            print(f"- {item['topic']} [{item['category']}]: {item['summary']}")
+    return 0
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    """Register `pixelai knowledge` subcommands."""
+    kn_p = subparsers.add_parser(
+        "knowledge",
+        help="Query built-in pixel-art craft rules, size budgets, and QA checklists.",
+    )
+    kn_sub = kn_p.add_subparsers(dest="knowledge_command", required=True)
+
+    list_p = kn_sub.add_parser("list", help="List available pixel-art craft knowledge topics.")
+    list_p.add_argument("--category", default=None, help="Filter by category (craft, color, characters, animation, environments, ui, qa).")
+    list_p.add_argument("--json", action="store_true", help="Output as JSON.")
+    list_p.set_defaults(func=_cmd_knowledge_list)
+
+    get_p = kn_sub.add_parser("get", help="Print the full craft guide for a topic.")
+    get_p.add_argument("topic", help="Topic name or tag (e.g. core, palette, proportions, animation, generated-tells).")
+    get_p.add_argument("--json", action="store_true", help="Output as JSON.")
+    get_p.set_defaults(func=_cmd_knowledge_get)
+
+    search_p = kn_sub.add_parser("search", help="Search knowledge topics by keyword.")
+    search_p.add_argument("query", help="Search keyword (e.g. 'dither', '16x16', 'mixels', 'walk').")
+    search_p.add_argument("--json", action="store_true", help="Output as JSON.")
+    search_p.set_defaults(func=_cmd_knowledge_search)
