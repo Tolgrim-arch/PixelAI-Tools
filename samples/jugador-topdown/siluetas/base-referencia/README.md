@@ -17,3 +17,9 @@ Se redibuja solo la cabeza: parte superior más plana, mandíbula de base horizo
 - [Pedro Medeiros: silueta](https://www.patreon.com/saint11/posts/character-design-7530899). Evaluar primero la forma general sin rasgos; en este caso, el contorno anterior cerraba el mentón demasiado pronto.
 - [Raymond Schlitter: sprites top-down](https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites). Mantener proporciones estilizadas coherentes con las baldosas, no llenar todo el lienzo a la fuerza. La cabeza revisada ocupa 10 de las 22 filas visibles, sin contar el cuello.
 - [Cure: bordes en la cuadrícula](https://pixeljoint.com/forum/forum_posts.asp?TID=11299). Construir curvas con escalones deliberados. La coronilla pasa de 6 a 8 y a 10 píxeles de ancho, mientras la mandíbula cierra en una base de 8, no en punta.
+
+## V3 · Redibujo de proporciones
+
+La figura visible mide 12×28 px dentro del mismo lienzo de 16×32. La cabeza conserva una coronilla corta y una base de mandíbula plana, y las orejas de dos filas. Los brazos caen cerca del torso; las manos se rematan sin picos y las piernas tienen una transición de muslo a tobillo y pie. Sigue siendo una sola pose frontal sin pintar.
+
+[Comparación](comparacion-v3.png) · [PNG](base-frontal-v3.png) · [Receta](base-frontal-v3.json)
