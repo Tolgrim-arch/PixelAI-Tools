@@ -109,7 +109,7 @@ Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se 
 | [Aterrizaje](samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](samples/goblin/animaciones/gifs/land.gif) | 4 | 0,39 s |
 | [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 6 | 0,58 s |
 | [Reacción a un golpe](samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](samples/goblin/animaciones/gifs/hurt.gif) | 5 | 0,52 s |
-| [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 5 | 1,21 s |
+| [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
 
 [Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md).
 
