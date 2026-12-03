@@ -25,7 +25,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 80
     },
     {
       "pivot": [
@@ -49,7 +49,7 @@
         32,
         32
       ],
-      "duration_ms": 80
+      "duration_ms": 60
     },
     {
       "pivot": [
@@ -121,7 +121,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 80
     },
     {
       "pivot": [
@@ -145,7 +145,7 @@
         32,
         32
       ],
-      "duration_ms": 80
+      "duration_ms": 60
     },
     {
       "pivot": [
@@ -217,7 +217,7 @@
         32,
         32
       ],
-      "duration_ms": 110
+      "duration_ms": 120
     },
     {
       "pivot": [
@@ -241,7 +241,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 60
     },
     {
       "pivot": [
@@ -265,7 +265,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 90
     },
     {
       "pivot": [
@@ -289,7 +289,7 @@
         32,
         32
       ],
-      "duration_ms": 130
+      "duration_ms": 120
     },
     {
       "pivot": [
@@ -313,7 +313,7 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 70
     },
     {
       "pivot": [
@@ -337,7 +337,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 90
     },
     {
       "pivot": [
@@ -409,7 +409,7 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 120
     },
     {
       "pivot": [
@@ -433,7 +433,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 90
     },
     {
       "pivot": [
@@ -457,7 +457,7 @@
         32,
         32
       ],
-      "duration_ms": 120
+      "duration_ms": 130
     },
     {
       "pivot": [
@@ -481,7 +481,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 110
     },
     {
       "pivot": [
@@ -505,7 +505,7 @@
         32,
         32
       ],
-      "duration_ms": 80
+      "duration_ms": 100
     },
     {
       "pivot": [
@@ -529,7 +529,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 50
     },
     {
       "pivot": [
@@ -553,7 +553,7 @@
         32,
         32
       ],
-      "duration_ms": 70
+      "duration_ms": 90
     },
     {
       "pivot": [
@@ -577,7 +577,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 110
     },
     {
       "pivot": [
@@ -649,7 +649,7 @@
         32,
         32
       ],
-      "duration_ms": 90
+      "duration_ms": 110
     },
     {
       "pivot": [
@@ -697,7 +697,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 120
     },
     {
       "pivot": [
@@ -745,7 +745,7 @@
         32,
         32
       ],
-      "duration_ms": 110
+      "duration_ms": 140
     },
     {
       "pivot": [
@@ -769,7 +769,7 @@
         32,
         32
       ],
-      "duration_ms": 100
+      "duration_ms": 110
     },
     {
       "pivot": [
@@ -793,7 +793,7 @@
         32,
         32
       ],
-      "duration_ms": 120
+      "duration_ms": 160
     },
     {
       "pivot": [
@@ -817,7 +817,7 @@
         32,
         32
       ],
-      "duration_ms": 650
+      "duration_ms": 720
     }
   ],
   "clips": {
@@ -912,5 +912,5 @@
       "to": "run_crouched"
     }
   ],
-  "texture_sha256": "2d6a2439280daa5e5ea7575287e3820783c8ba3b983b21f9e0d37ce4d8067bc1"
+  "texture_sha256": "b83154d7dbfe41c515bd3709a915b61c92353cb1bce5b94b9f1c41e46d137238"
 }
