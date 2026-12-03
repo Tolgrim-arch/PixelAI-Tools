@@ -107,7 +107,7 @@ Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se 
 | [Salto](samples/goblin/animaciones/gifs/jump.gif) | ![Salto del goblin](samples/goblin/animaciones/gifs/jump.gif) | 4 | 0,39 s |
 | [Caída](samples/goblin/animaciones/gifs/fall.gif) | ![Caída del goblin](samples/goblin/animaciones/gifs/fall.gif) | 3 | 0,30 s |
 | [Aterrizaje](samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](samples/goblin/animaciones/gifs/land.gif) | 4 | 0,39 s |
-| [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 6 | 0,58 s |
+| [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 8 | 0,75 s |
 | [Reacción a un golpe](samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](samples/goblin/animaciones/gifs/hurt.gif) | 5 | 0,52 s |
 | [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
 | [Muerte por estallido](samples/goblin/animaciones/gifs/death_burst.gif) | ![Estallido de píxeles del goblin](samples/goblin/animaciones/gifs/death_burst.gif) | 9 | 1,32 s |
