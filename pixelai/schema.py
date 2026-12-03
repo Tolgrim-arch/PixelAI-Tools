@@ -429,6 +429,11 @@ def build_json_schema() -> dict[str, Any]:
                 "lock_silhouette": {"type": "boolean"},
                 "subpixel_budget": {"type": "integer", "minimum": 0},
             }},
+            "animation_qa": {"type": "object", "additionalProperties": False, "properties": {
+                "profile": {"enum": ["sprite", "vfx"], "default": "sprite"},
+                "strict": {"type": "boolean", "default": False},
+                "ignore": {"type": "array", "items": {"type": "string"}},
+            }},
             "outline_color": {"type": "string"},
             "auto_pad": {"type": "boolean"},
             "fresh": {"type": "boolean"},

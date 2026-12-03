@@ -19,6 +19,16 @@ pixelai animation-check tira.png --cell 32 32 --frames 8 --fps 10 --loop
 
 Para GIF se respetan sus duraciones y el indicador de repetición. Usa `--once` si el GIF se repite solo para la galería, o `--loop` para forzar la revisión del empalme. Con manifiesto se usan sus nombres de clips, rectángulos, tiempos, pivotes y bandera de bucle; el hash protege la asociación con el atlas. Una cuadrícula PNG se lee de izquierda a derecha y de arriba abajo. Para detectar un píxel aislado a tamaño del juego, analiza el **export nativo**, no un GIF ampliado previamente.
 
+## Flujo de entrega de PixelBot
+
+1. Valida la receta: `pixelai validate animacion.json`.
+2. Revisa antes de exportar: `pixelai render animacion.json -o animacion.gif --qa-strict --qa-sheet revision.png`.
+3. Abre el resultado a 1×. Si hay un manifiesto con anclajes, comprueba el archivo final con `pixelai animation-check atlas-manifest.json --rules anclajes.json --strict`.
+
+Todo render de varios cuadros ejecuta el detector sobre los píxeles finales antes de codificar el archivo. Por defecto **informa, sin bloquear**. Con `--qa-strict` bloquea la escritura del sprite y sus metadatos si encuentra errores o avisos, pero conserva la hoja solicitada para localizar el problema. Con `--json`, las mediciones aparecen en `animation_qa`; un bloqueo tiene `exported: false`. Los paquetes de revisión de `pixelai workflow` también incluyen el resultado sobre su GIF o su atlas con manifiesto, sin tratarlo como aprobación artística.
+
+Para efectos translúcidos, la comprobación de alfa de PixelBot Craft es independiente. En una receta de partículas o destello puedes guardar `"animation_qa":{"profile":"vfx"}`. El mismo objeto permite `strict: true` para hacer obligatorio el filtro y `ignore: ["duplicate_frame"]` cuando el diseño justifica un caso concreto. `--animation-qa sprite|vfx` cambia el perfil de un render y `--animation-qa off` desactiva el chequeo de ese render para compatibilidad. En animaciones nuevas, documenta el motivo de cualquier excepción en vez de desactivar el detector.
+
 ## Qué busca
 
 | Código | Señal que verifica |

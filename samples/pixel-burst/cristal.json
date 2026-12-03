@@ -4,6 +4,7 @@
   "style": "lineless",
   "style_profile": "pixelbot_craft",
   "craft": {"lock_canvas_size": true},
+  "animation_qa": {"profile": "vfx"},
   "frame_count": 8,
   "durations_ms": [260, 50, 70, 90, 110, 120, 130, 300],
   "clips": {"cristal": {"frames": [0, 1, 2, 3, 4, 5, 6, 7], "loop": false}},

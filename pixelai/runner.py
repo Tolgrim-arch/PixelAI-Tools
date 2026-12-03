@@ -1244,7 +1244,18 @@ def _apply_animation_post(
 
 def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     """Execute a spec into one or more post-processed frames and their names."""
-    spec = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
+    frames, names, _ = run_frames_with_spec(spec)
+    return frames, names
+
+
+def run_frames_with_spec(spec: dict[str, Any]) -> tuple[list[Canvas], list[str], dict[str, Any]]:
+    """Return rendered frames and the effective recipe used to render them."""
+    effective = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
+    frames, names = _run_prepared_frames(effective)
+    return frames, names, effective
+
+
+def _run_prepared_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     from pixelai.runtime_contract import attach_runtime
     craft_checks = craft.settings(spec)
     width = int(spec["width"])

@@ -24,6 +24,7 @@
     "max_colors": 14
   },
   "asset_id": "goblin_salvaje",
+  "animation_qa": {"profile": "vfx"},
   "fps": 10,
   "columns": 9,
   "durations_ms": [140,90,50,70,90,110,120,130,520],

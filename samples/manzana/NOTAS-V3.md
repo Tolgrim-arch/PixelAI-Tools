@@ -29,3 +29,5 @@ En Windows se puede sustituir `/tmp/` por una carpeta de salida local. La especi
 - Raymond Schlitter, [Color Palettes](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes).
 - Pixel Parmesan, [Anti-Aliasing Fundamentals](https://pixelparmesan.com/blog/anti-aliasing-fundamentals-for-pixel-artists) y [Dithering for Pixel Artists](https://pixelparmesan.com/blog/dithering-for-pixel-artists).
 - cure, [The Pixel Art Tutorial](https://pixeljoint.com/forum/printer_friendly_posts.asp?TID=11299).
+
+El brillo usa una pausa inicial intencional de 760 ms antes de recorrer la superficie. La receta documenta la excepción `timing_spike` para la revisión estricta; no desactiva los demás controles.

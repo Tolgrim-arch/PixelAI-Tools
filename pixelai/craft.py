@@ -115,6 +115,7 @@ def guide() -> str:
     lines.append("Art direction (review by eye; render checks do not judge composition):")
     lines.extend(f"- {rule}" for rule in cfg["art_direction"])
     lines.append("Review before delivery:")
+    lines.append("- For animation: run render --qa-strict --qa-sheet review.png, then inspect actual playback at 1x.")
     lines.extend(f"- {step}" for step in cfg["review_workflow"])
     lines.append("Reproducible PixelBot references (paths relative to the repository):")
     lines.extend(f"- {name}: {path}" for name, path in cfg["references"].items())

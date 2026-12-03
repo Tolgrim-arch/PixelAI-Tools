@@ -28,7 +28,7 @@ from pixelai.inspect_tool import (
     render_ruler,
 )
 from pixelai.palettes import list_palettes
-from pixelai.runner import resolve_spec_paths, run_frames, run_layers
+from pixelai.runner import resolve_spec_paths, run_frames, run_frames_with_spec, run_layers
 from pixelai.quality import assess_artifact, check_catalog_rejection, record_assessment, review_template
 from pixelai.schema import build_json_schema, format_op_guide, format_op_list
 
@@ -46,6 +46,8 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Default (Lineless Interior + External Outline): `pixelai render spec.json -o out.png`
 - Pure Lineless (0 outlines): `pixelai render spec.json -o out.png --lineless`
 - Animated GIF: `pixelai render spec.json -o anim.gif --fps 8`
+- Every multi-frame render runs animation QA. Before delivery use `pixelai render spec.json -o anim.gif --qa-strict --qa-sheet review.png` and inspect at 1x. Set animation_qa.profile to vfx for intentionally empty/flash/particle frames.
+- For an exported atlas or GIF use `pixelai animation-check <artifact> --strict --sheet review.png`; add `--rules` for author-declared contacts, grips and transitions.
 - Spritesheet + Metadata + Godot 4 `.tres`:
   `pixelai render spec.json -o sheet.png --sheet --columns 4 --meta sheet.json --godot sheet.tres`
 - Apply Reusable FX & Material Recolor to Any Finished PNG or Spec:
@@ -158,7 +160,9 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     if args.fresh:
         spec["fresh"] = True
     spec.setdefault("style", "ext_outline")
-    frames, names = run_frames(spec)
+    frames, names, effective = run_frames_with_spec(spec)
+    from pixelai.animation_qa import render_settings
+    render_settings(effective)
     _enforce_fresh_catalog_gate(frames, spec)
     layers = run_layers(spec) if spec.get("layers") else []
     warnings = _diagnostics(frames, names) + _diagnostics(
@@ -169,7 +173,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
-    targets = [Path(value).resolve() for value in (args.output, args.meta, args.manifest, args.godot, args.ruler, args.contact_sheet) if value]
+    targets = [Path(value).resolve() for value in (args.output, args.meta, args.manifest, args.godot, args.ruler, args.contact_sheet, args.qa_sheet) if value]
     if len(targets) != len(set(targets)):
         raise ValueError("Render artifact paths must be distinct")
     if args.spec != "-" and Path(args.spec).resolve() in targets:
@@ -183,7 +187,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
         spec["style"] = "lineless"
     elif "style_ref" not in spec:
         spec.setdefault("style", "ext_outline")
-    frames, names = run_frames(spec)
+    frames, names, effective = run_frames_with_spec(spec)
     _enforce_fresh_catalog_gate(frames, spec)
     layers = run_layers(spec) if args.layers_dir else []
     warnings = _diagnostics(frames, names) + _diagnostics(
@@ -219,6 +223,35 @@ def _cmd_render(args: argparse.Namespace) -> int:
     if args.manifest:
         from pixelai.manifest import build_manifest
         manifest = build_manifest(spec, frames, out_path, args.manifest, cols, timings, clips)
+
+    from pixelai.animation_qa import clips_from_render, render_settings, report_for_clips
+    settings = render_settings(effective, override=args.animation_qa, strict=args.qa_strict,
+                               sheet=bool(args.qa_sheet))
+    analysis = None
+    if settings is not None and (len(frames) > 1 or args.qa_sheet or args.qa_strict):
+        profile, ignored, strict = settings
+        analyzed = clips_from_render(frames, timings, clips)
+        name = Path(args.spec).name if args.spec != "-" else "stdin"
+        analysis = report_for_clips(name, analyzed, profile=profile, ignore=ignored, strict=strict)
+        for issue in analysis["issues"][:10]:
+            print(f"[QA] {issue['severity'].upper()} {issue['clip']} [{issue['frame_index']}]: "
+                  f"{issue['code']} | {issue['message']}", file=sys.stderr)
+        if len(analysis["issues"]) > 10:
+            print("[QA] More findings available with --json or --qa-sheet.", file=sys.stderr)
+        if args.qa_sheet:
+            from pixelai.animation_review_sheet import write_sheet
+            proof = Path(args.qa_sheet).resolve()
+            if proof.suffix.lower() != ".png":
+                raise ValueError("--qa-sheet requires a .png path")
+            write_sheet(analysis, analyzed, proof)
+            artifacts["animation_qa_sheet"] = str(proof)
+        if strict and not analysis["gate_passed"]:
+            print("[QA] Animation export blocked by strict QA.", file=sys.stderr)
+            if args.json:
+                print(json.dumps({"artifacts": artifacts, "frame_count": len(frames),
+                                  "warnings": warnings, "animation_qa": analysis,
+                                  "exported": False}))
+            return 1
 
     if is_gif:
         out = export_gif(frames, out_path, fps=fps, durations_ms=timings)
@@ -282,6 +315,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
         "frame_count": len(frames),
         "warnings": warnings,
     }
+    if analysis is not None:
+        result["animation_qa"] = analysis
     if any(frame.attachments for frame in frames):
         result["attachments"] = [frame.attachments for frame in frames]
     if args.ascii:
@@ -771,6 +806,11 @@ def build_parser() -> argparse.ArgumentParser:
     render_p.add_argument("--ruler-step", type=int, default=8, help="Coordinate grid step in native pixels for --ruler (default: 8).")
     render_p.add_argument("--contact-sheet", default=None, help="Optional output PNG path for a labeled multi-frame checkerboard contact sheet.")
     render_p.add_argument("--contact-scale", type=int, default=4, help="Upscale factor for --contact-sheet (default: 4).")
+    render_p.add_argument("--animation-qa", choices=("sprite", "vfx", "off"),
+                          help="Override automatic animation QA (default: sprite).")
+    render_p.add_argument("--qa-strict", action="store_true",
+                          help="Block export if animation QA finds an error or warning.")
+    render_p.add_argument("--qa-sheet", help="Optional PNG with animation QA findings and neighboring frames.")
     render_p.set_defaults(func=_cmd_render)
     render_p.add_argument("--fresh", action="store_true", help="Generate from scratch: reject extends and load_png, including nested definitions and frames.")
 

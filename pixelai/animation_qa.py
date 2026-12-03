@@ -58,14 +58,7 @@ def read_source(source, *, cell=None, count=None, fps=None, loop=None):
         if any(v is not None for v in (cell, count, fps, loop)):
             raise ValueError("Grid, fps and loop overrides are not accepted for a manifest")
         data, atlas = load_manifest(source)
-        records = {}
-        for record in data["frames"]:
-            x, y, w, h = record["rect"]
-            i = record["id"]
-            records[i] = Frame(i, record["duration_ms"], atlas.crop((x, y, x+w, y+h)),
-                               tuple(record["pivot"]))
-        return ([Clip(k, [records[i] for i in v["frames"]], v["loop"])
-                 for k, v in data["clips"].items()], {source, (source.parent / data["texture"]).resolve()})
+        return clips_from_manifest(data, atlas), {source, (source.parent / data["texture"]).resolve()}
     if suffix == ".gif":
         if any(v is not None for v in (cell, count, fps)):
             raise ValueError("Cell, frame count and fps overrides are for PNG grids only")
@@ -92,6 +85,28 @@ def read_source(source, *, cell=None, count=None, fps=None, loop=None):
         x, y = i % cols * w, i // cols * h
         frames.append(Frame(str(i), round(1000/fps), atlas.crop((x, y, x+w, y+h))))
     return [Clip("png", frames, bool(loop))], {source}
+
+
+def clips_from_manifest(data, atlas):
+    records = {}
+    for record in data["frames"]:
+        x, y, w, h = record["rect"]
+        i = record["id"]
+        records[i] = Frame(i, record["duration_ms"], atlas.crop((x, y, x+w, y+h)),
+                           tuple(record["pivot"]))
+    return [Clip(k, [records[i] for i in v["frames"]], v["loop"])
+            for k, v in data["clips"].items()]
+
+
+def clips_from_render(frames, timings, clips):
+    records = []
+    for i, (frame, duration) in enumerate(zip(frames, timings, strict=True)):
+        image = Image.new("RGBA", (frame.width, frame.height))
+        image.putdata(frame.pixels)
+        pivot = next((tuple(a["pivot"]) for a in frame.attachments if a.get("type") == "runtime"), (0, 0))
+        records.append(Frame(str(i), duration, image, pivot))
+    return [Clip(name, [records[i] for i in data["frames"]], data["loop"])
+            for name, data in clips.items()]
 
 
 def _visible(frame):
@@ -220,33 +235,63 @@ def _rule_files(path):
     return data, files
 
 
-def analyze(source, *, profile="sprite", ignore=(), rules=None, **options):
-    """Analyze named clips and optional explicit motion rules. Return report, clips, input paths."""
+def _check_options(profile, ignore):
     if profile not in ("sprite", "vfx"):
         raise ValueError("profile must be sprite or vfx")
+    if not isinstance(ignore, (tuple, list)) or any(not isinstance(code, str) for code in ignore):
+        raise ValueError("animation QA ignore must be a list of finding codes")
     unknown = set(ignore) - MESSAGES.keys()
     if unknown:
         raise ValueError(f"Unknown visual finding code(s): {', '.join(sorted(unknown))}")
-    clips, inputs = read_source(source, **options)
+
+
+def render_settings(spec, *, override=None, strict=False, sheet=False):
+    configured = spec.get("animation_qa", {})
+    if not isinstance(configured, dict) or configured.keys() - {"profile", "strict", "ignore"}:
+        raise ValueError("animation_qa accepts profile, strict and ignore")
+    profile = configured.get("profile", "sprite")
+    ignore = configured.get("ignore", [])
+    _check_options(profile, ignore)
+    default_strict = configured.get("strict", False)
+    if type(default_strict) is not bool:
+        raise ValueError("animation_qa.strict must be a boolean")
+    if override == "off":
+        if strict or sheet:
+            raise ValueError("--animation-qa off cannot be combined with --qa-strict or --qa-sheet")
+        return None
+    return override or profile, ignore, strict or default_strict
+
+
+def report_for_clips(name, clips, *, profile="sprite", ignore=(), motion=None, strict=False):
+    _check_options(profile, ignore)
     findings = [f for clip in clips for f in _clip_findings(clip, profile) if f["code"] not in ignore]
-    anchored = None
-    if rules:
-        anchored, rule_inputs = _rule_files(rules)
-        inputs |= rule_inputs
-        for finding in anchored["issues"]:
-            # Multiple assets can share clip names. Do not pretend the main atlas
-            # contains the rule's frame. The motion report retains exact addresses.
+    if motion is not None:
+        for finding in motion["issues"]:
+            # Multiple assets may share a clip name; keep external issues textual.
             code = finding["reason"]
             findings.append({"code": code, "severity": "error", "origin": "motion_rule",
                              "clip": finding.get("clip", finding.get("from_clip")),
                              "frame_id": finding.get("frame", finding.get("from_frame")),
                              "metrics": finding, "message": MOTION_MESSAGES.get(code, code)})
-    summary = {s: sum(f["severity"] == s for f in findings) for s in ("error", "warning")}
-    return ({"schema_version": 1, "input": Path(source).name, "profile": profile,
-             "passed": summary["error"] == 0, "summary": summary,
-             "clips": [{"name": c.name, "frames": len(c.frames), "loop": c.loop,
-                        "duration_ms": sum(f.duration for f in c.frames)} for c in clips],
-             "issues": findings, "motion": anchored}, clips, inputs)
+    summary = {severity: sum(f["severity"] == severity for f in findings)
+               for severity in ("error", "warning")}
+    return {"schema_version": 1, "input": name, "profile": profile,
+            "passed": summary["error"] == 0, "summary": summary,
+            "clips": [{"name": c.name, "frames": len(c.frames), "loop": c.loop,
+                       "duration_ms": sum(f.duration for f in c.frames)} for c in clips],
+            "issues": findings, "motion": motion, "strict": strict,
+            "gate_passed": not summary["error"] and not (strict and summary["warning"])}
+
+
+def analyze(source, *, profile="sprite", ignore=(), rules=None, strict=False, **options):
+    """Analyze named clips and optional explicit motion rules."""
+    clips, inputs = read_source(source, **options)
+    motion = None
+    if rules:
+        motion, rule_inputs = _rule_files(rules)
+        inputs |= rule_inputs
+    return report_for_clips(Path(source).name, clips, profile=profile, ignore=ignore,
+                            motion=motion, strict=strict), clips, inputs
 
 
 def register(sub):
@@ -271,9 +316,7 @@ def register(sub):
 
     def run(args):
         result, clips, inputs = analyze(args.source, cell=args.cell, count=args.frames, fps=args.fps,
-                                        loop=args.loop, profile=args.profile, ignore=args.ignore, rules=args.rules)
-        result["strict"] = args.strict
-        result["gate_passed"] = result["passed"] and not (args.strict and result["summary"]["warning"])
+                                        loop=args.loop, profile=args.profile, ignore=args.ignore, rules=args.rules, strict=args.strict)
         if args.sheet:
             from pixelai.animation_review_sheet import write_sheet
             dest = Path(args.sheet).resolve()
