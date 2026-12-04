@@ -30,6 +30,17 @@
 - **Animation delivery gate.** Render animations with `--qa-strict --qa-sheet review.png` and inspect both the report and actual playback at 1×. Use `"animation_qa":{"profile":"vfx"}` for intentional effect frames and document any ignored visual code. Before delivery of an atlas with anchors, run `pixelai animation-check <manifest> --rules <rules> --strict`. Do not equate a clean report with visual approval.
 - **Reproduce the approved examples.** The [32×32 steak V2](samples/bistec/32-v2/README.md) shows form, relief and aligned cooking variants. The [apple V5](samples/manzana/NOTAS-V5.md) shows controlled tramado. Prefer the version that reads better at 1×, not the one with more effects.
 
+## Repairing Reference Sprites (Mandatory)
+
+- For enlarged or blurry references, use `pixelai workflow repair-reference`.
+  Repair the pixel scale first. Background removal, palette cleanup and a
+  successful read/write test do not fix the source grid.
+- Verify the proposed grid against multiple edges and inspect the before/after
+  at equal displayed size, 1× and integer zoom. Do not count a source-scale
+  preview as a completed repair. If the grid cannot be supported, leave it
+  unresolved and keep the original. Deliver one static PNG per motif; any
+  animation is supplementary.
+
 ## Core Constraints
 - **100% CLI:** Executed directly via CLI (Python). Do **not** build, bundle, or distribute `.exe` binaries.
 - **Built-in Help:** Every command and subcommand must provide clear, concise `--help` documentation so agents and users can discover usage without reading source code.

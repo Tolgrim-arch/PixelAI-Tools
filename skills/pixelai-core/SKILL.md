@@ -56,6 +56,12 @@ python -m pixelai guide
 
 ### Work from compressed or rescaled references
 
+For enlarged/blurry references, start with `pixelai workflow repair-reference`.
+It requires a smaller reconstructed grid, so color-only cleanup cannot pass
+as a repair. Use `--native-size W H` for verified still grids, or `--frame N`
+and per-region `native_size` for GIFs. Use the following workflow only for
+diagnosis or when the source is already at the intended scale.
+
 Start with `pixelai workflow reference ref.jpg -o review --crop X Y W H --output-colors 16 --json`.
 Read `report.json` first, then inspect `review.png` and `grid.png` if it exists.
 An uncertain grid means palette-only output; crop a single motif or give a known

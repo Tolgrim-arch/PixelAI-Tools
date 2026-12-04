@@ -6,6 +6,28 @@ píxel, el JPEG agrega colores que no pertenecen a la paleta y la
 interpolación puede haber borrado detalles. Trabaja sobre una salida
 separada y no confundas una reconstrucción con el original.
 
+## Reparar referencias ampliadas o borrosas
+
+Empieza con `repair-reference`, no con una limpieza de paleta:
+
+```sh
+pixelai workflow repair-reference referencia.jpg --crop 24 32 96 72 -o reparada --json
+pixelai workflow repair-reference lamina.gif --frame 0 --regions recortes.json -o reparada
+```
+
+Este flujo exige una retícula menor **por defecto**. Para un JPG o PNG,
+prueba la estimación conservadora o pasa `--native-size W H` si comprobaste
+la cuadrícula. Para un GIF, cada recorte en `recortes.json` necesita
+`native_size`. Si falta evidencia, no crea la carpeta de salida ni
+presenta una limpieza de color como una reparación. Usa el flujo de
+diagnóstico de abajo para revisar el problema sin afirmar que se resolvió.
+
+Con una retícula reconstruida, revisa la forma y detalles a 1× y con zoom
+entero. El JPG o PNG obtiene `cleaned.png` y, si se detectó un fondo plano,
+una propuesta transparente `sprite.png`. El GIF obtiene un PNG estático
+transparente por región y registra el cuadro elegido. No se modifican los
+originales ni se presupone una recuperación exacta.
+
 ## Workflow recomendado
 
 Empieza por un solo motivo y abre la hoja de revisión antes de dibujar:

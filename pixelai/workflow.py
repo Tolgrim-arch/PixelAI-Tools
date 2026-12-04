@@ -213,8 +213,10 @@ def register(sub, *, preview):
     check.set_defaults(func=preview)
     from pixelai.workflow_animation_split import register as register_animation_split
     from pixelai.workflow_reference import register as register_reference
+    from pixelai.workflow_repair_reference import register as register_repair_reference
     register_animation_split(ws)
     register_reference(ws)
+    register_repair_reference(ws)
     for action in ("start", "next", "status", "resume", "submit"):
         parser = ws.add_parser(action, help=f"{action.capitalize()} a managed workflow.")
         parser.add_argument("project")
