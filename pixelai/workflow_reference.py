@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 from pixelai.normalize_cli import prepare_reference
 from pixelai.reference_palette import read_palette
+from pixelai.reference_repair import propose_repairs
 
 
 _PANEL = (250, 176)
@@ -178,6 +179,8 @@ def run(args):
         background_review = bundle / "background-review.png"
         marked = None
         marked_base = None
+        repairs = None
+        repair_image, repair_sheet = bundle / "repaired.png", bundle / "repair-review.png"
         comparison = {"status": "no_reserved_background"} if args.compare_background else None
         with Image.open(cropped) as original, Image.open(cleaned_path) as cleaned:
             original, cleaned = original.convert("RGBA"), cleaned.convert("RGBA")
@@ -192,6 +195,11 @@ def run(args):
                             counts = _compare_palettes(regular, cleaned, mask, comparison_sheet, limit)
                         comparison = {"status": "compared", **counts}
                 marked.save(background_review, "PNG")
+            if args.repair_pixels:
+                if args.native_size is not None or info["grid_decision"] == "estimate":
+                    repairs = propose_repairs(cleaned, background_mask, repair_image, repair_sheet)
+                else:
+                    repairs = {"status": "grid_not_confirmed", "changed_pixels": 0}
             boxes = _review(original, cleaned, colors["colors"], status, info["palette_cleanup"],
                             review, marked=marked, marked_base=marked_base)
         files = {"review": "review.png", "cleaned": "cleaned.png", "palette": "palette.json", "report": "report.json"}
@@ -205,6 +213,13 @@ def run(args):
             files["regular_palette_image"] = regular_palette.name
             files["palette_comparison"] = comparison_sheet.name
             next_step += " Compare both palettes in palette-comparison.png at the same grid and color limit."
+        if repair_image.is_file():
+            files["repair_proposal"] = repair_image.name
+            if repair_sheet.is_file():
+                files["repair_review"] = repair_sheet.name
+            next_step += " Review the proposed pixel changes before accepting repaired.png; cleaned.png is unchanged."
+        elif repairs is not None and repairs["status"] == "grid_not_confirmed":
+            next_step += " Pixel repair did not run without a native grid; give --native-size W H only if supported by the reference."
         if info["overlay_marked"]:
             files["grid"] = "grid.png"
         else:
@@ -217,6 +232,8 @@ def run(args):
         }
         if comparison is not None:
             report["palette_comparison"] = comparison
+        if repairs is not None:
+            report["pixel_repair"] = repairs
         _write_json(bundle / "report.json", report)
         if destination.exists() or destination.is_symlink():
             raise ValueError("workflow reference output directory already exists")
@@ -245,5 +262,7 @@ def register(sub):
                          help="Use one palette color for a flat opaque backdrop if all four borders agree; save its mask.")
     command.add_argument("--compare-background", action="store_true",
                          help="Compare both palettes on the same grid and color limit; requires --reserve-background.")
+    command.add_argument("--repair-pixels", action="store_true",
+                         help="Propose isolated interior color fixes on an estimated or specified native grid.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)

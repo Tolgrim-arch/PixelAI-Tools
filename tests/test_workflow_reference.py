@@ -220,3 +220,28 @@ def test_compare_background_uses_same_processed_grid_and_color_limit(tmp_path):
     assert (standard / "cleaned.png").read_bytes() == (comparison / "cleaned-regular.png").read_bytes()
     with Image.open(comparison / "palette-comparison.png") as sheet:
         assert sheet.width > 2 * native.width
+
+
+def test_workflow_pixel_repair_is_separate_and_requires_a_grid(tmp_path):
+    source, held, repaired = (tmp_path / n for n in ("small.png", "unconfirmed", "repaired"))
+    im = Image.new("RGBA", (12, 10), "#925a34")
+    im.putpixel((6, 5), (159, 104, 64, 255))
+    im.save(source)
+    original = source.read_bytes()
+    result = _run(source, held, "--keep-grid", "--repair-pixels", "--output-colors", 3)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["pixel_repair"]["status"] == "grid_not_confirmed"
+    assert not (held / "repaired.png").exists()
+    result = _run(source, repaired, "--native-size", 12, 10, "--repair-pixels", "--output-colors", 3)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["pixel_repair"]["status"] == "review_required"
+    assert report["pixel_repair"]["changed_pixels"] == 1
+    assert report["pixel_repair"]["examples"][0]["at"] == [6, 5]
+    assert report["files"]["repair_review"] == "repair-review.png"
+    assert report["artistic_approval"] is False
+    with Image.open(repaired / "cleaned.png") as baseline, Image.open(repaired / "repaired.png") as candidate:
+        assert baseline.tobytes() == im.tobytes()
+        assert candidate.getpixel((6, 5)) == (146, 90, 52, 255)
+        assert candidate.getchannel("A").tobytes() == baseline.getchannel("A").tobytes()
+    assert source.read_bytes() == original

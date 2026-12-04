@@ -77,6 +77,23 @@ para ambas variantes. Un color puede aparecer en ambas regiones, por lo que
 esos recuentos no siempre suman el total. Si no se detecta un fondo, no se
 guardan comparativas duplicadas.
 
+## Proponer reparaciones de píxeles
+
+Añade `--repair-pixels` después de elegir una retícula. Si el tamaño nativo
+está documentado o comprobaste las celdas, puedes indicar `--native-size W H`.
+Con una retícula incierta o con `--keep-grid` solo, la reparación se omite:
+un píxel del JPEG ampliado no equivale a un píxel del sprite.
+
+El paso propone recolorear un píxel opaco sin vecinos de su mismo color si
+al menos siete vecinos opacos coinciden (incluidos los cuatro laterales) y
+el color es cercano (distancia RGB de hasta 48). No toca el
+borde del lienzo, el alfa ni los píxeles que están en o junto a la máscara de
+fondo. No recupera información perdida ni reconstruye contornos. Todavía
+puede confundir un acento tenue con ruido: inspecciona `repair-review.png`
+y las coordenadas de ejemplo de `pixel_repair` antes de aceptar `repaired.png`.
+`cleaned.png`, la paleta y la referencia de entrada siguen intactos. Si
+no hay candidatos, no se guarda una copia idéntica.
+
 ## Primero la retícula, luego el color
 
 1. **Recorta un motivo.** `--crop X Y W H` mide en píxeles de la imagen

@@ -121,7 +121,7 @@ def describe_visual(report):
     return "\n".join(lines)
 
 
-def _review_sheet(expected, actual, report, output):
+def write_visual_review(expected, actual, report, output):
     """Write a review of the shared frame with the most changed pixels."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -184,7 +184,7 @@ def _run(args):
     expected, actual = decode_visual(args.against), decode_visual(args.actual)
     report = compare_visual(expected, actual, region=args.region)
     if args.sheet:
-        report["sheet"] = _review_sheet(expected, actual, report, args.sheet)
+        report["sheet"] = write_visual_review(expected, actual, report, args.sheet)
     if args.json:
         print(json.dumps(report))
     else:

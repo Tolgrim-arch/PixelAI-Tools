@@ -68,6 +68,9 @@ background visible on all sides and use `--reserve-background` with
 retry without reservation or use a fixed palette instead. Add
 `--compare-background` to review both palette methods side by side on the same
 grid and color budget before deciding which to keep.
+On a credible grid, use `--repair-pixels` to propose only enclosed color fixes.
+Inspect `repair-review.png` and keep `cleaned.png` as the baseline. A faint
+deliberate accent may resemble a defect; never overwrite the reference.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.
