@@ -7,8 +7,10 @@ El borde irregular de V2 salía del espacio entre dos polígonos dibujados por
 separado. Para corregirlo, la forma base ahora es un solo plano de color. Sobre
 ella se colocan los planos de carne, grasa y sombra, sin usar otra forma casi
 idéntica para simular el contorno. La capa final pinta la tinta solo en
-píxeles de borde seleccionados del lado inferior y derecho. Al usar
-`lineless`, el motor no agrega una segunda pasada.
+píxeles de borde seleccionados del lado inferior y derecho. Una capa de
+transición enlaza el borde miel de la parte iluminada con los marrones y la
+penumbra de los giros, sin tocar píxeles interiores ni ensanchar la silueta.
+Al usar `lineless`, el motor no agrega una segunda pasada.
 
 ```sh
 pixelai validate samples/bistec/estudio-borde/jugoso.json --fresh

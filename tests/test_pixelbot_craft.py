@@ -205,3 +205,10 @@ def test_steak_selective_ink_only_shades_the_original_exposed_edge(tmp_path):
         drawn = {(x, y) for x, y in occupied if bytes(rgba.getpixel((x, y))) == ink}
         assert drawn and drawn < perimeter
         assert all(y >= 18 for _, y in drawn)
+
+        # The transition can recolor the exposed edge, not the fill or alpha.
+        assert spec["layers"][-1]["name"] == "transicion_del_borde"
+        before = run_frames({**spec, "layers": spec["layers"][:-1]})[0][0]
+        changed = {(x, y) for y in range(32) for x in range(32)
+                   if rgba.getpixel((x, y)) != before.get_pixel(x, y)}
+        assert changed and changed <= perimeter
