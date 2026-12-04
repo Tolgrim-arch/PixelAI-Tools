@@ -24,7 +24,12 @@ from pixelai.grid_reconstruct import (
     two_stage_reconstruct,
 )
 
-from pixelai.reference_palette import clean_palette, read_palette, visible_rgb_count
+from pixelai.reference_palette import (
+    clean_palette,
+    clean_palette_reserving_background,
+    read_palette,
+    visible_rgb_count,
+)
 
 SUPPORTED_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp"}
 
@@ -111,6 +116,7 @@ def _process_single(
     output_colors: int | None,
     swatches: dict | None,
     working_image: Path | None = None,
+    background_mask_path: Path | None = None,
 ) -> dict[str, object]:
     with Image.open(src_path) as original:
         if reference and getattr(original, "is_animated", False):
@@ -176,9 +182,17 @@ def _process_single(
         palette_metrics = None
         if output_colors is not None or swatches:
             before = visible_rgb_count(native)
-            native = clean_palette(native, output_colors, swatches)
+            background = None
+            if background_mask_path is not None:
+                native, background, mask = clean_palette_reserving_background(native, output_colors)
+                if mask is not None:
+                    mask.save(background_mask_path, "PNG")
+            else:
+                native = clean_palette(native, output_colors, swatches)
             palette_metrics = {"mode": "fixed" if swatches else "reduced", "before": before,
                                "after": visible_rgb_count(native), "limit": len(swatches) if swatches else output_colors}
+            if background is not None:
+                palette_metrics["background"] = background
 
         trimmed = False
         if trim:
@@ -247,8 +261,11 @@ def _process_single(
 def prepare_reference(
     source: Path, output: Path, grid_overlay: Path, palette_output: Path, working_image: Path,
     *, crop=None, native_size=None, keep_grid=False, output_colors=16, swatches=None,
+    background_mask_path: Path | None = None,
 ) -> dict[str, object]:
     """Run the conservative normalize pipeline for a single review bundle."""
+    if background_mask_path is not None and (swatches or output_colors is None):
+        raise ValueError("background reservation requires a derived palette")
     return _process_single(
         source, output, grid_overlay, palette_output, working_image=working_image,
         mode="full", force_step=None, min_step=2.0, max_step=32.0, square=False,
@@ -256,7 +273,7 @@ def prepare_reference(
         center_weight=True, color_mode="median", clean_bg=False, bg_tol=22,
         remove_bg=False, denoise=0, trim=False, scale=1,
         reference=True, crop=crop, native_size=native_size, keep_grid=keep_grid,
-        output_colors=output_colors, swatches=swatches,
+        output_colors=output_colors, swatches=swatches, background_mask_path=background_mask_path,
     )
 
 

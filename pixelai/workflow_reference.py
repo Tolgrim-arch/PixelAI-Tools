@@ -79,7 +79,11 @@ def _review(source, result, palette, status, metrics, destination):
         sheet.alpha_composite(result, (x, y))
         boxes["native"] = {"scale": "1x", "rect": [x, y, *result.size]}
     y = row_h + native_height + _PAD * 2
-    draw.text((_PAD, y), f"Visible RGB colors: {metrics['before']} to {metrics['after']}", fill=_PAPER)
+    summary = f"Visible RGB colors: {metrics['before']} to {metrics['after']}"
+    if background := metrics.get("background"):
+        summary += (f" | Background: {background['color']}" if background["status"] == "applied"
+                    else " | No flat background reserved")
+    draw.text((_PAD, y), summary, fill=_PAPER)
     for i, color in enumerate(palette):
         x = _PAD + (i % swatch_cols) * 22
         top = y + 15 + (i // swatch_cols) * 15
@@ -98,6 +102,8 @@ def run(args):
     limit = args.output_colors if args.output_colors is not None else 16
     if not 2 <= limit <= 64:
         raise ValueError("--output-colors needs an integer from 2 to 64")
+    if args.reserve_background and args.palette_file:
+        raise ValueError("--reserve-background derives colors and cannot be used with --palette-file")
     swatches = read_palette(args.palette_file) if args.palette_file else None
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pixelai-reference-", dir=destination.parent) as temp:
@@ -106,10 +112,12 @@ def run(args):
         bundle.mkdir()
         cropped = temp / "working.png"
         cleaned_path, palette, overlay, review = (bundle / name for name in ("cleaned.png", "palette.json", "grid.png", "review.png"))
+        background_mask = bundle / "background.png"
         info = prepare_reference(
             source, cleaned_path, overlay, palette, cropped,
             crop=args.crop, native_size=args.native_size, keep_grid=args.keep_grid,
             output_colors=None if swatches else limit, swatches=swatches,
+            background_mask_path=background_mask if args.reserve_background else None,
         )
         status, next_step = _guide(info, args.keep_grid)
         colors = json.loads(palette.read_text(encoding="utf-8"))
@@ -119,6 +127,11 @@ def run(args):
             boxes = _review(original.convert("RGBA"), cleaned.convert("RGBA"), colors["colors"],
                             status, info["palette_cleanup"], review)
         files = {"review": "review.png", "cleaned": "cleaned.png", "palette": "palette.json", "report": "report.json"}
+        if background_mask.exists():
+            files["background"] = "background.png"
+            next_step += " Check background.png: white marks the pixels assigned to the background swatch."
+        elif args.reserve_background:
+            next_step += " No separate background was reserved; review the regular palette or crop one motif with a flat margin on all sides."
         if info["overlay_marked"]:
             files["grid"] = "grid.png"
         else:
@@ -153,5 +166,7 @@ def register(sub):
     palette = command.add_mutually_exclusive_group()
     palette.add_argument("--output-colors", type=int, metavar="N", help="Maximum final colors, without dithering (default: 16).")
     palette.add_argument("--palette-file", help="Use a known JSON palette instead of deriving colors.")
+    command.add_argument("--reserve-background", action="store_true",
+                         help="Use one palette color for a flat opaque backdrop if all four borders agree; save its mask.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)

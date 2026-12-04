@@ -25,6 +25,8 @@ El flujo produce:
 - `report.json`: decisión, dimensiones, recorte, paleta y siguiente paso.
 - `grid.png`: aparece solo cuando el flujo usó una retícula distinta de
   la fuente. Revisa que sus líneas coincidan con bordes reales del motivo.
+- `background.png`: aparece solo si se aplicó `--reserve-background`.
+  Los píxeles blancos marcan el fondo asignado; los negros quedan fuera.
 
 Si aparece `palette_only_uncertain_grid`, usa la paleta como estudio o
 vuelve a ejecutar con `--crop X Y W H` sobre una sola pieza. Si sabes su
@@ -34,6 +36,31 @@ los colores. Una retícula estimada o manual requiere revisión de la
 silueta y los detalles finos a 1×. Para trasladar el hallazgo a PixelBot,
 dibuja una receta original y verifica esa receta por separado; no tomes
 las salidas de este flujo como arte aprobado ni publiques una referencia ajena.
+
+## Reservar un color para un fondo plano
+
+Si el JPG tiene un motivo sobre un fondo casi uniforme, la cuantización
+normal puede gastar varios colores en variaciones invisibles del fondo.
+Recorta una pieza dejando fondo visible a los cuatro lados y prueba:
+
+```sh
+pixelai workflow reference referencia.jpg -o revision-fondo \
+  --crop 32 48 480 320 --output-colors 10 --reserve-background --json
+```
+
+Con diez colores, el flujo reserva uno para el fondo y hasta nueve para
+los píxeles restantes. Solo asigna al fondo píxeles opacos de color parecido
+conectados por sus lados al borde de la imagen; un gris encerrado dentro del
+motivo no se marca como fondo solo por su color. No recorta, rellena de
+transparencia ni cambia el alfa en el paso de paleta. Si falta evidencia de
+fondo plano en algún lado o no se distingue otro motivo, usa la reducción
+normal e informa el motivo en `normalize.palette_cleanup.background.status`.
+
+Compara `review.png` y `background.png`, especialmente en brillos, bordes y
+huecos. Si la máscara se come parte del motivo, repite sin la opción o usa
+`--palette-file` con muestras confiables; la paleta fija es una alternativa,
+no se combina con la reserva. Esta opción no decide la retícula ni recupera
+los colores originales del artista.
 
 ## Primero la retícula, luego el color
 

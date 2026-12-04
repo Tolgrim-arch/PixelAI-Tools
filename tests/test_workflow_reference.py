@@ -78,3 +78,92 @@ def test_reference_workflow_keep_grid_and_never_modify_existing_destinations(tmp
     assert json.loads(result.stdout)["status"] == "palette_only_requested"
     with Image.open(failed / "cleaned.png") as clean:
         assert clean.size == (12, 10) and clean.getpixel((0, 0))[3] == 96
+
+
+def test_reserve_background_keeps_pigment_budget_and_isolates_connected_pixels(tmp_path):
+    from PIL import ImageDraw
+
+    source, output = tmp_path / "mottled.png", tmp_path / "review"
+    background = "#949398"
+    swatches = ["#713a21", "#bc874a", "#e0a95c", "#9a999e"]
+    native = Image.new("RGBA", (32, 24), background)
+    for y in range(24):
+        for x in range(32):
+            v = (x * 3 + y * 2) % 9 - 4
+            native.putpixel((x, y), (148+v, 147+v, 152+v, 255))
+    draw = ImageDraw.Draw(native)
+    draw.rectangle((8, 6, 23, 17), fill=swatches[0])
+    draw.rectangle((9, 7, 21, 14), fill=swatches[1])
+    draw.rectangle((9, 7, 16, 9), fill=swatches[2])
+    draw.point((14, 11), fill=swatches[3])  # Close to backdrop, but enclosed.
+    draw.point((19, 13), fill=(188, 135, 74, 96))
+    draw.point((20, 14), fill=(123, 42, 55, 0))
+    native.save(source)
+
+    result = _run(source, output, "--reserve-background", "--output-colors", 5, "--keep-grid")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    metrics = report["normalize"]["palette_cleanup"]
+    assert metrics["before"] > 5 and metrics["after"] == 5
+    assert metrics["background"] == {
+        "status": "applied", "color": background, "pixels": 32*24-16*12, "other_color_limit": 4,
+    }
+    assert report["files"]["background"] == "background.png"
+    assert "background.png" in report["next_step"]
+    assert set(json.loads((output / "palette.json").read_text())["colors"]) == {background, *swatches}
+    with Image.open(output / "background.png") as mask, Image.open(output / "cleaned.png") as clean:
+        assert mask.mode == "L" and clean.size == mask.size == native.size
+        assert set(mask.tobytes()) == {0, 255}
+        assert mask.getpixel((0, 0)) == 255 and mask.getpixel((14, 11)) == 0
+        assert clean.getpixel((0, 0)) == (148, 147, 152, 255)
+        for pos in [(14, 11), (19, 13), (20, 14)]:
+            assert clean.getpixel(pos) == native.getpixel(pos)
+        assert clean.getchannel("A").tobytes() == native.getchannel("A").tobytes()
+
+
+def test_reserve_background_falls_back_without_all_four_sides(tmp_path):
+    source, plain, reserved = (tmp_path / n for n in ("tile.png", "plain", "reserved"))
+    noisy = Image.new("RGBA", (14, 10), "#aaaaaa")
+    noisy.paste("#9d6528", (0, 0, 14, 1))  # Three matching sides are not enough.
+    noisy.paste("#715240", (3, 3, 6, 5))
+    noisy.save(source)
+    for dest, flags in [(plain, ()), (reserved, ("--reserve-background",))]:
+        result = _run(source, dest, "--keep-grid", "--output-colors", 2, *flags)
+        assert result.returncode == 0, result.stderr
+    report = json.loads((reserved / "report.json").read_text())
+    assert report["normalize"]["palette_cleanup"]["background"] == {"status": "uncertain_border"}
+    assert "background" not in report["files"]
+    assert not (reserved / "background.png").exists()
+    assert (plain / "cleaned.png").read_bytes() == (reserved / "cleaned.png").read_bytes()
+
+
+def test_reserve_background_rejects_fixed_palette_and_reports_flat_crop(tmp_path):
+    source, palette, failed, output = (tmp_path / n for n in ("flat.png", "known.json", "failed", "review"))
+    Image.new("RGB", (12, 10), "#564231").save(source)
+    palette.write_text('["#564231"]')
+    result = _run(source, failed, "--reserve-background", "--palette-file", palette)
+    assert result.returncode == 1 and "cannot be used with --palette-file" in result.stderr
+    assert not failed.exists()
+    result = _run(source, output, "--keep-grid", "--reserve-background", "--output-colors", 2)
+    assert result.returncode == 0, result.stderr
+    metrics = json.loads(result.stdout)["normalize"]["palette_cleanup"]
+    assert metrics["background"] == {"status": "no_separate_subject"}
+    assert metrics["after"] == 1
+    assert not (output / "background.png").exists()
+
+
+def test_reserve_background_runs_after_grid_reconstruction_at_minimum_budget(tmp_path):
+    source, output = tmp_path / "scaled.png", tmp_path / "review"
+    sprite = Image.new("RGBA", (10, 8), "#bfc3c8")
+    sprite.paste("#c48541", (3, 2, 8, 6))
+    sprite.resize((60, 48), Image.Resampling.NEAREST).save(source)
+    result = _run(source, output, "--native-size", 10, 8, "--output-colors", 2, "--reserve-background")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "review_manual_grid"
+    assert report["normalize"]["palette_cleanup"]["background"]["other_color_limit"] == 1
+    assert report["files"]["grid"] == "grid.png"
+    with Image.open(output / "cleaned.png") as clean, Image.open(output / "background.png") as mask:
+        assert clean.size == mask.size == sprite.size
+        assert clean.tobytes() == sprite.tobytes()
+        assert mask.tobytes().count(255) == 60

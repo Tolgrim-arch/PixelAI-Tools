@@ -18,7 +18,7 @@ Decouples structural placement from color fidelity:
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from PIL import Image
 
@@ -398,92 +398,90 @@ def render_grid_overlay(
     return rgb
 
 
+def flat_background_mask(
+    rgba: Image.Image,
+    *,
+    tolerance: float = 22.0,
+    conservative: bool = False,
+) -> tuple[tuple[int, int, int] | None, bytearray]:
+    """Find an outer flat color and its four-connected pixels on an RGBA image.
+
+    Conservative mode requires opaque agreement on every side, so a crop
+    through a shaded scene is less likely to be mistaken for a backdrop.
+    """
+    w, h = rgba.size
+    if w < 3 or h < 3 or tolerance <= 0.0:
+        return None, bytearray()
+
+    src_px = rgba.load()
+    sides = (
+        [(x, 0) for x in range(w)], [(x, h - 1) for x in range(w)],
+        [(0, y) for y in range(1, h - 1)], [(w - 1, y) for y in range(1, h - 1)],
+    )
+    border = [xy for side in sides for xy in side]
+    min_alpha = 255 if conservative else 128
+    samples = [src_px[xy][:3] for xy in border if src_px[xy][3] >= min_alpha]
+    if len(samples) < max(4, int(len(border) * .60)):
+        return None, bytearray()
+    r0, g0, b0 = bg = tuple(_median_int([c[i] for c in samples]) for i in range(3))
+
+    def matches(pixel, limit):
+        r, g, b, a = pixel
+        return a >= min_alpha and (r - r0)**2 + (g - g0)**2 + (b - b0)**2 <= limit
+
+    if conservative:
+        if any(3 * sum(matches(src_px[xy], 144) for xy in side) < 2 * len(side) for side in sides):
+            return None, bytearray()
+    elif sum((r - r0)**2 + (g - g0)**2 + (b - b0)**2 <= 144
+             for r, g, b in samples) < int(len(samples) * .60):
+        return None, bytearray()
+
+    tol_sq = tolerance * tolerance
+    mask = bytearray(w * h)
+    queue = deque()
+
+    def enqueue(x, y):
+        idx = y * w + x
+        if not mask[idx] and matches(src_px[x, y], tol_sq):
+            mask[idx] = 255
+            queue.append((x, y))
+
+    for x, y in border:
+        enqueue(x, y)
+    while queue:
+        x, y = queue.popleft()
+        if x:
+            enqueue(x - 1, y)
+        if x + 1 < w:
+            enqueue(x + 1, y)
+        if y:
+            enqueue(x, y - 1)
+        if y + 1 < h:
+            enqueue(x, y + 1)
+    return bg, mask
+
+
 def clean_flat_background(
     img: Image.Image,
     *,
     tolerance: float = 22.0,
     remove_bg: bool = False,
 ) -> tuple[Image.Image, tuple[int, int, int] | None, int]:
-    """Eliminate JPEG ringing and anti-aliasing halos on a flat solid background.
-
-    Detects whether the outer 1px border of ``img`` is dominated by a single
-    flat color. If so, flood-fills inward from the border across all pixels
-    within ``tolerance`` (RGB Euclidean distance) of that background color,
-    snapping every halo/ringing pixel to the exact clean background color
-    (or full transparency if ``remove_bg=True``) without touching interior
-    sprite shading.
-
-    Returns ``(cleaned_image, detected_bg_rgb_or_None, pixels_cleaned)``.
-    """
-    rgba = img.convert("RGBA")
-    w, h = rgba.size
-    if w < 3 or h < 3 or tolerance <= 0.0:
-        return rgba, None, 0
-
-    src_px = rgba.load()
-    border_coords: list[tuple[int, int]] = []
-    for x in range(w):
-        border_coords.append((x, 0))
-        border_coords.append((x, h - 1))
-    for y in range(1, h - 1):
-        border_coords.append((0, y))
-        border_coords.append((w - 1, y))
-
-    opaque_border: list[tuple[int, int, int]] = []
-    for bx, by in border_coords:
-        r, g, b, a = src_px[bx, by]
-        if a >= 128:
-            opaque_border.append((r, g, b))
-
-    if len(opaque_border) < max(4, int(len(border_coords) * 0.60)):
-        return rgba, None, 0
-
-    bg_r = _median_int([c[0] for c in opaque_border])
-    bg_g = _median_int([c[1] for c in opaque_border])
-    bg_b = _median_int([c[2] for c in opaque_border])
-    bg_rgb = (bg_r, bg_g, bg_b)
-
-    border_match = sum(
-        1 for r, g, b in opaque_border
-        if (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= 144
-    )
-    if border_match < int(len(opaque_border) * 0.60):
-        return rgba, None, 0
-
-    tol_sq = tolerance * tolerance
-    out = rgba.copy()
-    dst_px = out.load()
-    visited = bytearray(w * h)
-    queue: list[tuple[int, int]] = []
-
-    for bx, by in border_coords:
-        r, g, b, a = src_px[bx, by]
-        if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
-            idx = by * w + bx
-            if not visited[idx]:
-                visited[idx] = 1
-                queue.append((bx, by))
-
-    replacement = (0, 0, 0, 0) if remove_bg else (bg_r, bg_g, bg_b, 255)
-    cleaned = 0
-    head = 0
-    while head < len(queue):
-        cx, cy = queue[head]
-        head += 1
-        cur = dst_px[cx, cy]
-        if cur != replacement:
-            dst_px[cx, cy] = replacement
-            cleaned += 1
-        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-            if 0 <= nx < w and 0 <= ny < h:
-                nidx = ny * w + nx
-                if not visited[nidx]:
-                    r, g, b, a = src_px[nx, ny]
-                    if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
-                        visited[nidx] = 1
-                        queue.append((nx, ny))
-
-    return out, bg_rgb, cleaned
+    """Snap outer background and its halos, or make them fully transparent."""
+    out = img.convert("RGBA")
+    bg, mask = flat_background_mask(out, tolerance=tolerance)
+    if bg is None:
+        return out, None, 0
+    replacement = (0, 0, 0, 0) if remove_bg else (*bg, 255)
+    px = out.load()
+    changed = 0
+    for i, hit in enumerate(mask):
+        if hit:
+            xy = (i % out.width, i // out.width)
+            if px[xy] != replacement:
+                px[xy] = replacement
+                changed += 1
+    return out, bg, changed
 
 
 def consolidate_near_colors(

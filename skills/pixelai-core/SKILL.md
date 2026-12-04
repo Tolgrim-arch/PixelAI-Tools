@@ -61,6 +61,11 @@ Read `report.json` first, then inspect `review.png` and `grid.png` if it exists.
 An uncertain grid means palette-only output; crop a single motif or give a known
 `--native-size W H` instead of assuming the restored resolution. Use `--keep-grid`
 for color-only edits, and `--palette-file` when you have trustworthy swatches.
+If a noisy flat backdrop is consuming the palette, recrop one motif with
+background visible on all sides and use `--reserve-background` with
+`--output-colors`. The backdrop uses one swatch; inspect `background.png`
+when it exists (white = assigned background). If the mask overlaps the subject,
+retry without reservation or use a fixed palette instead.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.
