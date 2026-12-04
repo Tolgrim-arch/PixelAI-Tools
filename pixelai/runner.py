@@ -36,13 +36,16 @@ def _execute_ops(
             observe = None
             if stroke_review is not None and isinstance(op, dict) and op.get("op") in ("stroke", "bezier"):
                 def observe(trace, keep, closed, ink):
-                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed, ink)
+                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed, ink, canvas)
             _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames, observe=observe)
         except KeyError as exc:
             raise ValueError(f"ops[{index}] ({op.get('op')}): missing or unknown field/key {exc}") from exc
         except (ValueError, TypeError, IndexError, OSError) as exc:
             kind = op.get("op") if isinstance(op, dict) else None
             raise ValueError(f"ops[{index}] ({kind}): {exc}") from exc
+
+    if stroke_review is not None:
+        stroke_review.finish(frame_idx, canvas)
 
 
 def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, *, observe=None):
@@ -1323,6 +1326,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
         if fx_list:
             raise ValueError("--stroke-steps reviews authored frames before FX; disable fx for this preview")
         stroke_review.size = (width, height)
+        stroke_review.background = bg
     if not isinstance(fx_list, list):
         raise ValueError("fx: expected an array of FX objects")
 

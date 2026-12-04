@@ -183,7 +183,7 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
             spec["fresh"] = True
         if "style_ref" not in spec:
             spec.setdefault("style", "ext_outline")
-        stroke_review = StrokeReview(args.frame) if review_strokes else None
+        stroke_review = StrokeReview(args.frame, option=args.stroke_option) if review_strokes else None
         frames, names, effective = run_frames_with_spec(spec, stroke_review=stroke_review)
         render_settings(effective)
         _enforce_fresh_catalog_gate(frames, spec)

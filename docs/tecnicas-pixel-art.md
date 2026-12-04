@@ -56,8 +56,19 @@ Antes de editar, usa `--stroke-option N` para ver el trazo original y el
 propuesto lado a lado a 1×, además de los píxeles que se moverían, ampliados
 sin suavizado. La numeración es de 1 en adelante y se reinicia por cuadro
 y revisión. Si una fila no tiene esa opción, queda sin simulación. La hoja
-muestra la tinta aislada sobre fondo oscuro: no prueba interacciones con
-el resto del dibujo ni aplica los cambios.
+muestra la tinta aislada sobre fondo oscuro y no aplica los cambios. El
+mapa añade un punto dorado si un destino ya tiene tinta, el recorte o la
+profundidad impedirían pintarlo, una operación posterior cambió el píxel de
+origen o el movimiento añadiría un contacto lateral con otra parte del
+dibujo. El informe da sus coordenadas en `option_preview.context.warnings`.
+Siguiendo la distinción de [Medeiros entre uniones por lado y por diagonal](https://saint11.art/pixel_art_articles/article2/),
+el aviso de contacto se limita a vecinos por lado; no confunde el contacto
+diagonal con una unión de ese tipo.
+
+La revisión se hace antes de filtros. Ignora el color declarado en
+`background` como fondo plano y no distingue una sobrepintura del mismo
+RGBA ni reconstruye lo que quedaría debajo de la línea. Cero avisos no
+aprueba el cambio: todavía hay que mirar el sprite completo a 1×.
 
 Si la prueba visual convence, prueba **una opción a la vez** en una copia.
 Cambia los puntos de control

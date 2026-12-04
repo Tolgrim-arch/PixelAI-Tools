@@ -341,13 +341,23 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                         views += (None, None, None)
                     else:
                         move_map, _ = _pixel_change_map(original, proposed)
-                        views += (_composite(original, INK), _composite(proposed, INK),
-                                  move_map.resize((move_map.width * zoom, move_map.height * zoom),
-                                                  Image.Resampling.NEAREST))
+                        move_map = move_map.resize((move_map.width * zoom, move_map.height * zoom),
+                                                   Image.Resampling.NEAREST)
+                        context_warnings = option_report.get("context", {}).get("warnings", ())
+                        marker = ImageDraw.Draw(move_map)
+                        for x, py in {tuple(w["at"]) for w in context_warnings}:
+                            sx, sy = x * zoom, py * zoom
+                            dot = zoom // 2 - 1
+                            marker.rectangle((sx, sy, sx+dot, sy+dot), fill="#f6d46c")
+                        views += (_composite(original, INK), _composite(proposed, INK), move_map)
                         draw.text((left, y), f"Op {option_report['op_index']} / option {stroke_option}",
                                   fill="#dfe4f0")
-                        draw.text((lefts[len(views)-1], y), f"{option_report['moved_pixels']} moves",
-                                  fill="#dfe4f0")
+                        move_note = f"{option_report['moved_pixels']} moves"
+                        if context_warnings:
+                            count = len(context_warnings)
+                            move_note += f" / {count} {'warning' if count == 1 else 'warnings'}"
+                        draw.text((lefts[len(views)-1], y), move_note,
+                                  fill="#f6d46c" if context_warnings else "#dfe4f0")
                 stroke_reports.append(row_report)
             if mark_changes:
                 left = lefts[-1]
@@ -392,7 +402,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             "coordinates": "drawing_stage",
             "frames": stroke_reports,
             "next_step": "Preview one suggestion with --stroke-option N before editing. "
-                         "If it helps, edit the stroke on a recipe copy, then compare with "
+                         "Check context warnings. If it helps, edit the stroke on a recipe copy, then compare with "
                          "--stroke-steps --against ORIGINAL --mark-changes and inspect the result at 1X. "
                          "With no suggestion, judge the flagged area visually and keep deliberate corners.",
         }

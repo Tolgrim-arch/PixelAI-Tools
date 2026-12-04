@@ -220,9 +220,15 @@ def test_option_preview_shows_exact_native_pixels_and_separate_map(tmp_path):
     assert steps["option_scope"] == "isolated_stroke_drawing_stage" and not response["approved"]
     [row] = steps["frames"]
     assert row["traces"][-1]["suggestions"][0]["option"] == 1
-    assert row["option_preview"] == {
+    preview = row["option_preview"]
+    assert {key: val for key, val in preview.items() if key != "context"} == {
         "status": "preview_only", "option": 1, "op_index": 6, "available_options": 1, "moved_pixels": 3,
     }
+    assert preview["context"] == {"status": "review", "scope": "drawing_stage_visible_context", "warnings": [
+        {"kind": "target_occupied", "at": [11, 15], "at_stroke": [117, 95, 156, 255],
+         "after_ops": [117, 95, 156, 255]},
+        {"kind": "new_side_contact", "at": [11, 15], "neighbor": [11, 14], "visible": [117, 95, 156, 255]},
+    ]}
     with Image.open(out) as sheet:
         map_x, y = sheet.width - 162, 44
         before_x, after_x = map_x - 256, map_x - 128
@@ -232,6 +238,8 @@ def test_option_preview_shows_exact_native_pixels_and_separate_map(tmp_path):
             assert sheet.getpixel((before_x+x, y+15)) == sheet.getpixel((after_x+x, y+16)) == dark
             assert sheet.getpixel((map_x+x*4+3, y+16*4+3)) == (255, 149, 116)
             assert sheet.getpixel((map_x+x*4+3, y+15*4+3)) == (102, 223, 242)
+        assert sheet.getpixel((map_x+11*4, y+15*4)) == (246, 212, 108)
+        assert sheet.getpixel((map_x+12*4, y+15*4)) == (102, 223, 242)
         assert sheet.getpixel((before_x+33, y+11)) == sheet.getpixel((after_x+33, y+11)) == ink
     twin = tmp_path / "twin.png"
     assert _option_preview(recipe, twin, 1).returncode == 0
@@ -253,9 +261,12 @@ def test_option_numbers_restart_per_frame_and_missing_options_are_not_rendered(t
     assert run.returncode == 0, run.stderr
     report = json.loads(run.stdout)
     prev1, curr1, prev0, curr0 = report["stroke_steps"]["frames"]
-    assert prev1["option_preview"] == curr1["option_preview"] == {
+    preview = curr1["option_preview"]
+    assert prev1["option_preview"] == preview
+    assert {key: val for key, val in preview.items() if key != "context"} == {
         "status": "preview_only", "option": 2, "op_index": 1, "available_options": 2, "moved_pixels": 3,
     }
+    assert not preview["context"]["warnings"]
     assert prev0["option_preview"] == curr0["option_preview"] == {
         "status": "option_unavailable", "option": 2, "available_options": 1,
     }
@@ -264,3 +275,50 @@ def test_option_numbers_restart_per_frame_and_missing_options_are_not_rendered(t
     invalid = _option_preview(recipe, absent, 0)
     assert invalid.returncode != 0 and "1-based" in json.loads(invalid.stderr)["error"]
     assert not absent.exists()
+
+
+def test_context_warns_for_depth_late_paint_and_new_side_contacts(tmp_path):
+    source = json.loads((SAMPLE / "pluma-tirones.json").read_bytes())
+    ink = source["ops"][6]
+    ink["z"] = 1
+    source["ops"] = [
+        {"op": "pixel", "x": 11, "y": 15, "color": "#788997", "z": 9},
+        ink,
+        {"op": "pixel", "x": 12, "y": 16, "color": "#88adbd", "z": 8},
+        {"op": "pixel", "x": 13, "y": 14, "color": "#347398"},
+    ]
+    recipe, out = tmp_path / "depth.json", tmp_path / "depth.png"
+    recipe.write_text(json.dumps(source), encoding="utf-8")
+    run = _option_preview(recipe, out, 1)
+    assert run.returncode == 0, run.stderr
+    [report] = json.loads(run.stdout)["stroke_steps"]["frames"]
+    warnings = report["option_preview"]["context"]["warnings"]
+    assert [(w["kind"], w["at"]) for w in warnings] == [
+        ("target_blocked", [11, 15]), ("target_occupied", [11, 15]),
+        ("source_changed_after_stroke", [12, 16]), ("new_side_contact", [13, 15]),
+    ]
+    assert warnings[-1]["neighbor"] == [13, 14]
+
+
+def test_context_ignores_flat_canvas_background_and_respects_clip(tmp_path):
+    source = json.loads((SAMPLE / "pluma-tirones.json").read_bytes())
+    ink = source["ops"][6]
+    source["ops"] = [ink]
+    source["background"] = "#223844"
+    recipe, out = tmp_path / "bg.json", tmp_path / "bg.png"
+    recipe.write_text(json.dumps(source), encoding="utf-8")
+    run = _option_preview(recipe, out, 1)
+    assert run.returncode == 0, run.stderr
+    [report] = json.loads(run.stdout)["stroke_steps"]["frames"]
+    assert not report["option_preview"]["context"]["warnings"]
+
+    source.pop("background")
+    ink["inside"] = True
+    source["ops"] = [{"op": "pixel", "x": x, "y": y, "color": "#203040"} for x, y in trace()] + [ink]
+    recipe.write_text(json.dumps(source), encoding="utf-8")
+    run = _option_preview(recipe, tmp_path / "clip.png", 1)
+    assert run.returncode == 0, run.stderr
+    [report] = json.loads(run.stdout)["stroke_steps"]["frames"]
+    assert [(w["kind"], w["at"]) for w in report["option_preview"]["context"]["warnings"]] == [
+        ("target_blocked", [x, 15]) for x in (11, 12, 13)
+    ]

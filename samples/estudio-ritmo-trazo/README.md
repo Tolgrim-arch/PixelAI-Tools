@@ -37,9 +37,13 @@ pixelai workflow preview samples/estudio-ritmo-trazo/pluma-tirones.json   --stro
 La hoja añade **1X Original Stroke**, **1X Proposed Stroke** y un mapa
 ampliado: el coral muestra dónde estaban los tres píxeles y el cian dónde
 quedarían. Las dos vistas a 1× muestran solo el trazo seleccionado con su
-tinta original. No se guardan cambios en el JSON, y la simulación no
-recompone el resto de la pluma. Si decides editar, vuelve a comparar la
-pluma completa para comprobar que las barbas y el contorno no interfieran.
+tinta original. No se guardan cambios en el JSON, y la simulación no recompone el resto de la pluma.
+
+En esta opción hay un aviso en `[11,15]`: el destino ya tiene tinta violeta
+y el movimiento haría contacto lateral con la barba en `[11,14]`. El mapa
+lo señala en dorado, y `option_preview.context.warnings` explica ambos
+motivos. Puede ser una unión intencional: decide viendo la pluma completa
+y compara las dos recetas a 1× antes de conservar el ajuste.
 
 Edita los puntos del trazo inferior para ensayar otro ritmo. Conserva el
 mismo anclaje y marca `keep` solo donde el quiebre sea deliberado, no para

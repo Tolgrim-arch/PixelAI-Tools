@@ -6,6 +6,7 @@ from itertools import groupby, pairwise
 from PIL import Image, ImageDraw
 
 from pixelai.contour_steps import length_findings
+from pixelai.stroke_context import StrokeContext
 
 _TRACE, _SIGNAL, _PIN = "#6be5f4", "#ff9574", "#f6d46c"
 _MAX_SUGGESTED_MOVES = 8
@@ -122,9 +123,13 @@ def analyze_stroke(trace, keep=(), closed=False):
 class StrokeReview:
     """Collect optional drawing-stage geometry; never add metadata to the sprite."""
 
-    def __init__(self, indices):
+    def __init__(self, indices, option=None):
         self.indices = None if indices is None else set(indices)
         self.size = (0, 0)
+        self.option = option
+        self.background = (0, 0, 0, 0)
+        self._pending = {}
+        self._context = {}
         self._cost = 0
         self._frames = defaultdict(list)
         self._options = defaultdict(list)
@@ -132,7 +137,7 @@ class StrokeReview:
     def selects(self, index):
         return self.indices is None or index in self.indices
 
-    def record(self, frame, op_index, kind, trace, keep, closed, ink):
+    def record(self, frame, op_index, kind, trace, keep, closed, ink, canvas):
         self._cost += 1 + len(trace)
         if self._cost > _REVIEW_LIMIT:
             raise ValueError("--stroke-steps review is too large; narrow the selection with --frame")
@@ -143,6 +148,13 @@ class StrokeReview:
             options = self._options[frame]
             options.append((trace, ink, op_index, suggestion))
             suggestion["option"] = len(options)
+            if self.option == len(options):
+                self._pending[frame] = StrokeContext(canvas, trace, ink, suggestion["moves"])
+
+    def finish(self, frame, canvas):
+        pending = self._pending.pop(frame, None)
+        if pending is not None:
+            self._context[frame] = pending.inspect(canvas, self.background)
 
     def option_images(self, frame, number):
         """Rasterize one hypothetical isolated stroke into two throwaway RGBA images."""
@@ -160,8 +172,11 @@ class StrokeReview:
 
         before = image(trace)
         after = image([moves.get(p, p) for p in trace])
-        return before, after, {"status": "preview_only", "option": number, "op_index": op_index,
-                               "available_options": len(options), "moved_pixels": len(moves)}
+        report = {"status": "preview_only", "option": number, "op_index": op_index,
+                  "available_options": len(options), "moved_pixels": len(moves)}
+        if number == self.option and frame in self._context:
+            report["context"] = self._context[frame]
+        return before, after, report
 
     def panel(self, frame, zoom):
         image = Image.new("RGB", self.size, "#22242e")
