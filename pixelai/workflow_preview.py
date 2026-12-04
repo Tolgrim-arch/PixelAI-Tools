@@ -39,6 +39,33 @@ def _compare(before, after):
     return {"kind": kind, "changed_visible_pixels": visible_changes, "changed_silhouette_pixels": shape_changes}
 
 
+_CHANGE_COLORS = {"removed": "#ff9574", "added": "#66dff2", "modified": "#f6d46c"}
+
+
+def _pixel_change_map(before, after):
+    """Display exact changes without treating invisible RGB as artwork."""
+    width, height = after.size
+    mark = Image.new("RGB", after.size, INK)
+    draw = ImageDraw.Draw(mark)
+    counts = dict.fromkeys(_CHANGE_COLORS, 0)
+    examples = {key: [] for key in counts}
+    before_pixels = getattr(before, "get_flattened_data", before.getdata)
+    after_pixels = getattr(after, "get_flattened_data", after.getdata)
+    for i, (a, b) in enumerate(zip(before_pixels(), after_pixels(), strict=True)):
+        if not (a[3] or b[3]):
+            continue
+        x, y = i % width, i // width
+        if a == b:
+            draw.point((x, y), fill="#626575")
+            continue
+        kind = "removed" if not b[3] else "added" if not a[3] else "modified"
+        draw.point((x, y), fill=_CHANGE_COLORS[kind])
+        counts[kind] += 1
+        if len(examples[kind]) < 24:
+            examples[kind].append({"x": x, "y": y, "before": list(a), "after": list(b)})
+    return mark, {"counts": counts, "examples": examples, "example_limit_per_kind": 24}
+
+
 def _check_edge_only(before, after):
     """Audit a recolor against the original perimeter, not its edited perimeter."""
     outside = outside_background(before, include_shadows=False)
@@ -134,7 +161,8 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
-                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None):
+                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
+                  mark_changes=False):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -154,6 +182,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         raise ValueError("Provide unique 0-based frame indices within the recipe")
     if edge_only and previous is None:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
+    if mark_changes and previous is None:
+        raise ValueError("--mark-changes requires --against to compare pixels")
     if previous is not None and len(previous) != len(frames):
         raise ValueError("Comparison requires the same number of frames")
     if previous is not None and any(
@@ -193,6 +223,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         columns += ((f"{zoom}X Clusters", max(136, width * zoom)),)
     if selection:
         columns += ((f"{zoom}X Steps", max(110, width * zoom)),)
+    if mark_changes:
+        columns += ((f"{zoom}X Changes", max(180, width * zoom)),)
     padding, header, row_label = 10, 26, 18
     row_height = max(height, context_height) * zoom + row_label + padding
     row_count = len(indices) * (2 if previous is not None else 1)
@@ -253,9 +285,22 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 status = steps_report["status"]
                 notes = {"reselect": "Re-select", "insufficient": "Short span", "flat": "Flat"}
                 message = notes.get(status, f"{len(steps_report['findings'])} signals")
-                draw.text((lefts[-1], y), message, fill=_ISOLATED if status == "reselect" else _DIAGONAL)
+                draw.text((lefts[len(views)-1], y), message,
+                          fill=_ISOLATED if status == "reselect" else _DIAGONAL)
+            if mark_changes:
+                left = lefts[-1]
+                if label == "Current":
+                    marks, change_data = _pixel_change_map(before, sprite)
+                    comparisons[-1]["pixel_changes"] = change_data
+                    views += (marks.resize((marks.width * zoom, marks.height * zoom), Image.Resampling.NEAREST),)
+                    for i, (kind, sign) in enumerate(zip(_CHANGE_COLORS, ("-", "+", "~"), strict=True)):
+                        draw.text((left + 60*i, y), f"{sign}{change_data['counts'][kind]}", fill=_CHANGE_COLORS[kind])
+                else:
+                    draw.text((left, y + row_label), "See comparison below", fill="#9fa6b8")
+                    views += (None,)
             for left, view in zip(lefts, views, strict=True):
-                sheet.paste(view, (left, y + row_label))
+                if view is not None:
+                    sheet.paste(view, (left, y + row_label))
             y += row_height
 
     path.parent.mkdir(parents=True, exist_ok=True)

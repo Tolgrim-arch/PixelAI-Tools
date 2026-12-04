@@ -189,6 +189,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
 
     if args.edge_only and not args.against:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
+    if args.mark_changes and not args.against:
+        raise ValueError("--mark-changes requires --against to compare pixels")
     frames, warnings = render_source(args.spec, args.fresh)
     if args.against == "-":
         raise ValueError("--against requires a file path, not stdin")
@@ -196,7 +198,7 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     result = write_preview(frames, args.output, indices=args.frame, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
-                           clusters=args.clusters, steps=args.steps)
+                           clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))

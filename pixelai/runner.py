@@ -95,13 +95,14 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
         elif kind == "stroke":
             pts = whole_points(op["points"])
             closed, perfect = op.get("closed", False), op.get("pixel_perfect", True)
-            if type(closed) is not bool or type(perfect) is not bool:
-                raise ValueError("Stroke closed and pixel_perfect must be booleans")
+            stable = op.get("stable", False)
+            if any(type(flag) is not bool for flag in (closed, perfect, stable)):
+                raise ValueError("Stroke closed, pixel_perfect and stable must be booleans")
             keep = op.get("keep", [])
             if not isinstance(keep, list) or any(type(i) is not int or not 0 <= i < len(pts) for i in keep):
                 raise ValueError("Stroke keep must list zero-based waypoint indices")
             canvas.draw_stroke(pts, parse_color(op["color"], palette), closed=closed,
-                               keep={pts[i] for i in keep}, pixel_perfect=perfect)
+                               keep={pts[i] for i in keep}, pixel_perfect=perfect, stable=stable)
         elif kind == "rect":
             canvas.draw_rect(
                 op["x"], op["y"], op["w"], op["h"],
@@ -126,15 +127,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 filled=bool(op.get("filled", True)),
             )
         elif kind == "bezier":
-            perfect = op.get("pixel_perfect", False)
-            if type(perfect) is not bool:
-                raise ValueError("Bezier pixel_perfect must be boolean")
-            pts = whole_points(op["points"], minimum=2) if perfect else [(int(p[0]), int(p[1])) for p in op["points"]]
+            perfect, stable = op.get("pixel_perfect", False), op.get("stable", False)
+            if type(perfect) is not bool or type(stable) is not bool:
+                raise ValueError("Bezier pixel_perfect and stable must be booleans")
+            pts = (whole_points(op["points"], minimum=2) if perfect or stable
+                   else [(int(p[0]), int(p[1])) for p in op["points"]])
             thickness = op.get("thickness", 1)
-            if perfect and (type(thickness) is not int or thickness != 1):
-                raise ValueError("Bezier pixel_perfect requires thickness 1")
+            if (perfect or stable) and (type(thickness) is not int or thickness != 1):
+                raise ValueError("Bezier pixel_perfect and stable paths require thickness 1")
             canvas.draw_bezier(pts, parse_color(op["color"], palette),
-                               thickness=int(thickness), pixel_perfect=perfect)
+                               thickness=int(thickness), pixel_perfect=perfect, stable=stable)
         elif kind == "particles":
             pw = int(op.get("w", canvas.width))
             ph = int(op.get("h", canvas.height))

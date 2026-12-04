@@ -75,6 +75,7 @@
     "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery. When a pass should only recolor the contour, use pixelai workflow preview --against PREVIOUS --edge-only to check its scope.",
     "If the surface looks noisy, use pixelai workflow preview --clusters. Review isolated and diagonal-only marks in context; keep purposeful glints and diagonal edges.",
     "If a curve has an abrupt step, use pixelai workflow preview --steps SIDE X Y W H on one flank. Review the shape at 1x before adding bridge tones; keep intentional corners.",
+    "For one-pixel paths redrawn in reverse or closed from a different seam, opt into stable: true. Use workflow preview --against PREVIOUS --mark-changes to locate the exact changed pixels.",
     "Check the silhouette and material at a glance. If detail does not read, fix the large shapes and contrast before adding more pixels.",
     "For variants meant to swap in place, align dimensions, silhouette and anchors. Use pixelai diff when an adjustment is hard to see."
   ],

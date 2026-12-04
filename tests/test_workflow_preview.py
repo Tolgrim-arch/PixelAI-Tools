@@ -326,3 +326,29 @@ def test_cli_rejects_invalid_steps_selection_without_creating_artifact(tmp_path)
         result = _preview(spec, target, "--steps", *args)
         assert result.returncode != 0 and message in json.loads(result.stderr)["error"]
         assert not target.exists()
+
+
+def test_mark_changes_reports_native_coordinates_and_explicit_rgba(tmp_path):
+    def recipe(path, edits):
+        ops = [{"op": "pixel", "x": x, "y": 1, "color": c} for x, c in edits]
+        path.write_text(json.dumps({"width": 6, "height": 3, "style": "lineless", "ops": ops}))
+        return path
+
+    prev = recipe(tmp_path / "prev.json", [(0, "#447799"), (1, "#667788"), (4, "#447799")])
+    curr = recipe(tmp_path / "curr.json", [(1, "#66778880"), (2, "#aa8855"), (4, "#447799")])
+    sheet = tmp_path / "review.png"
+    no_ref = _preview(curr, sheet, "--mark-changes")
+    assert no_ref.returncode != 0 and "requires --against" in json.loads(no_ref.stderr)["error"]
+    result = _preview(curr, sheet, "--against", prev, "--mark-changes", "--clusters")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    change = report["comparisons"][0]["pixel_changes"]
+    assert change["counts"] == {"added": 1, "removed": 1, "modified": 1}
+    assert change["examples"]["modified"] == [
+        {"x": 1, "y": 1, "before": [102, 119, 136, 255], "after": [102, 119, 136, 128]}]
+    assert change["examples"]["removed"][0]["x"] == 0 and change["examples"]["added"][0]["x"] == 2
+    with Image.open(sheet) as img:
+        x, y = img.width-190, 44+40+4
+        assert img.getpixel((x, y)) == (255, 149, 116)
+        assert img.getpixel((x+4, y)) == (246, 212, 108)
+        assert img.getpixel((x+8, y)) == (102, 223, 242)

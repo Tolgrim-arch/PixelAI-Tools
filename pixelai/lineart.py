@@ -1,7 +1,7 @@
 """Ordered native-pixel raster paths and one-pixel corner thinning."""
 
 from collections import Counter
-from itertools import pairwise
+from itertools import groupby, pairwise
 import math
 
 _MAX_TRACE = 131_072
@@ -52,6 +52,40 @@ def bezier_samples(points, *, bounded=False):
             work = [(a[0] * (1.0-t) + b[0] * t, a[1] * (1.0-t) + b[1] * t)
                     for a, b in pairwise(work)]
         yield round(work[0][0]), round(work[0][1])
+
+
+def _least_rotation(path):
+    """Return the lexicographically least cyclic start in linear time."""
+    n = len(path)
+    doubled = path + path
+    a, b, same = 0, 1, 0
+    while a < n and b < n and same < n:
+        first, second = doubled[a+same], doubled[b+same]
+        if first == second:
+            same += 1
+            continue
+        if first > second:
+            a += same + 1
+            if a <= b:
+                a = b + 1
+        else:
+            b += same + 1
+            if b <= a:
+                b = a + 1
+        same = 0
+    start = min(a, b)
+    return doubled[start:start+n]
+
+
+def stable_path(points, *, closed=False):
+    """Choose a common traversal before rasterization and L-turn resolution."""
+    if not closed:
+        forward = list(points)
+        return min(forward, forward[::-1])
+    path = [point for point, _ in groupby(points)]
+    if len(path) > 1 and path[0] == path[-1]:
+        path.pop()
+    return min(_least_rotation(path), _least_rotation(path[::-1]))
 
 
 def stroke_points(vertices, *, closed=False):

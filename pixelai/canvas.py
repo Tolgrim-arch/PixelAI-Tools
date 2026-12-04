@@ -4,7 +4,7 @@ from collections import deque
 import math
 import random
 from pixelai.color import RGBA, TRANSPARENT, bayer2_threshold, bayer_threshold, brighten, darken, dither_band_index
-from pixelai.lineart import bezier_samples, line_points, stroke_points, thin_corners
+from pixelai.lineart import bezier_samples, line_points, stable_path, stroke_points, thin_corners
 
 
 class Canvas:
@@ -116,8 +116,10 @@ class Canvas:
                         if ox * ox + oy * oy <= r2:
                             self.set_pixel(x + ox, y + oy, color)
 
-    def draw_stroke(self, points, color, *, closed=False, keep=(), pixel_perfect=True):
+    def draw_stroke(self, points, color, *, closed=False, keep=(), pixel_perfect=True, stable=False):
         """Draw a native one-pixel path, thinning only pixels in this new stroke."""
+        if stable:
+            points = stable_path(points, closed=closed)
         trace = stroke_points(points, closed=closed)
         if pixel_perfect:
             def drawable(x, y):
@@ -274,16 +276,18 @@ class Canvas:
                     self.set_pixel(px, py, color)
 
     def draw_bezier(
-        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1, *, pixel_perfect: bool = False
+        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1, *, pixel_perfect: bool = False, stable: bool = False
     ) -> None:
         """Draw a Bézier curve using de Casteljau subdivision."""
         if len(points) < 2:
             return
-        samples = bezier_samples(points, bounded=pixel_perfect)
-        if pixel_perfect:
+        if stable:
+            points = stable_path(points)
+        samples = bezier_samples(points, bounded=pixel_perfect or stable)
+        if pixel_perfect or stable:
             if thickness != 1:
-                raise ValueError("Bezier pixel_perfect requires thickness 1")
-            self.draw_stroke(list(samples), color)
+                raise ValueError("Bezier pixel_perfect and stable paths require thickness 1")
+            self.draw_stroke(list(samples), color, pixel_perfect=pixel_perfect)
             return
         prev = next(samples)
         for px, py in samples:

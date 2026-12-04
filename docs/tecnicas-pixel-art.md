@@ -70,3 +70,26 @@ redundante. PixelBot adopta ese criterio con una implementación propia:
 - Compara contra la versión bruta antes de aplicar el ajuste a más trazos.
   Conserva las esquinas intencionales y comprueba la silueta a 1×. Véase
   [el estudio de la hoja](../samples/estudio-lineart/README.md).
+
+### Estabilizar un trazado antes de afinarlo
+
+Si el agente invierte el orden de un contorno al reescribir la receta, un
+empate de rasterización o el orden de los recortes puede mover unos píxeles
+aunque la forma descrita sea la misma. Añade `"stable": true` a `stroke` o a
+una `bezier` de grosor 1: PixelBot resuelve esos empates con un recorrido fijo.
+Un camino abierto se ve igual al invertir sus puntos; un cerrado también
+conserva el resultado si empiezas en otro vértice. Al reordenar los puntos,
+actualiza los índices de `keep` para proteger las mismas coordenadas.
+Mantén la opción igual en ambos lados de una comparación bruto/fino.
+Los trazos guardados que no usan esta opción conservan su raster anterior.
+
+```sh
+pixelai workflow preview nueva.json --against anterior.json --mark-changes -o /tmp/trazo-diff.png
+```
+
+En el mapa, el coral indica píxeles que desaparecen, el cian los que aparecen
+y el amarillo cambios de color o alfa en posiciones todavía visibles. El
+informe conserva los recuentos y da hasta 24 coordenadas de cada tipo. Si
+solo quitaste codos de una línea, busca añadidos inesperados; si ya había
+pintura debajo, un cambio amarillo puede ser esa tinta anterior que vuelve
+a quedar visible. El mapa nunca modifica ni aprueba el sprite.

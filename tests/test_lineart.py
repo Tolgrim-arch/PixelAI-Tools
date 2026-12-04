@@ -107,3 +107,75 @@ def test_review_and_render_lineart_study(tmp_path):
     with Image.open(tmp_path / "hoja-limpio.png") as a, Image.open(tmp_path / "hoja-bruto.png") as b:
         assert a.getpixel((38, 8)) == b.getpixel((38, 8)) == (84, 130, 119, 255)
         assert a.getpixel((14, 8)) == b.getpixel((14, 8)) == (206, 170, 118, 255)
+
+
+def test_stable_closed_paths_match_under_reversal_rotation_and_repeated_points():
+    from pixelai.lineart import stable_path
+
+    path = [(1, 1), (4, 1), (4, 4), (1, 4), (1, 1), (2, 3), (1, 5)]
+    baseline = stable_path(path, closed=True)
+    for reverse in (False, True):
+        points = path[::-1] if reverse else path
+        for start in range(len(path)):
+            rotated = points[start:] + points[:start]
+            assert stable_path(rotated, closed=True) == baseline
+            assert stable_path([*rotated, rotated[0]], closed=True) == baseline
+
+
+def test_stable_rotation_matches_small_exhaustive_reference():
+    from itertools import product
+    from pixelai.lineart import _least_rotation
+
+    for length in range(1, 7):
+        for pattern in product(range(3), repeat=length):
+            path = list(pattern)
+            assert _least_rotation(path) == min(path[n:] + path[:n] for n in range(length))
+
+
+def test_reversed_open_stroke_has_same_raw_and_clean_raster_in_stable_mode():
+    points = [(1, 1), (5, 3), (5, 6), (11, 9), (15, 11)]
+    raw, clean, reverse_raw, reverse_clean = (Canvas(18, 16) for _ in range(4))
+    raw.draw_stroke(points, INK, stable=True, pixel_perfect=False)
+    reverse_raw.draw_stroke(points[::-1], INK, stable=True, pixel_perfect=False)
+    clean.draw_stroke(points, INK, stable=True)
+    reverse_clean.draw_stroke(points[::-1], INK, stable=True)
+    assert raw.pixels == reverse_raw.pixels
+    assert clean.pixels == reverse_clean.pixels
+    assert occupied(clean) < occupied(raw)
+
+
+def test_reversed_bezier_is_stable_and_thinned_pixels_are_subset_of_raw():
+    controls = [(2, 17), (13, 2), (20, 18), (27, 10)]
+    raw, clean, reversed_ = (Canvas(35, 26) for _ in range(3))
+    raw.draw_bezier(controls, INK, stable=True)
+    clean.draw_bezier(controls, INK, stable=True, pixel_perfect=True)
+    reversed_.draw_bezier(controls[::-1], INK, stable=True, pixel_perfect=True)
+    assert clean.pixels == reversed_.pixels
+    assert occupied(clean) < occupied(raw)
+
+
+def test_cli_renders_reordered_leaf_identically_with_stable_strokes(tmp_path):
+    sample = ROOT / "samples" / "estudio-lineart" / "hoja-limpio.json"
+    variants = []
+    for reverse in (False, True):
+        spec = json.loads(sample.read_text())
+        for op in spec["ops"]:
+            op["stable"] = True
+            if reverse:
+                points = op["points"]
+                keep = [points[i] for i in op.get("keep", [])]
+                points = points[::-1]
+                if op.get("closed"):
+                    points = points[4:] + points[:4]
+                op["points"] = points
+                if "keep" in op:
+                    op["keep"] = [points.index(p) for p in keep]
+        path = tmp_path / f"{reverse}.json"
+        path.write_text(json.dumps(spec))
+        variants.append(path)
+    report = cli("workflow", "preview", variants[1], "--against", variants[0], "--mark-changes",
+                 "--fresh", "-o", tmp_path / "preview.png")
+    assert report.returncode == 0, report.stderr
+    compare = json.loads(report.stdout)["comparisons"][0]
+    assert compare["kind"] == "identical_visible_pixels"
+    assert compare["pixel_changes"]["counts"] == {"removed": 0, "added": 0, "modified": 0}

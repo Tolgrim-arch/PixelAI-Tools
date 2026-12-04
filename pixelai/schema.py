@@ -45,12 +45,13 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "stroke": {
         "summary": "Draw an ordered one-pixel path; skip redundant L-turns before painting any pixels.",
         "required": ["points", "color"],
-        "optional": ["pixel_perfect", "closed", "keep"],
+        "optional": ["pixel_perfect", "closed", "keep", "stable"],
         "example": {"op": "stroke", "points": [[2, 4], [7, 4], [7, 8], [12, 9]],
                     "color": "#3b465e", "keep": [1]},
         "notes": [
             "Pixel-perfect corner thinning is on by default. Set pixel_perfect: false for the raw path.",
             "Use closed: true to connect last to first. keep lists zero-based waypoint indices for intentional corners.",
+            "Set stable: true for the same pixels when reversing an open path or rotating/reversing the waypoints of a closed path.",
             "Only points of this stroke are considered. Omitted pixels reveal what was already painted, not transparency.",
             "For a one-pixel Bezier curve, opt into its pixel_perfect flag. Keep normal line for straight or thick marks.",
         ],
@@ -76,8 +77,9 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "bezier": {
         "summary": "Draw a quadratic or N-degree Bezier curve through control points.",
         "required": ["points", "color"],
-        "optional": ["thickness", "pixel_perfect"],
-        "notes": ["Set pixel_perfect: true only at thickness 1 to remove redundant L-turns before painting."],
+        "optional": ["thickness", "pixel_perfect", "stable"],
+        "notes": ["Set pixel_perfect: true only at thickness 1 to remove redundant L-turns before painting.",
+                  "Set stable: true at thickness 1 so reversing control points renders the same pixels."],
         "example": {"op": "bezier", "points": [[2, 20], [16, 4], [30, 20]], "color": "wood", "thickness": 2},
     },
     "polygon": {
