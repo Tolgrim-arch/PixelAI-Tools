@@ -121,7 +121,10 @@ pixelai render samples/bistec/32-v2/jugoso.json --fresh -o bistec.png
 Para un GIF o atlas final, sigue [el control de animación](animation-check.md)
 y comprueba los anclajes cuando corresponda. La vista previa no ejecuta los
 controles de exportación, tiempos o reproducción y siempre queda con revisión
-visual pendiente. Al registrar un resultado aceptado, conserva receta, recursos
+visual pendiente. Si necesitas agua en movimiento, parte de la
+[cascada de 32 × 36](../samples/cascada/README.md): boca fija, reflejos que bajan
+por fases y espuma sincronizada. Revisa el paso del último cuadro al primero
+antes de añadir más detalle. Al registrar un resultado aceptado, conserva receta, recursos
 necesarios, comandos y una referencia revisada. Si la mejora es reutilizable,
 ponla en la guía, configuración u operación pertinente y añade una prueba; no
 guardes solo el PNG. Nunca registres un estudio rechazado como arte aprobado.
