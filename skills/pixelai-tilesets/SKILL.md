@@ -81,3 +81,21 @@ when only one axis should wrap. Keep the motif unrotated and no larger
 than the canvas along each wrapped axis. Do this inside a tile definition
 before composing the map. See the
 [reproducible grass study](../../samples/tiles-wrap/README.md).
+
+## Mix compatible ground variants
+
+Use varying density and occasional motifs instead of adding random pixel
+noise. Start with a single repeatable base and stamp it into alternatives
+of the same size. Only edit the interiors. For orthogonal maps:
+
+```json
+{"op":"tilemap","mode":"ortho","tile_w":24,"tile_h":24,"map":{"G":"grass"},
+ "variants":{"G":["grass_sparse","grass_dense"]},"variant_seed":17,"rows":["GGG","GGG"]}
+```
+
+The mapped base is included automatically. PixelBot rejects differing
+pixels within two pixels of any boundary and reports the local coordinate.
+This preserves the base joins, not the artistic quality of the base:
+review the base mosaic and the mixed map at 1×. Do not substitute this
+for legal Wang terrain transitions or apply it to overlapping isometric
+tiles. See the [reproducible mixed grass study](../../samples/tiles-variants/README.md).

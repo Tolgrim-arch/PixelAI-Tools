@@ -10,6 +10,7 @@ from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.schema import lint_op_fields, lint_post_fields
+from pixelai.tile_variants import choose_variant, prepare_variants
 from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
 
 
@@ -272,13 +273,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             oy = int(op.get("y", 0))
             mode = op.get("mode", "ortho").lower()
             mapping: dict[str, str] = op.get("map", {})
+            pools, variant_seed = prepare_variants(op, mode, mapping, defs, (tw, th))
             cells: list[tuple[int, int, str]] = []
             for ry_idx, row in enumerate(op["rows"]):
                 tokens = row.split() if " " in row else list(row)
                 for rx_idx, tok in enumerate(tokens):
                     if tok == ".":
                         continue
-                    def_key = mapping.get(tok, tok)
+                    pool = pools.get(tok)
+                    def_key = (choose_variant(pool, variant_seed, rx_idx, ry_idx, tok) if pool
+                               else mapping.get(tok, tok))
                     if def_key not in defs:
                         raise ValueError(f"Tilemap token {tok!r} -> {def_key!r} not in defs")
                     cells.append((rx_idx, ry_idx, def_key))
