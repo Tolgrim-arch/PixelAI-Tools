@@ -53,6 +53,12 @@ Los porcentajes usan la unión de los píxeles visibles de dos cuadros. El anál
 - Usa `--ignore CÓDIGO` para una decisión artística documentada. Puede repetirse. No silencia una regla explícita de movimiento.
 - El informe muestra índices de cuadro desde **0 dentro del clip**, más el ID de la celda del atlas. El PNG muestra hasta 18 hallazgos y sus cuadros vecinos; el JSON lista todos. Una regla de otro asset aparece como texto para no mostrar por error un cuadro de otra hoja.
 
+### Cómo corregir un empalme brusco
+
+Cuando hay un aviso `rough_loop_seam`, la hoja muestra el último cuadro, el primero y, a la derecha, un mapa alineado por los pivotes. Coral: posiciones que se apagan al reiniciar. Cian: posiciones que aparecen. Amarillo: color o alfa distintos donde ambos cuadros tienen un píxel. Usa el gris estable como referencia. El JSON conserva los recuentos completos en `changed_pixels_by_kind` incluso si el mapa está recortado o si los pivotes desplazan los cuadros a rejillas distintas y solo es posible mostrar recuentos sin redondear.
+
+Si el mapa marca solo un detalle, revisa ese grupo; si marca toda la figura, comprueba primero si el cuerpo vuelve a su pose inicial o si el pivote cambió. Luego reproduce el bucle varias veces a 1×: el mapa indica **dónde** cambia, no si el cambio rítmico es intencional. Esta revisión sigue el énfasis en los pequeños cambios visibles tras varias repeticiones de [Raymond Schlitter, *Intro to Animation*](https://www.slynyrd.com/blog/2018/8/19/pixelblog-8-intro-to-animation).
+
 ## Casos de verificación
 
 El [goblin alterado](../samples/animation-check/README.md) prueba seis fallos visibles. El goblin aprobado, su reposo agresivo y el estallido VFX sirven de controles limpios. Las pruebas también cubren alfa parcial, duración ausente, cuadros repetidos, bucles, lectura de PNG/GIF, y el uso de reglas de anclajes sin cambiar el arte. La revisión a 1× sigue siendo el paso final para actuación, intención, anatomía y física.

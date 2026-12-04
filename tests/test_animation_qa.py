@@ -66,6 +66,7 @@ def test_detect_loop_seam_only_if_clip_loops():
     assert "rough_loop_seam" not in {v["code"] for v in findings(poses)}
     result = [v for v in findings(poses, loop=True) if v["code"] == "rough_loop_seam"]
     assert len(result) == 1 and result[0]["neighbor_indices"] == [4]
+    assert result[0]["metrics"]["changed_pixels_by_kind"] == {"removed": 24, "added": 24, "modified": 0}
 
 
 def test_vfx_profile_accepts_flash_empty_and_fragments():
@@ -170,3 +171,45 @@ def test_anchor_rule_failures_report_as_errors_without_drawing_the_wrong_asset(t
     assert report["issues"][0]["origin"] == "motion_rule"
     with Image.open(sheet) as image:
         assert image.size == (600, 273)
+
+
+def test_seam_map_uses_pivots_and_distinguishes_three_changes():
+    from pixelai.animation_review_sheet import _seam_map
+
+    before = Frame("end", 90, sprite(x=6), (6.5, 4))
+    after = Frame("start", 100, sprite(x=5), (4.5, 4))
+    after.image.putpixel((7, 7), (100, 150, 90, 200))
+    tile, cropped = _seam_map(before, after)
+    assert not cropped and tile.size == (42, 36)
+    assert tile.getpixel((0, 0)) == (255, 144, 111)  # left of the aligned overlap
+    assert tile.getpixel((36, 0)) == (107, 229, 244)  # right of the overlap
+    assert tile.getpixel((18, 18)) == (246, 212, 108)  # color / alpha change
+    assert tile.getpixel((6, 0)) == (83, 103, 98)  # stable despite different canvas placement
+    after.pivot = (4, 4)
+    assert _seam_map(before, after) == (None, False)
+
+
+def test_seam_map_centers_large_preview_on_changes():
+    from pixelai.animation_review_sheet import _seam_map
+
+    a = Image.new("RGBA", (400, 10), (20, 80, 50, 255))
+    b = a.copy()
+    b.putpixel((398, 6), (0, 0, 0, 0))
+    tile, cropped = _seam_map(Frame("end", 100, a), Frame("start", 100, b))
+    assert cropped and tile.size == (170, 10)
+    assert tile.getpixel((168, 6)) == (255, 144, 111)
+
+
+def test_loop_seam_png_contains_aligned_map_and_once_has_no_seam(tmp_path):
+    path, sheet = tmp_path / "loop.gif", tmp_path / "seam.png"
+    a, *rest = [sprite(x=3+i) for i in range(5)]
+    a.save(path, save_all=True, append_images=rest, duration=90, loop=0, disposal=2)
+    result = _run(path, "--sheet", sheet, "--json")
+    assert result.returncode == 0, result.stderr
+    seam = [i for i in json.loads(result.stdout)["issues"] if i["code"] == "rough_loop_seam"]
+    assert len(seam) == 1 and seam[0]["metrics"]["changed_pixels_by_kind"]["removed"] == 24
+    with Image.open(sheet) as image:
+        right = image.crop((400, 110, 583, 237))
+        assert {(255, 144, 111), (107, 229, 244)} <= set(right.getdata() if not hasattr(right, "get_flattened_data") else right.get_flattened_data())
+    once = _run(path, "--once", "--json")
+    assert "rough_loop_seam" not in {i["code"] for i in json.loads(once.stdout)["issues"]}

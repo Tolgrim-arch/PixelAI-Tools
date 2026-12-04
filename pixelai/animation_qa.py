@@ -118,6 +118,15 @@ def _visible(frame):
             for i, px in enumerate(zip(rgba, rgba, rgba, rgba, strict=True)) if px[3]}
 
 
+def _split_delta(before, after):
+    """Classify the exact pivot-relative positions used by _delta."""
+    return {
+        "removed": before.keys() - after.keys(),
+        "added": after.keys() - before.keys(),
+        "modified": {p for p in before.keys() & after.keys() if before[p] != after[p]},
+    }
+
+
 def _shape(a, b):
     union = a.keys() | b.keys()
     return len(a.keys() ^ b.keys()) / max(1, len(union))
@@ -217,7 +226,9 @@ def _clip_findings(clip, profile):
         baseline = median(changes)
         seam = _delta(pixels[-1], pixels[0])
         if seam >= 0.40 and seam > max(0.06, baseline * 1.8):
-            add("rough_loop_seam", 0, (n-1,), seam_change=_fraction(seam), median_step=_fraction(baseline))
+            counts = {change: len(points) for change, points in _split_delta(pixels[-1], pixels[0]).items()}
+            add("rough_loop_seam", 0, (n-1,), seam_change=_fraction(seam),
+                median_step=_fraction(baseline), changed_pixels_by_kind=counts)
     return out
 
 

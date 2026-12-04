@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from pixelai.animation_qa import _split_delta, _visible
+
 
 def _font(name, size):
     try:
@@ -28,6 +30,60 @@ _TRANSLATIONS = {
 }
 # The JSON contains all results. Cap the sheet's height for large reports.
 _MAX_ROWS = 18
+
+
+_SEAM_COLORS = {"removed": "#FF906F", "added": "#6BE5F4", "modified": "#F6D46C"}
+_SEAM_LABELS = {"removed": "salen", "added": "entran", "modified": "cambian"}
+
+
+def _seam_map(before, after):
+    """Render a bounded shared-grid map; never round a relative pivot shift."""
+    dx, dy = (a - b for a, b in zip(before.pivot, after.pivot, strict=True))
+    if dx != int(dx) or dy != int(dy):
+        return None, False
+
+    old, new = _visible(before), _visible(after)
+    changes = _split_delta(old, new)
+    colors = {point: _SEAM_COLORS[kind] for kind, points in changes.items() for point in points}
+    union = old.keys() | new.keys()
+    min_x, max_x = min(x for x, _ in union), max(x for x, _ in union)
+    min_y, max_y = min(y for _, y in union), max(y for _, y in union)
+    w, h = round(max_x-min_x)+1, round(max_y-min_y)+1
+    shown_w, shown_h = min(170, w), min(78, h)
+    # Center a necessary native-size crop on the median changed location, not
+    # on the frame center (which may be transparent or contain no changes).
+    def offset(axis, minimum, extent, shown):
+        points = sorted(point[axis] for point in colors)
+        center = round(points[len(points)//2] - minimum) if points else extent//2
+        return max(0, min(extent-shown, center-shown//2))
+
+    left = offset(0, min_x, w, shown_w)
+    top = offset(1, min_y, h, shown_h)
+    native = Image.new("RGB", (shown_w, shown_h), "#182422")
+    draw = ImageDraw.Draw(native)
+    for x, y in union:
+        u, v = round(x-min_x)-left, round(y-min_y)-top
+        if 0 <= u < shown_w and 0 <= v < shown_h:
+            draw.point((u, v), fill=colors.get((x, y), "#536762"))
+    zoom = min(6, 170//shown_w, 78//shown_h)
+    return native.resize((shown_w*zoom, shown_h*zoom), Image.Resampling.NEAREST), (w, h) != (shown_w, shown_h)
+
+
+def _draw_seam_panel(image, draw, before, after, counts, y, head, detail, mono):
+    x = 400
+    draw.rounded_rectangle((x, y+22, x+182, y+148), radius=8,
+                           fill="#24302E", outline="#4D605A")
+    tile, cropped = _seam_map(before, after)
+    title = "Cambios final → inicio" if not cropped else "Cambios · recorte"
+    draw.text((x+9, y+26), title, font=head, fill="#E8EEE5")
+    if tile is None:
+        draw.text((x+9, y+61), "Pivotes en rejillas distintas.\nConsulta los recuentos.", font=detail, fill="#BCD0C8")
+    else:
+        image.paste(tile, (x+(182-tile.width)//2, y+47+(78-tile.height)//2))
+    for idx, (key, label) in enumerate(_SEAM_LABELS.items()):
+        u = x+9+idx*56
+        draw.text((u, y+126), label, font=mono, fill=_SEAM_COLORS[key])
+        draw.text((u, y+136), str(counts[key]), font=mono, fill=_SEAM_COLORS[key])
 
 
 def write_sheet(report, clips, output: Path):
@@ -108,6 +164,9 @@ def write_sheet(report, clips, output: Path):
                         d.rectangle((u-1, v-1, u+zoom, v+zoom), outline=color, width=1)
             cut = " · recorte" if tile.size != f.image.size else ""
             d.text((x+9, y+130), f"{i}   {f.duration} ms   {zoom}×{cut}", font=mono, fill="#BCD0C8")
+        if finding and finding["code"] == "rough_loop_seam":
+            _draw_seam_panel(image, d, clip.frames[indices[0]], clip.frames[focus],
+                             finding["metrics"]["changed_pixels_by_kind"], y, head, detail, mono)
     extra = max(0, len(report["issues"]) - len(selected))
     if extra:
         d.text((18, image.height-15), f"+{extra} hallazgos en el JSON", font=mono, fill="#A2B6B0")
