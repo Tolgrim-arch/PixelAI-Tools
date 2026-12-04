@@ -175,9 +175,25 @@ pixelai workflow split-animation lamina.gif --regions recortes.json \
   --still 0 --still-colors 48 --clean-matte-fringe -o sprites
 ```
 
-La opción `--still` registra el índice del cuadro desde cero. Conserva la
-escala de la fuente, detecta un fondo plano conectado al borde y limita
-los colores visibles sin añadir tramado. Si no detecta un fondo plano ni
+La opción `--still` registra el índice del cuadro desde cero. Detecta un
+fondo plano conectado al borde y limita los colores visibles sin tramado.
+Para reconstruir los píxeles de una referencia ampliada, pasa un tamaño
+comprobado por recorte, por ejemplo
+`{"objeto":{"crop":[24,32,96,72],"native_size":[32,24]}}`. Retira el
+fondo antes de reconstruir las celdas, para no volver a mezclarlo con el
+contorno. Valida la silueta y la textura con las dos imágenes a un tamaño
+comparable, y luego revisa el resultado a 1× y con zoom entero. Esto no
+promete recuperar los píxeles originales exactos.
+
+Sin `native_size` el PNG conserva la escala de la fuente: recortar, reducir
+la paleta o poder editarlo **no corrige el escalado borroso**. El informe
+distingue `source_scale_not_reconstructed` de
+`reconstructed_check_at_1x`. Si la fuente estaba borrosa y sigue en su
+escala, úsala solo como auxiliar: no la marques como procesada. Usa
+`--require-reconstructed-grid` para rechazar ese caso tanto con
+`workflow reference` como con `workflow split-animation --still`.
+La opción verifica que se remuestreó a una retícula menor; no sustituye
+la revisión visual de esa retícula. Si no detecta un fondo plano ni
 un margen ya transparente, detiene la extracción en vez de borrar partes
 del motivo. `--clean-matte-fringe` propone una limpieza adicional de los
 bordes contaminados por ese fondo; revisa silueta y tramado intencional

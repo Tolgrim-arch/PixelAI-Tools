@@ -204,6 +204,8 @@ def run(args):
             background_mask_path=background_mask if args.reserve_background else None,
             regular_palette_path=regular_palette if args.compare_background else None,
         )
+        if args.require_reconstructed_grid and info["grid_decision"] == "kept":
+            raise ValueError("no smaller grid was reconstructed; review the crop or supply a verified --native-size")
         status, next_step = _guide(info, args.keep_grid)
         colors = json.loads(palette.read_text(encoding="utf-8"))
         colors["source"] = source.name
@@ -324,5 +326,7 @@ def register(sub):
                          help="Propose isolated interior color fixes on an estimated or specified native grid.")
     command.add_argument("--extract-sprite", action="store_true",
                          help="Propose a transparent PNG on a native grid using a reserved background mask.")
+    command.add_argument("--require-reconstructed-grid", action="store_true",
+                         help="Reject source-scale cleanup if a smaller grid could not be reconstructed.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)

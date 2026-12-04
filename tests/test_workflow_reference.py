@@ -318,3 +318,11 @@ def test_transparent_sprite_keeps_repair_as_a_separate_unapproved_variant(tmp_pa
         assert variant.getpixel((9, 8)) == (188, 128, 64, 255)
         changed = sum(original.getpixel((x, y)) != variant.getpixel((x, y)) for x in range(18) for y in range(16))
         assert changed == 1
+
+
+def test_reference_grid_gate_rejects_palette_only_output(tmp_path):
+    source, rejected = tmp_path / "flat.jpg", tmp_path / "unresolved"
+    Image.new("RGB", (60, 48), "#ac8890").save(source)
+    result = _run(source, rejected, "--require-reconstructed-grid")
+    assert result.returncode != 0 and "no smaller grid was reconstructed" in result.stderr
+    assert not rejected.exists()

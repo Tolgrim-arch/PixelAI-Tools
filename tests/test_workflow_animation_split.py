@@ -105,3 +105,37 @@ def test_still_cleans_one_named_frame_without_resampling(tmp_path):
         assert result.getpixel((0, 0)) == (0, 0, 0, 0)
         assert result.getpixel((3, 4)) == (0, 0, 0, 0)
         assert result.getpixel((6, 4)) == (190, 80, 46, 255)
+
+
+def test_static_sheet_reconstructs_each_explicit_grid_only_after_removing_matte(tmp_path):
+    src, regions, out = (tmp_path / n for n in ("sheet.gif", "regions.json", "out"))
+    native = Image.new("RGB", (8, 6), "#64acc9")
+    native.paste("#d26b31", (2, 2, 6, 4))
+    native.putpixel((3, 2), (205, 80, 46))
+    a = native.resize((24, 18), Image.Resampling.NEAREST)
+    b = a.copy()
+    b.paste("#dca64c", (9, 6, 12, 9))
+    a.save(src, save_all=True, append_images=[b], duration=[70, 90], loop=0)
+    regions.write_text(json.dumps({"piece": [0, 0, 24, 18]}))
+    held = subprocess.run([sys.executable, "-m", "pixelai", "workflow", "split-animation",
+                           str(src), "--regions", str(regions), "-o", str(tmp_path / "held"),
+                           "--still", "0", "--require-reconstructed-grid"],
+                          cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert held.returncode != 0 and "a smaller reconstructed grid is required" in held.stderr
+    assert not (tmp_path / "held").exists()
+    regions.write_text(json.dumps({"piece": {"crop": [0, 0, 24, 18], "native_size": [8, 6]}}))
+    invalid = _run(src, regions, tmp_path / "invalid")
+    assert invalid.returncode != 0 and "native_size requires --still" in invalid.stderr
+    result = subprocess.run([sys.executable, "-m", "pixelai", "workflow", "split-animation",
+                             str(src), "--regions", str(regions), "-o", str(out), "--still", "0", "--require-reconstructed-grid", "--json"],
+                            cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    x = json.loads(result.stdout)["outputs"]["piece"]
+    assert x["cleanup"]["grid"] == "manual_native_size"
+    assert x["cleanup"]["grid_review"] == "reconstructed_check_at_1x"
+    assert x["cleanup"]["output_size"] == [8, 6]
+    with Image.open(out / x["file"]) as im:
+        assert im.size == native.size
+        assert im.getchannel("A").getbbox() == (2, 2, 6, 4)
+        assert im.getpixel((3, 2)) == (205, 80, 46, 255)
+        assert im.getpixel((0, 0)) == (0, 0, 0, 0)

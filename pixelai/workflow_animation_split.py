@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageSequence
 
-from pixelai.grid_reconstruct import flat_background_mask
+from pixelai.grid_detect import GridDetectionResult
+from pixelai.grid_reconstruct import flat_background_mask, two_stage_reconstruct
 from pixelai.reference_palette import clean_palette, visible_rgb_count
 
 
@@ -30,19 +31,30 @@ def _regions(path, size):
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name) or name == "report":
             raise ValueError("region name must use lowercase letters, digits, underscores or hyphens")
         patch = None
+        native = None
         if isinstance(value, dict):
-            rect, matte = value.get("crop"), value.get("matte_patch")
-            if set(value) != {"crop", "matte_patch"} or not isinstance(matte, dict) or set(matte) != {"rect", "color"}:
-                raise ValueError(f"region {name} needs crop and an explicit matte_patch rect and color")
+            if "crop" not in value or set(value) - {"crop", "matte_patch", "native_size"}:
+                raise ValueError(f"region {name} needs crop and optional matte_patch or native_size")
+            rect = value["crop"]
             box = _box(rect, size, f"region {name}")
-            patch_box = _box(matte["rect"], tuple(rect[2:]), f"matte_patch for {name}")
-            color = matte["color"]
-            if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
-                raise ValueError(f"matte_patch for {name} needs a #RRGGBB color")
-            patch = patch_box, color
+            if "matte_patch" in value:
+                matte = value["matte_patch"]
+                if not isinstance(matte, dict) or set(matte) != {"rect", "color"}:
+                    raise ValueError(f"region {name} needs matte_patch rect and color")
+                patch_box = _box(matte["rect"], tuple(rect[2:]), f"matte_patch for {name}")
+                color = matte["color"]
+                if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+                    raise ValueError(f"matte_patch for {name} needs a #RRGGBB color")
+                patch = patch_box, color
+            if "native_size" in value:
+                target = value["native_size"]
+                if (not isinstance(target, list) or len(target) != 2
+                        or any(type(n) is not int or not 0 < n <= dim for n, dim in zip(target, rect[2:], strict=True))):
+                    raise ValueError(f"native_size for {name} needs [W,H] no larger than the source crop")
+                native = tuple(target)
         else:
             box = _box(value, size, f"region {name}")
-        specs[name] = box, patch
+        specs[name] = box, patch, native
     return regions, specs
 
 
@@ -114,6 +126,14 @@ def _crop(composite, box, patch):
     return result
 
 
+def _fit_still_grid(crop, native):
+    if native is None or crop.size == native:
+        return crop
+    cols, rows = native
+    grid = GridDetectionResult(crop.width / cols, crop.height / rows, cols, rows, 0, 0, "native_size", "manual")
+    return two_stage_reconstruct(crop, grid, snap_cuts=False, color_mode="center")
+
+
 def _matte_fringe(image, color, backdrop):
     """Find exposed samples consistent with a matte-contaminated edge blend."""
     w, h = image.size
@@ -151,7 +171,7 @@ def _matte_fringe(image, color, backdrop):
     return fringe
 
 
-def _clean_still(crop, limit, name, clean_fringe=False):
+def _clean_still(crop, limit, name, clean_fringe=False, native=None):
     color, matte = flat_background_mask(crop, conservative=True, tolerance=34 if clean_fringe else 22)
     fringe = []
     cleared = matte.count(255)
@@ -183,8 +203,9 @@ def _clean_still(crop, limit, name, clean_fringe=False):
                alpha.crop((0, 0, 1, h)), alpha.crop((w - 1, 0, w, h)))
         if any(edge.getbbox() is not None for edge in rim):
             raise ValueError(f"{name}: no flat backdrop or transparent margin; adjust the region")
+    crop = _fit_still_grid(crop, native)
     if crop.getchannel("A").getbbox() is None:
-        raise ValueError(f"{name}: no visible subject after clearing the backdrop")
+        raise ValueError(f"{name}: no visible subject after clearing the backdrop and fitting the grid")
     cleaned = clean_palette(crop, limit, None)
     alpha = cleaned.getchannel("A").tobytes()
     raw_before, raw_after = crop.tobytes(), cleaned.tobytes()
@@ -203,8 +224,8 @@ def run(args):
     if dest.exists() or dest.is_symlink():
         raise ValueError("split-animation needs a new output directory")
     color_limit = args.still_colors if args.still_colors is not None else 48
-    if args.still is None and (args.still_colors is not None or args.clean_matte_fringe):
-        raise ValueError("--still-colors and --clean-matte-fringe require --still")
+    if args.still is None and (args.still_colors is not None or args.clean_matte_fringe or args.require_reconstructed_grid):
+        raise ValueError("static cleanup options require --still")
     if not 2 <= color_limit <= 64:
         raise ValueError("--still-colors must be from 2 to 64")
     with Image.open(source, formats=("GIF",)) as gif:
@@ -216,14 +237,21 @@ def run(args):
         if args.still is not None and not 0 <= args.still < n:
             raise ValueError("--still must be a zero-based frame index inside the GIF")
         selected_count = n if args.still is None else 1
-        if selected_count * sum((r - x) * (b - y) for (x, y, r, b), _ in boxes.values()) > 24_000_000:
+        if selected_count * sum((r - x) * (b - y) for (x, y, r, b), _, _ in boxes.values()) > 24_000_000:
             raise ValueError("split-animation crop batch exceeds 24 million pixels; split into smaller batches")
+        if args.require_reconstructed_grid:
+            unresolved = [name for name, ((x, y, r, b), _, native) in boxes.items()
+                          if native is None or native == (r - x, b - y)]
+            if unresolved:
+                raise ValueError("a smaller reconstructed grid is required for: " + ", ".join(unresolved))
+        if args.still is None and any(native is not None for _, _, native in boxes.values()):
+            raise ValueError("per-region native_size requires --still; playback crops never resample")
         pieces = {name: [] for name in regions}
         durations = []
         if args.still is not None:
             gif.seek(args.still)
             composite = gif.convert("RGBA")
-            for name, (box, patch) in boxes.items():
+            for name, (box, patch, native) in boxes.items():
                 pieces[name].append(_crop(composite, box, patch))
         else:
             for frame in ImageSequence.Iterator(gif):
@@ -232,7 +260,7 @@ def run(args):
                     raise ValueError("positive frame durations are required for exact timeline verification")
                 durations.append(ms)
                 composite = frame.convert("RGBA")
-                for name, (box, patch) in boxes.items():
+                for name, (box, patch, _) in boxes.items():
                     pieces[name].append(_crop(composite, box, patch))
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pixelai-split-", dir=dest.parent) as temp:
@@ -242,7 +270,8 @@ def run(args):
         for name, frames in pieces.items():
             selection = regions[name]
             if args.still is not None:
-                image, metrics = _clean_still(frames[0], color_limit, name, clean_fringe=args.clean_matte_fringe)
+                image, metrics = _clean_still(frames[0], color_limit, name,
+                                              clean_fringe=args.clean_matte_fringe, native=boxes[name][2])
                 path = bundle / f"{name}.png"
                 image.save(path, "PNG")
                 fmt, count = "PNG", 1
@@ -254,8 +283,15 @@ def run(args):
                              "crop": selection["crop"] if isinstance(selection, dict) else selection,
                              "frames": count, "verification": verification}
             if args.still is not None:
+                if boxes[name][2] is not None:
+                    metrics["grid"] = "manual_native_size"
+                    metrics["grid_review"] = ("reconstructed_check_at_1x" if frames[0].size != image.size
+                                              else "source_size_requested_no_resample")
+                else:
+                    metrics["grid_review"] = "source_scale_not_reconstructed"
+                metrics["output_size"] = list(image.size)
                 outputs[name]["cleanup"] = metrics
-            if isinstance(selection, dict):
+            if isinstance(selection, dict) and "matte_patch" in selection:
                 outputs[name]["matte_patch"] = selection["matte_patch"]
         report = {"source": source.name, "source_size": list(size), "source_frames": n,
                   "source_loop": loop, "outputs": outputs}
@@ -286,5 +322,7 @@ def register(sub):
                          help="Maximum final visible colors with --still (2-64, default 48).")
     command.add_argument("--clean-matte-fringe", action="store_true",
                          help="With --still, remove exposed edge pixels consistent with a matte color blend.")
+    command.add_argument("--require-reconstructed-grid", action="store_true",
+                         help="With --still, reject the batch if any region remains on its source grid.")
     command.add_argument("--json", action="store_true", help="Print the extraction report.")
     command.set_defaults(func=run)

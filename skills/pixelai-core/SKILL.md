@@ -80,8 +80,15 @@ private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.
 For reusable references, deliver one cleaned static transparent PNG per motif
 even when the source is animated. Use `pixelai workflow split-animation --still N`
-with named crop boxes and a deliberate zero-based source frame; inspect the
-source-scale results on light and dark and keep the original sheet unchanged.
+with named crop boxes and a deliberate zero-based source frame. If enlarged and
+blurry, check the grid step and phase against visible edges and harmonics,
+then pass a per-region `native_size` and compare the reconstructed silhouette
+and important details at 1× and integer zoom. If the grid cannot be verified,
+mark the source-scale version as provisional. Use `--require-reconstructed-grid`
+on known enlarged, blurry input to prevent publishing source-scale output.
+Background/palette cleanup and
+successful pixel editing alone do not count as reconstruction. Keep the
+original sheet unchanged.
 Motion-preserving crops without `--still` are supplementary, not a replacement
 for the static reference; their report certifies playback, not artistic cleanup.
 See the [reference workflow](../../docs/normalizar-referencias.md).
