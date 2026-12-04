@@ -9,6 +9,7 @@ from PIL import Image, ImageColor, ImageDraw
 from pixelai.color import gray_from_relative_y, relative_y_srgb
 from pixelai.contour_steps import analyze_steps, parse_step_selection, step_overlay
 from pixelai.filters import outside_background
+from pixelai.visual_marks import CHANGE_COLORS, pixel_change_map
 
 PAPER = "#f2ede0"
 INK = "#22242e"
@@ -50,33 +51,6 @@ def _compare(before, after):
     else:
         kind = "silhouette_changed"
     return {"kind": kind, "changed_visible_pixels": visible_changes, "changed_silhouette_pixels": shape_changes}
-
-
-_CHANGE_COLORS = {"removed": "#ff9574", "added": "#66dff2", "modified": "#f6d46c"}
-
-
-def _pixel_change_map(before, after):
-    """Display exact changes without treating invisible RGB as artwork."""
-    width, height = after.size
-    mark = Image.new("RGB", after.size, INK)
-    draw = ImageDraw.Draw(mark)
-    counts = dict.fromkeys(_CHANGE_COLORS, 0)
-    examples = {key: [] for key in counts}
-    before_pixels = getattr(before, "get_flattened_data", before.getdata)
-    after_pixels = getattr(after, "get_flattened_data", after.getdata)
-    for i, (a, b) in enumerate(zip(before_pixels(), after_pixels(), strict=True)):
-        if not (a[3] or b[3]):
-            continue
-        x, y = i % width, i // width
-        if a == b:
-            draw.point((x, y), fill="#626575")
-            continue
-        kind = "removed" if not b[3] else "added" if not a[3] else "modified"
-        draw.point((x, y), fill=_CHANGE_COLORS[kind])
-        counts[kind] += 1
-        if len(examples[kind]) < 24:
-            examples[kind].append({"x": x, "y": y, "before": list(a), "after": list(b)})
-    return mark, {"counts": counts, "examples": examples, "example_limit_per_kind": 24}
 
 
 def _check_edge_only(before, after):
@@ -340,7 +314,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                         draw.text((left, y), "Option unavailable", fill="#9fa6b8")
                         views += (None, None, None)
                     else:
-                        move_map, _ = _pixel_change_map(original, proposed)
+                        move_map, _ = pixel_change_map(original, proposed)
                         move_map = move_map.resize((move_map.width * zoom, move_map.height * zoom),
                                                    Image.Resampling.NEAREST)
                         context_warnings = option_report.get("context", {}).get("warnings", ())
@@ -362,11 +336,11 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             if mark_changes:
                 left = lefts[-1]
                 if label == "Current":
-                    marks, change_data = _pixel_change_map(before, sprite)
+                    marks, change_data = pixel_change_map(before, sprite)
                     comparisons[-1]["pixel_changes"] = change_data
                     views += (marks.resize((marks.width * zoom, marks.height * zoom), Image.Resampling.NEAREST),)
-                    for i, (kind, sign) in enumerate(zip(_CHANGE_COLORS, ("-", "+", "~"), strict=True)):
-                        draw.text((left + 60*i, y), f"{sign}{change_data['counts'][kind]}", fill=_CHANGE_COLORS[kind])
+                    for i, (kind, sign) in enumerate(zip(CHANGE_COLORS, ("-", "+", "~"), strict=True)):
+                        draw.text((left + 60*i, y), f"{sign}{change_data['counts'][kind]}", fill=CHANGE_COLORS[kind])
                 else:
                     draw.text((left, y + row_label), "See comparison below", fill="#9fa6b8")
                     views += (None,)

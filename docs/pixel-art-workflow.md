@@ -174,12 +174,16 @@ la nueva salida sin tocarla:
 
 ```sh
 pixelai visual-check nueva.png --against referencia.png --json
-pixelai visual-check nuevo.gif --against referencia.gif --json
+pixelai visual-check nuevo.gif --against referencia.gif --json --sheet /tmp/diferencias.png
 ```
 
 El programa sale con código 1 si detecta un cambio; para un GIF compara los
 cuadros decodificados, sus duraciones y la repetición. Solo admite PNG de un
-cuadro y GIF. Usa las coordenadas del informe para localizar el cambio; usa
-`diff` si además quieres una lámina de diferencias entre dos PNG. No
-regeneres la referencia para volver verde una prueba ni confundas una
+cuadro y GIF. Añade `--sheet` para ver referencia, salida nueva y mapa
+alineados a 1× y con zoom entero (hasta 4×, sin suavizado). Coral indica
+píxeles retirados, cian añadidos y amarillo cambios de color o alfa. Si hay
+varios cuadros afectados, muestra el que tiene más cambios (el primero en
+caso de empate); el informe conserva los demás. Si solo cambió el tiempo
+o no coinciden los tamaños, no dibuja un mapa. La lámina es un archivo
+nuevo: usa una ruta libre y revisa el resultado antes de editar. No regeneres la referencia para volver verde una prueba ni confundas una
 coincidencia exacta con la revisión artística de un sprite nuevo.

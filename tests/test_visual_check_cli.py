@@ -92,3 +92,74 @@ def test_visual_check_checks_pixel_and_frame_budgets(tmp_path, monkeypatch):
     monkeypatch.setattr(visual_check, "_FRAME_LIMIT", 1)
     with pytest.raises(ValueError, match="frame or decoded pixel budget"):
         visual_check.decode_visual(asset)
+
+
+def test_visual_check_sheet_marks_all_pixels_at_native_and_integer_zoom(tmp_path):
+    original, candidate, sheet = (tmp_path / name for name in ("a.png", "b.png", "review.png"))
+    base = Image.new("RGBA", (8, 4), (90, 60, 70, 0))
+    base.putpixel((0, 0), (255, 0, 0, 255))
+    base.putpixel((3, 0), (255, 0, 0, 255))
+    base.putpixel((4, 0), (255, 0, 0, 255))
+    base.save(original)
+    base.putpixel((0, 0), (255, 0, 0, 0))
+    base.putpixel((1, 0), (255, 0, 0, 255))
+    base.putpixel((2, 0), (20, 100, 2, 0))
+    base.putpixel((3, 0), (255, 0, 0, 128))
+    base.save(candidate)
+    checked = _run(candidate, original, "--sheet", str(sheet), "--json")
+    assert checked.returncode == 1, checked.stderr
+    report = json.loads(checked.stdout)
+    assert report["changed_pixels"] == 3
+    assert report["sheet"] == {"written": True, "path": str(sheet), "frame": 0, "zoom": 4}
+    expected = [(255, 149, 116), (102, 223, 242), (34, 36, 46), (246, 212, 108), (98, 101, 117)]
+    with Image.open(sheet) as review:
+        assert [review.getpixel((226 + x, 52)) for x in range(5)] == expected
+        assert [review.getpixel((226 + x, 80 + y)) for y in range(4) for x in range(20)] == (
+            [rgb for rgb in expected for _ in range(4)] * 4
+        )
+    saved = sheet.read_bytes()
+    refused = _run(candidate, original, "--sheet", str(sheet), "--json")
+    assert refused.returncode == 1 and json.loads(refused.stderr)["command"] == "visual-check"
+    assert sheet.read_bytes() == saved
+    saved = original.read_bytes()
+    refused = _run(candidate, original, "--sheet", str(original), "--json")
+    assert refused.returncode == 1 and refused.stderr
+    assert original.read_bytes() == saved
+
+
+def test_visual_check_sheet_picks_earliest_most_changed_gif_frame(tmp_path):
+    original, candidate, sheet = (tmp_path / name for name in ("a.gif", "b.gif", "review.png"))
+    frames = [Image.new("RGB", (5, 2), color) for color in ("red", "blue", "green")]
+    args = {"save_all": True, "duration": 90, "loop": 0}
+    frames[0].save(original, append_images=frames[1:], **args)
+    for index, frame in enumerate(frames):
+        for x in range(1 if index == 0 else 3):
+            frame.putpixel((x, 1), (255, 255, 255))
+    frames[0].save(candidate, append_images=frames[1:], **args)
+    checked = _run(candidate, original, "--sheet", str(sheet), "--json")
+    assert checked.returncode == 1, checked.stderr
+    result = json.loads(checked.stdout)
+    assert [i["changed_pixels"] for i in result["issues"]] == [1, 3, 3]
+    assert result["sheet"]["frame"] == 1
+    assert _run(candidate, original, "--sheet", str(tmp_path / "human.png")).stdout.endswith(
+        f"Review sheet (frame 1): {tmp_path / 'human.png'}\n"
+    )
+
+
+def test_visual_check_does_not_draw_false_visuals_for_timing_or_canvas(tmp_path):
+    original, candidate, sheet = (tmp_path / name for name in ("a.gif", "b.gif", "review.png"))
+    a, b = (Image.new("RGB", (2, 2), c) for c in ("red", "blue"))
+    a.save(original, save_all=True, append_images=[b], duration=[90, 90], loop=0)
+    a.save(candidate, save_all=True, append_images=[b], duration=[90, 110], loop=0)
+    checked = _run(candidate, original, "--sheet", str(sheet), "--json")
+    report = json.loads(checked.stdout)
+    assert checked.returncode == 1 and report["issues"][0]["kind"] == "duration_ms"
+    assert report["sheet"] == {"written": False, "reason": "no changed pixels in comparable frames"}
+    assert not sheet.exists()
+    matched = _run(original, original, "--sheet", str(sheet))
+    assert matched.returncode == 0 and "No review sheet" in matched.stdout
+    Image.new("RGB", (5, 4), "red").save(candidate)
+    changed_size = _run(candidate, original, "--sheet", str(sheet), "--json")
+    assert changed_size.returncode == 1
+    assert json.loads(changed_size.stdout)["sheet"] == {"written": False, "reason": "canvas sizes differ"}
+    assert not sheet.exists()

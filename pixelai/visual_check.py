@@ -1,9 +1,12 @@
-"""Exact, read-only comparison of decoded pixel-art exports."""
+"""Exact comparison and optional review sheet of decoded pixel-art exports."""
 
 from dataclasses import dataclass
 import json
+from pathlib import Path
 
-from PIL import Image, ImageSequence, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageSequence, UnidentifiedImageError
+
+from pixelai.visual_marks import CHANGE_COLORS, pixel_change_map
 
 
 _PIXEL_LIMIT = 16_000_000
@@ -97,9 +100,74 @@ def describe_visual(report):
     return "\n".join(lines)
 
 
+def _review_sheet(expected, actual, report, output):
+    """Write a review of the shared frame with the most changed pixels."""
+    path = Path(output)
+    if path.suffix.lower() != ".png":
+        raise ValueError("--sheet needs a .png output path")
+    if expected.size != actual.size:
+        return {"written": False, "reason": "canvas sizes differ"}
+
+    pixel_issues = (issue for issue in report["issues"] if issue["kind"] == "pixels")
+    # max() keeps the earliest frame on a tie because issues are in frame order.
+    issue = max(pixel_issues, key=lambda issue: issue["changed_pixels"], default=None)
+    if issue is None:
+        return {"written": False, "reason": "no changed pixels in comparable frames"}
+    frame, count = issue["frame"], issue["changed_pixels"]
+
+    w, h = expected.size
+    padding, header, footer = 10, 52, 30
+    for zoom in (4, 3, 2, 1):
+        cell = max(98, w * zoom)
+        width = 3 * cell + 4 * padding
+        height = header + h + footer
+        if zoom > 1:
+            height += 24 + h * zoom
+        if width * height <= _PIXEL_LIMIT:
+            break
+    else:
+        return {"written": False, "reason": "review sheet exceeds the pixel budget"}
+
+    before, after = expected.frames[frame][0], actual.frames[frame][0]
+    marks, _ = pixel_change_map(before, after)
+    paper = Image.new("RGBA", before.size, "#e9e5dd")
+    panels = [Image.alpha_composite(paper, im).convert("RGB") for im in (before, after)] + [marks]
+    sheet = Image.new("RGB", (width, height), "#22242e")
+    draw = ImageDraw.Draw(sheet)
+    draw.text((padding, 8), f"Frame {frame} | {count} changed pixel(s)", fill="#ffffff")
+    for col, (panel, label) in enumerate(zip(panels, ("Reference", "Current", "Pixel changes"), strict=True)):
+        x = padding + col * (cell + padding)
+        draw.text((x, 31), f"{label} / 1x", fill="#ffffff")
+        sheet.paste(panel, (x, header))
+        if zoom > 1:
+            y = header + h + 24
+            draw.text((x, y - 18), f"{zoom}x", fill="#ffffff")
+            sheet.paste(panel.resize((w * zoom, h * zoom), Image.Resampling.NEAREST), (x, y))
+    for col, (label, color) in enumerate(CHANGE_COLORS.items()):
+        x, y = padding + col * (cell + padding), height - 20
+        draw.rectangle((x, y + 2, x + 7, y + 9), fill=color)
+        draw.text((x + 12, y), label.title(), fill="#ffffff")
+    # Exclusive creation also protects reference/candidate files and aliases.
+    with path.open("xb") as output_file:
+        sheet.save(output_file, format="PNG")
+    return {"written": True, "path": str(path), "frame": frame, "zoom": zoom}
+
+
 def _run(args):
-    report = compare_visual(decode_visual(args.against), decode_visual(args.actual))
-    print(json.dumps(report) if args.json else describe_visual(report))
+    expected, actual = decode_visual(args.against), decode_visual(args.actual)
+    report = compare_visual(expected, actual)
+    if args.sheet:
+        report["sheet"] = _review_sheet(expected, actual, report, args.sheet)
+    if args.json:
+        print(json.dumps(report))
+    else:
+        print(describe_visual(report))
+        if args.sheet:
+            sheet = report["sheet"]
+            if sheet["written"]:
+                print(f"Review sheet (frame {sheet['frame']}): {sheet['path']}")
+            else:
+                print(f"No review sheet: {sheet['reason']}.")
     return 0 if report["matches"] else 1
 
 
@@ -108,4 +176,6 @@ def register(sub):
     command.add_argument("actual", help="Current static PNG or animated GIF.")
     command.add_argument("--against", required=True, help="Reference export at the intended scale and timing.")
     command.add_argument("--json", action="store_true", help="Report mismatched frames and pixel coordinates as JSON.")
+    command.add_argument("--sheet", metavar="OUT.png",
+                         help="Save a new PNG showing the frame with the most changed pixels at 1x and integer zoom.")
     command.set_defaults(func=_run)
