@@ -284,6 +284,9 @@ def register(subparsers: Any) -> None:
     ramp_p.add_argument("--json", action="store_true", help="Print JSON output.")
     ramp_p.set_defaults(func=_cmd_palette_ramp)
 
+    from pixelai.palette_check import register as register_check_ramp
+    register_check_ramp(pal_sub)
+
     from_p = pal_sub.add_parser("from-image", help="Derive a hue-shifted pixel-art ramp from a reference image.")
     from_p.add_argument("input", help="Path to reference image (PNG/JPG/WEBP).")
     from_p.add_argument("--count", "-n", type=int, default=5, help="Number of ramp steps (default: 5).")

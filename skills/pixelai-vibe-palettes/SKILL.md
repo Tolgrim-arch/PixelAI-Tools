@@ -23,3 +23,23 @@ Use this lookup table to silently translate vague or game-inspired prompts into 
    - En lugar de *"¿quieres ext_outline o lineless?"*, pregunta: *"¿Lo prefieres con un borde definido tipo dibujo clásico o sin bordes para que se mezcle suave?"*
    - En lugar de *"¿qué FPS y resolución?"*, pregunta: *"¿Es para un juego retro chiquito o con más detalle?"*
 3. **Siempre aplica `"auto_pad": true`** cuando el sprite sea personalizado para evitar bordes cortados sin molestar al usuario.
+
+## Comprueba el valor de una rampa antes de aplicarla
+
+Ordénala de sombra a luz, aun si cambia el matiz. El enfoque de ordenar
+las rampas por claridad sin renunciar al cambio de matiz se explica en
+[Color Palettes, de Raymond Schlitter](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes).
+
+```sh
+pixelai palette check-ramp ink plum berry carmin rojo coral melocoton crema --palette pixelbot13 -o rampa-revision.png --json
+```
+
+La fila en gris elimina la distracción del matiz. Corrige inversiones o
+escalones con el mismo valor cuando buscas volumen progresivo. Para estudiar
+un contorno ya dibujado, lista **solo** sus tonos en orden de recorrido.
+Puedes usar `--order light-to-dark` y fijar `--max-step` si ya tienes un límite
+para ese material; no hay un umbral universal. `--file` acepta la lista de
+`palette ramp --save-json`. Usa `--strict` solo para hacer cumplir una rampa
+que deba tener pasos progresivos. Una rampa que pasa puede seguir viéndose
+brusca según dónde y cuántos píxeles usen cada tono: inspecciona el resultado
+a 1× en el sprite, no solo la tarjeta.
