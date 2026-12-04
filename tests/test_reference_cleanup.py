@@ -1,0 +1,107 @@
+"""Reference workflow: explicit evidence, safe cropping and palette-only cleanup."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from PIL import Image, ImageFilter
+import pytest
+
+from pixelai.grid_detect import GridDetectionResult
+from pixelai.normalize_cli import _reference_hold
+from tests.test_grid_detect import _make_synthetic_pixel_art
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _cli(*args):
+    return subprocess.run([sys.executable, "-m", "pixelai", *map(str, args)],
+                          cwd=ROOT, capture_output=True, text=True, timeout=20)
+
+
+def test_reference_recovers_a_clear_grid(tmp_path):
+    source, output = (tmp_path / name for name in ("enlarged.png", "clean.png"))
+    native = _make_synthetic_pixel_art(24, 24, seed=11)
+    native.resize((144, 144), Image.Resampling.NEAREST).save(source)
+    result = _cli("normalize", source, "--reference", "--output-colors", 12, "-o", output, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["grid_decision"] == "estimate" and report["output_size"] == [24, 24]
+    assert report["palette_cleanup"]["after"] <= 12
+
+
+def test_reference_holds_uncertain_jpeg_and_shares_its_candidate(tmp_path):
+    source, output, overlay = (tmp_path / name for name in ("uniform.jpg", "clean.png", "grid.png"))
+    Image.new("RGB", (88, 72), "#427263").save(source)
+    result = _cli("normalize", source, "--reference", "--output-colors", 4,
+                  "-o", output, "--overlay", overlay, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["grid_decision"] == "kept" and report["output_size"] == [88, 72]
+    assert report["candidate_grid"] and report["grid_hold_reason"]
+    assert not report["overlay_marked"]
+
+
+def test_reference_distinguishes_jpeg_block_period_from_png():
+    proposal = GridDetectionResult(8.0, 8.0, 16, 16, 0, 0, "fast", "high")
+    assert _reference_hold(proposal, "JPEG") == "possible_jpeg_block_period"
+    assert _reference_hold(proposal, "PNG") is None
+
+
+def test_manual_grid_with_fixed_palette_after_blur_and_jpeg(tmp_path):
+    source, output, palette, exported = (
+        tmp_path / n for n in ("compressed.jpg", "clean.png", "in.json", "out.json")
+    )
+    base = Image.new("RGB", (12, 8), "#ecebdf")
+    for y in range(8):
+        for x in range(12):
+            if 2 <= x < 10 and 2 <= y < 6:
+                base.putpixel((x,y), (193, 97, 69) if x < 6 else (49, 116, 105))
+    up = base.resize((72, 48), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(.55))
+    canvas = Image.new("RGB", (94, 66), "black")
+    canvas.paste(up, (10, 8))
+    canvas.save(source, quality=73)
+    palette.write_text(json.dumps({"palette":["#ecebdf","#c16145","#317469"]}), encoding="utf-8")
+    before = source.read_bytes()
+    result = _cli("normalize", source, "--reference", "--crop", 10, 8, 72, 48, "--native-size", 12, 8,
+                  "--palette-file", palette, "--extract-palette", exported, "-o", output, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["source_size"] == [94, 66] and report["working_size"] == [72, 48]
+    assert report["grid_decision"] == "manual" and report["output_size"] == [12, 8]
+    assert report["palette_cleanup"]["before"] > report["palette_cleanup"]["after"] == 3
+    assert set(json.loads(exported.read_text())["palette"]) == {"#ecebdf", "#c16145", "#317469"}
+    with Image.open(output) as clean:
+        matches = sum(base.getpixel((x,y)) == clean.getpixel((x,y))[:3] for y in range(8) for x in range(12))
+        assert matches >= 92
+    assert source.read_bytes() == before
+
+
+@pytest.mark.parametrize("mode", ["reduce", "fixed"])
+def test_palette_only_preserves_partial_alpha_and_ignores_hidden_rgb(tmp_path, mode):
+    source, output, palette = (tmp_path / n for n in ("original.png", "clean.png", "palette.json"))
+    image = Image.new("RGBA", (6, 1))
+    image.putdata([(11,3,46,0), (80,82,90,64), (85,86,93,128),
+                   (243,200,120,210), (245,200,122,255), (255,43,0,0)])
+    image.save(source)
+    palette.write_text('["#555960","#f6c980"]', encoding="utf-8")
+    opts = ("--output-colors", 2) if mode == "reduce" else ("--palette-file", palette)
+    result = _cli("normalize", source, "--reference", "--keep-grid", *opts, "-o", output, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["palette_cleanup"]["before"] == 4
+    assert report["palette_cleanup"]["after"] == 2
+    with Image.open(output) as final:
+        assert final.getchannel("A").tobytes() == image.getchannel("A").tobytes()
+
+
+def test_reference_does_not_overwrite_sources_or_use_bad_crop(tmp_path):
+    src = tmp_path / "input.png"
+    Image.new("RGB", (20, 16), "brown").save(src)
+    before = src.read_bytes()
+    collision = _cli("normalize", src, "--reference", "--keep-grid", "-o", src, "--json")
+    assert collision.returncode == 1 and "overwrite" in collision.stderr
+    outside = _cli("normalize", src, "--reference", "--crop", 5, 5, 20, 20, "--json")
+    assert outside.returncode == 1 and "inside the input image" in outside.stderr
+    assert src.read_bytes() == before

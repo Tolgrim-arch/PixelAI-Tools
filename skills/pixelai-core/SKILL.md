@@ -53,3 +53,15 @@ python -m pixelai guide
 - Top-level `"auto_pad": true` prevents 1px external outline edge clipping.
 - Universal op flags: `"inside": true` (clips shading inside existing opaque silhouette), `"outline": false` (excludes shadows/FX from 1px external outline).
 - Primitives: `pixel`, `line`, `rect` (`bevel`, `recessed`), `circle`, `ellipse`, `bezier`, `polygon`, `fill`, `grid`, `dither`, `scatter`, `stamp`, `load_png`, `mirror_x`, `mirror_y`, `"extends"`.
+
+### Work from compressed or rescaled references
+
+Before using a Pinterest JPG as a guide, crop one motif and run
+`pixelai normalize ref.jpg --reference --crop X Y W H --output-colors 16 --overlay grid.png -o study.png --json`.
+Treat a held grid as uncertainty, not a broken file: use `--native-size W H`
+only when you know the logical resolution, and `--keep-grid` when you only
+need to clean the palette. Extract or apply a known palette using
+`--extract-palette` and `--palette-file`; do not claim it was recovered from
+lost pixels. Review the output at 1× and integer zoom. Use the results to
+recreate a technique rather than publishing the third-party reference.
+See the [reference workflow](../../docs/normalizar-referencias.md).
