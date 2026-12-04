@@ -55,6 +55,16 @@ Usa medidas y revisión visual juntas. Para tiles, comprueba también empalmes
 con `tilecheck`; para personajes, compara el apoyo y escala en el entorno;
 para animaciones, mira la reproducción, no solo cuadros aislados.
 
+### Control del borde manual
+
+Si el contorno ya está dibujado, usa `lineless` para no añadir otro. Conserva
+una sola silueta base y pinta el borde manual en una capa propia, seleccionando
+píxeles de su perímetro; evita obtenerlo como el hueco entre dos formas casi
+iguales. Compara sobre claro y oscuro: si se leen dos franjas paralelas, revisa
+también la costra o el bisel. Véase el
+[estudio del bistec jugoso](../samples/bistec/estudio-borde/README.md).
+La máscara sin cambios no demuestra que el borde esté bien.
+
 ## 4. Valida, exporta y registra
 
 ```sh

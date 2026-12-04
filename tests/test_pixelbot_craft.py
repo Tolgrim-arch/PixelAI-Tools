@@ -180,3 +180,28 @@ def test_approved_steak_v2_recipes_match_the_sheet_and_native_pngs(tmp_path):
                 variants.add(frame.tobytes())
     assert len(alpha_masks) == 1
     assert len(variants) == 4
+
+
+def test_steak_selective_ink_only_shades_the_original_exposed_edge(tmp_path):
+    root = Path(__file__).resolve().parents[1] / "samples" / "bistec"
+    study = root / "estudio-borde"
+    recipe = study / "jugoso.json"
+    spec = json.loads(recipe.read_text(encoding="utf-8"))
+    out = tmp_path / "jugoso.png"
+    result = cli("render", recipe, "-o", out, "--fresh", "--json")
+    assert result.returncode == 0, result.stderr
+    assert not json.loads(result.stdout)["warnings"]
+
+    with Image.open(out) as rendered, Image.open(study / "jugoso.png") as saved, Image.open(root / "32-v2" / "jugoso.png") as original:
+        rgba = rendered.convert("RGBA")
+        assert rgba.tobytes() == saved.convert("RGBA").tobytes()
+        mask = rgba.getchannel("A")
+        assert mask.size == (32, 32)
+        assert mask.tobytes() == original.convert("RGBA").getchannel("A").tobytes()
+        ink = bytes.fromhex(spec["palette"]["ink"][1:]) + b"\xff"
+        occupied = {(x, y) for y in range(32) for x in range(32) if mask.getpixel((x, y))}
+        perimeter = {(x, y) for x, y in occupied if
+                     any(p not in occupied for p in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)))}
+        drawn = {(x, y) for x, y in occupied if bytes(rgba.getpixel((x, y))) == ink}
+        assert drawn and drawn < perimeter
+        assert all(y >= 18 for _, y in drawn)
