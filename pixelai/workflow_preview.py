@@ -175,11 +175,13 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
-                  mark_changes=False, values=False, stroke_reviews=None):
+                  mark_changes=False, values=False, stroke_reviews=None, stroke_option=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
         raise ValueError("Preview output must be a .png path")
+    if stroke_option is not None and (stroke_option < 1 or not stroke_reviews):
+        raise ValueError("A stroke option requires stroke review and a positive, 1-based number")
     if not 2 <= zoom <= 8:
         raise ValueError("Preview zoom must be an integer from 2 to 8")
     if background is not None and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
@@ -244,6 +246,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         source_width = max(r.size[0] for r in stroke_reviews.values() if r is not None)
         source_height = max(r.size[1] for r in stroke_reviews.values() if r is not None)
         columns += ((f"{zoom}X Stroke Steps", max(136, source_width * zoom)),)
+        if stroke_option is not None:
+            columns += (("1X Original Stroke", max(118, source_width)),
+                        ("1X Proposed Stroke", max(118, source_width)),
+                        (f"{zoom}X Proposed Moves", max(136, source_width * zoom)))
     if mark_changes:
         columns += ((f"{zoom}X Changes", max(180, width * zoom)),)
     padding, header, row_label = 10, 26, 18
@@ -324,8 +330,25 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                     note = "No eligible strokes"
                 draw.text((lefts[len(views)], y), note, fill="#dfe4f0")
                 views += (view,)
-                stroke_reports.append({"frame": index, "revision": label.lower(), "size": list(review.size),
-                                       "traces": reports})
+                row_report = {"frame": index, "revision": label.lower(), "size": list(review.size),
+                              "traces": reports}
+                if stroke_option is not None:
+                    original, proposed, option_report = review.option_images(index, stroke_option)
+                    row_report["option_preview"] = option_report
+                    left = lefts[len(views)]
+                    if original is None:
+                        draw.text((left, y), "Option unavailable", fill="#9fa6b8")
+                        views += (None, None, None)
+                    else:
+                        move_map, _ = _pixel_change_map(original, proposed)
+                        views += (_composite(original, INK), _composite(proposed, INK),
+                                  move_map.resize((move_map.width * zoom, move_map.height * zoom),
+                                                  Image.Resampling.NEAREST))
+                        draw.text((left, y), f"Op {option_report['op_index']} / option {stroke_option}",
+                                  fill="#dfe4f0")
+                        draw.text((lefts[len(views)-1], y), f"{option_report['moved_pixels']} moves",
+                                  fill="#dfe4f0")
+                stroke_reports.append(row_report)
             if mark_changes:
                 left = lefts[-1]
                 if label == "Current":
@@ -368,10 +391,13 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         result["stroke_steps"] = {
             "coordinates": "drawing_stage",
             "frames": stroke_reports,
-            "next_step": "Try one suggestion at a time on a recipe copy. Edit the stroke, then preview "
-                         "with --stroke-steps --against ORIGINAL --mark-changes; check the result at 1X. "
+            "next_step": "Preview one suggestion with --stroke-option N before editing. "
+                         "If it helps, edit the stroke on a recipe copy, then compare with "
+                         "--stroke-steps --against ORIGINAL --mark-changes and inspect the result at 1X. "
                          "With no suggestion, judge the flagged area visually and keep deliberate corners.",
         }
+        if stroke_option is not None:
+            result["stroke_steps"]["option_scope"] = "isolated_stroke_drawing_stage"
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

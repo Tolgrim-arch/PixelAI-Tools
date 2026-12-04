@@ -67,7 +67,7 @@ def test_canvas_observer_respects_rejected_draws_and_omits_removed_corners():
     canvas.current_z = 2
 
     observed = []
-    def observe(points, keep, closed):
+    def observe(points, keep, closed, ink):
         observed.extend(points)
 
     canvas.draw_stroke([(-1, 2), (4, 2)], ink, observe=observe)
@@ -201,3 +201,66 @@ def test_rebalance_declines_ambiguous_or_nonlocal_edits():
     assert not analyze_stroke(trace((1, 2, 2, 23, 1, 12, 15, 15, 15)))["suggestions"]
     assert not analyze_stroke(path + [None])["suggestions"]
     assert not analyze_stroke(trace((1, 2, 2, 9, 1, 4, 4, 5, 5)))["suggestions"]
+
+
+def _option_preview(recipe, out, option, *extra):
+    return subprocess.run([sys.executable, "-m", "pixelai", "workflow", "preview", str(recipe),
+                           "--stroke-option", str(option), "-o", str(out), "--json", *map(str, extra)],
+                          capture_output=True, text=True)
+
+
+def test_option_preview_shows_exact_native_pixels_and_separate_map(tmp_path):
+    recipe = SAMPLE / "pluma-tirones.json"
+    original = recipe.read_bytes()
+    out = tmp_path / "option.png"
+    run = _option_preview(recipe, out, 1)
+    assert run.returncode == 0, run.stderr
+    response = json.loads(run.stdout)
+    steps = response["stroke_steps"]
+    assert steps["option_scope"] == "isolated_stroke_drawing_stage" and not response["approved"]
+    [row] = steps["frames"]
+    assert row["traces"][-1]["suggestions"][0]["option"] == 1
+    assert row["option_preview"] == {
+        "status": "preview_only", "option": 1, "op_index": 6, "available_options": 1, "moved_pixels": 3,
+    }
+    with Image.open(out) as sheet:
+        map_x, y = sheet.width - 162, 44
+        before_x, after_x = map_x - 256, map_x - 128
+        ink, dark = (223, 178, 133), (34, 36, 46)
+        for x in (11, 12, 13):
+            assert sheet.getpixel((before_x+x, y+16)) == sheet.getpixel((after_x+x, y+15)) == ink
+            assert sheet.getpixel((before_x+x, y+15)) == sheet.getpixel((after_x+x, y+16)) == dark
+            assert sheet.getpixel((map_x+x*4+3, y+16*4+3)) == (255, 149, 116)
+            assert sheet.getpixel((map_x+x*4+3, y+15*4+3)) == (102, 223, 242)
+        assert sheet.getpixel((before_x+33, y+11)) == sheet.getpixel((after_x+33, y+11)) == ink
+    twin = tmp_path / "twin.png"
+    assert _option_preview(recipe, twin, 1).returncode == 0
+    assert twin.read_bytes() == out.read_bytes()
+    assert recipe.read_bytes() == original
+
+
+def test_option_numbers_restart_per_frame_and_missing_options_are_not_rendered(tmp_path):
+    source = json.loads((SAMPLE / "pluma-tirones.json").read_bytes())
+    first = source["ops"][6]
+    second = {**first, "points": [[x, y-8] for x, y in first["points"]], "color": "#48bfd4"}
+    source["ops"] = []
+    source["frames"] = [{"ops": [first]}, {"ops": [first, second]}]
+    recipe = tmp_path / "two.json"
+    recipe.write_text(json.dumps(source), encoding="utf-8")
+    out = tmp_path / "selected.png"
+    run = _option_preview(recipe, out, 2, "--frame", 1, "--frame", 0, "--mark-changes",
+                          "--against", recipe)
+    assert run.returncode == 0, run.stderr
+    report = json.loads(run.stdout)
+    prev1, curr1, prev0, curr0 = report["stroke_steps"]["frames"]
+    assert prev1["option_preview"] == curr1["option_preview"] == {
+        "status": "preview_only", "option": 2, "op_index": 1, "available_options": 2, "moved_pixels": 3,
+    }
+    assert prev0["option_preview"] == curr0["option_preview"] == {
+        "status": "option_unavailable", "option": 2, "available_options": 1,
+    }
+    assert all(c["kind"] == "identical_visible_pixels" for c in report["comparisons"])
+    absent = tmp_path / "invalid.png"
+    invalid = _option_preview(recipe, absent, 0)
+    assert invalid.returncode != 0 and "1-based" in json.loads(invalid.stderr)["error"]
+    assert not absent.exists()

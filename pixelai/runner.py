@@ -35,8 +35,8 @@ def _execute_ops(
         try:
             observe = None
             if stroke_review is not None and isinstance(op, dict) and op.get("op") in ("stroke", "bezier"):
-                def observe(trace, keep, closed):
-                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed)
+                def observe(trace, keep, closed, ink):
+                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed, ink)
             _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames, observe=observe)
         except KeyError as exc:
             raise ValueError(f"ops[{index}] ({op.get('op')}): missing or unknown field/key {exc}") from exc

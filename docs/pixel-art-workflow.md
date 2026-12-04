@@ -83,8 +83,9 @@ ni orden de dibujo. Si estás revisando animación, reduce el recorte o usa
 
 Si una curva Pixel Perfect se ve dentada a 1×, añade `--stroke-steps` a
 `workflow preview` para encontrar el escalón exacto en la receta. Marca
-con `keep` solo las esquinas deliberadas y compara con `--against` antes
-de cambiar el recorrido. El mapa usa las coordenadas de dibujo, antes de
+con `keep` solo las esquinas deliberadas. Usa `--stroke-option N` para
+ver un ajuste propuesto a 1× antes de editar y `--against` para comprobar
+la revisión completa después. El mapa usa las coordenadas de dibujo, antes de
 filtros, y no modifica la imagen. Véase la
 [pluma de estudio](../samples/estudio-ritmo-trazo/README.md).
 

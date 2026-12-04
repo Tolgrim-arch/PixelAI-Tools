@@ -127,17 +127,41 @@ class StrokeReview:
         self.size = (0, 0)
         self._cost = 0
         self._frames = defaultdict(list)
+        self._options = defaultdict(list)
 
     def selects(self, index):
         return self.indices is None or index in self.indices
 
-    def record(self, frame, op_index, kind, trace, keep, closed):
+    def record(self, frame, op_index, kind, trace, keep, closed, ink):
         self._cost += 1 + len(trace)
         if self._cost > _REVIEW_LIMIT:
             raise ValueError("--stroke-steps review is too large; narrow the selection with --frame")
         report = analyze_stroke(trace, keep, closed)
         report.update(op_index=op_index, op=kind, closed=closed)
         self._frames[frame].append((trace, report))
+        for suggestion in report["suggestions"]:
+            options = self._options[frame]
+            options.append((trace, ink, op_index, suggestion))
+            suggestion["option"] = len(options)
+
+    def option_images(self, frame, number):
+        """Rasterize one hypothetical isolated stroke into two throwaway RGBA images."""
+        options = self._options.get(frame, ())
+        if number > len(options):
+            return None, None, {"status": "option_unavailable", "option": number,
+                                "available_options": len(options)}
+        trace, ink, op_index, suggestion = options[number-1]
+        moves = {tuple(move["from"]): tuple(move["to"]) for move in suggestion["moves"]}
+
+        def image(points):
+            canvas = Image.new("RGBA", self.size)
+            ImageDraw.Draw(canvas).point(points, fill=ink)
+            return canvas
+
+        before = image(trace)
+        after = image([moves.get(p, p) for p in trace])
+        return before, after, {"status": "preview_only", "option": number, "op_index": op_index,
+                               "available_options": len(options), "moved_pixels": len(moves)}
 
     def panel(self, frame, zoom):
         image = Image.new("RGB", self.size, "#22242e")

@@ -139,7 +139,7 @@ class Canvas:
                 visible.append((x, y) if drawable(x, y) else None)
             self.set_pixel(x, y, color)
         if observe is not None:
-            observe(visible or (), keep, closed)
+            observe(visible or (), keep, closed, color)
 
     def draw_rect(
         self,

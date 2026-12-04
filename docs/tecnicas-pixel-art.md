@@ -52,7 +52,15 @@ los extremos y las esquinas protegidas. Cada opción enumera las coordenadas
 un reparto gradual, harían falta demasiados cambios o el trazo se cruza
 consigo mismo en esa zona, solo se emite el aviso.
 
-Prueba **una opción a la vez** en una copia. Cambia los puntos de control
+Antes de editar, usa `--stroke-option N` para ver el trazo original y el
+propuesto lado a lado a 1×, además de los píxeles que se moverían, ampliados
+sin suavizado. La numeración es de 1 en adelante y se reinicia por cuadro
+y revisión. Si una fila no tiene esa opción, queda sin simulación. La hoja
+muestra la tinta aislada sobre fondo oscuro: no prueba interacciones con
+el resto del dibujo ni aplica los cambios.
+
+Si la prueba visual convence, prueba **una opción a la vez** en una copia.
+Cambia los puntos de control
 o los puntos de paso del trazo, no pintes encima para borrar el aviso.
 Compara contra la receta original con `--stroke-steps --mark-changes`:
 comprueba que el cambio quedó donde esperabas y que la lectura a 1× mejora.
