@@ -212,6 +212,16 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
   </tr>
 </table>
 
+
+#### Cascada animada
+
+<p align="center">
+  <a href="samples/cascada/cascada.gif"><img src="samples/cascada/cascada-preview-4x.gif" width="128" height="144" alt="Cascada pixel art: el agua cae y la espuma se dispersa en una poza" /></a><br />
+  <sub><b>32×36 px · 8 cuadros · 720 ms por bucle</b> · Vista 4× sin suavizado</sub>
+</p>
+
+La roca queda fija mientras bajan los reflejos y se abre la espuma. [Receta editable](samples/cascada/cascada.json) · [Guía y comandos para reproducirla](samples/cascada/README.md).
+
 ---
 
 ### 6. Curated Palettes, Bitmap Typography & Blind A/B QA
