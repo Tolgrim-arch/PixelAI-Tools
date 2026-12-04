@@ -33,3 +33,14 @@ antes de la columna y fila 12 (índices desde cero). No hay marcas ni
 suavizado sobre el arte. Sigue los grupos de pasto al cruzar esas líneas:
 si un tallo se corta, revisa `stamp.wrap` en vez de igualar los colores de
 borde por fuerza. Vuelve al mosaico para comprobar el ritmo del patrón.
+
+Para separar un pico puntual de una línea que delata la cuadrícula, prueba
+`pixelai tilecheck grass.png --output grass-profile --seam-profile`. Mira
+la longitud del tramo en `seam_profile.png` y después vuelve al mosaico a
+1×. Las marcas en los márgenes resaltan dónde el salto de la unión supera
+al contraste inmediatamente interior; no certifican que el resto de la
+baldosa esté limpio. Para reproducir la diferencia, añade al final de una
+copia de la receta `{"op":"rect","x":22,"y":7,"w":2,"h":1,"color":"tip"}`.
+En otra copia, usa `y:0` y `h:24` en ese rectángulo. Con `--focus 2` ambas
+dan el mismo pico horizontal (19), pero `--seam-profile` marca un tramo
+máximo de 2 frente a 23 píxeles. La franja destaca mucho más en el mosaico.

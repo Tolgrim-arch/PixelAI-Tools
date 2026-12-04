@@ -130,3 +130,52 @@ class TileQATest(unittest.TestCase):
             center = diagnose_tiles(source, root / "review", center_seams=True)["centered_seams"]
             self.assertIsNone(center["seam_right_column"])
             self.assertEqual(center["seam_bottom_row"], 2)
+
+    def test_profile_distinguishes_equal_peaks_with_different_span_lengths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = {}
+            for name, rows in (("speck", [3]), ("band", range(8))):
+                tile = Image.new("RGBA", (8, 8), (160, 160, 160, 255))
+                for y in rows:
+                    tile.putpixel((6, y), (200, 200, 200, 255))
+                    tile.putpixel((7, y), (200, 200, 200, 255))
+                tile.save(root / f"{name}.png")
+                result = subprocess.run(
+                    [sys.executable, "-m", "pixelai", "tilecheck", str(root / f"{name}.png"),
+                     "--output", str(root / name), "--seam-profile", "--focus", "2"],
+                    capture_output=True, text=True, timeout=20,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output[name] = json.loads(result.stdout)
+                profile = output[name]["seam_profile"]
+                self.assertEqual(profile["axes"]["horizontal"]["flagged_offsets"], len(rows))
+                self.assertEqual(profile["axes"]["horizontal"]["longest_span"], len(rows))
+                self.assertIn("centered_seams", output[name])
+                with Image.open(root / name / profile["image"]) as sheet, Image.open(
+                    root / name / output[name]["centered_seams"]["zoom_image"]
+                ) as art:
+                    x, y, w, h = profile["artwork_rect"]
+                    self.assertEqual(sheet.crop((x, y, x+w, y+h)).tobytes(), art.tobytes())
+                    self.assertEqual(sheet.getpixel((x-5, y + ((3+4) % 8) * 4)), (102, 223, 242, 255))
+            peaks = [output[name]["focus"]["ranked_pairs"][0]["peak_edge_delta"] for name in output]
+            self.assertEqual(peaks, [30.0, 30.0])
+
+    def test_profile_wraps_runs_and_respects_local_texture_and_alpha(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tile = Image.new("RGBA", (8, 8), (160, 160, 160, 255))
+            for y in (6, 7, 0, 1):
+                for x in (6, 7):
+                    tile.putpixel((x, y), (200, 200, 200, 255))
+            # Strong edge jump, but the next inner jump is just as strong.
+            tile.putpixel((7, 4), (200, 200, 200, 255))
+            for x, y, rgb in ((0, 3, 30), (1, 3, 10), (6, 3, 100), (7, 3, 200)):
+                tile.putpixel((x, y), (rgb, rgb, rgb, 0))
+            tile.save(root / "tile.png")
+            info = diagnose_tiles(root / "tile.png", root / "review", seam_profile=True)
+            profile = info["seam_profile"]["axes"]["horizontal"]
+            self.assertEqual(profile["flagged_offsets"], 4)
+            self.assertEqual(profile["spans"], [{"start": 6, "length": 4, "wraps": True}])
+            with self.assertRaisesRegex(ValueError, "--seam-profile requires repeat mode"):
+                diagnose_tiles(root / "tile.png", root / "bad", "wang16", 4, seam_profile=True)

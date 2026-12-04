@@ -7,16 +7,15 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageDraw
 
+from pixelai.tile_seam_profile import edge_delta, save_seam_profile
+
 
 def _edge_deltas(first, second, axis):
     if axis == "horizontal":
         pairs = [(first.getpixel((first.width-1, y)), second.getpixel((0, y))) for y in range(first.height)]
     else:
         pairs = [(first.getpixel((x, first.height-1)), second.getpixel((x, 0))) for x in range(first.width)]
-    # Compare premultiplied RGBA, so RGB stored beneath transparency is irrelevant.
-    def rgba(color):
-        return [color[channel] * color[3] / 255 for channel in range(3)] + [color[3]]
-    return [sum(abs(a-b) for a, b in zip(rgba(left), rgba(right))) / 4 for left, right in pairs]
+    return [edge_delta(a, b) for a, b in pairs]
 
 
 def legal_neighbor(first, second, axis):
@@ -81,7 +80,7 @@ def _centered_seams(texture, bundle):
     # crop. No seam overlay: inspect the line or cluster itself, not a guide.
     dx, dy = texture.width // 2, texture.height // 2
     offset = ImageChops.offset(texture, dx, dy)
-    return {
+    return offset, {
         **_save_with_zoom(offset, bundle, "seam_center"),
         "offset": [dx, dy],
         "seam_right_column": dx or None,
@@ -89,11 +88,12 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False):
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
-    if center_seams and mode != "repeat":
-        raise ValueError("--center-seams requires repeat mode; use --focus for legal Wang16 pairs")
+    if mode != "repeat" and (center_seams or seam_profile):
+        option = "--seam-profile" if seam_profile else "--center-seams"
+        raise ValueError(f"{option} requires repeat mode; use --focus for legal Wang16 pairs")
     if focus is not None and (type(focus) is not int or not 1 <= focus <= 16):
         raise ValueError("--focus requires a count from 1 to 16")
     with Image.open(source) as image:
@@ -140,8 +140,12 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         bundle = Path(temporary) / "bundle"
         bundle.mkdir()
         _save_with_zoom(mosaic, bundle, "mosaic")
-        if center_seams:
-            report["centered_seams"] = _centered_seams(texture, bundle)
+        if center_seams or seam_profile:
+            shifted, centered = _centered_seams(texture, bundle)
+            report["centered_seams"] = centered
+            if seam_profile:
+                report["seam_profile"] = save_seam_profile(texture, shifted, centered["offset"],
+                                                           bundle / "seam_profile.png")
         for axis in ("horizontal", "vertical"):
             comparisons = [seam for seam in seams if seam["axis"] == axis]
             cell_w, cell_h = (width * 2, height) if axis == "horizontal" else (width, height * 2)
@@ -178,11 +182,13 @@ def register(sub):
                         help="Show up to N (1-16) seams ranked by their strongest local pixel jump.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
+    parser.add_argument("--seam-profile", action="store_true",
+                        help="Repeat mode only: mark runs of jumps stronger than nearby texture; includes --center-seams.")
     parser.add_argument("--json", action="store_true")
 
     def run(args):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
-                                        center_seams=args.center_seams)))
+                                        center_seams=args.center_seams, seam_profile=args.seam_profile)))
         return 0
 
     parser.set_defaults(func=run)

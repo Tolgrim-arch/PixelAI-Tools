@@ -62,6 +62,16 @@ instead of forcing equal edge colors. Use the mosaic to review repetition
 and `--focus` for legal Wang pairs; the centered view is only for repeat
 mode.
 
+If several repetitions look like a grid, add `--seam-profile` in repeat
+mode. It flags where the join jump is more than four units stronger than
+both adjoining interior steps, using premultiplied RGBA. The margin ticks
+in `seam_profile.png` run alongside the shifted tile without covering
+the artwork. Check the longest span in `seams.json` (original tile
+coordinates, including spans that wrap); a single peak and an extended
+stripe may have equal strength. For a stripe, revise the band or wrap
+the cluster; for an isolated point, first decide whether it belongs to
+the motif. This is local contrast evidence, not a pass/fail quality gate.
+
 ### Continue a cluster across the tile boundary
 
 For a single repeating tile, define a small low-contrast motif and draw it
