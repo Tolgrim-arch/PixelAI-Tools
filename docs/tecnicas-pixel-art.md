@@ -7,7 +7,7 @@ editar. Los recuentos nunca sustituyen la lectura a tamaño nativo.
 | Técnica y fuente primaria | Cómo llevarla a PixelBot | Cómo comprobarla |
 | --- | --- | --- |
 | **Bloquear por masas y refinar por grupos.** [Pedro Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | Empieza con silueta y grandes planos en `polygon`. Para el detalle, usa pequeños grupos del mismo color en vez de puntos dispersos. **Implementado:** `workflow preview --clusters` localiza dos tipos de píxeles que conviene revisar. | Compara la [roca de 32×32](../samples/estudio-clusters/README.md) con la variante dispersa. Debe leerse mejor a 1× sin cambiar su silueta. Conserva un destello aislado si cumple una función. |
-| **Ritmo de escalones.** [Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | En tramos rectos, compara con `line`; en una curva deliberada, ordena la longitud de los escalones en vez de aplicar suavizado global. **Implementado:** `workflow preview --steps` mide un tramo seleccionado, no toda la silueta. | Una secuencia regular no debería marcarse; una interrupción introducida debe localizarse. Un quiebre intencional de roca no es un fallo. |
+| **Ritmo de escalones.** [Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | En tramos rectos, compara con `line`; en una curva deliberada, ordena la longitud de los escalones en vez de aplicar suavizado global. **Implementado:** `workflow preview --steps` mide un flanco de la silueta; `--stroke-steps` revisa los trazos dibujados, incluso en el interior. | Una secuencia regular no debería marcarse; una interrupción introducida debe localizarse. Un quiebre intencional de roca no es un fallo. |
 | **Antialias selectivo, sin bandas.** [Medeiros, *Anti-Alias and Banding*](https://saint11.art/pixel_art_articles/article5/). | Primero corrige la geometría. Donde la forma gira, usa pocos tonos intermedios opacos en el contorno, nunca una segunda franja. PixelBot ya permite comprobar una pasada de color con `--edge-only --against`. | La máscara se conserva y no se pinta el interior. Revisa a 1× sobre fondos claro y oscuro: la transición debe ser natural, nunca brusca ni borrosa. |
 | **Contraste que dirija la vista.** [Medeiros, *Basic Color Theory*](https://saint11.art/pixel_art_articles/article6/). | Da menos contraste a los detalles secundarios y reserva el mayor para el foco. `palette check-ramp` compara los tonos de una rampa; `workflow preview --values` lleva la revisión a la composición completa con fondo real. | [Runa sobre un muro](../samples/estudio-valores/README.md): dos tonos se confunden en gris; se recupera el foco sin sumar ni quitar píxeles. |
 | **Piedra por planos, textura al final.** [Raymond Schlitter, *Rocks*](https://www.slynyrd.com/blog/2019/1/22/pixelblog-13-rocks). | Elige una silueta angulosa y una paleta que encaje con el terreno. Bloquea cima, cara y sombra; luego talla facetas con grupos localizados. La roca de estudio lo reproduce con polígonos editables. | Si al quitar el detalle desaparece el volumen, corrige los planos; si aún se lee con claridad, afina solo los grupos que siguen la cara. |
@@ -25,6 +25,29 @@ clase, en orden de lectura. Con `--against` se separan las revisiones. Reducir
 el recuento no es un objetivo en sí mismo: un ojo de un píxel, un reflejo o
 un escalón diagonal pueden estar exactamente donde deben. El comando no
 cambia el sprite ni bloquea la exportación.
+
+## Cómo revisar curvas de un píxel sin tocar las esquinas
+
+Añade `--stroke-steps` a `workflow preview`. No necesitas delimitar un
+recuadro: usa el orden de los píxeles rasterizados por `stroke` y por las
+Bézier de 1 px con `pixel_perfect` o `stable`. Revisa tramos monotónicos con
+saltos de un píxel. Los puntos `keep` cortan la medición, al igual que los
+huecos por recorte o profundidad y los puntos retrazados. No se juzgan
+extremos ni secuencias de menos de cinco escalones.
+
+El mapa separa el trazo (cian), los escalones señalados (coral) y las
+esquinas fijadas (dorado). El JSON da una coordenada `at` en el escalón, su
+inicio y fin, y el índice de la operación en el orden de dibujo de ese
+cuadro. Las coordenadas pertenecen al lienzo de dibujo: el mapa no intenta
+seguir un `pad`, giro u otro filtro posterior ni comprobar si otra operación
+pinta encima. Revisa los trazos directos del cuadro, incluidas capas y
+operaciones por cuadro; no los generados dentro de `defs` o piezas.
+Para recetas con `fx`, desactiva los efectos en una copia de revisión.
+Con `--against` compara ambas versiones; con `--frame` acota los cuadros.
+
+En la [pluma de 38×24](../samples/estudio-ritmo-trazo/README.md), dos avisos
+desaparecen al repartir los escalones sin redondear la punta. Un aviso es una
+invitación a mirar a 1×, no una orden de cambiar el dibujo.
 
 ## Cómo revisar los escalones de una curva
 

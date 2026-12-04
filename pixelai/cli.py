@@ -174,6 +174,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     from pixelai.animation_qa import render_settings
+    from pixelai.stroke_review import StrokeReview
     from pixelai.workflow_preview import write_preview
 
     def render_source(source, fresh=False):
@@ -182,24 +183,26 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
             spec["fresh"] = True
         if "style_ref" not in spec:
             spec.setdefault("style", "ext_outline")
-        frames, names, effective = run_frames_with_spec(spec)
+        stroke_review = StrokeReview(args.frame) if args.stroke_steps else None
+        frames, names, effective = run_frames_with_spec(spec, stroke_review=stroke_review)
         render_settings(effective)
         _enforce_fresh_catalog_gate(frames, spec)
-        return frames, _diagnostics(frames, names)
+        return frames, _diagnostics(frames, names), stroke_review
 
     if args.edge_only and not args.against:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
     if args.mark_changes and not args.against:
         raise ValueError("--mark-changes requires --against to compare pixels")
-    frames, warnings = render_source(args.spec, args.fresh)
+    frames, warnings, current_strokes = render_source(args.spec, args.fresh)
     if args.against == "-":
         raise ValueError("--against requires a file path, not stdin")
-    previous, previous_warnings = render_source(args.against) if args.against else (None, [])
+    previous, previous_warnings, previous_strokes = render_source(args.against) if args.against else (None, [], None)
+    stroke_reviews = {"Current": current_strokes, "Previous": previous_strokes} if args.stroke_steps else None
     result = write_preview(frames, args.output, indices=args.frame, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
-                           values=args.values)
+                           values=args.values, stroke_reviews=stroke_reviews)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))

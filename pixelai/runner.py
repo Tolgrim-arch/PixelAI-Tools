@@ -28,11 +28,16 @@ def _execute_ops(
     defs: dict[str, Canvas],
     frame_idx: int = 0,
     total_frames: int = 1,
+    *, stroke_review=None,
 ) -> None:
     """Execute a sequence of drawing operations on a Canvas."""
     for index, op in enumerate(ops):
         try:
-            _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames)
+            observe = None
+            if stroke_review is not None and isinstance(op, dict) and op.get("op") in ("stroke", "bezier"):
+                def observe(trace, keep, closed):
+                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed)
+            _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames, observe=observe)
         except KeyError as exc:
             raise ValueError(f"ops[{index}] ({op.get('op')}): missing or unknown field/key {exc}") from exc
         except (ValueError, TypeError, IndexError, OSError) as exc:
@@ -40,7 +45,7 @@ def _execute_ops(
             raise ValueError(f"ops[{index}] ({kind}): {exc}") from exc
 
 
-def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
+def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, *, observe=None):
     for op in ops:
         kind = op["op"]
         for warn in lint_op_fields(op):
@@ -102,7 +107,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             if not isinstance(keep, list) or any(type(i) is not int or not 0 <= i < len(pts) for i in keep):
                 raise ValueError("Stroke keep must list zero-based waypoint indices")
             canvas.draw_stroke(pts, parse_color(op["color"], palette), closed=closed,
-                               keep={pts[i] for i in keep}, pixel_perfect=perfect, stable=stable)
+                               keep={pts[i] for i in keep}, pixel_perfect=perfect, stable=stable, observe=observe)
         elif kind == "rect":
             canvas.draw_rect(
                 op["x"], op["y"], op["w"], op["h"],
@@ -136,7 +141,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             if (perfect or stable) and (type(thickness) is not int or thickness != 1):
                 raise ValueError("Bezier pixel_perfect and stable paths require thickness 1")
             canvas.draw_bezier(pts, parse_color(op["color"], palette),
-                               thickness=int(thickness), pixel_perfect=perfect, stable=stable)
+                               thickness=int(thickness), pixel_perfect=perfect, stable=stable, observe=observe)
         elif kind == "particles":
             pw = int(op.get("w", canvas.width))
             ph = int(op.get("h", canvas.height))
@@ -1265,14 +1270,14 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     return frames, names
 
 
-def run_frames_with_spec(spec: dict[str, Any]) -> tuple[list[Canvas], list[str], dict[str, Any]]:
+def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str], dict[str, Any]]:
     """Return rendered frames and the effective recipe used to render them."""
     effective = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
-    frames, names = _run_prepared_frames(effective)
+    frames, names = _run_prepared_frames(effective, stroke_review=stroke_review)
     return frames, names, effective
 
 
-def _run_prepared_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
+def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str]]:
     from pixelai.runtime_contract import attach_runtime
     craft_checks = craft.settings(spec)
     width = int(spec["width"])
@@ -1314,12 +1319,17 @@ def _run_prepared_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]
             raw_frames = [{"name": f"frame_{i}", "ops": []} for i in range(fc)]
 
     fx_list = spec.get("fx", [])
+    if stroke_review is not None:
+        if fx_list:
+            raise ValueError("--stroke-steps reviews authored frames before FX; disable fx for this preview")
+        stroke_review.size = (width, height)
     if not isinstance(fx_list, list):
         raise ValueError("fx: expected an array of FX objects")
 
     if not raw_frames:
         canvas = Canvas(width, height, fill=bg)
-        _execute_ops(canvas, _merge_frame_ops_into_base([], base_ops), palette, defs, frame_idx=0, total_frames=1)
+        _execute_ops(canvas, _merge_frame_ops_into_base([], base_ops), palette, defs, frame_idx=0, total_frames=1,
+                     stroke_review=stroke_review if stroke_review is not None and stroke_review.selects(0) else None)
         attach_runtime(canvas, spec, 0, 1)
         base_frame = _apply_post(canvas, post_ops, palette)
         if fx_list:
@@ -1345,7 +1355,8 @@ def _run_prepared_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]
             if fspec.get("inherit_base", True)
             else list(fspec.get("ops", []))
         )
-        _execute_ops(canvas, effective_ops, palette, defs, frame_idx=idx, total_frames=total)
+        _execute_ops(canvas, effective_ops, palette, defs, frame_idx=idx, total_frames=total,
+                     stroke_review=stroke_review if stroke_review is not None and stroke_review.selects(idx) else None)
         attach_runtime(canvas, spec, idx, total)
         frames.append(canvas)
         names.append(fspec.get("name", f"frame_{idx}"))

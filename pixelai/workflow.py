@@ -191,6 +191,8 @@ def register(sub, *, preview):
                        help="With --against, require unchanged alpha and recolors limited to the original exterior perimeter.")
     check.add_argument("--steps", nargs=5, metavar=("SIDE", "X", "Y", "W", "H"),
                        help="Measure silhouette step lengths in one native-pixel selection (side: top, bottom, left, right).")
+    check.add_argument("--stroke-steps", action="store_true",
+                       help="Flag cadence in authored 1px strokes and Pixel Perfect or stable Beziers before post-processing.")
     check.add_argument("--clusters", action="store_true",
                        help="Show exact-color isolated and diagonal-only pixels in an advisory map.")
     check.add_argument("--fresh", action="store_true", help="Apply render's fresh-mode rules to the current recipe.")

@@ -1,0 +1,110 @@
+"""Advisory step cadence of ordered, rasterized one-pixel strokes."""
+
+from collections import Counter, defaultdict
+from itertools import groupby, pairwise
+
+from PIL import Image, ImageDraw
+
+from pixelai.contour_steps import length_findings
+
+_TRACE, _SIGNAL, _PIN = "#6be5f4", "#ff9574", "#f6d46c"
+_REVIEW_LIMIT = 200_000  # Across selected frames of one recipe.
+
+
+def _spans(points, axis, closed):
+    """Yield monotone fragments whose major axis advances exactly one pixel."""
+    minor = 1 - axis
+
+    def edge(a, b):
+        if a is None or b is None:
+            return (0, 0)
+        advance, depth = b[axis] - a[axis], b[minor] - a[minor]
+        return (advance, depth) if abs(advance) == 1 and abs(depth) <= 1 else (0, 0)
+
+    if closed:
+        # Start at a true split for this axis, not the recipe's first waypoint.
+        # Append that shared endpoint so both sides see the closing edge.
+        directions = [edge(a, b)[0] for a, b in pairwise([*points, points[0]])]
+        pivot = next((i for i, d in enumerate(directions) if not d or d != directions[i-1]), 0)
+        points = points[pivot:] + points[:pivot+1]
+    span, direction, depth_direction = [], 0, 0
+    for a, b in pairwise(points):
+        advance, depth = edge(a, b)
+        if not advance or advance != direction or (depth and depth_direction not in (0, depth)):
+            if span:
+                yield span
+            span, direction, depth_direction = [], advance, 0
+        if advance:
+            if not span:
+                span.append(a)
+            span.append(b)
+            if depth:
+                depth_direction = depth
+    if span:
+        yield span
+
+
+def analyze_stroke(trace, keep=(), closed=False):
+    """Return reports in authored coordinates, with gaps and pins as boundaries."""
+    counts = Counter(p for p in trace if p is not None)
+    pins = set(keep) & counts.keys()
+    points = [p if p is not None and p not in pins and counts[p] == 1 else None for p in trace]
+    checked, findings = 0, []
+    if len(points) >= 5:
+        for axis in (0, 1):
+            for span in _spans(points, axis, closed):
+                runs = [list(g) for _, g in groupby(span, key=lambda p: p[1-axis])]
+                if len(runs) < 5:
+                    continue  # Do not guess on short sections or straight lines.
+                checked += 1
+                for finding in length_findings([len(r) for r in runs]):
+                    a, b = finding["neighbor_lengths"]
+                    for i in finding["run_indices"]:
+                        run = runs[i]
+                        if run[0][axis] > run[-1][axis]:
+                            run = run[::-1]
+                        findings.append({"kind": finding["kind"], "axis": "xy"[axis],
+                                         "at": list(run[(len(run)-1)//2]),
+                                         "start": list(run[0]), "end": list(run[-1]),
+                                         "length": len(run), "neighbor_lengths": [min(a, b), max(a, b)]})
+    findings.sort(key=lambda f: (f["axis"], f["at"]))
+    return {"trace_pixels": len(counts), "checked_spans": checked,
+            "pins": [list(p) for p in sorted(pins)], "findings": findings}
+
+
+class StrokeReview:
+    """Collect optional drawing-stage geometry; never add metadata to the sprite."""
+
+    def __init__(self, indices):
+        self.indices = None if indices is None else set(indices)
+        self.size = (0, 0)
+        self._cost = 0
+        self._frames = defaultdict(list)
+
+    def selects(self, index):
+        return self.indices is None or index in self.indices
+
+    def record(self, frame, op_index, kind, trace, keep, closed):
+        self._cost += 1 + len(trace)
+        if self._cost > _REVIEW_LIMIT:
+            raise ValueError("--stroke-steps review is too large; narrow the selection with --frame")
+        report = analyze_stroke(trace, keep, closed)
+        report.update(op_index=op_index, op=kind, closed=closed)
+        self._frames[frame].append((trace, report))
+
+    def panel(self, frame, zoom):
+        image = Image.new("RGB", self.size, "#22242e")
+        draw = ImageDraw.Draw(image)
+        records = self._frames.get(frame, ())
+        for trace, _ in records:
+            pixels = [p for p in trace if p is not None]
+            if pixels:
+                draw.point(pixels, fill=_TRACE)
+        reports = [report for _, report in records]
+        for report in reports:
+            for finding in report["findings"]:
+                draw.line((tuple(finding["start"]), tuple(finding["end"])), fill=_SIGNAL)
+        for report in reports:
+            if report["pins"]:
+                draw.point([tuple(p) for p in report["pins"]], fill=_PIN)
+        return image.resize((image.width * zoom, image.height * zoom), Image.Resampling.NEAREST), reports

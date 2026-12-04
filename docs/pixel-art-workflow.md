@@ -79,6 +79,15 @@ y fondo oscuro. Es una composición plana: no prueba colisiones, profundidad
 ni orden de dibujo. Si estás revisando animación, reduce el recorte o usa
 `--frame` para comparar las poses clave.
 
+### Ritmo de un trazo de 1 píxel
+
+Si una curva Pixel Perfect se ve dentada a 1×, añade `--stroke-steps` a
+`workflow preview` para encontrar el escalón exacto en la receta. Marca
+con `keep` solo las esquinas deliberadas y compara con `--against` antes
+de cambiar el recorrido. El mapa usa las coordenadas de dibujo, antes de
+filtros, y no modifica la imagen. Véase la
+[pluma de estudio](../samples/estudio-ritmo-trazo/README.md).
+
 ### ¿El trazo se lee en juego?
 
 Añade `--values` al comparar contra la revisión anterior. La hoja conserva

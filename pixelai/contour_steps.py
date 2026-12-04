@@ -53,7 +53,7 @@ def _trace(frame, side, box):
     return points, gaps, 1 if horizontal else 0
 
 
-def _length_findings(lengths):
+def length_findings(lengths):
     """Mark interior outliers; endpoint runs can be truncated by the selection."""
     groups = []
     for n, items in groupby(enumerate(lengths[1:-1], 1), key=lambda item: item[1]):
@@ -89,7 +89,7 @@ def analyze_steps(frame, side, box):
     elif len(runs) < 5:
         result.update(status="insufficient", reason="need_more_complete_runs")
     else:
-        result["findings"] = list(_length_findings([len(run) for run in runs]))
+        result["findings"] = list(length_findings([len(run) for run in runs]))
     return result
 
 

@@ -175,7 +175,7 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
-                  mark_changes=False, values=False):
+                  mark_changes=False, values=False, stroke_reviews=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -239,10 +239,15 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         columns += ((f"{zoom}X Clusters", max(136, width * zoom)),)
     if selection:
         columns += ((f"{zoom}X Steps", max(110, width * zoom)),)
+    source_width, source_height = 0, 0
+    if stroke_reviews:
+        source_width = max(r.size[0] for r in stroke_reviews.values() if r is not None)
+        source_height = max(r.size[1] for r in stroke_reviews.values() if r is not None)
+        columns += ((f"{zoom}X Stroke Steps", max(136, source_width * zoom)),)
     if mark_changes:
         columns += ((f"{zoom}X Changes", max(180, width * zoom)),)
     padding, header, row_label = 10, 26, 18
-    row_height = max(height, context_height) * zoom + row_label + padding
+    row_height = max(height, context_height, source_height) * zoom + row_label + padding
     row_count = len(indices) * (2 if previous is not None else 1)
     size = (sum(w for _, w in columns) + padding * (len(columns) + 1), header + row_count * row_height)
     if size[0] * size[1] > SUPPORTED_PIXELS:
@@ -260,6 +265,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     comparisons = []
     cluster_reviews = []
     step_reviews = []
+    stroke_reports = []
     for index in indices:
         current = _image(frames[index])
         variants = [("Current", current)]
@@ -306,6 +312,17 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 message = notes.get(status, f"{len(steps_report['findings'])} signals")
                 draw.text((lefts[len(views)-1], y), message,
                           fill=_ISOLATED if status == "reselect" else _DIAGONAL)
+            if stroke_reviews:
+                review = stroke_reviews[label]
+                view, reports = review.panel(index, zoom)
+                signal_count = sum(len(r["findings"]) for r in reports)
+                note = f"{signal_count} signals" if any(r["checked_spans"] for r in reports) else "No long spans"
+                if not reports:
+                    note = "No eligible strokes"
+                draw.text((lefts[len(views)], y), note, fill="#dfe4f0")
+                views += (view,)
+                stroke_reports.append({"frame": index, "revision": label.lower(), "size": list(review.size),
+                                       "traces": reports})
             if mark_changes:
                 left = lefts[-1]
                 if label == "Current":
@@ -344,6 +361,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         result["clusters"] = cluster_reviews
     if selection:
         result["steps"] = step_reviews
+    if stroke_reviews:
+        result["stroke_steps"] = {"coordinates": "drawing_stage", "frames": stroke_reports}
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result
