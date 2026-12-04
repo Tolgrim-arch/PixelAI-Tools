@@ -99,3 +99,11 @@ This preserves the base joins, not the artistic quality of the base:
 review the base mosaic and the mixed map at 1×. Do not substitute this
 for legal Wang terrain transitions or apply it to overlapping isometric
 tiles. See the [reproducible mixed grass study](../../samples/tiles-variants/README.md).
+
+For occasional accents, set relative weights by token and def:
+`"variant_weights":{"G":{"grass":4,"grass_sparse":8,"grass_dense":3,"grass_buds":1}}`
+(if all four defs participate). Weights are integers from 1 to 1000 and
+omitted defs count as 1. The same seed and ratios produce the same map;
+this is a preference, not a per-map quota. Check the actual density at 1×,
+especially when the map is small. Give the visually quiet tiles most of
+the area so that accents and gameplay sprites have room to read.

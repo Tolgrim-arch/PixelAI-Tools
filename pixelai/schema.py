@@ -233,7 +233,7 @@ _GENERATOR_FIELDS = {
     "item_rig": "x y kind item orientation size shine frame shadow_color color secondary_color glass_color cork_color fill_level state flame_color",
     "nature_rig": "x y kind variant stage sway ground_base frame w h seed color trunk_color accent_color shadow_color foliage_color bark_ramp band_colors ramp fruit bush_ramp shape layout r style growth trunk_only fracture fracture_only deposit",
     "ui_rig": "x y kind component theme state selected color count w h frame_width inner_fill fill value fill_color segmented filled composition",
-    "tilemap": "x y tile_w tile_h mode map rows step_x step_y variants variant_seed",
+    "tilemap": "x y tile_w tile_h mode map rows step_x step_y variants variant_seed variant_weights",
     "autotile": "x y tile_size inner outer lip seed",
     "emote": "x y kind frame",
     "iso_tile": "cx cy rx ry color border",
@@ -266,6 +266,7 @@ OP_SPECS["char_rig"]["notes"] = [
 OP_SPECS["tilemap"]["notes"] = [
     "Optional ortho variants: variants maps existing tokens to alternate def names, e.g. {'G':['sparse','dense']}. The mapped base def is included automatically.",
     "Each participating def must match tile_w x tile_h (at least 5x5); the outer two pixels on each side must match the mapped base, ignoring hidden RGB. Validate before export and inspect the mixed scene at 1x.",
+    "Optional variant_weights sets relative frequency per token and participating def (1..1000; omitted weights default to 1). A weight is not a per-map quota.",
     "variant_seed (signed 64-bit integer, default 0) picks reproducibly per local row, column, and token. Changes elsewhere in the map do not shuffle unchanged cells.",
 ]
 

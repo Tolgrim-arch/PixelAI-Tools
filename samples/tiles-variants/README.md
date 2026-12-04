@@ -30,3 +30,23 @@ zonas tranquilas para que el suelo no compita con sprites encima.
    Cada celda se decide por token, coordenadas locales y `variant_seed`.
    Dos recetas con los mismos datos dan la misma distribución, y un
    hueco nuevo no recoloca las demás celdas.
+
+### Darle espacio al pasto y dejar los brotes como acento
+
+[grass-weights.json](grass-weights.json) reutiliza las cuatro baldosas y la
+semilla, pero favorece las tranquilas. Izquierda: pesos iguales. Derecha:
+regular 4, tranquila 8, densa 3 y brotes 1. En esta muestra de 24 celdas,
+las baldosas con brotes bajan de 5 a 1. Los pesos cambian la frecuencia
+esperada, no garantizan la cantidad en cualquier mapa. Este uso de zonas
+tranquilas y floración ocasional sigue la recomendación del
+[tutorial de baldosas de Raymond Schlitter](https://www.slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles).
+
+```sh
+pixelai validate samples/tiles-variants/grass-weights.json
+pixelai render samples/tiles-variants/grass-weights.json -o /tmp/pasto-pesos.png
+```
+
+Usa `variant_weights` por token y nombre de definición. Un peso omitido
+vale 1. Todos son enteros positivos entre 1 y 1000. Multiplicar todos por
+el mismo número conserva la proporción y la distribución exacta, siempre
+que los valores sigan dentro del rango.

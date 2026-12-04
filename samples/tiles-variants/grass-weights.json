@@ -1,0 +1,13 @@
+{
+  "extends": "grass-variants.json",
+  "style": "lineless",
+  "ops": [
+    {"op":"tilemap","mode":"ortho","tile_w":24,"tile_h":24,"map":{"G":"04_regular"},
+     "variants":{"G":["05_quiet","06_dense","07_buds"]},"variant_seed":17,
+     "rows":["GGGGGG","GGGGGG","GGGGGG","GGGGGG"]},
+    {"op":"tilemap","mode":"ortho","x":152,"tile_w":24,"tile_h":24,"map":{"G":"04_regular"},
+     "variants":{"G":["05_quiet","06_dense","07_buds"]},"variant_seed":17,
+     "variant_weights":{"G":{"04_regular":4,"05_quiet":8,"06_dense":3,"07_buds":1}},
+     "rows":["GGGGGG","GGGGGG","GGGGGG","GGGGGG"]}
+  ]
+}
