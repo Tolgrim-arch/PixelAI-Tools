@@ -71,7 +71,7 @@
   "review_workflow": [
     "Run pixelai validate on the editable recipe, then pixelai render at its intended native size.",
     "Inspect the sprite at 1x first, on light and dark backgrounds if relevant. Compare alternatives at 1x before opening an integer-scale preview or pixel ruler.",
-    "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery.",
+    "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery. When a pass should only recolor the contour, use pixelai workflow preview --against PREVIOUS --edge-only to check its scope.",
     "Check the silhouette and material at a glance. If detail does not read, fix the large shapes and contrast before adding more pixels.",
     "For variants meant to swap in place, align dimensions, silhouette and anchors. Use pixelai diff when an adjustment is hard to see."
   ],

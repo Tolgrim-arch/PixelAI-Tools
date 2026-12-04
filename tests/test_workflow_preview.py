@@ -99,3 +99,43 @@ def test_preview_shares_fresh_gate_and_refuses_overwrite(tmp_path):
     assert result.returncode == 1
     assert "extends" in json.loads(result.stderr)["error"]
     assert not preview.exists()
+
+
+def test_edge_only_checks_original_perimeter_and_retains_failed_preview(tmp_path):
+    base = tmp_path / "base.json"
+    edited = tmp_path / "edited.json"
+    spec = {"width": 7, "height": 7, "style": "lineless",
+            "ops": [{"op": "grid", "x": 1, "y": 1, "colors": {"x": "#9e7263"},
+                     "rows": ["xxxxx", "xxxxx", "xx.xx", "xxxxx", "xxxxx"]}]}
+    base.write_text(json.dumps(spec), encoding="utf-8")
+
+    def check(name, ops, expected_rc):
+        edited.write_text(json.dumps({**spec, "ops": spec["ops"] + ops}), encoding="utf-8")
+        out = tmp_path / f"{name}.png"
+        result = _preview(edited, out, "--against", base, "--edge-only")
+        assert result.returncode == expected_rc, result.stderr
+        assert out.is_file()
+        report = json.loads(result.stdout)
+        assert report["edge_only_passed"] == (expected_rc == 0)
+        assert report["approved"] is False
+        return report["comparisons"][0]["edge_only"]
+
+    def paint(x, y, color="#775142"):
+        return {"op": "pixel", "x": x, "y": y, "color": color}
+
+    allowed = check("valid", [paint(3, 1)], 0)
+    assert allowed["recolored_perimeter_pixels"] == 1
+    assert allowed["examples"] == []
+    rejected = check("rejected", [paint(3, 1), paint(3, 2), paint(0, 2)], 1)
+    assert rejected["recolored_perimeter_pixels"] == 1
+    assert rejected["violations"] == {"alpha_changed": 1, "outside_perimeter": 1}
+    assert rejected["examples"] == [
+        {"x": 0, "y": 2, "reason": "alpha_changed"},
+        {"x": 3, "y": 2, "reason": "outside_perimeter"},
+    ]
+    alpha = check("alpha", [paint(3, 1, "#77514280")], 1)
+    assert alpha["violations"]["alpha_changed"] == 1
+    missing = _preview(base, tmp_path / "missing.png", "--edge-only")
+    assert missing.returncode == 1
+    assert "--against" in json.loads(missing.stderr)["error"]
+    assert not (tmp_path / "missing.png").exists()

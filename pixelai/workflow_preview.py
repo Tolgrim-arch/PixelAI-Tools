@@ -5,6 +5,8 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
+from pixelai.filters import outside_background
+
 PAPER = "#f2ede0"
 INK = "#22242e"
 SUPPORTED_PIXELS = 16_000_000
@@ -36,13 +38,40 @@ def _compare(before, after):
     return {"kind": kind, "changed_visible_pixels": visible_changes, "changed_silhouette_pixels": shape_changes}
 
 
+def _check_edge_only(before, after):
+    """Audit a recolor against the original perimeter, not its edited perimeter."""
+    outside = outside_background(before, include_shadows=False)
+    violations = {"alpha_changed": 0, "outside_perimeter": 0}
+    examples = []
+    perimeter_changes = 0
+    for i, (first, second) in enumerate(zip(before.pixels, after.pixels, strict=True)):
+        if first == second or not (first[3] or second[3]):
+            continue
+        x, y = i % before.width, i // before.width
+        if first[3] != second[3]:
+            reason = "alpha_changed"
+        elif not any(
+            not before.in_bounds(nx, ny) or (nx, ny) in outside
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+        ):
+            reason = "outside_perimeter"
+        else:
+            perimeter_changes += 1
+            continue
+        violations[reason] += 1
+        if len(examples) < 16:
+            examples.append({"x": x, "y": y, "reason": reason})
+    return {"passed": not any(violations.values()), "recolored_perimeter_pixels": perimeter_changes,
+            "violations": violations, "examples": examples}
+
+
 def _image(frame):
     result = Image.new("RGBA", (frame.width, frame.height))
     result.putdata(frame.pixels)
     return result
 
 
-def write_preview(frames, output, *, indices=None, previous=None, zoom=4, background=None):
+def write_preview(frames, output, *, indices=None, previous=None, zoom=4, background=None, edge_only=False):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -55,6 +84,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
     indices = list(range(len(frames))) if indices is None else indices
     if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
         raise ValueError("Provide unique 0-based frame indices within the recipe")
+    if edge_only and previous is None:
+        raise ValueError("--edge-only requires --against to establish the original perimeter")
     if previous is not None and len(previous) != len(frames):
         raise ValueError("Comparison requires the same number of frames")
     if previous is not None and any(
@@ -96,6 +127,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
         if previous is not None:
             before = _image(previous[index])
             comparisons.append({"frame": index, **_compare(before, current)})
+            if edge_only:
+                comparisons[-1]["edge_only"] = _check_edge_only(previous[index], frames[index])
             variants.insert(0, ("Previous", before))
         for label, sprite in variants:
             draw.text((padding, y), f"Frame {index} / {label}", fill="#bcd2f2")
@@ -113,5 +146,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as destination:
         sheet.save(destination, format="PNG")
-    return {"status": "preview_only", "visual_review": "pending", "approved": False,
-            "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
+    result = {"status": "preview_only", "visual_review": "pending", "approved": False,
+              "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
+    if edge_only:
+        result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
+    return result

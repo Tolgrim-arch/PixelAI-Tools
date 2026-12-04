@@ -89,8 +89,8 @@ def dither_pairs(
     return out
 
 
-def _outside_background(canvas: Canvas) -> set[tuple[int, int]]:
-    """Four-connected transparency (including ground shadows) reachable from an edge."""
+def outside_background(canvas: Canvas, *, include_shadows: bool = True) -> set[tuple[int, int]]:
+    """Four-connected transparency reachable from an edge, optionally including ground shadows."""
     w, h = canvas.width, canvas.height
     outside: set[tuple[int, int]] = set()
     queue = deque()
@@ -99,7 +99,7 @@ def _outside_background(canvas: Canvas) -> set[tuple[int, int]]:
         if not canvas.in_bounds(x, y) or (x, y) in outside:
             return
         idx = y * w + x
-        if canvas.pixels[idx][3] == 0 or idx in canvas.shadow_pixels:
+        if canvas.pixels[idx][3] == 0 or (include_shadows and idx in canvas.shadow_pixels):
             outside.add((x, y))
             queue.append((x, y))
 
@@ -139,7 +139,7 @@ def outline(
                 "1px outline was clipped at the edge (use larger canvas, y>=1, or auto_pad=true)."
             )
 
-    outside = _outside_background(canvas) if exterior_only else None
+    outside = outside_background(canvas) if exterior_only else None
     out = canvas.copy()
     out.mark_no_outline = False
     out.mark_shadow = False

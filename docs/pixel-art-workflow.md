@@ -72,6 +72,21 @@ perímetro. No ensanches el borde, no añadas una segunda franja ni uses
 suavizado. Comprueba a 1× sobre fondo claro y oscuro; si se ve un corte brusco,
 corrígelo antes de exportar.
 
+Si solo estás ajustando el color del contorno, comprueba que la revisión no
+tocó la máscara ni el interior:
+
+```sh
+pixelai workflow preview revisado.json --against anterior.json --edge-only -o revision-borde.png
+```
+
+El control conserva el PNG de revisión aunque falle. El JSON indica los
+primeros puntos que cambiaron fuera del perímetro original o que cambiaron de
+alfa, con coordenadas nativas. El borde de un hueco cerrado no se considera
+exterior. No uses este control para redibujar una silueta o una sombra interior.
+Acotar el cambio evita pintar otra banda junto al borde, pero no detecta todas
+las bandas ni juzga la transición. Compara a 1× con las recomendaciones de
+[Cure sobre bandas y contornos](https://pixeljoint.com/forum/forum_posts.asp?TID=11299).
+
 ## 4. Valida, exporta y registra
 
 ```sh

@@ -187,15 +187,20 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         _enforce_fresh_catalog_gate(frames, spec)
         return frames, _diagnostics(frames, names)
 
+    if args.edge_only and not args.against:
+        raise ValueError("--edge-only requires --against to establish the original perimeter")
     frames, warnings = render_source(args.spec, args.fresh)
     if args.against == "-":
         raise ValueError("--against requires a file path, not stdin")
     previous, previous_warnings = render_source(args.against) if args.against else (None, [])
     result = write_preview(frames, args.output, indices=args.frame, previous=previous,
-                           zoom=args.zoom, background=args.background)
+                           zoom=args.zoom, background=args.background, edge_only=args.edge_only)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))
+    if result.get("edge_only_passed") is False:
+        print("Edge-only check failed; inspect the comparison coordinates and preview sheet.", file=sys.stderr)
+        return 1
     return 0
 
 
