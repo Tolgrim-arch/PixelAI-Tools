@@ -69,14 +69,25 @@ def export_gif(
     fps: int = 8,
     durations_ms: list[int] | None = None,
     loop: int = 0,
+    *,
+    scale: int = 1,
 ) -> Path:
-    """Export a list of Canvases as a clean transparent looping animated GIF."""
+    """Export a transparent looping GIF, optionally enlarged for gallery display."""
     if not frames:
         raise ValueError("Cannot export GIF with zero frames")
+    if type(scale) is not int or not 1 <= scale <= 8:
+        raise ValueError("GIF scale must be an integer from 1 to 8")
+    if scale > 1 and sum(f.width * f.height for f in frames) * scale**2 > 32_000_000:
+        raise ValueError("Scaled GIF preview is too large; reduce --gif-scale or the number of frames")
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     duration_ms = [max(20, round(t / 10) * 10) for t in validate_durations(len(frames), fps, durations_ms)]
     p_frames = [_rgba_to_gif_frame(_canvas_to_image(f)) for f in frames]
+    if scale > 1:
+        # Replicate palette indices after native quantization. Scaling first can
+        # change the quantizer's choice of colors for an otherwise identical GIF.
+        p_frames = [f.resize((f.width * scale, f.height * scale), Image.Resampling.NEAREST)
+                    for f in p_frames]
     p_frames[0].save(
         out_path,
         format="GIF",

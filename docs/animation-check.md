@@ -27,6 +27,11 @@ Para GIF se respetan sus duraciones y el indicador de repetición. Usa `--once` 
 
 Todo render de varios cuadros ejecuta el detector sobre los píxeles finales antes de codificar el archivo. Por defecto **informa, sin bloquear**. Con `--qa-strict` bloquea la escritura del sprite y sus metadatos si encuentra errores o avisos, pero conserva la hoja solicitada para localizar el problema. Con `--json`, las mediciones aparecen en `animation_qa`; un bloqueo tiene `exported: false`. Los paquetes de revisión de `pixelai workflow` también incluyen el resultado sobre su GIF o su atlas con manifiesto, sin tratarlo como aprobación artística.
 
+Para una galería, usa `pixelai render animacion.json --gif-scale 4 --qa-strict -o vista.gif`.
+Solo cambia el tamaño del GIF exportado, después de cuantizar sus colores nativos.
+La receta, los anclajes y los controles siguen a 1×. Con `--json`, `width` y `height`
+siguen describiendo el cuadro nativo; `gif_preview` identifica el tamaño de presentación.
+
 Para efectos translúcidos, la comprobación de alfa de PixelBot Craft es independiente. En una receta de partículas o destello puedes guardar `"animation_qa":{"profile":"vfx"}`. El mismo objeto permite `strict: true` para hacer obligatorio el filtro y `ignore: ["duplicate_frame"]` cuando el diseño justifica un caso concreto. `--animation-qa sprite|vfx` cambia el perfil de un render y `--animation-qa off` desactiva el chequeo de ese render para compatibilidad. En animaciones nuevas, documenta el motivo de cualquier excepción en vez de desactivar el detector.
 
 ## Qué busca

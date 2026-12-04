@@ -27,8 +27,15 @@ Desde la raíz del repositorio:
 pixelai validate samples/cascada/cascada.json
 pixelai render samples/cascada/cascada.json --qa-strict --qa-sheet /tmp/cascada-qa.png -o /tmp/cascada.gif
 pixelai animation-check /tmp/cascada.gif --profile vfx --strict
+pixelai render samples/cascada/cascada.json --gif-scale 4 --qa-strict -o /tmp/cascada-vista.gif
 pixelai workflow preview samples/cascada/cascada.json --frame 0 --frame 4 --frame 7 -o /tmp/cascada-revision.png
 ```
+
+La vista de galería usa `--gif-scale 4`: conserva el ritmo y amplía los píxeles
+sin suavizado ni cambios en la receta. Usa el GIF nativo para comprobar defectos
+de un solo píxel. Este uso de la escala al exportar sigue la distinción entre
+sprite de trabajo y copia de presentación de la
+[guía de exportación de Aseprite](https://www.aseprite.org/docs/exporting/).
 
 Reproduce el GIF a 1×. Observa el paso del cuadro 7 al 0: debe seguir cayendo
 el agua; si retrocede, corrige la fase del reflejo antes de retocar los colores.

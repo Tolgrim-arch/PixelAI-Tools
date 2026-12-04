@@ -100,3 +100,24 @@ def test_independent_review_packet_contains_machine_findings_but_not_approval(tm
     assert packet["observation_status"] == "not_attested"
     again = prepare_packet(tmp_path, {"category": "creature"}, construction, "art_review")
     assert again["packet_id"] == packet["packet_id"]
+
+
+def test_render_gif_scale_rejects_other_formats_and_keeps_strict_native_check(tmp_path):
+    recipe = tmp_path / "flicker.json"
+    recipe.write_text(json.dumps({
+        "width": 16, "height": 16, "style": "lineless",
+        "ops": [{"op": "rect", "x": 3, "y": 3, "w": 5, "h": 5,
+                 "filled": True, "color": "#5CA18C"}],
+        "frames": [{}, {"ops": [{"op": "pixel", "x": 12, "y": 12, "color": "#A9EAC7"}]}, {}],
+    }))
+    argv = ("render", recipe, "--gif-scale", 4)
+    other = tmp_path / "bad.png"
+    r = cli(*argv, "-o", other)
+    assert r.returncode != 0 and "--gif-scale requires a .gif output" in r.stderr
+    assert not other.exists()
+
+    gif = tmp_path / "bad.gif"
+    r = cli(*argv, "--qa-strict", "--json", "-o", gif)
+    assert r.returncode == 1 and not gif.exists()
+    issues = json.loads(r.stdout)["animation_qa"]["issues"]
+    assert any(i["code"] == "stray_pixel" and i["metrics"]["pixels"] == [[12, 12]] for i in issues)

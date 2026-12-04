@@ -211,6 +211,11 @@ def _cmd_render(args: argparse.Namespace) -> int:
         raise ValueError("Render artifact paths must be distinct")
     if args.spec != "-" and Path(args.spec).resolve() in targets:
         raise ValueError("Render output cannot overwrite its source specification")
+    out_path = Path(args.output)
+    is_gif = out_path.suffix.lower() == ".gif"
+    if args.gif_scale is not None and not is_gif:
+        raise ValueError("--gif-scale requires a .gif output")
+    gif_scale = args.gif_scale or 1
     spec = _read_spec(args.spec)
     if args.fresh:
         spec["fresh"] = True
@@ -234,8 +239,6 @@ def _cmd_render(args: argparse.Namespace) -> int:
             print(message)
 
     artifacts = {}
-    out_path = Path(args.output)
-    is_gif = out_path.suffix.lower() == ".gif"
     fps = args.fps if args.fps is not None else int(spec.get("fps", 8))
     cols = args.columns if args.columns is not None else spec.get("columns")
 
@@ -287,8 +290,10 @@ def _cmd_render(args: argparse.Namespace) -> int:
             return 1
 
     if is_gif:
-        out = export_gif(frames, out_path, fps=fps, durations_ms=timings)
-        report(f"Rendered GIF ({len(frames)} frames @ {fps}fps, {frames[0].width}x{frames[0].height}) -> {out}")
+        out = export_gif(frames, out_path, fps=fps, durations_ms=timings, scale=gif_scale)
+        gif_width, gif_height = frames[0].width * gif_scale, frames[0].height * gif_scale
+        timing_label = "recipe timing" if spec.get("durations_ms") is not None else f"{fps}fps"
+        report(f"Rendered GIF ({len(frames)} frames @ {timing_label}, {gif_width}x{gif_height}) -> {out}")
     elif args.sheet or len(frames) > 1 or args.godot or args.meta:
         out = export_spritesheet(
             frames,
@@ -348,6 +353,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
         "frame_count": len(frames),
         "warnings": warnings,
     }
+    if gif_scale > 1:
+        result["gif_preview"] = {"scale": gif_scale, "width": gif_width, "height": gif_height}
     if analysis is not None:
         result["animation_qa"] = analysis
     if any(frame.attachments for frame in frames):
@@ -833,6 +840,9 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print ASCII luminance preview of the first frame to stdout.",
     )
+    render_p.add_argument("--gif-scale", type=int, choices=range(1, 9), metavar="1..8",
+                          help="Enlarge only the output GIF by an integer factor (nearest-neighbor). "
+                               "Recipe dimensions, attachment coordinates and QA stay native.")
     render_p.add_argument("--json", action="store_true", help="Return artifact paths, frame dimensions, and warnings as JSON.")
     render_p.add_argument("--ruler", default=None, help="Optional output PNG path for an upscaled coordinate-grid ruler overlay.")
     render_p.add_argument("--ruler-scale", type=int, default=4, help="Upscale factor for --ruler output (default: 4).")
