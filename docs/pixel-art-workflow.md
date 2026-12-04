@@ -168,3 +168,18 @@ vuelve a exportar la pluma, la runa en su muro y la cascada. Si un cambio
 del motor mueve o recolorea un píxel, el informe señala el cuadro y las
 coordenadas; también revisa el ritmo del GIF. Una prueba verde confirma
 que la muestra no cambió, no que otro dibujo esté aprobado.
+
+Para proteger una exportación tuya, guarda una referencia aprobada y compara
+la nueva salida sin tocarla:
+
+```sh
+pixelai visual-check nueva.png --against referencia.png --json
+pixelai visual-check nuevo.gif --against referencia.gif --json
+```
+
+El programa sale con código 1 si detecta un cambio; para un GIF compara los
+cuadros decodificados, sus duraciones y la repetición. Solo admite PNG de un
+cuadro y GIF. Usa las coordenadas del informe para localizar el cambio; usa
+`diff` si además quieres una lámina de diferencias entre dos PNG. No
+regeneres la referencia para volver verde una prueba ni confundas una
+coincidencia exacta con la revisión artística de un sprite nuevo.

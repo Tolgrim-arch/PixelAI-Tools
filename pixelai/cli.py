@@ -1161,6 +1161,8 @@ def build_parser() -> argparse.ArgumentParser:
         return 0
 
     structure_p.set_defaults(func=report_structure)
+    from pixelai.visual_check import register as register_visual_check
+    register_visual_check(sub)
     from pixelai.workflow import register
     register(sub, preview=_cmd_workflow_preview)
     from pixelai.manifest import register as register_manifest

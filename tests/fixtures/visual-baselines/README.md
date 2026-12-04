@@ -1,7 +1,9 @@
 # Referencias visuales a tamaño nativo
 
 `python -m pytest -q tests/test_visual_baselines.py` vuelve a generar las
-muestras con la CLI real y las compara con referencias guardadas. La
+muestras con la CLI real y las compara con referencias guardadas mediante
+`pixelai visual-check`. Este mismo comando se puede usar para cualquier
+PNG estático o GIF: `pixelai visual-check nuevo.gif --against referencia.gif`. La
 comparación usa los píxeles decodificados, no la compresión del archivo ni
 sus metadatos. Ignora el RGB solo cuando ambos píxeles son invisibles. En
 una animación también comprueba el orden de los cuadros, los milisegundos
