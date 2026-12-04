@@ -42,7 +42,7 @@ def decode_visual(path):
         raise ValueError(f"visual-check input exceeds the decoded pixel budget: {path}") from exc
 
 
-def _pixel_changes(expected, actual):
+def _pixel_changes(expected, actual, origin=(0, 0)):
     first, second = expected.tobytes(), actual.tobytes()
     if first == second:
         return 0, []
@@ -54,12 +54,20 @@ def _pixel_changes(expected, actual):
         total += 1
         if len(examples) < _EXAMPLE_LIMIT:
             y, x = divmod(i//4, expected.width)
-            examples.append({"at": [x, y], "expected": list(a), "actual": list(b)})
+            examples.append({"at": [x + origin[0], y + origin[1]], "expected": list(a), "actual": list(b)})
     return total, examples
 
 
-def compare_visual(expected, actual):
-    """Compare a baseline and candidate without treating hidden RGB as art."""
+def _region_box(size, region):
+    x, y, width, height = region
+    if x < 0 or y < 0 or width <= 0 or height <= 0 or x + width > size[0] or y + height > size[1]:
+        raise ValueError(f"--region must fit inside the {size[0]}x{size[1]} reference canvas and have positive size")
+    return x, y, x + width, y + height
+
+
+def compare_visual(expected, actual, *, region=None):
+    """Compare playback globally and visible pixels on the canvas or in a region."""
+    box = _region_box(expected.size, region) if region is not None else None
     issues = []
     for kind, a, b in (
         ("format", expected.format, actual.format), ("size", list(expected.size), list(actual.size)),
@@ -72,18 +80,31 @@ def compare_visual(expected, actual):
         if et != at:
             issues.append({"kind": "duration_ms", "frame": index, "expected": et, "actual": at})
         if changed is not None:
-            count, examples = _pixel_changes(eimage, aimage)
+            if box is not None:
+                eimage, aimage = eimage.crop(box), aimage.crop(box)
+            count, examples = _pixel_changes(eimage, aimage, box[:2] if box else (0, 0))
             changed += count
             if count:
                 issues.append({"kind": "pixels", "frame": index, "changed_pixels": count, "examples": examples})
-    return {"matches": not issues, "compared_frames": min(len(expected.frames), len(actual.frames)),
-            "changed_pixels": changed, "issues": issues}
+    report = {"matches": not issues, "compared_frames": min(len(expected.frames), len(actual.frames)),
+              "changed_pixels": changed, "issues": issues}
+    if box is not None:
+        report["region"] = list(region)
+    return report
+
+
+def _region_label(region):
+    x, y, w, h = region
+    return f"Pixel region: ({x},{y}), {w}x{h}"
 
 
 def describe_visual(report):
+    region = report.get("region")
+    lines = [_region_label(region)] if region is not None else []
     if report["matches"]:
-        return "Visual match (visible pixels and playback timing)."
-    lines = ["Visual check failed:"]
+        scope = "region pixels" if region is not None else "visible pixels"
+        return "\n".join(lines + [f"Visual match ({scope} and playback timing)."])
+    lines.append("Visual check failed:")
     for issue in report["issues"][:10]:
         kind = issue["kind"]
         frame = f"frame {issue['frame']} " if "frame" in issue else ""
@@ -115,8 +136,9 @@ def _review_sheet(expected, actual, report, output):
         return {"written": False, "reason": "no changed pixels in comparable frames"}
     frame, count = issue["frame"], issue["changed_pixels"]
 
-    w, h = expected.size
-    padding, header, footer = 10, 52, 30
+    region = report.get("region")
+    w, h = region[2:] if region is not None else expected.size
+    padding, header, footer = 10, 70 if region is not None else 52, 30
     for zoom in (4, 3, 2, 1):
         cell = max(98, w * zoom)
         width = 3 * cell + 4 * padding
@@ -129,15 +151,20 @@ def _review_sheet(expected, actual, report, output):
         return {"written": False, "reason": "review sheet exceeds the pixel budget"}
 
     before, after = expected.frames[frame][0], actual.frames[frame][0]
+    if region is not None:
+        box = _region_box(expected.size, region)
+        before, after = before.crop(box), after.crop(box)
     marks, _ = pixel_change_map(before, after)
     paper = Image.new("RGBA", before.size, "#e9e5dd")
     panels = [Image.alpha_composite(paper, im).convert("RGB") for im in (before, after)] + [marks]
     sheet = Image.new("RGB", (width, height), "#22242e")
     draw = ImageDraw.Draw(sheet)
     draw.text((padding, 8), f"Frame {frame} | {count} changed pixel(s)", fill="#ffffff")
+    if region is not None:
+        draw.text((padding, 26), _region_label(region), fill="#ffffff")
     for col, (panel, label) in enumerate(zip(panels, ("Reference", "Current", "Pixel changes"), strict=True)):
         x = padding + col * (cell + padding)
-        draw.text((x, 31), f"{label} / 1x", fill="#ffffff")
+        draw.text((x, header - 21), f"{label} / 1x", fill="#ffffff")
         sheet.paste(panel, (x, header))
         if zoom > 1:
             y = header + h + 24
@@ -155,7 +182,7 @@ def _review_sheet(expected, actual, report, output):
 
 def _run(args):
     expected, actual = decode_visual(args.against), decode_visual(args.actual)
-    report = compare_visual(expected, actual)
+    report = compare_visual(expected, actual, region=args.region)
     if args.sheet:
         report["sheet"] = _review_sheet(expected, actual, report, args.sheet)
     if args.json:
@@ -178,4 +205,6 @@ def register(sub):
     command.add_argument("--json", action="store_true", help="Report mismatched frames and pixel coordinates as JSON.")
     command.add_argument("--sheet", metavar="OUT.png",
                          help="Save a new PNG showing the frame with the most changed pixels at 1x and integer zoom.")
+    command.add_argument("--region", nargs=4, type=int, metavar=("X", "Y", "W", "H"),
+                         help="Compare pixels only in this native rectangle; still check playback and canvas globally.")
     command.set_defaults(func=_run)

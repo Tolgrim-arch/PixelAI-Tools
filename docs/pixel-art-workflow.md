@@ -187,3 +187,18 @@ caso de empate); el informe conserva los demás. Si solo cambió el tiempo
 o no coinciden los tamaños, no dibuja un mapa. La lámina es un archivo
 nuevo: usa una ruta libre y revisa el resultado antes de editar. No regeneres la referencia para volver verde una prueba ni confundas una
 coincidencia exacta con la revisión artística de un sprite nuevo.
+
+Para vigilar un detalle sin exigir que el resto del sprite sea idéntico,
+añade `--region X Y W H`. Usa coordenadas nativas, con origen en (0,0) en
+la esquina superior izquierda. La lámina se recorta y el informe conserva
+las coordenadas del lienzo; tamaños, formato, cuadros y tiempos siguen
+comprobándose de forma global. Por ejemplo, para proteger la espuma de
+la cascada al ajustar la roca:
+
+```sh
+pixelai visual-check /tmp/cascada-nueva.gif --against samples/cascada/cascada.gif \
+  --region 10 24 13 9 --sheet /tmp/espuma.png
+```
+
+Una coincidencia regional no certifica el resto del dibujo. Quita
+`--region` para comprobar el lienzo entero.

@@ -163,3 +163,56 @@ def test_visual_check_does_not_draw_false_visuals_for_timing_or_canvas(tmp_path)
     assert changed_size.returncode == 1
     assert json.loads(changed_size.stdout)["sheet"] == {"written": False, "reason": "canvas sizes differ"}
     assert not sheet.exists()
+
+
+def test_visual_check_region_reports_canvas_coordinates_and_excludes_right_and_bottom_edges(tmp_path):
+    original, candidate, sheet = (tmp_path / name for name in ("a.png", "b.png", "region.png"))
+    base = Image.new("RGB", (12, 10), "#22242e")
+    base.save(original)
+    for x, y in [(3, 2), (6, 4), (7, 4), (6, 5), (1, 0)]:
+        base.putpixel((x, y), (255, 0, 0))
+    base.save(candidate)
+    checked = _run(candidate, original, "--region", "3", "2", "4", "3", "--sheet", str(sheet), "--json")
+    assert checked.returncode == 1, checked.stderr
+    report = json.loads(checked.stdout)
+    assert report["region"] == [3, 2, 4, 3] and report["changed_pixels"] == 2
+    assert [e["at"] for e in report["issues"][0]["examples"]] == [[3, 2], [6, 4]]
+    with Image.open(sheet) as im:
+        assert im.getpixel((226, 70)) == im.getpixel((229, 72)) == (246, 212, 108)
+        assert im.getpixel((230, 72)) == (34, 36, 46)  # outside the crop
+    outside_only = _run(candidate, original, "--region", "9", "7", "3", "3")
+    assert outside_only.returncode == 0 and "region pixels" in outside_only.stdout
+
+
+def test_visual_check_region_selects_frame_locally_but_still_checks_gif_timing(tmp_path):
+    original, candidate, sheet = (tmp_path / name for name in ("a.gif", "b.gif", "region.png"))
+    a, b = (Image.new("RGB", (6, 4), c) for c in ("red", "blue"))
+    a.save(original, save_all=True, append_images=[b], duration=[90, 90], loop=0)
+    for x in range(4):
+        a.putpixel((x, 0), (255, 255, 255))
+    b.putpixel((4, 3), (255, 255, 255))
+    a.save(candidate, save_all=True, append_images=[b], duration=[100, 90], loop=0)
+    args = ("--sheet", str(sheet), "--json")
+    scoped = _run(candidate, original, "--region", "4", "2", "2", "2", *args)
+    assert scoped.returncode == 1, scoped.stderr
+    report = json.loads(scoped.stdout)
+    assert report["changed_pixels"] == 1 and report["sheet"]["frame"] == 1
+    assert [(i["kind"], i["frame"]) for i in report["issues"]] == [("duration_ms", 0), ("pixels", 1)]
+
+
+@pytest.mark.parametrize("region", [("-1", "0", "1", "1"), ("0", "0", "0", "2"), ("2", "1", "3", "2")])
+def test_visual_check_rejects_invalid_region(tmp_path, region):
+    ref = tmp_path / "reference.png"
+    Image.new("RGB", (4, 4)).save(ref)
+    checked = _run(ref, ref, "--region", *region, "--json")
+    assert checked.returncode == 1
+    assert "reference canvas" in json.loads(checked.stderr)["error"]
+
+
+def test_visual_check_region_does_not_hide_canvas_size_mismatch(tmp_path):
+    ref, out = tmp_path / "reference.png", tmp_path / "smaller.png"
+    Image.new("RGB", (4, 4)).save(ref)
+    Image.new("RGB", (3, 3)).save(out)
+    checked = _run(out, ref, "--region", "3", "3", "1", "1", "--json")
+    assert checked.returncode == 1, checked.stderr
+    assert json.loads(checked.stdout)["issues"] == [{"kind": "size", "expected": [4, 4], "actual": [3, 3]}]
