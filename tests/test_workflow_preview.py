@@ -139,3 +139,49 @@ def test_edge_only_checks_original_perimeter_and_retains_failed_preview(tmp_path
     assert missing.returncode == 1
     assert "--against" in json.loads(missing.stderr)["error"]
     assert not (tmp_path / "missing.png").exists()
+
+
+def test_scene_preview_preserves_native_scale_and_uses_same_placement_for_comparison(tmp_path):
+    previous = _spec(tmp_path / "previous.json", color="#00ff00")
+    current = _spec(tmp_path / "current.json")
+    scene = tmp_path / "scene.png"
+    backdrop = Image.new("RGB", (16, 12), "#123456")
+    backdrop.putpixel((0, 0), (35, 74, 83))
+    backdrop.save(scene)
+    original = scene.read_bytes()
+    out = tmp_path / "preview.png"
+
+    result = _preview(current, out, "--scene", scene, "--at", 3, 4, "--against", previous)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["scene"] == {"size": [16, 12], "sprite_top_left": [3, 4]}
+    assert report["comparisons"][0]["changed_visible_pixels"] == 1
+    assert scene.read_bytes() == original
+    with Image.open(out) as sheet:
+        # The 1x scene is untampered except for the 1px sprite.
+        assert sheet.getpixel((84, 44)) == (35, 74, 83)
+        assert sheet.getpixel((88, 49)) == (0, 255, 0)
+        assert sheet.getpixel((89, 49)) == (18, 52, 86)
+        assert sheet.getpixel((88, 125)) == (255, 0, 0)
+        # At 4x exactly one 4x4 block changes, at the same offset.
+        assert sheet.getpixel((260, 64)) == (0, 255, 0)
+        assert sheet.getpixel((263, 67)) == (0, 255, 0)
+        assert sheet.getpixel((264, 67)) == (18, 52, 86)
+
+
+def test_scene_preview_rejects_ambiguous_or_clipped_placement(tmp_path):
+    recipe = _spec(tmp_path / "recipe.json")
+    scene = tmp_path / "scene.png"
+    Image.new("RGB", (8, 8)).save(scene)
+    out = tmp_path / "preview.png"
+    for options, error in [
+        (("--at", 0, 0), "used together"),
+        (("--scene", scene), "used together"),
+        (("--scene", scene, "--at", -1, 0), "must fit"),
+        (("--scene", scene, "--at", 5, 0), "must fit"),
+        (("--scene", scene, "--at", 0, 0, "--background", "#ffffff"), "choose one"),
+    ]:
+        result = _preview(recipe, out, *options)
+        assert result.returncode == 1
+        assert error in json.loads(result.stderr)["error"]
+        assert not out.exists()

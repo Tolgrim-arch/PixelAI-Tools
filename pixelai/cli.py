@@ -194,7 +194,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         raise ValueError("--against requires a file path, not stdin")
     previous, previous_warnings = render_source(args.against) if args.against else (None, [])
     result = write_preview(frames, args.output, indices=args.frame, previous=previous,
-                           zoom=args.zoom, background=args.background, edge_only=args.edge_only)
+                           zoom=args.zoom, background=args.background, edge_only=args.edge_only,
+                           scene_path=args.scene, scene_position=args.at)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))

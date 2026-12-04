@@ -71,7 +71,8 @@ def _image(frame):
     return result
 
 
-def write_preview(frames, output, *, indices=None, previous=None, zoom=4, background=None, edge_only=False):
+def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
+                  background=None, edge_only=False, scene_path=None, scene_position=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -80,6 +81,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
         raise ValueError("Preview zoom must be an integer from 2 to 8")
     if background is not None and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError("Preview background must be an opaque hex color (#RRGGBB)")
+    if (scene_path is None) != (scene_position is None):
+        raise ValueError("--scene and --at X Y must be used together")
+    if scene_path is not None and background is not None:
+        raise ValueError("--scene replaces --background; choose one")
     background = ImageColor.getrgb(background or PAPER)
     indices = list(range(len(frames))) if indices is None else indices
     if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
@@ -96,20 +101,34 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
 
     width = max(frames[n].width for n in indices)
     height = max(frames[n].height for n in indices)
+    scene = None
+    context_width, context_height = width, height
     context_label = "Context" if background != ImageColor.getrgb(PAPER) else "Light"
+    if scene_path is not None:
+        with Image.open(scene_path, formats=("PNG",)) as source:
+            if getattr(source, "is_animated", False):
+                raise ValueError("--scene requires a single-frame PNG")
+            context_width, context_height = source.size
+            x, y = scene_position
+            if x < 0 or y < 0 or x + width > context_width or y + height > context_height:
+                raise ValueError("The complete sprite canvas must fit in --scene at --at X Y")
+            if context_width * context_height * zoom * zoom > SUPPORTED_PIXELS:
+                raise ValueError("Scene too large for preview; use a smaller native-size crop or reduce --zoom")
+            scene = Image.alpha_composite(Image.new("RGBA", source.size, PAPER), source.convert("RGBA"))
+        context_label = "Scene"
     columns = (
         ("1X Dark", max(64, width)),
-        (f"1X {context_label}", max(76, width)),
+        (f"1X {context_label}", max(76, context_width)),
         (f"{zoom}X Dark", max(64, width * zoom)),
-        (f"{zoom}X {context_label}", max(76, width * zoom)),
+        (f"{zoom}X {context_label}", max(76, context_width * zoom)),
         (f"{zoom}X Shape", max(64, width * zoom)),
     )
     padding, header, row_label = 10, 26, 18
-    row_height = height * zoom + row_label + padding
+    row_height = max(height, context_height) * zoom + row_label + padding
     row_count = len(indices) * (2 if previous is not None else 1)
     size = (sum(w for _, w in columns) + padding * (len(columns) + 1), header + row_count * row_height)
     if size[0] * size[1] > SUPPORTED_PIXELS:
-        raise ValueError("Preview too large; select frames with --frame or reduce --zoom")
+        raise ValueError("Preview too large; select frames with --frame, crop --scene or reduce --zoom")
     sheet = Image.new("RGB", size, "#161820")
     draw = ImageDraw.Draw(sheet)
     lefts = []
@@ -133,12 +152,18 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
         for label, sprite in variants:
             draw.text((padding, y), f"Frame {index} / {label}", fill="#bcd2f2")
             dark = _composite(sprite, INK)
-            context = _composite(sprite, background)
+            if scene is None:
+                context = _composite(sprite, background)
+            else:
+                composed = scene.copy()
+                composed.alpha_composite(sprite, dest=tuple(scene_position))
+                context = composed.convert("RGB")
             silhouette = Image.new("RGB", sprite.size, INK)
             silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), _shape(sprite))
-            scaled = (sprite.width * zoom, sprite.height * zoom)
-            views = (dark, context, *(view.resize(scaled, Image.Resampling.NEAREST)
-                                      for view in (dark, context, silhouette)))
+            views = (dark, context, *(
+                view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
+                for view in (dark, context, silhouette)
+            ))
             for left, view in zip(lefts, views):
                 sheet.paste(view, (left, y + row_label))
             y += row_height
@@ -148,6 +173,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4, backgr
         sheet.save(destination, format="PNG")
     result = {"status": "preview_only", "visual_review": "pending", "approved": False,
               "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
+    if scene is not None:
+        result["scene"] = {"size": list(scene.size), "sprite_top_left": list(scene_position)}
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

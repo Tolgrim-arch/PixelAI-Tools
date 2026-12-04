@@ -55,6 +55,25 @@ Usa medidas y revisión visual juntas. Para tiles, comprueba también empalmes
 con `tilecheck`; para personajes, compara el apoyo y escala en el entorno;
 para animaciones, mira la reproducción, no solo cuadros aislados.
 
+### Contexto del juego, no solo un fondo plano
+
+Para juzgar tamaño, contraste y relación con las baldosas, revisa el sprite
+sobre un recorte PNG del juego a resolución nativa (sin zoom ni filtros).
+La idea de usar las baldosas como referencia de tamaño viene del
+[tutorial de sprites top-down de Raymond Schlitter](https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites).
+
+```sh
+pixelai workflow preview sprite.json --against anterior.json --scene mapa.png --at 24 12 -o revision-mapa.png
+```
+
+`--at X Y` coloca la esquina superior izquierda del lienzo del sprite en el
+recorte; no toma el pivote ni el anclaje automáticamente. Usa las mismas
+coordenadas para juzgar ambas versiones. El lienzo debe caber entero. La hoja
+muestra la escena a 1× y ampliada sin suavizado, junto a las vistas de silueta
+y fondo oscuro. Es una composición plana: no prueba colisiones, profundidad
+ni orden de dibujo. Si estás revisando animación, reduce el recorte o usa
+`--frame` para comparar las poses clave.
+
 ### Control del borde manual
 
 Si el contorno ya está dibujado, usa `lineless` para no añadir otro. Conserva
