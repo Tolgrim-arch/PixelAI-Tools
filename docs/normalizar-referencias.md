@@ -164,6 +164,27 @@ los bordes y los colores débiles. No incluyas las referencias de
 terceros al publicar una receta.
 
 
+## Obtener referencias estáticas de una lámina animada
+
+Si el objetivo son sprites reutilizables, entrega un PNG estático por motivo;
+la animación puede quedar como material auxiliar. Elige un cuadro nítido,
+recorta cada motivo completo y conserva el GIF fuente:
+
+```sh
+pixelai workflow split-animation lamina.gif --regions recortes.json \
+  --still 0 --still-colors 48 --clean-matte-fringe -o sprites
+```
+
+La opción `--still` registra el índice del cuadro desde cero. Conserva la
+escala de la fuente, detecta un fondo plano conectado al borde y limita
+los colores visibles sin añadir tramado. Si no detecta un fondo plano ni
+un margen ya transparente, detiene la extracción en vez de borrar partes
+del motivo. `--clean-matte-fringe` propone una limpieza adicional de los
+bordes contaminados por ese fondo; revisa silueta y tramado intencional
+sobre fondo claro y oscuro antes de aceptar. El informe identifica la
+retícula de la fuente, las dimensiones del recorte, la paleta y los píxeles
+de borde eliminados. No llames nativa a esta retícula sin comprobarla.
+
 ## Separar elementos de un GIF animado
 
 No envíes un GIF animado al flujo estático. Selecciona una caja fija para

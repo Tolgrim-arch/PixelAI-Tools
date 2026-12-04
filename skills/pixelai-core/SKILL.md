@@ -78,7 +78,10 @@ review `sprite-repaired.png` separately before choosing it over `sprite.png`.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.
-Split animated GIF sheets with `pixelai workflow split-animation` and fixed
-named crop boxes covering the full motion; never send them through still normalization.
-Check the playback report and keep any APNG fallback animated.
+For reusable references, deliver one cleaned static transparent PNG per motif
+even when the source is animated. Use `pixelai workflow split-animation --still N`
+with named crop boxes and a deliberate zero-based source frame; inspect the
+source-scale results on light and dark and keep the original sheet unchanged.
+Motion-preserving crops without `--still` are supplementary, not a replacement
+for the static reference; their report certifies playback, not artistic cleanup.
 See the [reference workflow](../../docs/normalizar-referencias.md).

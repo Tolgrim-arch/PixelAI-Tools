@@ -8,6 +8,9 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageSequence
 
+from pixelai.grid_reconstruct import flat_background_mask
+from pixelai.reference_palette import clean_palette, visible_rgb_count
+
 
 def _box(rect, size, label):
     if not isinstance(rect, list) or len(rect) != 4 or any(type(v) is not int for v in rect):
@@ -103,47 +106,164 @@ def _encode(frames, duration, loop, path):
     raise ValueError(f"{path.name}: no export preserved pixels and playback; no bundle saved")
 
 
+def _crop(composite, box, patch):
+    result = composite.crop(box)
+    if patch is not None:
+        patch_box, color = patch
+        result.paste(color, patch_box)
+    return result
+
+
+def _matte_fringe(image, color, backdrop):
+    """Find exposed samples consistent with a matte-contaminated edge blend."""
+    w, h = image.size
+    px, bg = image.load(), backdrop.load()
+    fringe = []
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            current = px[x, y]
+            if current[3] != 255 or bg[x, y]:
+                continue
+            mixed = [c - m for c, m in zip(current[:3], color, strict=True)]
+            if sum(c * c for c in mixed) > 95**2:
+                continue
+            def looks_mixed(dx, dy):
+                if not bg[x + dx, y + dy] or bg[x - dx, y - dy]:
+                    return False
+                for reach in (1, 2):
+                    xx, yy = x - reach * dx, y - reach * dy
+                    if not (0 <= xx < w and 0 <= yy < h) or bg[xx, yy]:
+                        break
+                    core = px[xx, yy]
+                    if core[3] != 255:
+                        break
+                    solid = [c - m for c, m in zip(core[:3], color, strict=True)]
+                    strength = sum(c * c for c in solid)
+                    if strength < 65**2:
+                        continue
+                    coverage = sum(a * b for a, b in zip(mixed, solid, strict=True)) / strength
+                    if 0 < coverage <= .68 and sum((a - coverage * b)**2 for a, b in zip(mixed, solid, strict=True)) <= 28**2:
+                        return True
+                return False
+
+            if any(looks_mixed(dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                fringe.append((x, y))
+    return fringe
+
+
+def _clean_still(crop, limit, name, clean_fringe=False):
+    color, matte = flat_background_mask(crop, conservative=True, tolerance=34 if clean_fringe else 22)
+    fringe = []
+    cleared = matte.count(255)
+    if cleared:
+        mask = Image.frombytes("L", crop.size, bytes(matte))
+        if clean_fringe:
+            fringe = _matte_fringe(crop, color, mask)
+        crop.paste((0, 0, 0, 0), (0, 0, *crop.size), mask)
+        for at in fringe:
+            crop.putpixel(at, (0, 0, 0, 0))
+        if clean_fringe:
+            width, height = crop.size
+            px = crop.load()
+            dots = []
+            for y in range(1, height - 1):
+                for x in range(1, width - 1):
+                    pixel = px[x, y]
+                    if pixel[3] != 255 or sum((a - b)**2 for a, b in zip(pixel[:3], color, strict=True)) > 95**2:
+                        continue
+                    if not any(px[x + dx, y + dy][3] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy):
+                        dots.append((x, y))
+            for at in dots:
+                crop.putpixel(at, (0, 0, 0, 0))
+            fringe.extend(dots)
+    else:
+        w, h = crop.size
+        alpha = crop.getchannel("A")
+        rim = (alpha.crop((0, 0, w, 1)), alpha.crop((0, h - 1, w, h)),
+               alpha.crop((0, 0, 1, h)), alpha.crop((w - 1, 0, w, h)))
+        if any(edge.getbbox() is not None for edge in rim):
+            raise ValueError(f"{name}: no flat backdrop or transparent margin; adjust the region")
+    if crop.getchannel("A").getbbox() is None:
+        raise ValueError(f"{name}: no visible subject after clearing the backdrop")
+    cleaned = clean_palette(crop, limit, None)
+    alpha = cleaned.getchannel("A").tobytes()
+    raw_before, raw_after = crop.tobytes(), cleaned.tobytes()
+    changed = sum(a > 0 and raw_before[i:i+3] != raw_after[i:i+3]
+                  for i, a in zip(range(0, len(raw_before), 4), alpha, strict=True))
+    return cleaned, {
+        "grid": "source_pixels", "cleared_pixels": cleared, "fringe_pixels_removed": len(fringe),
+        "colors_before": visible_rgb_count(crop),
+        "colors_after": visible_rgb_count(cleaned), "foreground_pixels_recolored": changed,
+        "alpha_box": list(cleaned.getchannel("A").getbbox()),
+    }
+
+
 def run(args):
     source, dest = Path(args.image), Path(args.output)
     if dest.exists() or dest.is_symlink():
         raise ValueError("split-animation needs a new output directory")
+    color_limit = args.still_colors if args.still_colors is not None else 48
+    if args.still is None and (args.still_colors is not None or args.clean_matte_fringe):
+        raise ValueError("--still-colors and --clean-matte-fringe require --still")
+    if not 2 <= color_limit <= 64:
+        raise ValueError("--still-colors must be from 2 to 64")
     with Image.open(source, formats=("GIF",)) as gif:
         size = gif.size
         regions, boxes = _regions(args.regions, size)
         n, loop = gif.n_frames, gif.info.get("loop")
         if not 2 <= n <= 512 or n * size[0] * size[1] > 80_000_000:
             raise ValueError("split-animation requires 2-512 frames and at most 80 million decoded source pixels")
-        if n * sum((r - x) * (b - y) for (x, y, r, b), _ in boxes.values()) > 24_000_000:
+        if args.still is not None and not 0 <= args.still < n:
+            raise ValueError("--still must be a zero-based frame index inside the GIF")
+        selected_count = n if args.still is None else 1
+        if selected_count * sum((r - x) * (b - y) for (x, y, r, b), _ in boxes.values()) > 24_000_000:
             raise ValueError("split-animation crop batch exceeds 24 million pixels; split into smaller batches")
         pieces = {name: [] for name in regions}
         durations = []
-        for frame in ImageSequence.Iterator(gif):
-            ms = frame.info.get("duration")
-            if not isinstance(ms, int) or ms <= 0:
-                raise ValueError("positive frame durations are required for exact timeline verification")
-            durations.append(ms)
-            composite = frame.convert("RGBA")
+        if args.still is not None:
+            gif.seek(args.still)
+            composite = gif.convert("RGBA")
             for name, (box, patch) in boxes.items():
-                crop = composite.crop(box)
-                if patch is not None:
-                    patch_box, color = patch
-                    crop.paste(color, patch_box)
-                pieces[name].append(crop)
+                pieces[name].append(_crop(composite, box, patch))
+        else:
+            for frame in ImageSequence.Iterator(gif):
+                ms = frame.info.get("duration")
+                if not isinstance(ms, int) or ms <= 0:
+                    raise ValueError("positive frame durations are required for exact timeline verification")
+                durations.append(ms)
+                composite = frame.convert("RGBA")
+                for name, (box, patch) in boxes.items():
+                    pieces[name].append(_crop(composite, box, patch))
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pixelai-split-", dir=dest.parent) as temp:
         bundle = Path(temp) / "bundle"
         bundle.mkdir()
         outputs = {}
         for name, frames in pieces.items():
-            path, fmt, count = _encode(frames, durations, loop, bundle / name)
             selection = regions[name]
+            if args.still is not None:
+                image, metrics = _clean_still(frames[0], color_limit, name, clean_fringe=args.clean_matte_fringe)
+                path = bundle / f"{name}.png"
+                image.save(path, "PNG")
+                fmt, count = "PNG", 1
+                verification = "static_reference"
+            else:
+                path, fmt, count = _encode(frames, durations, loop, bundle / name)
+                verification = "static_pixels" if fmt == "PNG" else "exact_playback"
             outputs[name] = {"file": path.name, "format": fmt,
                              "crop": selection["crop"] if isinstance(selection, dict) else selection,
-                             "frames": count, "verification": "static_pixels" if fmt == "PNG" else "exact_playback"}
+                             "frames": count, "verification": verification}
+            if args.still is not None:
+                outputs[name]["cleanup"] = metrics
             if isinstance(selection, dict):
                 outputs[name]["matte_patch"] = selection["matte_patch"]
         report = {"source": source.name, "source_size": list(size), "source_frames": n,
-                  "source_loop": loop, "duration_ms": sum(durations), "outputs": outputs}
+                  "source_loop": loop, "outputs": outputs}
+        if args.still is not None:
+            report["source_frame"] = args.still
+            report["color_limit"] = color_limit
+        else:
+            report["duration_ms"] = sum(durations)
         (bundle / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if dest.exists() or dest.is_symlink():
             raise ValueError("split-animation needs a new output directory")
@@ -160,5 +280,11 @@ def register(sub):
     command.add_argument("image", help="Local animated GIF.")
     command.add_argument("--regions", required=True, help="JSON object mapping names to [X,Y,W,H] source rectangles.")
     command.add_argument("-o", "--output", required=True, help="New output directory.")
+    command.add_argument("--still", type=int, metavar="FRAME",
+                         help="Extract a chosen zero-based frame as cleaned transparent PNGs at source scale.")
+    command.add_argument("--still-colors", type=int, metavar="N",
+                         help="Maximum final visible colors with --still (2-64, default 48).")
+    command.add_argument("--clean-matte-fringe", action="store_true",
+                         help="With --still, remove exposed edge pixels consistent with a matte color blend.")
     command.add_argument("--json", action="store_true", help="Print the extraction report.")
     command.set_defaults(func=run)

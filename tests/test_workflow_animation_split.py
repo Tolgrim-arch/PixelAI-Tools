@@ -78,3 +78,30 @@ def test_explicit_matte_patch_is_local_and_recorded(tmp_path):
     with Image.open(out / report["outputs"]["piece"]["file"]) as result:
         assert result.convert("RGB").getpixel((1, 5)) == (100, 172, 201)
         assert result.convert("RGB").getpixel((4, 1)) == (231, 77, 39)
+
+
+def test_still_cleans_one_named_frame_without_resampling(tmp_path):
+    src, regions, out = (tmp_path / name for name in ("source.gif", "regions.json", "out"))
+    a = Image.new("RGB", (14, 12), "#64acc9")
+    a.paste("#d26b31", (5, 3, 11, 9))
+    a.putpixel((4, 5), (150, 134, 143))
+    b = a.copy()
+    b.putpixel((7, 5), (190, 80, 46))
+    a.save(src, save_all=True, append_images=[b], duration=[70, 90], loop=0)
+    regions.write_text(json.dumps({"piece": [1, 1, 12, 10]}))
+    result = subprocess.run([sys.executable, "-m", "pixelai", "workflow", "split-animation",
+                             str(src), "--regions", str(regions), "-o", str(out),
+                             "--still", "1", "--still-colors", "16", "--clean-matte-fringe", "--json"],
+                            cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["source_frame"] == 1 and "duration_ms" not in report
+    item = report["outputs"]["piece"]
+    assert item["verification"] == "static_reference"
+    assert item["cleanup"]["grid"] == "source_pixels"
+    assert item["cleanup"]["fringe_pixels_removed"] == 1
+    with Image.open(out / item["file"]) as result:
+        assert result.size == (12, 10) and result.n_frames == 1
+        assert result.getpixel((0, 0)) == (0, 0, 0, 0)
+        assert result.getpixel((3, 4)) == (0, 0, 0, 0)
+        assert result.getpixel((6, 4)) == (190, 80, 46, 255)
