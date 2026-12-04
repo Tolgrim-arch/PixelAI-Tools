@@ -128,3 +128,10 @@ antes de añadir más detalle. Al registrar un resultado aceptado, conserva rece
 necesarios, comandos y una referencia revisada. Si la mejora es reutilizable,
 ponla en la guía, configuración u operación pertinente y añade una prueba; no
 guardes solo el PNG. Nunca registres un estudio rechazado como arte aprobado.
+
+## Estudios de técnicas
+
+Usa el [catálogo de técnicas profesionales](tecnicas-pixel-art.md) para elegir
+una prueba según el problema visual. Si la textura parece ruido, añade
+`--clusters` a la vista previa antes de pintar o borrar puntos. Reubica solo
+los que no ayudan a describir material, forma o un reflejo.

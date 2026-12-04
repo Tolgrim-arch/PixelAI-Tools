@@ -187,6 +187,8 @@ def register(sub, *, preview):
     check.add_argument("--against", help="Previous JSON recipe file at the same canvas size and frame count.")
     check.add_argument("--edge-only", action="store_true",
                        help="With --against, require unchanged alpha and recolors limited to the original exterior perimeter.")
+    check.add_argument("--clusters", action="store_true",
+                       help="Show exact-color isolated and diagonal-only pixels in an advisory map.")
     check.add_argument("--fresh", action="store_true", help="Apply render's fresh-mode rules to the current recipe.")
     check.add_argument("--frame", type=int, action="append", help="0-based frame index; repeat to select multiple frames.")
     check.add_argument("--zoom", type=int, default=4, help="Integer nearest-neighbor zoom (2-8, default 4).")

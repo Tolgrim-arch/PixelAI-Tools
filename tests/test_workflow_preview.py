@@ -237,3 +237,58 @@ def test_ground_placement_requires_whole_pixel_anchor_and_an_unclipped_scene(tmp
     clipped = _preview(recipe, out, "--scene", scene, "--ground-at", 0, 3)
     assert "must fit" in json.loads(clipped.stderr)["error"]
     assert not out.exists()
+
+
+def test_cluster_map_labels_exact_neighbors_without_counting_transparent_pixels():
+    from pixelai.canvas import Canvas
+    from pixelai.workflow_preview import _cluster_view
+
+    canvas = Canvas(6, 5)
+    orange, cyan = (230, 100, 20, 255), (30, 140, 170, 255)
+    for x, y, rgba in [(0, 0, orange), (5, 0, orange), (1, 1, cyan), (2, 2, cyan),
+                       (4, 2, orange), (4, 3, orange), (5, 4, (*orange[:3], 90))]:
+        canvas.set_pixel(x, y, rgba)
+    before = list(canvas.pixels)
+    image, info = _cluster_view(canvas)
+    assert info["counts"] == {"isolated": 3, "diagonal_only": 2}
+    assert [(p["x"], p["y"]) for p in info["examples"]["isolated"]] == [(0, 0), (5, 0), (5, 4)]
+    assert info["examples"]["isolated"][-1]["rgba"][-1] == 90
+    assert image.getpixel((1, 1)) == (102, 223, 242)
+    assert image.getpixel((0, 0)) == (255, 149, 116)
+    assert image.getpixel((4, 2)) == (98, 101, 117)
+    assert image.getpixel((3, 3)) == (34, 36, 46)
+    assert canvas.pixels == before
+
+
+def test_cluster_map_caps_examples_not_totals():
+    from pixelai.canvas import Canvas
+    from pixelai.workflow_preview import _cluster_view
+
+    canvas = Canvas(30, 1)
+    for x in range(canvas.width):
+        canvas.set_pixel(x, 0, (x, 10, 10, 255))
+    _, info = _cluster_view(canvas)
+    assert info["counts"]["isolated"] == 30
+    assert len(info["examples"]["isolated"]) == info["example_limit_per_kind"] == 24
+    assert info["examples"]["isolated"][-1]["x"] == 23
+
+
+def test_cluster_preview_compares_rock_textures_without_changing_shape(tmp_path):
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[1] / "samples" / "estudio-clusters"
+    current, previous = sample / "roca.json", sample / "roca-dispersa.json"
+    original = current.read_bytes()
+    destination = tmp_path / "compare.png"
+    result = _preview(current, destination, "--against", previous, "--clusters", "--fresh")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["comparisons"][0]["kind"] == "same_silhouette"
+    assert not data["approved"]
+    first, second = data["clusters"]
+    assert (first["revision"], second["revision"]) == ("previous", "current")
+    assert first["counts"] == {"isolated": 24, "diagonal_only": 15}
+    assert second["counts"] == {"isolated": 2, "diagonal_only": 15}
+    with Image.open(destination) as sheet:
+        assert sheet.width > 600
+    assert current.read_bytes() == original

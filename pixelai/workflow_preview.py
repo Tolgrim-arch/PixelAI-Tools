@@ -71,6 +71,39 @@ def _image(frame):
     return result
 
 
+_ISOLATED = "#ff9574"
+_DIAGONAL = "#66dff2"
+_CLUSTER_SAMPLE_LIMIT = 24
+
+
+def _cluster_view(frame):
+    """Detect exact-color singles without confusing texture with transparency."""
+    w, h = frame.width, frame.height
+    pixels = frame.pixels
+    paint = Image.new("RGB", (w, h), INK)
+    draw = ImageDraw.Draw(paint)
+    counts = {"isolated": 0, "diagonal_only": 0}
+    examples = {key: [] for key in counts}
+
+    def matches(x, y, color):
+        return 0 <= x < w and 0 <= y < h and pixels[y*w+x] == color
+
+    for i, color in enumerate(pixels):
+        if not color[3]:
+            continue
+        x, y = i % w, i // w
+        if any(matches(x+dx, y+dy, color) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            draw.point((x, y), fill="#626575")
+            continue
+        diagonal = any(matches(x+dx, y+dy, color) for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)))
+        key = "diagonal_only" if diagonal else "isolated"
+        draw.point((x, y), fill=_DIAGONAL if diagonal else _ISOLATED)
+        counts[key] += 1
+        if len(examples[key]) < _CLUSTER_SAMPLE_LIMIT:
+            examples[key].append({"x": x, "y": y, "rgba": list(color)})
+    return paint, {"counts": counts, "examples": examples, "example_limit_per_kind": _CLUSTER_SAMPLE_LIMIT}
+
+
 def _scene_placements(variants, scene_size, top_left, ground_at):
     """Resolve the same scene placement rule for all rendered frames and revisions."""
     offsets = {}
@@ -100,7 +133,7 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
-                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None):
+                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -154,6 +187,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         (f"{zoom}X {context_label}", max(76, context_width * zoom)),
         (f"{zoom}X Shape", max(64, width * zoom)),
     )
+    if clusters:
+        columns += ((f"{zoom}X Clusters", max(136, width * zoom)),)
     padding, header, row_label = 10, 26, 18
     row_height = max(height, context_height) * zoom + row_label + padding
     row_count = len(indices) * (2 if previous is not None else 1)
@@ -171,6 +206,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
 
     y = header
     comparisons = []
+    cluster_reviews = []
     for index in indices:
         current = _image(frames[index])
         variants = [("Current", current)]
@@ -195,7 +231,15 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
                 for view in (dark, context, silhouette)
             ))
-            for left, view in zip(lefts, views):
+            if clusters:
+                frame = frames[index] if label == "Current" else previous[index]
+                marks, findings = _cluster_view(frame)
+                views += (marks.resize((marks.width * zoom, marks.height * zoom), Image.Resampling.NEAREST),)
+                cluster_reviews.append({"frame": index, "revision": label.lower(), **findings})
+                counts = findings["counts"]
+                draw.text((lefts[-1], y), f"Solo {counts['isolated']}", fill=_ISOLATED)
+                draw.text((lefts[-1] + 64, y), f"Diag {counts['diagonal_only']}", fill=_DIAGONAL)
+            for left, view in zip(lefts, views, strict=True):
                 sheet.paste(view, (left, y + row_label))
             y += row_height
 
@@ -214,6 +258,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 {"frame": index, "revision": label.lower(), "sprite_top_left": list(offsets[index, label])}
                 for index in indices for label in (("Previous", "Current") if previous is not None else ("Current",))
             ]
+    if clusters:
+        result["clusters"] = cluster_reviews
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result
