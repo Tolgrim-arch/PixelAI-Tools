@@ -160,3 +160,11 @@ Usa el [catálogo de técnicas profesionales](tecnicas-pixel-art.md) para elegir
 una prueba según el problema visual. Si la textura parece ruido, añade
 `--clusters` a la vista previa antes de pintar o borrar puntos. Reubica solo
 los que no ayudan a describir material, forma o un reflejo.
+
+### Protección de muestras publicadas
+
+La [suite de referencias visuales](../tests/fixtures/visual-baselines/README.md)
+vuelve a exportar la pluma, la runa en su muro y la cascada. Si un cambio
+del motor mueve o recolorea un píxel, el informe señala el cuadro y las
+coordenadas; también revisa el ritmo del GIF. Una prueba verde confirma
+que la muestra no cambió, no que otro dibujo esté aprobado.
