@@ -1,0 +1,47 @@
+{
+  "width": 44,
+  "height": 30,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true,
+    "max_colors": 8
+  },
+  "ops": [
+    {"op":"grid",
+      "rows": [
+        "............................................",
+        "............................................",
+        "............................................",
+        "............................................",
+        "............................................",
+        "............................................",
+        "............................................",
+        "....................mmmmmpppp...............",
+        "..............nnnnnmnnnnnnnnneee............",
+        ".............nnnnnnnnnnnnnnnnnnnee..........",
+        ".......hhhhnnbbbbbbbbnnnnnnnnnnnnnec........",
+        ".....hhnnnhhhhhhhhhhhhhnnnnnnnnnnnnec.......",
+        "....hnnnnhhhhhhhhhhnnnnnnnnnnnnnnnneec......",
+        "...hnnnnnnnbbbbbbbnnnnnnnnnnnnnnnnneeec.....",
+        "....cnnnnnnnbbbbnnnnnnnnnnnnnnnnnmmeeee.....",
+        "....cnnnnnnnnnnnnnnnnnnnnnnnmmmmmmmeeees....",
+        "....scnnnnnnnnnnnnnnnnnmmmmmmmmmmmmeeeee....",
+        ".....cnnnnnnnnnnnnmmmmmmmmmmmmmmmmmeeeecs...",
+        ".....scnnnnnnmmmmmmmmmmmmmmppppppeeeeeec....",
+        "......ccmmmmmmmmmmmmmmmmmppppppppeeeeecs....",
+        "......sccceeeeeeeeeeeeeepppppppeeeeeecc.....",
+        ".......scccceeeeeeeeeeepppppeeeeeeecccs.....",
+        "........ssccccceeeeeeeeeeeeeeeeecccccs......",
+        "..........sscccccccccccccccccccccccss.......",
+        "............ssscccccccccccccccccsss.........",
+        "...............sssssssssssssssss............",
+        "............................................",
+        "............................................",
+        "............................................",
+        "............................................"
+      ],
+      "colors": {"s":"#183941","c":"#225052","e":"#2B6661","p":"#377771","m":"#43897B","n":"#56A48C","h":"#79BA9D","b":"#A5CEAA"}
+    }
+  ]
+}

@@ -292,3 +292,37 @@ def test_cluster_preview_compares_rock_textures_without_changing_shape(tmp_path)
     with Image.open(destination) as sheet:
         assert sheet.width > 600
     assert current.read_bytes() == original
+
+
+def test_cli_step_map_reviews_both_revisions_and_attaches_native_run_positions(tmp_path):
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[1] / "samples" / "estudio-escalones"
+    current = sample / "jade.json"
+    target = tmp_path / "steps.png"
+    result = _preview(current, target, "--against", sample / "jade-quiebre.json",
+                      "--steps", "top", 3, 6, 24, 8, "--clusters", "--fresh")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    previous, current_report = data["steps"]
+    assert not data["approved"] and len(data["clusters"]) == 2
+    assert [r["length"] for r in previous["runs"]] == [1, 1, 2, 6, 1, 6, 7]
+    assert [f["kind"] for f in previous["findings"]] == ["long_run", "short_run"]
+    assert previous["runs"][3] == {"start": [7, 10], "end": [12, 10], "length": 6}
+    assert [r["length"] for r in current_report["runs"]] == [1, 1, 2, 3, 4, 6, 7]
+    assert not current_report["findings"]
+    with Image.open(target) as sheet:
+        # Previous revision's coral mark is on the exact 4× position of the long step.
+        assert sheet.getpixel((sheet.width-10-44*4+7*4, 44+10*4)) == (255, 149, 116)
+
+
+def test_cli_rejects_invalid_steps_selection_without_creating_artifact(tmp_path):
+    spec = _spec(tmp_path / "recipe.json")
+    target = tmp_path / "none.png"
+    for args, message in [(("north", 0, 0, 3, 2), "side must be"),
+                          (("left", 0, 0, "0.5", 2), "requires integer"),
+                          (("left", 0, 0, 0, 2), "positive width"),
+                          (("top", 3, 0, 2, 4), "must fit")]:
+        result = _preview(spec, target, "--steps", *args)
+        assert result.returncode != 0 and message in json.loads(result.stderr)["error"]
+        assert not target.exists()

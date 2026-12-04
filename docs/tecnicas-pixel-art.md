@@ -7,7 +7,7 @@ editar. Los recuentos nunca sustituyen la lectura a tamaño nativo.
 | Técnica y fuente primaria | Cómo llevarla a PixelBot | Cómo comprobarla |
 | --- | --- | --- |
 | **Bloquear por masas y refinar por grupos.** [Pedro Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | Empieza con silueta y grandes planos en `polygon`. Para el detalle, usa pequeños grupos del mismo color en vez de puntos dispersos. **Implementado:** `workflow preview --clusters` localiza dos tipos de píxeles que conviene revisar. | Compara la [roca de 32×32](../samples/estudio-clusters/README.md) con la variante dispersa. Debe leerse mejor a 1× sin cambiar su silueta. Conserva un destello aislado si cumple una función. |
-| **Ritmo de escalones.** [Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | En tramos rectos, compara con `line`; en una curva deliberada, ordena la longitud de los escalones en vez de aplicar suavizado global. **Siguiente prueba:** medir secuencias en un tramo de contorno seleccionado, no en toda la silueta. | Una secuencia regular no debería marcarse; una interrupción introducida debe localizarse. Un quiebre intencional de roca no es un fallo. |
+| **Ritmo de escalones.** [Medeiros, *Cluster Sketching and Painting*](https://saint11.art/pixel_art_articles/article2/). | En tramos rectos, compara con `line`; en una curva deliberada, ordena la longitud de los escalones en vez de aplicar suavizado global. **Implementado:** `workflow preview --steps` mide un tramo seleccionado, no toda la silueta. | Una secuencia regular no debería marcarse; una interrupción introducida debe localizarse. Un quiebre intencional de roca no es un fallo. |
 | **Antialias selectivo, sin bandas.** [Medeiros, *Anti-Alias and Banding*](https://saint11.art/pixel_art_articles/article5/). | Primero corrige la geometría. Donde la forma gira, usa pocos tonos intermedios opacos en el contorno, nunca una segunda franja. PixelBot ya permite comprobar una pasada de color con `--edge-only --against`. | La máscara se conserva y no se pinta el interior. Revisa a 1× sobre fondos claro y oscuro: la transición debe ser natural, nunca brusca ni borrosa. |
 | **Contraste que dirija la vista.** [Medeiros, *Basic Color Theory*](https://saint11.art/pixel_art_articles/article6/). | Da menos contraste a los detalles secundarios y reserva el mayor para el foco. `palette check-ramp` ya compara la claridad de los tonos; **siguiente prueba:** llevar esa lectura de valores a la escena completa, con el fondo real. | Dos colores distintos pueden verse casi iguales en gris. Prueba un sprite legible sobre fondo simple que pierda el foco sobre terreno del mismo valor. |
 | **Piedra por planos, textura al final.** [Raymond Schlitter, *Rocks*](https://www.slynyrd.com/blog/2019/1/22/pixelblog-13-rocks). | Elige una silueta angulosa y una paleta que encaje con el terreno. Bloquea cima, cara y sombra; luego talla facetas con grupos localizados. La roca de estudio lo reproduce con polígonos editables. | Si al quitar el detalle desaparece el volumen, corrige los planos; si aún se lee con claridad, afina solo los grupos que siguen la cara. |
@@ -25,3 +25,27 @@ clase, en orden de lectura. Con `--against` se separan las revisiones. Reducir
 el recuento no es un objetivo en sí mismo: un ojo de un píxel, un reflejo o
 un escalón diagonal pueden estar exactamente donde deben. El comando no
 cambia el sprite ni bloquea la exportación.
+
+## Cómo revisar los escalones de una curva
+
+Usa `pixelai workflow preview receta.json --steps SIDE X Y W H -o revision.png`.
+Elige `top`, `bottom`, `left` o `right` y delimita **un solo flanco** de la
+curva con un rectángulo en píxeles nativos. Para arriba y abajo se lee por
+columnas; para izquierda y derecha, por filas. El detector busca el primer
+píxel visible desde afuera del lienzo en cada corte, de modo que el recuadro
+no convierte un borde recortado o un hueco interior en un contorno falso.
+
+El mapa marca en cian el perfil medido y en coral los escalones internos que
+son localmente más largos o cortos que los vecinos. El JSON da la longitud
+y las coordenadas inicial y final de todos los escalones. Los dos extremos
+no intervienen en la comparación porque pueden quedar cortados. Con menos
+de cinco tramos se conservan las medidas, pero no se juzga el ritmo; una
+línea plana se informa por separado.
+
+Si el informe pide volver a seleccionar (`reselect`), estrecha el recuadro
+para no mezclar dos giros. Si un salto perpendicular es de más de un píxel
+(`depth_jump`), prueba mirar el mismo flanco desde el lado perpendicular. Si
+no se halló borde (`missing_outline`), mueve el recuadro hasta incluir el
+contorno exterior. No endereces una esquina deliberada. Usa
+[el estudio del jade](../samples/estudio-escalones/README.md) como control y
+revisa el cambio a 1× antes de añadir tonos intermedios al borde.

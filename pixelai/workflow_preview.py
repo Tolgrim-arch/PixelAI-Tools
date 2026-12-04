@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
+from pixelai.contour_steps import analyze_steps, parse_step_selection, step_overlay
 from pixelai.filters import outside_background
 
 PAPER = "#f2ede0"
@@ -133,7 +134,7 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
-                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False):
+                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -180,6 +181,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 raise ValueError("Scene too large for preview; use a smaller native-size crop or reduce --zoom")
             scene = Image.alpha_composite(Image.new("RGBA", source.size, PAPER), source.convert("RGBA"))
         context_label = "Scene"
+    selection = parse_step_selection(steps) if steps is not None else None
     columns = (
         ("1X Dark", max(64, width)),
         (f"1X {context_label}", max(76, context_width)),
@@ -189,6 +191,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     )
     if clusters:
         columns += ((f"{zoom}X Clusters", max(136, width * zoom)),)
+    if selection:
+        columns += ((f"{zoom}X Steps", max(110, width * zoom)),)
     padding, header, row_label = 10, 26, 18
     row_height = max(height, context_height) * zoom + row_label + padding
     row_count = len(indices) * (2 if previous is not None else 1)
@@ -207,6 +211,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     y = header
     comparisons = []
     cluster_reviews = []
+    step_reviews = []
     for index in indices:
         current = _image(frames[index])
         variants = [("Current", current)]
@@ -225,20 +230,30 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 composed = scene.copy()
                 composed.alpha_composite(sprite, dest=offsets[index, label])
                 context = composed.convert("RGB")
+            mask = _shape(sprite)
             silhouette = Image.new("RGB", sprite.size, INK)
-            silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), _shape(sprite))
+            silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), mask)
             views = (dark, context, *(
                 view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
                 for view in (dark, context, silhouette)
             ))
+            frame = frames[index] if label == "Current" else previous[index]
             if clusters:
-                frame = frames[index] if label == "Current" else previous[index]
                 marks, findings = _cluster_view(frame)
                 views += (marks.resize((marks.width * zoom, marks.height * zoom), Image.Resampling.NEAREST),)
                 cluster_reviews.append({"frame": index, "revision": label.lower(), **findings})
                 counts = findings["counts"]
-                draw.text((lefts[-1], y), f"Solo {counts['isolated']}", fill=_ISOLATED)
-                draw.text((lefts[-1] + 64, y), f"Diag {counts['diagonal_only']}", fill=_DIAGONAL)
+                left = lefts[len(views)-1]
+                draw.text((left, y), f"Solo {counts['isolated']}", fill=_ISOLATED)
+                draw.text((left + 64, y), f"Diag {counts['diagonal_only']}", fill=_DIAGONAL)
+            if selection:
+                steps_report = analyze_steps(frame, *selection)
+                step_reviews.append({"frame": index, "revision": label.lower(), **steps_report})
+                views += (step_overlay(mask, steps_report, zoom),)
+                status = steps_report["status"]
+                notes = {"reselect": "Re-select", "insufficient": "Short span", "flat": "Flat"}
+                message = notes.get(status, f"{len(steps_report['findings'])} signals")
+                draw.text((lefts[-1], y), message, fill=_ISOLATED if status == "reselect" else _DIAGONAL)
             for left, view in zip(lefts, views, strict=True):
                 sheet.paste(view, (left, y + row_label))
             y += row_height
@@ -260,6 +275,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             ]
     if clusters:
         result["clusters"] = cluster_reviews
+    if selection:
+        result["steps"] = step_reviews
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

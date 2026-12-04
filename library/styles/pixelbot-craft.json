@@ -73,6 +73,7 @@
     "Inspect the sprite at 1x first, on light and dark backgrounds if relevant. Compare alternatives at 1x before opening an integer-scale preview or pixel ruler.",
     "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery. When a pass should only recolor the contour, use pixelai workflow preview --against PREVIOUS --edge-only to check its scope.",
     "If the surface looks noisy, use pixelai workflow preview --clusters. Review isolated and diagonal-only marks in context; keep purposeful glints and diagonal edges.",
+    "If a curve has an abrupt step, use pixelai workflow preview --steps SIDE X Y W H on one flank. Review the shape at 1x before adding bridge tones; keep intentional corners.",
     "Check the silhouette and material at a glance. If detail does not read, fix the large shapes and contrast before adding more pixels.",
     "For variants meant to swap in place, align dimensions, silhouette and anchors. Use pixelai diff when an adjustment is hard to see."
   ],
