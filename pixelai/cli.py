@@ -172,6 +172,33 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_workflow_preview(args: argparse.Namespace) -> int:
+    from pixelai.animation_qa import render_settings
+    from pixelai.workflow_preview import write_preview
+
+    def render_source(source, fresh=False):
+        spec = _read_spec(source)
+        if fresh:
+            spec["fresh"] = True
+        if "style_ref" not in spec:
+            spec.setdefault("style", "ext_outline")
+        frames, names, effective = run_frames_with_spec(spec)
+        render_settings(effective)
+        _enforce_fresh_catalog_gate(frames, spec)
+        return frames, _diagnostics(frames, names)
+
+    frames, warnings = render_source(args.spec, args.fresh)
+    if args.against == "-":
+        raise ValueError("--against requires a file path, not stdin")
+    previous, previous_warnings = render_source(args.against) if args.against else (None, [])
+    result = write_preview(frames, args.output, indices=args.frame, previous=previous,
+                           zoom=args.zoom, background=args.background)
+    result["warnings"] = warnings
+    result["previous_warnings"] = previous_warnings
+    print(json.dumps(result))
+    return 0
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
     targets = [Path(value).resolve() for value in (args.output, args.meta, args.manifest, args.godot, args.ruler, args.contact_sheet, args.qa_sheet) if value]
     if len(targets) != len(set(targets)):
@@ -1109,7 +1136,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     structure_p.set_defaults(func=report_structure)
     from pixelai.workflow import register
-    register(sub)
+    register(sub, preview=_cmd_workflow_preview)
     from pixelai.manifest import register as register_manifest
     register_manifest(sub)
     from pixelai.diversity import register as register_diversity

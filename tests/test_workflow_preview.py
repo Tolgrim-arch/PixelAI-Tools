@@ -1,0 +1,101 @@
+import json
+import subprocess
+import sys
+
+from PIL import Image
+
+
+def _spec(path, *, width=4, x=1, color="#ff0000", frames=None):
+    spec = {"width": width, "height": 4, "style": "lineless",
+            "ops": [{"op": "pixel", "x": x, "y": 1, "color": color}]}
+    if frames is not None:
+        spec["frames"] = frames
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    return path
+
+
+def _preview(recipe, destination, *options):
+    return subprocess.run(
+        [sys.executable, "-m", "pixelai", "workflow", "preview", str(recipe),
+         "-o", str(destination), *map(str, options), "--json"],
+        capture_output=True, text=True,
+    )
+
+
+def test_preview_is_reproducible_and_does_not_approve(tmp_path):
+    recipe = _spec(tmp_path / "recipe.json")
+    source_bytes = recipe.read_bytes()
+    first, second = (tmp_path / name for name in ("first.png", "second.png"))
+    a = _preview(recipe, first, "--fresh", "--background", "#123456")
+    b = _preview(recipe, second, "--fresh", "--background", "#123456")
+    assert a.returncode == b.returncode == 0, (a.stderr, b.stderr)
+    result = json.loads(a.stdout)
+    assert result["status"] == "preview_only"
+    assert result["visual_review"] == "pending"
+    assert result["approved"] is False
+    assert result["comparisons"] == []
+    assert first.read_bytes() == second.read_bytes()
+    assert recipe.read_bytes() == source_bytes
+    assert not (tmp_path / "workflow.sqlite3").exists()
+    with Image.open(first) as sheet:
+        # Native sprites are unscaled, contextual background uses exact RGB,
+        # and the zoomed silhouette is a crisp block of native shape pixels.
+        assert sheet.getpixel((11, 45)) == (255, 0, 0)
+        assert sheet.getpixel((84, 44)) == (18, 52, 86)
+        assert sheet.getpixel((334, 48)) == (255, 255, 255)
+        assert sheet.getpixel((333, 48)) == (34, 36, 46)
+
+
+def test_comparison_distinguishes_identical_recolor_and_shape(tmp_path):
+    base = _spec(tmp_path / "base.json")
+    color = _spec(tmp_path / "color.json", color="#00ff00")
+    shape = _spec(tmp_path / "shape.json", x=2)
+    for recipe, kind, visible, silhouette in [
+        (base, "identical_visible_pixels", 0, 0),
+        (color, "same_silhouette", 1, 0),
+        (shape, "silhouette_changed", 2, 2),
+    ]:
+        result = _preview(recipe, tmp_path / f"{kind}.png", "--against", base)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["comparisons"] == [
+            {"frame": 0, "kind": kind, "changed_visible_pixels": visible,
+             "changed_silhouette_pixels": silhouette}
+        ]
+
+
+def test_select_animation_frames_and_reject_invalid_comparisons(tmp_path):
+    recipe = _spec(tmp_path / "animation.json", frames=[{"name": "first"}, {"name": "second"}])
+    first = _preview(recipe, tmp_path / "selected.png", "--frame", 1, "--zoom", 3)
+    assert first.returncode == 0, first.stderr
+    assert json.loads(first.stdout)["frames"] == [1]
+    static = _spec(tmp_path / "static.json")
+    wider = _spec(tmp_path / "wider.json", width=5)
+    target = tmp_path / "invalid.png"
+    for args, error in [
+        ((recipe, "--frame", 2), "0-based"),
+        ((recipe, "--frame", 1, "--frame", 1), "unique"),
+        ((recipe, "--against", static), "same number of frames"),
+        ((static, "--against", wider), "same canvas dimensions"),
+        ((static, "--background", "#1234"), "opaque hex"),
+        ((static, "--zoom", 1), "2 to 8"),
+    ]:
+        source, *options = args
+        result = _preview(source, target, *options)
+        assert result.returncode == 1
+        assert error in json.loads(result.stderr)["error"]
+        assert not target.exists()
+
+
+def test_preview_shares_fresh_gate_and_refuses_overwrite(tmp_path):
+    recipe = _spec(tmp_path / "sprite.json")
+    existing = tmp_path / "existing.png"
+    existing.write_bytes(b"keep me")
+    assert _preview(recipe, existing).returncode == 1
+    assert existing.read_bytes() == b"keep me"
+    reused = tmp_path / "derived.json"
+    reused.write_text(json.dumps({"extends": recipe.name}), encoding="utf-8")
+    preview = tmp_path / "derived.png"
+    result = _preview(reused, preview, "--fresh")
+    assert result.returncode == 1
+    assert "extends" in json.loads(result.stderr)["error"]
+    assert not preview.exists()

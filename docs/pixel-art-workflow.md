@@ -1,0 +1,71 @@
+# Flujo de creación y revisión en PixelBot
+
+PixelBot ejecuta recetas deterministas; el agente decide composición, forma,
+color y movimiento. Este flujo ligero sirve para sprites y cuadros de animación
+creados mediante las recetas JSON de `pixelai render`. No inicia el proyecto
+experimental de `pixelai project init` / `pixelai workflow start`, no abre una
+revisión formal y no sustituye la validación específica de cada tipo de asset.
+
+## 1. Define el objetivo antes de dibujar
+
+Anota el tamaño nativo, la cámara, el fondo de juego, el rasgo que debe leerse a
+1× y las restricciones que no pueden cambiar. Define el anclaje si el sprite
+comparte suelo, equipo o capas con otros. Usa `pixelai guide --craft` y elige
+la guía especializada más cercana. Para una cuadrícula fija, activa
+`craft.lock_canvas_size`. Para arte nuevo, usa una receta nueva y `--fresh`.
+
+## 2. Revisa la estructura antes de añadir detalle
+
+Bloquea la figura con pocos colores. Para un personaje, revisa la relación
+cabeza/torso, los huecos entre extremidades y el apoyo; para un prop, la lectura
+del perfil y su escala en el escenario. Distingue qué debe cambiar y qué se debe
+conservar en una frase concreta. Si la forma no funciona, no la des por buena
+añadiendo sombreado. Si dos intentos repiten el mismo defecto, cambia el
+planteamiento (proporción, pose, cámara o fuente de referencia), no solo colores
+o píxeles de borde. El comando no certifica que esa decisión sea acertada.
+
+## 3. Compara resultados a tamaño de juego
+
+Desde la raíz del repositorio, reproduce un caso real:
+
+```sh
+pixelai workflow preview samples/bistec/32-v2/jugoso.json --against samples/bistec/32-v2/crudo.json --fresh -o revision-bistec.png
+```
+
+Abre el PNG al 100 %. Cada cuadro aparece a 1× y ampliado por vecino más
+cercano, sobre oscuro y sobre claro o color de contexto. La última columna
+aísla la silueta ampliada. `--background "#657741"` usa un color representativo del
+escenario; no simula el mapa real. `--zoom 2` a `--zoom 8` solo cambia la
+ampliación. En animación, `--frame 0 --frame 3` acota los cuadros de la hoja;
+el índice empieza en cero. La comparación requiere el mismo número de cuadros
+y el mismo tamaño en los cuadros seleccionados; no alinea por pivote ni recorta.
+Usa otro nombre de salida para cada revisión: el comando no sobrescribe archivos.
+
+El JSON devuelve advertencias y, cuando se usa `--against`, distingue:
+
+- `identical_visible_pixels`: la revisión no cambió píxeles visibles.
+- `same_silhouette`: cambiaron valores RGBA visibles, pero la máscara de
+  ocupación (alfa mayor que cero) es idéntica. Es el resultado esperado del
+  bistec, donde cambia la cocción sin cambiar la forma. No prueba que una pose
+  interna se mantuvo ni que mejoró el volumen.
+- `silhouette_changed`: al menos un píxel entró o salió de la máscara. No
+  prueba que la nueva forma sea mejor.
+
+Usa medidas y revisión visual juntas. Para tiles, comprueba también empalmes
+con `tilecheck`; para personajes, compara el apoyo y escala en el entorno;
+para animaciones, mira la reproducción, no solo cuadros aislados.
+
+## 4. Valida, exporta y registra
+
+```sh
+pixelai validate samples/bistec/32-v2/jugoso.json --fresh
+pixelai render samples/bistec/32-v2/jugoso.json --fresh -o bistec.png
+```
+
+Para un GIF o atlas final, sigue [el control de animación](animation-check.md)
+y comprueba los anclajes cuando corresponda. La vista previa no ejecuta los
+controles de exportación, tiempos o reproducción y siempre queda con revisión
+visual pendiente. Al registrar un resultado aceptado, conserva receta, recursos
+necesarios, comandos y una referencia revisada. Si la mejora es reutilizable,
+ponla en la guía, configuración u operación pertinente y añade una prueba; no
+guardes solo el PNG. Nunca registres un estudio rechazado como arte aprobado.

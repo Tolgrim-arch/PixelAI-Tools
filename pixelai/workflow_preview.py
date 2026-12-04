@@ -1,0 +1,117 @@
+"""Contact sheets for quick visual iteration, never an approval record."""
+
+import re
+from pathlib import Path
+
+from PIL import Image, ImageColor, ImageDraw
+
+PAPER = "#f2ede0"
+INK = "#22242e"
+SUPPORTED_PIXELS = 16_000_000
+
+
+def _composite(sprite, background):
+    base = Image.new("RGBA", sprite.size, background)
+    return Image.alpha_composite(base, sprite).convert("RGB")
+
+
+def _shape(sprite):
+    # Deliberately show occupied pixels, even for deliberately translucent VFX.
+    alpha = sprite.getchannel("A")
+    return alpha.point([0] + [255] * 255)
+
+
+def _compare(before, after):
+    visible_changes = sum(
+        first != second and (first[3] > 0 or second[3] > 0)
+        for first, second in zip(before.getdata(), after.getdata())
+    )
+    shape_changes = sum(a != b for a, b in zip(_shape(before).getdata(), _shape(after).getdata()))
+    if not visible_changes:
+        kind = "identical_visible_pixels"
+    elif not shape_changes:
+        kind = "same_silhouette"
+    else:
+        kind = "silhouette_changed"
+    return {"kind": kind, "changed_visible_pixels": visible_changes, "changed_silhouette_pixels": shape_changes}
+
+
+def _image(frame):
+    result = Image.new("RGBA", (frame.width, frame.height))
+    result.putdata(frame.pixels)
+    return result
+
+
+def write_preview(frames, output, *, indices=None, previous=None, zoom=4, background=None):
+    """Write native, integer-zoom and silhouette views to a new PNG path."""
+    path = Path(output)
+    if path.suffix.lower() != ".png":
+        raise ValueError("Preview output must be a .png path")
+    if not 2 <= zoom <= 8:
+        raise ValueError("Preview zoom must be an integer from 2 to 8")
+    if background is not None and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
+        raise ValueError("Preview background must be an opaque hex color (#RRGGBB)")
+    background = ImageColor.getrgb(background or PAPER)
+    indices = list(range(len(frames))) if indices is None else indices
+    if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
+        raise ValueError("Provide unique 0-based frame indices within the recipe")
+    if previous is not None and len(previous) != len(frames):
+        raise ValueError("Comparison requires the same number of frames")
+    if previous is not None and any(
+        (frames[n].width, frames[n].height) != (previous[n].width, previous[n].height)
+        for n in indices
+    ):
+        raise ValueError("Compared frames must have the same canvas dimensions")
+
+    width = max(frames[n].width for n in indices)
+    height = max(frames[n].height for n in indices)
+    context_label = "Context" if background != ImageColor.getrgb(PAPER) else "Light"
+    columns = (
+        ("1X Dark", max(64, width)),
+        (f"1X {context_label}", max(76, width)),
+        (f"{zoom}X Dark", max(64, width * zoom)),
+        (f"{zoom}X {context_label}", max(76, width * zoom)),
+        (f"{zoom}X Shape", max(64, width * zoom)),
+    )
+    padding, header, row_label = 10, 26, 18
+    row_height = height * zoom + row_label + padding
+    row_count = len(indices) * (2 if previous is not None else 1)
+    size = (sum(w for _, w in columns) + padding * (len(columns) + 1), header + row_count * row_height)
+    if size[0] * size[1] > SUPPORTED_PIXELS:
+        raise ValueError("Preview too large; select frames with --frame or reduce --zoom")
+    sheet = Image.new("RGB", size, "#161820")
+    draw = ImageDraw.Draw(sheet)
+    lefts = []
+    x = padding
+    for label, col_width in columns:
+        draw.text((x, 7), label, fill="#dfe4f0")
+        lefts.append(x)
+        x += col_width + padding
+
+    y = header
+    comparisons = []
+    for index in indices:
+        current = _image(frames[index])
+        variants = [("Current", current)]
+        if previous is not None:
+            before = _image(previous[index])
+            comparisons.append({"frame": index, **_compare(before, current)})
+            variants.insert(0, ("Previous", before))
+        for label, sprite in variants:
+            draw.text((padding, y), f"Frame {index} / {label}", fill="#bcd2f2")
+            dark = _composite(sprite, INK)
+            context = _composite(sprite, background)
+            silhouette = Image.new("RGB", sprite.size, INK)
+            silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), _shape(sprite))
+            scaled = (sprite.width * zoom, sprite.height * zoom)
+            views = (dark, context, *(view.resize(scaled, Image.Resampling.NEAREST)
+                                      for view in (dark, context, silhouette)))
+            for left, view in zip(lefts, views):
+                sheet.paste(view, (left, y + row_label))
+            y += row_height
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as destination:
+        sheet.save(destination, format="PNG")
+    return {"status": "preview_only", "visual_review": "pending", "approved": False,
+            "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}

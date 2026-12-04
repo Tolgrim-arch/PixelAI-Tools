@@ -347,6 +347,14 @@ bridge luminance outside the source range. See
 `pixelai guide --op dither_pairs`.
 
 
+### Review the art before exporting
+
+Use [the PixelBot creation workflow](docs/pixel-art-workflow.md) to compare a
+recipe at native size, on light and dark backgrounds, and as a silhouette.
+`pixelai workflow preview` builds the review sheet without a managed project;
+`--against` compares a previous recipe and reports whether the occupied
+silhouette changed. It does not approve the art or replace the export checks.
+
 ### Run Your First Commands
 ```bash
 # Discover all commands and op primitives
