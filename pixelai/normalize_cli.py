@@ -110,6 +110,7 @@ def _process_single(
     keep_grid: bool,
     output_colors: int | None,
     swatches: dict | None,
+    working_image: Path | None = None,
 ) -> dict[str, object]:
     with Image.open(src_path) as original:
         if reference and getattr(original, "is_animated", False):
@@ -125,6 +126,8 @@ def _process_single(
         if im.width * im.height > 4_000_000 and (reference or output_colors or swatches):
             raise ValueError("reference processing exceeds 4 million pixels; use --crop first")
         im.load()
+        if working_image is not None:
+            im.convert("RGBA").save(working_image, "PNG")
         t0 = time.perf_counter()
         candidate = None
         hold = None
@@ -239,6 +242,22 @@ def _process_single(
             info["palette"] = str(palette_path)
             info["palette_colors"] = palette_data["count"]
         return info
+
+
+def prepare_reference(
+    source: Path, output: Path, grid_overlay: Path, palette_output: Path, working_image: Path,
+    *, crop=None, native_size=None, keep_grid=False, output_colors=16, swatches=None,
+) -> dict[str, object]:
+    """Run the conservative normalize pipeline for a single review bundle."""
+    return _process_single(
+        source, output, grid_overlay, palette_output, working_image=working_image,
+        mode="full", force_step=None, min_step=2.0, max_step=32.0, square=False,
+        colors=0, palette_snap=False, dark_stroke=False, snap_cuts=True,
+        center_weight=True, color_mode="median", clean_bg=False, bg_tol=22,
+        remove_bg=False, denoise=0, trim=False, scale=1,
+        reference=True, crop=crop, native_size=native_size, keep_grid=keep_grid,
+        output_colors=output_colors, swatches=swatches,
+    )
 
 
 def cmd_normalize(args: argparse.Namespace) -> int:

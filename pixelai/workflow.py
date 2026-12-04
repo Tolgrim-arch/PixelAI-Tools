@@ -211,6 +211,8 @@ def register(sub, *, preview):
                            help="With --scene, align each rendered runtime.ground_anchor to X Y in native pixels.")
     check.add_argument("--json", action="store_true", help="Emit JSON errors as well as the JSON result.")
     check.set_defaults(func=preview)
+    from pixelai.workflow_reference import register as register_reference
+    register_reference(ws)
     for action in ("start", "next", "status", "resume", "submit"):
         parser = ws.add_parser(action, help=f"{action.capitalize()} a managed workflow.")
         parser.add_argument("project")

@@ -56,12 +56,12 @@ python -m pixelai guide
 
 ### Work from compressed or rescaled references
 
-Before using a Pinterest JPG as a guide, crop one motif and run
-`pixelai normalize ref.jpg --reference --crop X Y W H --output-colors 16 --overlay grid.png -o study.png --json`.
-Treat a held grid as uncertainty, not a broken file: use `--native-size W H`
-only when you know the logical resolution, and `--keep-grid` when you only
-need to clean the palette. Extract or apply a known palette using
-`--extract-palette` and `--palette-file`; do not claim it was recovered from
-lost pixels. Review the output at 1× and integer zoom. Use the results to
-recreate a technique rather than publishing the third-party reference.
+Start with `pixelai workflow reference ref.jpg -o review --crop X Y W H --output-colors 16 --json`.
+Read `report.json` first, then inspect `review.png` and `grid.png` if it exists.
+An uncertain grid means palette-only output; crop a single motif or give a known
+`--native-size W H` instead of assuming the restored resolution. Use `--keep-grid`
+for color-only edits, and `--palette-file` when you have trustworthy swatches.
+Compare small details at 1× before making an original recipe; never publish the
+private reference or treat the workflow as an approval gate. For individual
+controls and batch use, use `pixelai normalize`.
 See the [reference workflow](../../docs/normalizar-referencias.md).

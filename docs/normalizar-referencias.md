@@ -6,6 +6,35 @@ píxel, el JPEG agrega colores que no pertenecen a la paleta y la
 interpolación puede haber borrado detalles. Trabaja sobre una salida
 separada y no confundas una reconstrucción con el original.
 
+## Workflow recomendado
+
+Empieza por un solo motivo y abre la hoja de revisión antes de dibujar:
+
+```sh
+pixelai workflow reference referencia.jpg -o revision --output-colors 16 --json
+```
+
+Usa una carpeta nueva por intento, por ejemplo `revision-w48`.
+El flujo produce:
+
+- `review.png`: selección de entrada, resultado y muestras. Identifica si
+  la vista es a 1×, ampliada con factor entero o reducida para mostrar el conjunto.
+- `cleaned.png`: resultado sin anotaciones. Si la retícula es incierta
+  mantiene el tamaño de la selección; no es una afirmación de tamaño nativo.
+- `palette.json`: colores finales reutilizables con `--palette-file`.
+- `report.json`: decisión, dimensiones, recorte, paleta y siguiente paso.
+- `grid.png`: aparece solo cuando el flujo usó una retícula distinta de
+  la fuente. Revisa que sus líneas coincidan con bordes reales del motivo.
+
+Si aparece `palette_only_uncertain_grid`, usa la paleta como estudio o
+vuelve a ejecutar con `--crop X Y W H` sobre una sola pieza. Si sabes su
+tamaño nativo, prueba otra carpeta con `--native-size W H`. Con
+`--keep-grid` la geometría queda fuera del análisis y se limpian solo
+los colores. Una retícula estimada o manual requiere revisión de la
+silueta y los detalles finos a 1×. Para trasladar el hallazgo a PixelBot,
+dibuja una receta original y verifica esa receta por separado; no tomes
+las salidas de este flujo como arte aprobado ni publiques una referencia ajena.
+
 ## Primero la retícula, luego el color
 
 1. **Recorta un motivo.** `--crop X Y W H` mide en píxeles de la imagen
