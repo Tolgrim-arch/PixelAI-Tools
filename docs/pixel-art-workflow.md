@@ -67,8 +67,13 @@ pixelai workflow preview sprite.json --against anterior.json --scene mapa.png --
 ```
 
 `--at X Y` coloca la esquina superior izquierda del lienzo del sprite en el
-recorte; no toma el pivote ni el anclaje automáticamente. Usa las mismas
-coordenadas para juzgar ambas versiones. El lienzo debe caber entero. La hoja
+recorte. Si la receta ya declara `runtime.ground_anchor`, usa en su lugar
+`--ground-at X Y`: ambas versiones y los cuadros seleccionados apoyarán su
+anclaje renderizado en ese punto del mapa, aunque el margen o el anclaje local
+difieran. Esto ayuda a comprobar el apoyo y la escala al colocar
+[objetos sobre baldosas](https://www.slynyrd.com/blog/2019/9/18/pixelblog-21-top-down-objects).
+No redondea anclajes fraccionarios ni adivina los ausentes. Cada
+lienzo debe caber entero. La hoja
 muestra la escena a 1× y ampliada sin suavizado, junto a las vistas de silueta
 y fondo oscuro. Es una composición plana: no prueba colisiones, profundidad
 ni orden de dibujo. Si estás revisando animación, reduce el recorte o usa

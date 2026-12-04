@@ -192,8 +192,11 @@ def register(sub, *, preview):
     check.add_argument("--zoom", type=int, default=4, help="Integer nearest-neighbor zoom (2-8, default 4).")
     check.add_argument("--background", help="Context background as #RRGGBB; the dark native view remains available.")
     check.add_argument("--scene", help="Native-size single-frame PNG to use for the context views (replaces --background).")
-    check.add_argument("--at", type=int, nargs=2, metavar=("X", "Y"),
-                       help="With --scene, place the sprite canvas top-left at X Y in native pixels.")
+    placement = check.add_mutually_exclusive_group()
+    placement.add_argument("--at", type=int, nargs=2, metavar=("X", "Y"),
+                           help="With --scene, place the sprite canvas top-left at X Y in native pixels.")
+    placement.add_argument("--ground-at", type=int, nargs=2, metavar=("X", "Y"),
+                           help="With --scene, align each rendered runtime.ground_anchor to X Y in native pixels.")
     check.add_argument("--json", action="store_true", help="Emit JSON errors as well as the JSON result.")
     check.set_defaults(func=preview)
     for action in ("start", "next", "status", "resume", "submit"):

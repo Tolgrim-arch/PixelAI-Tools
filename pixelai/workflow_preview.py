@@ -71,8 +71,36 @@ def _image(frame):
     return result
 
 
+def _scene_placements(variants, scene_size, top_left, ground_at):
+    """Resolve the same scene placement rule for all rendered frames and revisions."""
+    offsets = {}
+    width, height = scene_size
+    if ground_at is not None:
+        gx, gy = ground_at
+        if not (0 <= gx < width and 0 <= gy < height):
+            raise ValueError("--ground-at must be inside the scene")
+    for index, label, frame in variants:
+        if ground_at is not None:
+            anchors = [record.get("ground_anchor") for record in frame.attachments
+                       if record.get("type") == "runtime" and "ground_anchor" in record]
+            if len(anchors) != 1:
+                raise ValueError(f"--ground-at needs one runtime.ground_anchor for {label.lower()} frame {index}")
+            ax, ay = anchors[0]
+            if ax != int(ax) or ay != int(ay):
+                raise ValueError(f"--ground-at needs a whole-pixel ground anchor for {label.lower()} frame {index}")
+            x, y = gx - int(ax), gy - int(ay)
+        else:
+            x, y = top_left
+        if x < 0 or y < 0 or x + frame.width > width or y + frame.height > height:
+            option = "--ground-at X Y" if ground_at is not None else "--at X Y"
+            raise ValueError(f"The complete sprite canvas must fit in --scene at {option} "
+                             f"({label.lower()} frame {index}, canvas top-left {x}, {y})")
+        offsets[index, label] = (x, y)
+    return offsets
+
+
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
-                  background=None, edge_only=False, scene_path=None, scene_position=None):
+                  background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -81,8 +109,9 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         raise ValueError("Preview zoom must be an integer from 2 to 8")
     if background is not None and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError("Preview background must be an opaque hex color (#RRGGBB)")
-    if (scene_path is None) != (scene_position is None):
-        raise ValueError("--scene and --at X Y must be used together")
+    placement_count = int(scene_position is not None) + int(ground_at is not None)
+    if placement_count != (1 if scene_path is not None else 0):
+        raise ValueError("--scene and exactly one placement (--at X Y or --ground-at X Y) must be used together")
     if scene_path is not None and background is not None:
         raise ValueError("--scene replaces --background; choose one")
     background = ImageColor.getrgb(background or PAPER)
@@ -102,6 +131,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     width = max(frames[n].width for n in indices)
     height = max(frames[n].height for n in indices)
     scene = None
+    offsets = {}
     context_width, context_height = width, height
     context_label = "Context" if background != ImageColor.getrgb(PAPER) else "Light"
     if scene_path is not None:
@@ -109,9 +139,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             if getattr(source, "is_animated", False):
                 raise ValueError("--scene requires a single-frame PNG")
             context_width, context_height = source.size
-            x, y = scene_position
-            if x < 0 or y < 0 or x + width > context_width or y + height > context_height:
-                raise ValueError("The complete sprite canvas must fit in --scene at --at X Y")
+            variants = [(n, "Current", frames[n]) for n in indices]
+            if previous is not None:
+                variants += [(n, "Previous", previous[n]) for n in indices]
+            offsets = _scene_placements(variants, source.size, scene_position, ground_at)
             if context_width * context_height * zoom * zoom > SUPPORTED_PIXELS:
                 raise ValueError("Scene too large for preview; use a smaller native-size crop or reduce --zoom")
             scene = Image.alpha_composite(Image.new("RGBA", source.size, PAPER), source.convert("RGBA"))
@@ -156,7 +187,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 context = _composite(sprite, background)
             else:
                 composed = scene.copy()
-                composed.alpha_composite(sprite, dest=tuple(scene_position))
+                composed.alpha_composite(sprite, dest=offsets[index, label])
                 context = composed.convert("RGB")
             silhouette = Image.new("RGB", sprite.size, INK)
             silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), _shape(sprite))
@@ -174,7 +205,15 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     result = {"status": "preview_only", "visual_review": "pending", "approved": False,
               "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
     if scene is not None:
-        result["scene"] = {"size": list(scene.size), "sprite_top_left": list(scene_position)}
+        result["scene"] = {"size": list(scene.size)}
+        if ground_at is None:
+            result["scene"]["sprite_top_left"] = list(scene_position)
+        else:
+            result["scene"]["ground_at"] = list(ground_at)
+            result["scene"]["placements"] = [
+                {"frame": index, "revision": label.lower(), "sprite_top_left": list(offsets[index, label])}
+                for index in indices for label in (("Previous", "Current") if previous is not None else ("Current",))
+            ]
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

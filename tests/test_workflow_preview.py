@@ -185,3 +185,55 @@ def test_scene_preview_rejects_ambiguous_or_clipped_placement(tmp_path):
         assert result.returncode == 1
         assert error in json.loads(result.stderr)["error"]
         assert not out.exists()
+
+
+def test_scene_ground_placement_uses_rendered_anchor_in_each_frame_and_revision(tmp_path):
+    previous = _spec(tmp_path / "previous.json", x=1, color="#00ff00", frames=[{}, {}])
+    current = _spec(tmp_path / "current.json", x=2, color="#ff0000", frames=[{}, {}])
+    for recipe, x in ((previous, 1), (current, 2)):
+        data = json.loads(recipe.read_text())
+        data["runtime"] = {"pivot": [x, 1], "sort_origin": [x, 1], "ground_anchor": [x, 1],
+                           "frame_overrides": {"1": {"ground_anchor": [x, 2]}}}
+        data["post"] = [{"op": "pad", "size": 1}]
+        recipe.write_text(json.dumps(data), encoding="utf-8")
+    scene = tmp_path / "scene.png"
+    Image.new("RGB", (16, 12), "#123456").save(scene)
+    out = tmp_path / "preview.png"
+    result = _preview(current, out, "--scene", scene, "--ground-at", 7, 6, "--against", previous)
+    assert result.returncode == 0, result.stderr
+    scene_report = json.loads(result.stdout)["scene"]
+    assert scene_report["ground_at"] == [7, 6]
+    assert scene_report["placements"] == [
+        {"frame": 0, "revision": "previous", "sprite_top_left": [5, 4]},
+        {"frame": 0, "revision": "current", "sprite_top_left": [4, 4]},
+        {"frame": 1, "revision": "previous", "sprite_top_left": [5, 3]},
+        {"frame": 1, "revision": "current", "sprite_top_left": [4, 3]},
+    ]
+    with Image.open(out) as sheet:
+        # Both designs land on the same scene pixel, despite different local anchors.
+        assert sheet.getpixel((91, 50)) == (0, 255, 0)
+        assert sheet.getpixel((91, 126)) == (255, 0, 0)
+        assert sheet.getpixel((91, 201)) == (0, 255, 0)
+
+
+def test_ground_placement_requires_whole_pixel_anchor_and_an_unclipped_scene(tmp_path):
+    recipe = _spec(tmp_path / "sprite.json")
+    scene = tmp_path / "scene.png"
+    Image.new("RGB", (8, 8)).save(scene)
+    out = tmp_path / "preview.png"
+    missing = _preview(recipe, out, "--scene", scene, "--ground-at", 3, 3)
+    assert missing.returncode == 1
+    assert "runtime.ground_anchor for current frame 0" in json.loads(missing.stderr)["error"]
+    data = json.loads(recipe.read_text())
+    data["runtime"] = {"pivot": [1, 1], "sort_origin": [1, 1], "ground_anchor": [1.5, 1]}
+    recipe.write_text(json.dumps(data), encoding="utf-8")
+    fractional = _preview(recipe, out, "--scene", scene, "--ground-at", 3, 3)
+    assert fractional.returncode == 1
+    assert "whole-pixel" in json.loads(fractional.stderr)["error"]
+    data["runtime"]["ground_anchor"] = [1, 1]
+    recipe.write_text(json.dumps(data), encoding="utf-8")
+    outside = _preview(recipe, out, "--scene", scene, "--ground-at", 8, 3)
+    assert "must be inside" in json.loads(outside.stderr)["error"]
+    clipped = _preview(recipe, out, "--scene", scene, "--ground-at", 0, 3)
+    assert "must fit" in json.loads(clipped.stderr)["error"]
+    assert not out.exists()
