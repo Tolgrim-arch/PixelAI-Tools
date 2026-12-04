@@ -33,3 +33,22 @@ Use the following design choices to interpret the brief. Use sensible defaults f
   ]
 }
 ```
+
+
+## Review tiles in repetition before export
+
+```sh
+pixelai tilecheck tileset.png --mode wang16 --tile-size 16 --output review-tiles --focus 8
+```
+
+For one repeatable tile, use `--mode repeat` and omit `--tile-size`. Open
+`mosaic.png` at 1× first: check distracting repetition, visual weight and
+whether clusters continue across joins. See
+[Raymond Schlitter's tile-making tutorial](https://www.slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles)
+for the reasoning behind checking the assembled pattern instead of isolated tiles.
+
+Then use `seam_focus.png` to inspect local jumps that a mean can hide. The cyan
+ticks sit outside the sprite pixels. In `seams.json`, `tile_pixel_pair` gives
+the two native coordinates in their respective tiles. The ranking is a review
+queue, not a verdict: a high peak can be intentional, and a low peak cannot
+clear repetitive patterns, incompatible terrain shapes, or temporal seams.

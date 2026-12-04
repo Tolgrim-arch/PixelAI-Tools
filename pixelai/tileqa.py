@@ -5,10 +5,10 @@ from pathlib import Path
 import random
 import tempfile
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
-def _edge_difference(first, second, axis):
+def _edge_deltas(first, second, axis):
     if axis == "horizontal":
         pairs = [(first.getpixel((first.width-1, y)), second.getpixel((0, y))) for y in range(first.height)]
     else:
@@ -16,7 +16,7 @@ def _edge_difference(first, second, axis):
     # Compare premultiplied RGBA, so RGB stored beneath transparency is irrelevant.
     def rgba(color):
         return [color[channel] * color[3] / 255 for channel in range(3)] + [color[3]]
-    return round(sum(sum(abs(a-b) for a, b in zip(rgba(left), rgba(right))) / 4 for left, right in pairs) / len(pairs), 3)
+    return [sum(abs(a-b) for a, b in zip(rgba(left), rgba(right))) / 4 for left, right in pairs]
 
 
 def legal_neighbor(first, second, axis):
@@ -25,9 +25,55 @@ def legal_neighbor(first, second, axis):
     return bool(first & 8) == bool(second & 1) and bool(first & 4) == bool(second & 2)
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42):
+def _focus_sheet(tiles, focus, destination):
+    """Keep diagnostic ticks outside the artwork, with unfiltered native pixels inside."""
+    if not focus:
+        sheet = Image.new("RGBA", (300, 46), "#22242e")
+        draw = ImageDraw.Draw(sheet)
+        draw.text((10, 7), "No measurable edge jumps", fill="#ede9df")
+        draw.text((10, 25), "Inspect the native mosaic for repetition and flow.", fill="#bcd2f2")
+        sheet.save(destination)
+        return
+    w, h = tiles[0].size
+    scale, padding, label_height = 4, 10, 16
+    cols = min(3, len(focus))
+    cell_w = max(170, w * 2 * scale + padding * 2)
+    row_starts = [0]
+    for i in range(0, len(focus), cols):
+        height = h * (2 if any(seam["axis"] == "vertical" for seam in focus[i:i+cols]) else 1)
+        row_starts.append(row_starts[-1] + height * scale + padding * 2 + label_height)
+    size = cols * cell_w, row_starts[-1]
+    if size[0] * size[1] > 16_000_000:
+        raise ValueError("Focus sheet too large; reduce --focus or use smaller tiles")
+    sheet = Image.new("RGBA", size, "#22242e")
+    draw = ImageDraw.Draw(sheet)
+    for i, seam in enumerate(focus):
+        x = (i % cols) * cell_w + padding
+        y = row_starts[i // cols] + padding
+        axis, first, second = seam["axis"], seam["first"], seam["second"]
+        draw.text((x, y - 6), f"{axis[0].upper()} {first} > {second} | peak {seam['peak_edge_delta']:g}", fill="#ede9df")
+        y += label_height
+        horizontal = axis == "horizontal"
+        for tile_index, tx, ty in ((first, x, y), (second, x+w*scale, y) if horizontal else (second, x, y+h*scale)):
+            enlarged = tiles[tile_index].resize((w * scale, h * scale), Image.Resampling.NEAREST)
+            sheet.alpha_composite(enlarged, dest=(tx, ty))
+        if seam["peak_edge_delta"] > 0:
+            offset = seam["peak_offset"] * scale + scale // 2
+            if horizontal:
+                ticks = [(x-6, y+offset, x-2, y+offset), (x+2*w*scale+1, y+offset, x+2*w*scale+5, y+offset)]
+            else:
+                ticks = [(x+offset, y-6, x+offset, y-2), (x+offset, y+2*h*scale+1, x+offset, y+2*h*scale+5)]
+            for tick in ticks:
+                draw.line(tick, fill="#7be4ff", width=2)
+        seam["focus_rect"] = [x, y, w * scale * (2 if horizontal else 1), h * scale * (1 if horizontal else 2)]
+    sheet.save(destination)
+
+
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
+    if focus is not None and (type(focus) is not int or not 1 <= focus <= 16):
+        raise ValueError("--focus requires a count from 1 to 16")
     with Image.open(source) as image:
         texture = image.convert("RGBA")
     if mode == "wang16":
@@ -46,13 +92,20 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42):
     for y, row in enumerate(masks):
         for x, mask in enumerate(row):
             mosaic.paste(tiles[mask], (x * width, y * height))
-    seams = []
+    seams, peaks = [], []
     for axis in ("horizontal", "vertical"):
         for first in range(len(tiles)):
             for second in range(len(tiles)):
                 if mode == "repeat" or legal_neighbor(first, second, axis):
-                    seams.append({"axis": axis, "first": first, "second": second,
-                                  "mean_edge_delta": _edge_difference(tiles[first], tiles[second], axis)})
+                    deltas = _edge_deltas(tiles[first], tiles[second], axis)
+                    seam = {"axis": axis, "first": first, "second": second,
+                            "mean_edge_delta": round(sum(deltas) / len(deltas), 3)}
+                    seams.append(seam)
+                    if focus is not None and any(deltas):
+                        offset = max(range(len(deltas)), key=deltas.__getitem__)
+                        pair = [[width-1, offset], [0, offset]] if axis == "horizontal" else [[offset, height-1], [offset, 0]]
+                        peaks.append({**seam, "peak_edge_delta": round(deltas[offset], 3),
+                                      "peak_offset": offset, "tile_pixel_pair": pair})
     report = {"schema_version": 1, "mode": mode, "seed": seed, "status": "needs_visual_review",
               "tile_dimensions": [width, height], "sampled_masks": masks, "legal_seams": seams,
               "warning": "Edge deltas are diagnostic, not a seamlessness verdict; inspect structural and material continuity.",
@@ -79,6 +132,13 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42):
                 sheet.paste(tiles[seam["second"]], (x + width, y) if axis == "horizontal" else (x, y + height))
                 seam["comparison"] = {"image": filename, "rect": [x, y, cell_w, cell_h]}
             sheet.save(bundle / filename)
+        if focus is not None:
+            # Stable sort keeps axis/tile order when both criteria tie.
+            peaks.sort(key=lambda item: (-item["peak_edge_delta"], -item["mean_edge_delta"]))
+            focused = peaks[:focus]
+            filename = "seam_focus.png"
+            _focus_sheet(tiles, focused, bundle / filename)
+            report["focus"] = {"image": filename, "zoom": 4, "ranked_pairs": focused}
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}
@@ -91,10 +151,12 @@ def register(sub):
     parser.add_argument("--mode", choices=("repeat", "wang16"), default="repeat")
     parser.add_argument("--tile-size", type=int)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--focus", type=int, metavar="N",
+                        help="Show up to N (1-16) seams ranked by their strongest local pixel jump.")
     parser.add_argument("--json", action="store_true")
 
     def run(args):
-        print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed)))
+        print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus)))
         return 0
 
     parser.set_defaults(func=run)
