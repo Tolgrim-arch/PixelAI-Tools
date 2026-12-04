@@ -464,8 +464,20 @@ class Canvas:
         remap: dict[RGBA, RGBA] | None = None,
         angle: float = 0.0,
         pivot: tuple[float, float] | None = None,
+        *,
+        wrap: str | None = None,
     ) -> None:
-        """Stamp another Canvas at (x, y) with optional flip, remap, and pivot rotation."""
+        """Stamp another Canvas with optional flip, remap, rotation, or grid-axis wrapping."""
+        if wrap is not None:
+            if wrap not in ("x", "y", "xy"):
+                raise ValueError("stamp.wrap must be 'x', 'y', or 'xy'")
+            if abs(angle) >= 1e-6:
+                raise ValueError("stamp.wrap requires an unrotated stamp; rotate the motif in its definition")
+            if (("x" in wrap and other.width > self.width) or
+                    ("y" in wrap and other.height > self.height)):
+                raise ValueError("A wrapped stamp cannot exceed the canvas on a wrapped axis")
+        wrap_x = wrap in ("x", "xy")
+        wrap_y = wrap in ("y", "xy")
         if abs(angle) < 1e-6:
             prev_no, prev_sh = self.mark_no_outline, self.mark_shadow
             for sy in range(other.height):
@@ -480,7 +492,9 @@ class Canvas:
                     src_idx = src_y * other.width + src_x
                     self.mark_no_outline = prev_no or (src_idx in other.no_outline)
                     self.mark_shadow = prev_sh or (src_idx in other.shadow_pixels)
-                    self.set_pixel(x + sx, y + sy, c)
+                    dx = (x + sx) % self.width if wrap_x else x + sx
+                    dy = (y + sy) % self.height if wrap_y else y + sy
+                    self.set_pixel(dx, dy, c)
             self.mark_no_outline, self.mark_shadow = prev_no, prev_sh
             return
 

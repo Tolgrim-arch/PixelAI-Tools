@@ -52,3 +52,13 @@ ticks sit outside the sprite pixels. In `seams.json`, `tile_pixel_pair` gives
 the two native coordinates in their respective tiles. The ranking is a review
 queue, not a verdict: a high peak can be intentional, and a low peak cannot
 clear repetitive patterns, incompatible terrain shapes, or temporal seams.
+
+### Continue a cluster across the tile boundary
+
+For a single repeating tile, define a small low-contrast motif and draw it
+once using `{"op":"stamp","def":"sprig","x":22,"y":4,"wrap":"xy"}` on a
+24×24 tile. The overflow appears on the opposite edge. Use `"x"` or `"y"`
+when only one axis should wrap. Keep the motif unrotated and no larger
+than the canvas along each wrapped axis. Do this inside a tile definition
+before composing the map. See the
+[reproducible grass study](../../samples/tiles-wrap/README.md).

@@ -151,10 +151,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "scatter", "x": 0, "y": 0, "w": 32, "h": 32, "color": "grass_l", "target_color": "grass", "pattern": "grass"},
     },
     "stamp": {
-        "summary": "Blit a reusable `def` canvas with optional flip, rotation, ramp_shift, and color remap.",
+        "summary": "Blit a reusable `def` canvas. With no rotation, wrap='x', 'y', or 'xy' continues a motif across tile edges.",
         "required": ["def"],
-        "optional": ["x", "y", "flip_x", "flip_y", "remap", "angle", "pivot", "ramp_shift"],
-        "example": {"op": "stamp", "def": "leaf", "x": 8, "y": 8, "angle": 45},
+        "optional": ["x", "y", "flip_x", "flip_y", "remap", "angle", "pivot", "ramp_shift", "wrap"],
+        "example": {"op": "stamp", "def": "leaf", "x": 15, "y": 4, "wrap": "xy"},
     },
     "load_png": {
         "summary": "Blit an external PNG file (forbidden in `--fresh` mode).",

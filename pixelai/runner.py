@@ -225,6 +225,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 remap=remap,
                 angle=float(op.get("angle", 0.0)),
                 pivot=pivot,
+                wrap=op.get("wrap"),
             )
         elif kind == "load_png":
             src = load_png_as_canvas(op["path"])
