@@ -53,6 +53,15 @@ the two native coordinates in their respective tiles. The ranking is a review
 queue, not a verdict: a high peak can be intentional, and a low peak cannot
 clear repetitive patterns, incompatible terrain shapes, or temporal seams.
 
+For a single repeatable tile, add `--center-seams`. Compare
+`seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
+now meet inside the tile, without guide marks or filtering. Find the first
+column and row after the join in `centered_seams` in `seams.json`. Follow
+clusters across the join; if a motif is clipped, repair its wrapped stamp
+instead of forcing equal edge colors. Use the mosaic to review repetition
+and `--focus` for legal Wang pairs; the centered view is only for repeat
+mode.
+
 ### Continue a cluster across the tile boundary
 
 For a single repeating tile, define a small low-contrast motif and draw it

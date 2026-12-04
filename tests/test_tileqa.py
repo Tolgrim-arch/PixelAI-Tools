@@ -1,6 +1,9 @@
 """Legal neighborhoods and edge diagnostics do not falsely certify art."""
 
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -83,3 +86,47 @@ class TileQATest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "1 to 16"):
                 diagnose_tiles(root / "atlas.png", root / "bad", "wang16", 4, focus=17)
             self.assertFalse((root / "bad").exists())
+
+    def test_centered_repeat_preserves_odd_rectangular_tile_and_alpha_through_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tile = Image.new("RGBA", (7, 5))
+            for y in range(tile.height):
+                for x in range(tile.width):
+                    tile.putpixel((x, y), (x * 19, y * 53, 77, 0 if x == y else 160))
+            source, output = root / "odd.png", root / "review"
+            tile.save(source)
+            original = source.read_bytes()
+            result = subprocess.run([sys.executable, "-m", "pixelai", "tilecheck", str(source),
+                                     "--output", str(output), "--center-seams", "--json"],
+                                    capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            center = report["centered_seams"]
+            self.assertEqual(center["offset"], [3, 2])
+            self.assertEqual((center["seam_right_column"], center["seam_bottom_row"]), (3, 2))
+            self.assertEqual(report["status"], "needs_visual_review")
+            with Image.open(output / center["image"]) as native, Image.open(output / center["zoom_image"]) as zoom:
+                self.assertEqual(native.size, tile.size)
+                self.assertEqual(zoom.size, (28, 20))
+                for y in range(tile.height):
+                    for x in range(tile.width):
+                        expected = tile.getpixel(((x - 3) % 7, (y - 2) % 5))
+                        self.assertEqual(native.getpixel((x, y)), expected)
+                        for zy in range(4):
+                            for zx in range(4):
+                                self.assertEqual(zoom.getpixel((x * 4 + zx, y * 4 + zy)), expected)
+            self.assertEqual(json.loads((output / "seams.json").read_text())["centered_seams"], center)
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_centered_wang_is_rejected_and_single_pixel_axis_has_no_internal_seam(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "strip.png"
+            Image.new("RGBA", (1, 5), "red").save(source)
+            with self.assertRaisesRegex(ValueError, "requires repeat mode"):
+                diagnose_tiles(source, root / "bad", "wang16", 4, center_seams=True)
+            self.assertFalse((root / "bad").exists())
+            center = diagnose_tiles(source, root / "review", center_seams=True)["centered_seams"]
+            self.assertIsNone(center["seam_right_column"])
+            self.assertEqual(center["seam_bottom_row"], 2)

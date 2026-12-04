@@ -5,7 +5,7 @@ from pathlib import Path
 import random
 import tempfile
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 
 def _edge_deltas(first, second, axis):
@@ -69,9 +69,31 @@ def _focus_sheet(tiles, focus, destination):
     sheet.save(destination)
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None):
+def _save_with_zoom(image, bundle, stem, zoom=4):
+    native, enlarged = f"{stem}.png", f"{stem}_{zoom}x.png"
+    image.save(bundle / native)
+    image.resize((image.width * zoom, image.height * zoom), Image.Resampling.NEAREST).save(bundle / enlarged)
+    return {"image": native, "zoom_image": enlarged, "zoom": zoom}
+
+
+def _centered_seams(texture, bundle):
+    # A cyclic half-tile shift puts right|left and bottom|top inside the
+    # crop. No seam overlay: inspect the line or cluster itself, not a guide.
+    dx, dy = texture.width // 2, texture.height // 2
+    offset = ImageChops.offset(texture, dx, dy)
+    return {
+        **_save_with_zoom(offset, bundle, "seam_center"),
+        "offset": [dx, dy],
+        "seam_right_column": dx or None,
+        "seam_bottom_row": dy or None,
+    }
+
+
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
+    if center_seams and mode != "repeat":
+        raise ValueError("--center-seams requires repeat mode; use --focus for legal Wang16 pairs")
     if focus is not None and (type(focus) is not int or not 1 <= focus <= 16):
         raise ValueError("--focus requires a count from 1 to 16")
     with Image.open(source) as image:
@@ -117,8 +139,9 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
     with tempfile.TemporaryDirectory(prefix="pixelai-tiles-", dir=destination.parent) as temporary:
         bundle = Path(temporary) / "bundle"
         bundle.mkdir()
-        mosaic.save(bundle / "mosaic.png")
-        mosaic.resize((mosaic.width * 4, mosaic.height * 4), Image.Resampling.NEAREST).save(bundle / "mosaic_4x.png")
+        _save_with_zoom(mosaic, bundle, "mosaic")
+        if center_seams:
+            report["centered_seams"] = _centered_seams(texture, bundle)
         for axis in ("horizontal", "vertical"):
             comparisons = [seam for seam in seams if seam["axis"] == axis]
             cell_w, cell_h = (width * 2, height) if axis == "horizontal" else (width, height * 2)
@@ -153,10 +176,13 @@ def register(sub):
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--focus", type=int, metavar="N",
                         help="Show up to N (1-16) seams ranked by their strongest local pixel jump.")
+    parser.add_argument("--center-seams", action="store_true",
+                        help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--json", action="store_true")
 
     def run(args):
-        print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus)))
+        print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
+                                        center_seams=args.center_seams)))
         return 0
 
     parser.set_defaults(func=run)
