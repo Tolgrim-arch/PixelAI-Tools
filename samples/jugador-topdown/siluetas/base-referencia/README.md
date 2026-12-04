@@ -29,3 +29,9 @@ La figura visible mide 12×28 px dentro del mismo lienzo de 16×32. La cabeza co
 La referencia de personalización se usó para comparar relaciones de tamaño y conexiones, no como archivo de producción. Se bloquearon cabeza, torso, brazos y piernas antes de limpiar el contorno. La figura visible mide 14×25 px en el lienzo de 16×32. Orejas de 2 px, manos redondeadas sin dedos dibujados y huecos abiertos entre los brazos y el torso. Una sola pose sin pintar.
 
 [Vista sobre baldosas](vista-v4.png) · [PNG](base-frontal-v4.png) · [Receta](base-frontal-v4.json)
+
+## V5 · Postura frontal
+
+La silueta visible ocupa 14×21 px. La parte más ancha de la cabeza no supera la anchura de los brazos, los hombros continúan hacia los codos en diagonal y las palmas cierran en un grupo continuo. Ambos talones quedan sobre la misma fila. Se conserva la simetría y las orejas de 2 px.
+
+[Comparación](vista-v5.png) · [PNG](base-frontal-v5.png) · [Receta](base-frontal-v5.json)
