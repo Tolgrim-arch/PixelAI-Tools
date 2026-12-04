@@ -60,6 +60,7 @@
     "Always aim for pixel-perfect art: compose on the native grid; use whole-pixel positions and integer nearest-neighbor zoom. Never repair native art by scaling down a larger sprite.",
     "Establish one light direction and design the silhouette, front/top/side planes and broad light and shadow clusters before adding detail.",
     "Shape light and shadow as connected masses that follow the form, not concentric rings (pillow shading). Break parallel bands that merely track the outline.",
+    "For one-pixel lineart use stroke (keep intentional corners) or bezier with pixel_perfect: true; inspect at 1x before applying any global cleanup.",
     "Use selective outlines: lighten the lit side, deepen the shade side with colored ink, and avoid pure black where a hue-shifted ink reads better.",
     "Always transition naturally from lit outline to shadow outline: never make a strong or abrupt jump. Place a few opaque, palette-matched bridge tones along the perimeter where the form turns; keep the darkest ink on the shadow-facing edge. Never add a parallel band or blur the silhouette.",
     "Use opaque intermediate pixels sparingly on the inner shadow boundary or at a meaningful curve. Do not blur the silhouette or trace every edge with AA.",

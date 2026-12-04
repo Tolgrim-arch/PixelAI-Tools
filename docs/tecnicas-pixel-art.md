@@ -49,3 +49,24 @@ no se halló borde (`missing_outline`), mueve el recuadro hasta incluir el
 contorno exterior. No endereces una esquina deliberada. Usa
 [el estudio del jade](../samples/estudio-escalones/README.md) como control y
 revisa el cambio a 1× antes de añadir tonos intermedios al borde.
+
+## Dibujar lineart de un píxel, sin limpiar el sprite entero
+
+El [modo Pixel Perfect de Aseprite](https://aseprite.org/docs/context-bar/#pixel-perfect-mode)
+es una opción del trazo, no una regla para todas las capas. El
+[ejemplo de línea de Pedro Medeiros](https://saint11.art/pixel_art_articles/article1/)
+explica por qué un enlace diagonal de un píxel puede leerse mejor que un codo
+redundante. PixelBot adopta ese criterio con una implementación propia:
+
+- `stroke` conecta puntos enteros en orden. Omite codos redundantes por defecto,
+  salvo puntas abiertas, cruces, tramos repasados y puntos protegidos con
+  `keep` (índices desde 0). Usa `closed: true` para un contorno cerrado y
+  `pixel_perfect: false` para ver el trazo original.
+- `bezier` admite `pixel_perfect: true` con `thickness: 1`. Los trazos Bézier
+  existentes mantienen su comportamiento si no se activa la opción.
+- El filtro decide qué puntos del nuevo trazo pintar. Un punto omitido no
+  se borra del lienzo. No se inventan colores ni suavizado. Para un contorno
+  ya dibujado a mano, usa estilo `lineless` y evita una segunda pasada de tinta.
+- Compara contra la versión bruta antes de aplicar el ajuste a más trazos.
+  Conserva las esquinas intencionales y comprueba la silueta a 1×. Véase
+  [el estudio de la hoja](../samples/estudio-lineart/README.md).

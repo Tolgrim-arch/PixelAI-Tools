@@ -1,0 +1,25 @@
+{
+  "width": 44,
+  "height": 40,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true,
+    "max_colors": 5
+  },
+  "palette": {
+    "contour": "#548277",
+    "lit": "#A2B998",
+    "warm": "#CEAA76",
+    "accent": "#7C9D86"
+  },
+  "ops": [
+    {"op":"stroke","points":[[7,32],[8,27],[10,23],[13,20],[17,16],[22,13],[27,10],[33,8],[38,8],[37,13],[35,19],[32,24],[29,28],[25,31],[20,33],[14,34],[10,34]],"closed":true,"keep":[8],"color":"contour","pixel_perfect":false},
+    {"op":"bezier","points":[[5,36],[14,27],[24,23],[34,13]],"color":"accent","pixel_perfect":false},
+    {"op":"bezier","points":[[15,26],[17,19],[21,17]],"color":"lit","pixel_perfect":false},
+    {"op":"bezier","points":[[21,23],[27,24],[31,21]],"color":"lit","pixel_perfect":false},
+    {"op":"bezier","points":[[25,20],[27,14],[31,13]],"color":"lit","pixel_perfect":false},
+    {"op":"stroke","points":[[9,8],[14,8],[14,4],[15,7],[16,8],[20,8]],"keep":[1,2],"color":"warm","pixel_perfect":false},
+    {"op":"stroke","points":[[28,34],[33,34],[33,30],[34,32],[36,34],[39,34]],"keep":[1,2],"color":"warm","pixel_perfect":false}
+  ]
+}

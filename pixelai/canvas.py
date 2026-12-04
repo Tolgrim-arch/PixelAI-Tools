@@ -4,6 +4,7 @@ from collections import deque
 import math
 import random
 from pixelai.color import RGBA, TRANSPARENT, bayer2_threshold, bayer_threshold, brighten, darken, dither_band_index
+from pixelai.lineart import bezier_samples, line_points, stroke_points, thin_corners
 
 
 class Canvas:
@@ -106,28 +107,30 @@ class Canvas:
         r = (w - 1) / 2.0
         r2 = r * r + 0.25 if w > 1 else 0.0
         span = int(w // 2)
-        dx = abs(x1 - x0)
-        dy = -abs(y1 - y0)
-        sx = 1 if x0 < x1 else -1
-        sy = 1 if y0 < y1 else -1
-        err = dx + dy
-        while True:
+        for x, y in line_points(x0, y0, x1, y1):
             if w == 1:
-                self.set_pixel(x0, y0, color)
+                self.set_pixel(x, y, color)
             else:
                 for oy in range(-span, span + 1):
                     for ox in range(-span, span + 1):
                         if ox * ox + oy * oy <= r2:
-                            self.set_pixel(x0 + ox, y0 + oy, color)
-            if x0 == x1 and y0 == y1:
-                break
-            e2 = 2 * err
-            if e2 >= dy:
-                err += dy
-                x0 += sx
-            if e2 <= dx:
-                err += dx
-                y0 += sy
+                            self.set_pixel(x + ox, y + oy, color)
+
+    def draw_stroke(self, points, color, *, closed=False, keep=(), pixel_perfect=True):
+        """Draw a native one-pixel path, thinning only pixels in this new stroke."""
+        trace = stroke_points(points, closed=closed)
+        if pixel_perfect:
+            def drawable(x, y):
+                if not self.in_bounds(x, y):
+                    return False
+                i = y * self.width + x
+                if self.clip_to_opaque and (not self.pixels[i][3] or i in self.no_outline):
+                    return False
+                return self.current_z is None or not color[3] or self.current_z >= self.z_buffer[i]
+
+            trace = thin_corners(trace, closed=closed, keep=keep, drawable=drawable)
+        for x, y in trace:
+            self.set_pixel(x, y, color)
 
     def draw_rect(
         self,
@@ -271,34 +274,22 @@ class Canvas:
                     self.set_pixel(px, py, color)
 
     def draw_bezier(
-        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1
+        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1, *, pixel_perfect: bool = False
     ) -> None:
-        """Draw a quadratic or N-degree Bézier curve using de Casteljau subdivision."""
+        """Draw a Bézier curve using de Casteljau subdivision."""
         if len(points) < 2:
             return
-        total_dist = sum(
-            math.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1])
-            for i in range(len(points) - 1)
-        )
-        steps = max(8, int(total_dist * 2))
-        prev: tuple[int, int] | None = None
-
-        for step in range(steps + 1):
-            t = step / steps
-            work = [(float(p[0]), float(p[1])) for p in points]
-            while len(work) > 1:
-                work = [
-                    (
-                        work[i][0] * (1.0 - t) + work[i + 1][0] * t,
-                        work[i][1] * (1.0 - t) + work[i + 1][1] * t,
-                    )
-                    for i in range(len(work) - 1)
-                ]
-            px, py = int(round(work[0][0])), int(round(work[0][1]))
-            if prev is not None:
-                self.draw_line(prev[0], prev[1], px, py, color)
-                if thickness > 1:
-                    self.draw_circle(px, py, thickness // 2, color, filled=True)
+        samples = bezier_samples(points, bounded=pixel_perfect)
+        if pixel_perfect:
+            if thickness != 1:
+                raise ValueError("Bezier pixel_perfect requires thickness 1")
+            self.draw_stroke(list(samples), color)
+            return
+        prev = next(samples)
+        for px, py in samples:
+            self.draw_line(*prev, px, py, color)
+            if thickness > 1:
+                self.draw_circle(px, py, thickness // 2, color, filled=True)
             prev = (px, py)
 
     def draw_polygon(

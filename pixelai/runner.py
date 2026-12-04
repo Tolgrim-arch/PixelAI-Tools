@@ -6,6 +6,7 @@ from typing import Any
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, TRANSPARENT, brighten, darken, hue_ramp, parse_color
 from pixelai.exporter import extract_spec_from_png
+from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.schema import lint_op_fields, lint_post_fields
@@ -91,6 +92,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 parse_color(op["color"], palette),
                 width=int(op.get("width", 1)),
             )
+        elif kind == "stroke":
+            pts = whole_points(op["points"])
+            closed, perfect = op.get("closed", False), op.get("pixel_perfect", True)
+            if type(closed) is not bool or type(perfect) is not bool:
+                raise ValueError("Stroke closed and pixel_perfect must be booleans")
+            keep = op.get("keep", [])
+            if not isinstance(keep, list) or any(type(i) is not int or not 0 <= i < len(pts) for i in keep):
+                raise ValueError("Stroke keep must list zero-based waypoint indices")
+            canvas.draw_stroke(pts, parse_color(op["color"], palette), closed=closed,
+                               keep={pts[i] for i in keep}, pixel_perfect=perfect)
         elif kind == "rect":
             canvas.draw_rect(
                 op["x"], op["y"], op["w"], op["h"],
@@ -115,12 +126,15 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 filled=bool(op.get("filled", True)),
             )
         elif kind == "bezier":
-            pts = [(int(p[0]), int(p[1])) for p in op["points"]]
-            canvas.draw_bezier(
-                pts,
-                parse_color(op["color"], palette),
-                thickness=int(op.get("thickness", 1)),
-            )
+            perfect = op.get("pixel_perfect", False)
+            if type(perfect) is not bool:
+                raise ValueError("Bezier pixel_perfect must be boolean")
+            pts = whole_points(op["points"], minimum=2) if perfect else [(int(p[0]), int(p[1])) for p in op["points"]]
+            thickness = op.get("thickness", 1)
+            if perfect and (type(thickness) is not int or thickness != 1):
+                raise ValueError("Bezier pixel_perfect requires thickness 1")
+            canvas.draw_bezier(pts, parse_color(op["color"], palette),
+                               thickness=int(thickness), pixel_perfect=perfect)
         elif kind == "particles":
             pw = int(op.get("w", canvas.width))
             ph = int(op.get("h", canvas.height))
