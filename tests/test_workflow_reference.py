@@ -141,7 +141,7 @@ def test_reserve_background_falls_back_without_all_four_sides(tmp_path):
     noisy.paste("#9d6528", (0, 0, 14, 1))  # Three matching sides are not enough.
     noisy.paste("#715240", (3, 3, 6, 5))
     noisy.save(source)
-    for dest, flags in [(plain, ()), (reserved, ("--reserve-background",))]:
+    for dest, flags in [(plain, ()), (reserved, ("--reserve-background", "--compare-background"))]:
         result = _run(source, dest, "--keep-grid", "--output-colors", 2, *flags)
         assert result.returncode == 0, result.stderr
     report = json.loads((reserved / "report.json").read_text())
@@ -150,6 +150,9 @@ def test_reserve_background_falls_back_without_all_four_sides(tmp_path):
     assert not (reserved / "background.png").exists()
     assert not (reserved / "background-review.png").exists()
     assert "background" not in report["review_panels"]
+    assert report["palette_comparison"] == {"status": "no_reserved_background"}
+    assert "palette_comparison" not in report["files"]
+    assert not (reserved / "cleaned-regular.png").exists()
     assert (plain / "cleaned.png").read_bytes() == (reserved / "cleaned.png").read_bytes()
 
 
@@ -188,3 +191,32 @@ def test_reserve_background_runs_after_grid_reconstruction_at_minimum_budget(tmp
             assert marked.size == sprite.size
             assert marked.getpixel((0, 0)) != clean.getpixel((0, 0))
             assert marked.getpixel((4, 3)) == clean.getpixel((4, 3))
+
+
+def test_compare_background_uses_same_processed_grid_and_color_limit(tmp_path):
+    source, standard, comparison, failed = (tmp_path / n for n in ("image.png", "regular", "comparison", "failed"))
+    native = Image.new("RGB", (16, 12))
+    for y in range(12):
+        for x in range(16):
+            n = (x + 2 * y) % 7
+            native.putpixel((x, y), (144+n, 143+n, 148+n))
+    native.paste("#694324", (4, 3, 12, 9))
+    native.paste("#e5b26e", (5, 4, 11, 6))
+    native.resize((80, 60), Image.Resampling.NEAREST).save(source)
+    options = ("--native-size", 16, 12, "--output-colors", 3)
+    invalid = _run(source, failed, *options, "--compare-background")
+    assert invalid.returncode != 0 and "requires --reserve-background" in invalid.stderr
+    assert not failed.exists()
+    assert _run(source, standard, *options).returncode == 0
+    result = _run(source, comparison, *options, "--reserve-background", "--compare-background")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "review_manual_grid"
+    assert report["files"]["palette_comparison"] == "palette-comparison.png"
+    assert report["files"]["regular_palette_image"] == "cleaned-regular.png"
+    assert report["palette_comparison"]["status"] == "compared"
+    assert report["palette_comparison"]["reserved"] == {"outside_mask": 2, "inside_mask": 1, "total": 3}
+    assert report["palette_comparison"]["regular"]["total"] <= 3
+    assert (standard / "cleaned.png").read_bytes() == (comparison / "cleaned-regular.png").read_bytes()
+    with Image.open(comparison / "palette-comparison.png") as sheet:
+        assert sheet.width > 2 * native.width

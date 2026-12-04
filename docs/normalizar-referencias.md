@@ -66,6 +66,17 @@ Abre `background-review.png` para revisar el detalle a 1×. Si la máscara se co
 no se combina con la reserva. Esta opción no decide la retícula ni recupera
 los colores originales del artista.
 
+### Comparar las dos paletas
+
+Añade `--compare-background` al mismo comando para ver la reducción normal
+y la reserva de fondo lado a lado en `palette-comparison.png`. Ambas usan la
+misma retícula y el mismo límite de colores. `cleaned-regular.png` conserva
+la variante sin reserva; `cleaned.png` sigue siendo la variante con reserva.
+El informe cuenta los RGB distintos dentro y fuera de la **misma** máscara
+para ambas variantes. Un color puede aparecer en ambas regiones, por lo que
+esos recuentos no siempre suman el total. Si no se detecta un fondo, no se
+guardan comparativas duplicadas.
+
 ## Primero la retícula, luego el color
 
 1. **Recorta un motivo.** `--crop X Y W H` mide en píxeles de la imagen

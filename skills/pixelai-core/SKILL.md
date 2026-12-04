@@ -65,7 +65,9 @@ If a noisy flat backdrop is consuming the palette, recrop one motif with
 background visible on all sides and use `--reserve-background` with
 `--output-colors`. The backdrop uses one swatch; check the cyan overlay in
 `review.png` and open `background-review.png` for full size. If the mask overlaps the subject,
-retry without reservation or use a fixed palette instead.
+retry without reservation or use a fixed palette instead. Add
+`--compare-background` to review both palette methods side by side on the same
+grid and color budget before deciding which to keep.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.

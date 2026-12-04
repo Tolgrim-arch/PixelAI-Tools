@@ -108,6 +108,37 @@ def _review(source, result, palette, status, metrics, destination, *, marked=Non
     return boxes
 
 
+def _palette_regions(image, mask):
+    colors = (set(), set())
+    raw = image.tobytes()
+    for i, is_background in enumerate(mask.tobytes()):
+        offset = i * 4
+        if raw[offset + 3]:
+            colors[bool(is_background)].add(raw[offset:offset + 3])
+    subject, background = colors
+    return {"outside_mask": len(subject), "inside_mask": len(background), "total": len(subject | background)}
+
+
+def _compare_palettes(regular, reserved, mask, destination, limit):
+    variants = (("Regular palette", regular), ("Background reserved", reserved))
+    panels = [_fit(image, True) for _, image in variants]
+    height = 70 + max(preview.height for preview, _ in panels)
+    sheet = Image.new("RGBA", (_PANEL[0] * 2 + 3 * _PAD, height), _INK)
+    draw = ImageDraw.Draw(sheet)
+    draw.text((_PAD, 7), f"Same grid and color limit ({limit})", fill=_PAPER)
+    result = {}
+    for i, ((label, image), (preview, factor)) in enumerate(zip(variants, panels, strict=True)):
+        x, y = _PAD + i * (_PANEL[0] + _PAD), 38
+        draw.text((x, 23), f"{label} | {factor}", fill=_PAPER)
+        sheet.alpha_composite(preview, (x, y))
+        counts = _palette_regions(image, mask)
+        draw.text((x, y + preview.height + 8),
+                  f"Colors outside / in mask: {counts['outside_mask']} / {counts['inside_mask']}", fill=_PAPER)
+        result["regular" if i == 0 else "reserved"] = counts
+    sheet.save(destination, "PNG")
+    return result
+
+
 def run(args):
     source = Path(args.image)
     if not source.is_file():
@@ -120,6 +151,8 @@ def run(args):
         raise ValueError("--output-colors needs an integer from 2 to 64")
     if args.reserve_background and args.palette_file:
         raise ValueError("--reserve-background derives colors and cannot be used with --palette-file")
+    if args.compare_background and not args.reserve_background:
+        raise ValueError("--compare-background requires --reserve-background")
     swatches = read_palette(args.palette_file) if args.palette_file else None
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pixelai-reference-", dir=destination.parent) as temp:
@@ -129,11 +162,14 @@ def run(args):
         cropped = temp / "working.png"
         cleaned_path, palette, overlay, review = (bundle / name for name in ("cleaned.png", "palette.json", "grid.png", "review.png"))
         background_mask = bundle / "background.png"
+        regular_palette = bundle / "cleaned-regular.png"
+        comparison_sheet = bundle / "palette-comparison.png"
         info = prepare_reference(
             source, cleaned_path, overlay, palette, cropped,
             crop=args.crop, native_size=args.native_size, keep_grid=args.keep_grid,
             output_colors=None if swatches else limit, swatches=swatches,
             background_mask_path=background_mask if args.reserve_background else None,
+            regular_palette_path=regular_palette if args.compare_background else None,
         )
         status, next_step = _guide(info, args.keep_grid)
         colors = json.loads(palette.read_text(encoding="utf-8"))
@@ -142,6 +178,7 @@ def run(args):
         background_review = bundle / "background-review.png"
         marked = None
         marked_base = None
+        comparison = {"status": "no_reserved_background"} if args.compare_background else None
         with Image.open(cropped) as original, Image.open(cleaned_path) as cleaned:
             original, cleaned = original.convert("RGBA"), cleaned.convert("RGBA")
             if background_mask.is_file():
@@ -150,6 +187,10 @@ def run(args):
                 marked_base = "source" if same_grid else "cleaned"
                 with Image.open(background_mask) as mask:
                     marked = _mark_background(original if same_grid else cleaned, mask)
+                    if args.compare_background:
+                        with Image.open(regular_palette) as regular:
+                            counts = _compare_palettes(regular, cleaned, mask, comparison_sheet, limit)
+                        comparison = {"status": "compared", **counts}
                 marked.save(background_review, "PNG")
             boxes = _review(original, cleaned, colors["colors"], status, info["palette_cleanup"],
                             review, marked=marked, marked_base=marked_base)
@@ -160,6 +201,10 @@ def run(args):
             next_step += " Cyan in the review marks the assigned background. Inspect background-review.png at full size."
         elif args.reserve_background:
             next_step += " No separate background was reserved; review the regular palette or crop one motif with a flat margin on all sides."
+        if comparison is not None and comparison["status"] == "compared":
+            files["regular_palette_image"] = regular_palette.name
+            files["palette_comparison"] = comparison_sheet.name
+            next_step += " Compare both palettes in palette-comparison.png at the same grid and color limit."
         if info["overlay_marked"]:
             files["grid"] = "grid.png"
         else:
@@ -170,6 +215,8 @@ def run(args):
             "next_step": next_step, "files": files, "review_panels": boxes,
             "normalize": info, "artistic_approval": False,
         }
+        if comparison is not None:
+            report["palette_comparison"] = comparison
         _write_json(bundle / "report.json", report)
         if destination.exists() or destination.is_symlink():
             raise ValueError("workflow reference output directory already exists")
@@ -196,5 +243,7 @@ def register(sub):
     palette.add_argument("--palette-file", help="Use a known JSON palette instead of deriving colors.")
     command.add_argument("--reserve-background", action="store_true",
                          help="Use one palette color for a flat opaque backdrop if all four borders agree; save its mask.")
+    command.add_argument("--compare-background", action="store_true",
+                         help="Compare both palettes on the same grid and color limit; requires --reserve-background.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)

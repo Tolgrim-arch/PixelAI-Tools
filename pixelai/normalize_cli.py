@@ -117,6 +117,7 @@ def _process_single(
     swatches: dict | None,
     working_image: Path | None = None,
     background_mask_path: Path | None = None,
+    regular_palette_path: Path | None = None,
 ) -> dict[str, object]:
     with Image.open(src_path) as original:
         if reference and getattr(original, "is_animated", False):
@@ -184,9 +185,12 @@ def _process_single(
             before = visible_rgb_count(native)
             background = None
             if background_mask_path is not None:
-                native, background, mask = clean_palette_reserving_background(native, output_colors)
+                unquantized = native
+                native, background, mask = clean_palette_reserving_background(unquantized, output_colors)
                 if mask is not None:
                     mask.save(background_mask_path, "PNG")
+                    if regular_palette_path is not None:
+                        clean_palette(unquantized, output_colors, None).save(regular_palette_path, "PNG")
             else:
                 native = clean_palette(native, output_colors, swatches)
             palette_metrics = {"mode": "fixed" if swatches else "reduced", "before": before,
@@ -262,8 +266,11 @@ def prepare_reference(
     source: Path, output: Path, grid_overlay: Path, palette_output: Path, working_image: Path,
     *, crop=None, native_size=None, keep_grid=False, output_colors=16, swatches=None,
     background_mask_path: Path | None = None,
+    regular_palette_path: Path | None = None,
 ) -> dict[str, object]:
     """Run the conservative normalize pipeline for a single review bundle."""
+    if regular_palette_path is not None and background_mask_path is None:
+        raise ValueError("comparing palettes requires background reservation")
     if background_mask_path is not None and (swatches or output_colors is None):
         raise ValueError("background reservation requires a derived palette")
     return _process_single(
@@ -274,6 +281,7 @@ def prepare_reference(
         remove_bg=False, denoise=0, trim=False, scale=1,
         reference=True, crop=crop, native_size=native_size, keep_grid=keep_grid,
         output_colors=output_colors, swatches=swatches, background_mask_path=background_mask_path,
+        regular_palette_path=regular_palette_path,
     )
 
 
