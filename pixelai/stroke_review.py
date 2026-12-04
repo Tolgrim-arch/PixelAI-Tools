@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 from pixelai.contour_steps import length_findings
 
 _TRACE, _SIGNAL, _PIN = "#6be5f4", "#ff9574", "#f6d46c"
+_MAX_SUGGESTED_MOVES = 8
 _REVIEW_LIMIT = 200_000  # Across selected frames of one recipe.
 
 
@@ -44,32 +45,78 @@ def _spans(points, axis, closed):
         yield span
 
 
+def _rebalance(runs, i, axis, occupied):
+    """Try the smallest boundary shift that makes four lengths monotone."""
+    left, first, second, right = map(len, runs[i-1:i+3])
+    total = first + second
+    lo, hi = ((max(left, total-right), min(total//2, right, total-left)) if left <= right
+              else (max((total+1)//2, right, total-left), min(left, total-right)))
+    if lo > hi:
+        return None
+    target = min(max(first, lo), hi)
+    shift = target - first
+    if not 1 <= abs(shift) <= _MAX_SUGGESTED_MOVES:
+        return None
+    pair = runs[i:i+2]
+    if shift < 0:
+        sources, depth = pair[0][target:], pair[1][0][1-axis]
+    else:
+        sources, depth = pair[1][:shift], pair[0][0][1-axis]
+    window = {p for run in runs[i-1:i+3] for p in run}
+
+    def external(point):
+        x, y = point
+        return any((q := (x+dx, y+dy)) in occupied and q not in window
+                   for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    moves = []
+    for point in sources:
+        dest = (point[0], depth) if axis == 0 else (depth, point[1])
+        if dest in occupied or external(point) or external(dest):
+            return None
+        moves.append({"from": list(point), "to": list(dest)})
+    return {"kind": "redistribute_adjacent_steps", "axis": "xy"[axis],
+            "span": [list(pair[0][0]), list(pair[1][-1])],
+            "before_lengths": [first, second], "target_lengths": [target, total-target],
+            "moves": moves}
+
+
 def analyze_stroke(trace, keep=(), closed=False):
     """Return reports in authored coordinates, with gaps and pins as boundaries."""
     counts = Counter(p for p in trace if p is not None)
     pins = set(keep) & counts.keys()
     points = [p if p is not None and p not in pins and counts[p] == 1 else None for p in trace]
-    checked, findings = 0, []
+    checked, findings, suggestions = 0, [], []
+    can_suggest = len(counts) == len(trace)  # No gaps/retraces anywhere on this stroke.
     if len(points) >= 5:
         for axis in (0, 1):
             for span in _spans(points, axis, closed):
+                if span[0][axis] > span[-1][axis]:
+                    span.reverse()
                 runs = [list(g) for _, g in groupby(span, key=lambda p: p[1-axis])]
                 if len(runs) < 5:
                     continue  # Do not guess on short sections or straight lines.
                 checked += 1
+                kinds = {}
                 for finding in length_findings([len(r) for r in runs]):
                     a, b = finding["neighbor_lengths"]
                     for i in finding["run_indices"]:
                         run = runs[i]
-                        if run[0][axis] > run[-1][axis]:
-                            run = run[::-1]
+                        kinds[i] = finding["kind"]
                         findings.append({"kind": finding["kind"], "axis": "xy"[axis],
                                          "at": list(run[(len(run)-1)//2]),
                                          "start": list(run[0]), "end": list(run[-1]),
                                          "length": len(run), "neighbor_lengths": [min(a, b), max(a, b)]})
+                if can_suggest:
+                    for i, kind in sorted(kinds.items()):
+                        if i+1 in kinds and kinds[i+1] != kind:
+                            candidate = _rebalance(runs, i, axis, counts)
+                            if candidate is not None:
+                                suggestions.append(candidate)
+    suggestions.sort(key=lambda item: (item["axis"], item["span"]))
     findings.sort(key=lambda f: (f["axis"], f["at"]))
     return {"trace_pixels": len(counts), "checked_spans": checked,
-            "pins": [list(p) for p in sorted(pins)], "findings": findings}
+            "pins": [list(p) for p in sorted(pins)], "findings": findings, "suggestions": suggestions}
 
 
 class StrokeReview:

@@ -127,6 +127,8 @@ def test_cli_shows_actionable_coordinates_and_keeps_source_coordinates(tmp_path)
     before, after = report["stroke_steps"]["frames"]
     assert before["size"] == after["size"] == [38, 24]
     assert before["traces"][-1]["op_index"] == 6
+    assert before["traces"][-1]["suggestions"][0]["target_lengths"] == [3, 4]
+    assert "--mark-changes" in report["stroke_steps"]["next_step"]
     assert [f["at"] for f in before["traces"][-1]["findings"]] == [[10, 16], [14, 15]]
     assert not any(t["findings"] for t in after["traces"])
     assert after["traces"][-1]["pins"] == [[33, 11]]
@@ -163,3 +165,39 @@ def test_empty_review_is_not_approval(tmp_path):
     assert not payload["approved"] and payload["visual_review"] == "pending"
     [trace] = payload["stroke_steps"]["frames"][0]["traces"]
     assert trace["op"] == "stroke" and not trace["trace_pixels"] and not trace["checked_spans"]
+
+
+def test_rebalance_suggests_exact_minimum_moves_and_preserves_the_trace():
+    path = trace()
+    [option] = analyze_stroke(path)["suggestions"]
+    assert option == {
+        "kind": "redistribute_adjacent_steps", "axis": "x", "span": [[8, 16], [14, 15]],
+        "before_lengths": [6, 1], "target_lengths": [3, 4],
+        "moves": [{"from": [x, 16], "to": [x, 15]} for x in (11, 12, 13)],
+    }
+    moves = {tuple(p["from"]): tuple(p["to"]) for p in option["moves"]}
+    candidate = [moves.get(p, p) for p in path]
+    assert candidate[0] == path[0] and candidate[-1] == path[-1]
+    assert len(set(candidate)) == len(set(path)) == 31
+    assert analyze_stroke(candidate)["findings"] == []
+    assert stroke_points([tuple(p) for p in json.loads((SAMPLE / "pluma.json").read_bytes())["ops"][6]["points"]]) == candidate
+    assert analyze_stroke(path[::-1])["suggestions"] == [option]
+
+    mirrored = analyze_stroke([(100-x, y) for x, y in path])["suggestions"][0]
+    assert mirrored["before_lengths"] == [1, 6]
+    assert mirrored["target_lengths"] == [4, 3]
+    assert not analyze_stroke(path, keep={(11, 16)})["suggestions"]
+
+
+def test_rebalance_declines_ambiguous_or_nonlocal_edits():
+    from itertools import groupby
+    from pixelai.stroke_review import _rebalance
+
+    path = trace()
+    runs = [list(group) for _, group in groupby(path, key=lambda p: p[1])]
+    assert _rebalance(runs, 3, 0, set(path)) is not None
+    assert _rebalance(runs, 3, 0, set(path) | {(11, 15)}) is None  # Exact collision.
+    assert _rebalance(runs, 3, 0, set(path) | {(12, 14)}) is None  # Adjacent remote strand.
+    assert not analyze_stroke(trace((1, 2, 2, 23, 1, 12, 15, 15, 15)))["suggestions"]
+    assert not analyze_stroke(path + [None])["suggestions"]
+    assert not analyze_stroke(trace((1, 2, 2, 9, 1, 4, 4, 5, 5)))["suggestions"]

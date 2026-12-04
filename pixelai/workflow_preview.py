@@ -317,6 +317,9 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 view, reports = review.panel(index, zoom)
                 signal_count = sum(len(r["findings"]) for r in reports)
                 note = f"{signal_count} signals" if any(r["checked_spans"] for r in reports) else "No long spans"
+                options = sum(len(r["suggestions"]) for r in reports)
+                if options:
+                    note += f" / {options} {'option' if options == 1 else 'options'}"
                 if not reports:
                     note = "No eligible strokes"
                 draw.text((lefts[len(views)], y), note, fill="#dfe4f0")
@@ -362,7 +365,13 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     if selection:
         result["steps"] = step_reviews
     if stroke_reviews:
-        result["stroke_steps"] = {"coordinates": "drawing_stage", "frames": stroke_reports}
+        result["stroke_steps"] = {
+            "coordinates": "drawing_stage",
+            "frames": stroke_reports,
+            "next_step": "Try one suggestion at a time on a recipe copy. Edit the stroke, then preview "
+                         "with --stroke-steps --against ORIGINAL --mark-changes; check the result at 1X. "
+                         "With no suggestion, judge the flagged area visually and keep deliberate corners.",
+        }
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

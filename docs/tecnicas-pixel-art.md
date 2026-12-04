@@ -45,6 +45,20 @@ operaciones por cuadro; no los generados dentro de `defs` o piezas.
 Para recetas con `fx`, desactiva los efectos en una copia de revisión.
 Con `--against` compara ambas versiones; con `--frame` acota los cuadros.
 
+Cuando un escalón largo y uno corto son vecinos, el informe puede incluir
+`suggestions`: un reparto alternativo que conserva la longitud total,
+los extremos y las esquinas protegidas. Cada opción enumera las coordenadas
+`from` y `to` de los píxeles implicados. Si los escalones vecinos no admiten
+un reparto gradual, harían falta demasiados cambios o el trazo se cruza
+consigo mismo en esa zona, solo se emite el aviso.
+
+Prueba **una opción a la vez** en una copia. Cambia los puntos de control
+o los puntos de paso del trazo, no pintes encima para borrar el aviso.
+Compara contra la receta original con `--stroke-steps --mark-changes`:
+comprueba que el cambio quedó donde esperabas y que la lectura a 1× mejora.
+Las propuestas solo conocen ese trazo en la etapa de dibujo; confirma
+también que ningún otro trazo, relleno o filtro entre en conflicto.
+
 En la [pluma de 38×24](../samples/estudio-ritmo-trazo/README.md), dos avisos
 desaparecen al repartir los escalones sin redondear la punta. Un aviso es una
 invitación a mirar a 1×, no una orden de cambiar el dibujo.

@@ -20,6 +20,12 @@ protegida. El JSON localiza el escalón largo de `[8,16]` a `[13,16]`,
 con marcador en `[10,16]`, y el corto en `[14,15]`. En la segunda fila no
 hay avisos. El detector no modifica ni aprueba ninguna de las dos recetas.
 
+En el informe de la primera versión, `suggestions` propone pasar
+`[11,16]`, `[12,16]` y `[13,16]` a la fila 15, sin variar sus columnas.
+Eso coincide con las dos carreras de la receta corregida: 3 y 4 píxeles.
+Suma `--mark-changes` para verificar el área del cambio y mira el resto de
+la silueta antes de conservar la edición.
+
 Edita los puntos del trazo inferior para ensayar otro ritmo. Conserva el
 mismo anclaje y marca `keep` solo donde el quiebre sea deliberado, no para
 silenciar irregularidades de una curva suave.
