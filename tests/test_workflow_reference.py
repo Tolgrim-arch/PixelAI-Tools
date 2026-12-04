@@ -294,3 +294,27 @@ def test_sprite_extraction_skips_ambiguous_matte(tmp_path):
     assert report["sprite_extraction"] == {"status": "no_reserved_background"}
     assert not (output / "sprite.png").exists()
     assert "sprite_review" not in report["files"]
+
+
+def test_transparent_sprite_keeps_repair_as_a_separate_unapproved_variant(tmp_path):
+    source, output = tmp_path / "input.png", tmp_path / "review"
+    native = Image.new("RGBA", (18, 16), "#888888")
+    native.paste("#bc8040", (5, 4, 14, 12))
+    native.putpixel((9, 8), (200, 132, 72, 255))
+    native.save(source)
+    result = _run(source, output, "--native-size", 18, 16, "--reserve-background",
+                  "--extract-sprite", "--repair-pixels", "--output-colors", 4)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["artistic_approval"] is False
+    assert report["pixel_repair"]["changed_pixels"] == 1
+    assert report["sprite_extraction"]["base"] == "cleaned.png"
+    assert report["sprite_extraction"]["repaired_variant"]["base"] == "repaired.png"
+    assert report["files"]["repaired_sprite_review"] == "sprite-repaired-review.png"
+    with Image.open(output / "sprite.png") as original, Image.open(output / "sprite-repaired.png") as variant:
+        assert original.getchannel("A").tobytes() == variant.getchannel("A").tobytes()
+        assert variant.getpixel((0, 0)) == (0, 0, 0, 0)
+        assert original.getpixel((9, 8)) == (200, 132, 72, 255)
+        assert variant.getpixel((9, 8)) == (188, 128, 64, 255)
+        changed = sum(original.getpixel((x, y)) != variant.getpixel((x, y)) for x in range(18) for y in range(16))
+        assert changed == 1

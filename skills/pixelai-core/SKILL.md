@@ -73,7 +73,8 @@ Inspect `repair-review.png` and keep `cleaned.png` as the baseline. A faint
 deliberate accent may resemble a defect; never overwrite the reference.
 With a confirmed grid and a reserved background, add `--extract-sprite` for a
 separate transparent proposal. Check `sprite-review.png` on light and dark
-for lost edge pixels or JPEG fringes; do not combine the repair proposal silently.
+for lost edge pixels or JPEG fringes. If you also request `--repair-pixels`,
+review `sprite-repaired.png` separately before choosing it over `sprite.png`.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.

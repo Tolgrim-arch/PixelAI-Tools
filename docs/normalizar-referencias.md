@@ -100,8 +100,11 @@ Con una retícula estimada aceptada por el flujo o un tamaño nativo comprobado,
 añade `--extract-sprite` junto con `--reserve-background`. Si se detecta
 un fondo, `sprite.png` vuelve transparentes únicamente los píxeles blancos
 de `background.png`, sin recortar ni desplazar el motivo. El resto conserva
-el RGBA de `cleaned.png`, incluso si pediste una propuesta de reparación
-independiente con `--repair-pixels`. Ante una retícula o máscara incierta,
+el RGBA de `cleaned.png`. Si además pides `--repair-pixels` y hay cambios,
+`sprite-repaired.png` aplica la misma máscara a `repaired.png`, junto con
+`sprite-repaired-review.png`. Usa esa variante solo tras aprobar los píxeles
+cambiados; `sprite.png` conserva la alternativa sin reparar.
+Ante una retícula o máscara incierta,
 no se genera el sprite y el informe explica por qué.
 
 Abre `sprite-review.png` sobre claro y oscuro. Busca halos heredados del JPG,

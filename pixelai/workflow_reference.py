@@ -162,12 +162,12 @@ def _write_sprite_review(sprite, destination):
     sheet.save(destination, "PNG")
 
 
-def _extract_sprite(cleaned, mask, sprite_path, sheet_path):
-    sprite = cleaned.copy()
+def _extract_sprite(base, mask, sprite_path, sheet_path, *, base_name="cleaned.png"):
+    sprite = base.copy()
     sprite.paste((0, 0, 0, 0), (0, 0, *sprite.size), mask)
     sprite.save(sprite_path, "PNG")
     _write_sprite_review(sprite, sheet_path)
-    return {"status": "review_required", "cleared_pixels": mask.histogram()[255], "base": "cleaned.png"}
+    return {"status": "review_required", "cleared_pixels": mask.histogram()[255], "base": base_name}
 
 
 def run(args):
@@ -214,6 +214,8 @@ def run(args):
         repairs = None
         native_grid = args.native_size is not None or info["grid_decision"] == "estimate"
         sprite_path, sprite_sheet = bundle / "sprite.png", bundle / "sprite-review.png"
+        repaired_sprite = bundle / "sprite-repaired.png"
+        repaired_sprite_sheet = bundle / "sprite-repaired-review.png"
         extraction = None
         if args.extract_sprite:
             extraction = {"status": "no_reserved_background" if native_grid else "grid_not_confirmed"}
@@ -237,6 +239,11 @@ def run(args):
             if args.repair_pixels:
                 if native_grid:
                     repairs = propose_repairs(cleaned, background_mask, repair_image, repair_sheet)
+                    if sprite_path.is_file() and repair_image.is_file():
+                        with Image.open(repair_image) as repaired, Image.open(background_mask) as mask:
+                            variant = _extract_sprite(repaired, mask, repaired_sprite, repaired_sprite_sheet,
+                                                      base_name=repair_image.name)
+                        extraction["repaired_variant"] = variant
                 else:
                     repairs = {"status": "grid_not_confirmed", "changed_pixels": 0}
             boxes = _review(original, cleaned, colors["colors"], status, info["palette_cleanup"],
@@ -263,6 +270,10 @@ def run(args):
             files["sprite_proposal"] = sprite_path.name
             files["sprite_review"] = sprite_sheet.name
             next_step += " Check sprite-review.png on both backgrounds for fringes or missing edge pixels."
+            if repaired_sprite.is_file():
+                files["repaired_sprite_proposal"] = repaired_sprite.name
+                files["repaired_sprite_review"] = repaired_sprite_sheet.name
+                next_step += " If the repair is accepted, use sprite-repaired.png; sprite.png remains the unretouched baseline."
         elif extraction is not None:
             next_step += " No transparent sprite was exported; it requires a credible native grid and a reserved background."
         if info["overlay_marked"]:
