@@ -245,3 +245,52 @@ def test_workflow_pixel_repair_is_separate_and_requires_a_grid(tmp_path):
         assert candidate.getpixel((6, 5)) == (146, 90, 52, 255)
         assert candidate.getchannel("A").tobytes() == baseline.getchannel("A").tobytes()
     assert source.read_bytes() == original
+
+
+def test_sprite_extraction_uses_only_the_reserved_mask_and_preserves_canvas(tmp_path):
+    source, output, skipped, failed = (tmp_path / n for n in ("input.png", "review", "skipped", "failed"))
+    native = Image.new("RGBA", (20, 16), "#888888")
+    native.paste("#bc8040", (5, 4, 15, 12))
+    native.putpixel((8, 8), (136, 136, 136, 255))  # Same as backdrop, not connected.
+    native.putpixel((9, 8), (188, 128, 64, 96))  # Partial alpha is not made binary.
+    native.save(source)
+    options = ("--output-colors", 4, "--extract-sprite")
+    bad = _run(source, failed, "--native-size", 20, 16, *options)
+    assert bad.returncode != 0 and "requires --reserve-background" in bad.stderr
+    assert not failed.exists()
+    held = _run(source, skipped, "--keep-grid", "--reserve-background", *options)
+    assert held.returncode == 0, held.stderr
+    assert json.loads(held.stdout)["sprite_extraction"]["status"] == "grid_not_confirmed"
+    assert not (skipped / "sprite.png").exists()
+
+    result = _run(source, output, "--native-size", 20, 16, "--reserve-background", *options)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["sprite_extraction"] == {
+        "status": "review_required", "cleared_pixels": 240, "base": "cleaned.png",
+    }
+    assert report["files"]["sprite_review"] == "sprite-review.png"
+    assert report["artistic_approval"] is False
+    with Image.open(output / "cleaned.png") as clean, Image.open(output / "sprite.png") as sprite:
+        assert clean.size == sprite.size == native.size
+        assert clean.getpixel((0, 0))[3] == 255
+        assert sprite.getpixel((0, 0)) == (0, 0, 0, 0)
+        assert sprite.crop((5, 4, 15, 12)).tobytes() == clean.crop((5, 4, 15, 12)).tobytes()
+        assert sprite.getpixel((8, 8)) == (136, 136, 136, 255)
+        assert sprite.getpixel((9, 8))[3] == 96
+    with Image.open(output / "sprite-review.png") as sheet:
+        assert sheet.getpixel((14, 39))[:3] == (238, 234, 221)
+        assert sheet.getpixel((278, 39))[:3] == (20, 27, 38)
+
+
+def test_sprite_extraction_skips_ambiguous_matte(tmp_path):
+    source, output = tmp_path / "image.png", tmp_path / "review"
+    native = Image.new("RGB", (12, 10), "#806050")
+    native.paste("#000000", (0, 0, 12, 1))
+    native.save(source)
+    result = _run(source, output, "--native-size", 12, 10, "--reserve-background", "--extract-sprite")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["sprite_extraction"] == {"status": "no_reserved_background"}
+    assert not (output / "sprite.png").exists()
+    assert "sprite_review" not in report["files"]

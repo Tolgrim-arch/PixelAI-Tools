@@ -94,6 +94,20 @@ y las coordenadas de ejemplo de `pixel_repair` antes de aceptar `repaired.png`.
 `cleaned.png`, la paleta y la referencia de entrada siguen intactos. Si
 no hay candidatos, no se guarda una copia idéntica.
 
+## Proponer un sprite con fondo transparente
+
+Con una retícula estimada aceptada por el flujo o un tamaño nativo comprobado,
+añade `--extract-sprite` junto con `--reserve-background`. Si se detecta
+un fondo, `sprite.png` vuelve transparentes únicamente los píxeles blancos
+de `background.png`, sin recortar ni desplazar el motivo. El resto conserva
+el RGBA de `cleaned.png`, incluso si pediste una propuesta de reparación
+independiente con `--repair-pixels`. Ante una retícula o máscara incierta,
+no se genera el sprite y el informe explica por qué.
+
+Abre `sprite-review.png` sobre claro y oscuro. Busca halos heredados del JPG,
+bordes que perdieron píxeles y huecos opacos que siguen dentro de la silueta.
+El flujo no inventa el alfa original ni borra por color los detalles interiores.
+
 ## Primero la retícula, luego el color
 
 1. **Recorta un motivo.** `--crop X Y W H` mide en píxeles de la imagen

@@ -140,6 +140,36 @@ def _compare_palettes(regular, reserved, mask, destination, limit):
     return result
 
 
+def _write_sprite_review(sprite, destination):
+    preview, scale = _fit(sprite, True)
+    zoomed = scale.endswith("x") and scale != "1x"
+    rows = [(preview, scale)]
+    if zoomed:
+        rows.insert(0, (sprite, "1x"))
+    width = 2 * _PANEL[0] + 3 * _PAD
+    sheet = Image.new("RGBA", (width, 34 + sum(im.height + 30 for im, _ in rows)), _INK)
+    draw = ImageDraw.Draw(sheet)
+    draw.text((_PAD, 7), "Sprite proposal | check the edge on both backgrounds", fill=_PAPER)
+    y = 23
+    for image, factor in rows:
+        for col, (name, color) in enumerate((("Light", "#eeeadd"), ("Dark", "#141b26"))):
+            x = _PAD + col * (_PANEL[0] + _PAD)
+            draw.text((x, y), f"{name} | {factor}", fill=_PAPER)
+            panel = Image.new("RGBA", image.size, color)
+            panel.alpha_composite(image)
+            sheet.paste(panel, (x, y + 16))
+        y += image.height + 30
+    sheet.save(destination, "PNG")
+
+
+def _extract_sprite(cleaned, mask, sprite_path, sheet_path):
+    sprite = cleaned.copy()
+    sprite.paste((0, 0, 0, 0), (0, 0, *sprite.size), mask)
+    sprite.save(sprite_path, "PNG")
+    _write_sprite_review(sprite, sheet_path)
+    return {"status": "review_required", "cleared_pixels": mask.histogram()[255], "base": "cleaned.png"}
+
+
 def run(args):
     source = Path(args.image)
     if not source.is_file():
@@ -154,6 +184,8 @@ def run(args):
         raise ValueError("--reserve-background derives colors and cannot be used with --palette-file")
     if args.compare_background and not args.reserve_background:
         raise ValueError("--compare-background requires --reserve-background")
+    if args.extract_sprite and not args.reserve_background:
+        raise ValueError("--extract-sprite requires --reserve-background")
     swatches = read_palette(args.palette_file) if args.palette_file else None
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pixelai-reference-", dir=destination.parent) as temp:
@@ -180,6 +212,11 @@ def run(args):
         marked = None
         marked_base = None
         repairs = None
+        native_grid = args.native_size is not None or info["grid_decision"] == "estimate"
+        sprite_path, sprite_sheet = bundle / "sprite.png", bundle / "sprite-review.png"
+        extraction = None
+        if args.extract_sprite:
+            extraction = {"status": "no_reserved_background" if native_grid else "grid_not_confirmed"}
         repair_image, repair_sheet = bundle / "repaired.png", bundle / "repair-review.png"
         comparison = {"status": "no_reserved_background"} if args.compare_background else None
         with Image.open(cropped) as original, Image.open(cleaned_path) as cleaned:
@@ -190,13 +227,15 @@ def run(args):
                 marked_base = "source" if same_grid else "cleaned"
                 with Image.open(background_mask) as mask:
                     marked = _mark_background(original if same_grid else cleaned, mask)
+                    if args.extract_sprite and native_grid:
+                        extraction = _extract_sprite(cleaned, mask, sprite_path, sprite_sheet)
                     if args.compare_background:
                         with Image.open(regular_palette) as regular:
                             counts = _compare_palettes(regular, cleaned, mask, comparison_sheet, limit)
                         comparison = {"status": "compared", **counts}
                 marked.save(background_review, "PNG")
             if args.repair_pixels:
-                if args.native_size is not None or info["grid_decision"] == "estimate":
+                if native_grid:
                     repairs = propose_repairs(cleaned, background_mask, repair_image, repair_sheet)
                 else:
                     repairs = {"status": "grid_not_confirmed", "changed_pixels": 0}
@@ -220,6 +259,12 @@ def run(args):
             next_step += " Review the proposed pixel changes before accepting repaired.png; cleaned.png is unchanged."
         elif repairs is not None and repairs["status"] == "grid_not_confirmed":
             next_step += " Pixel repair did not run without a native grid; give --native-size W H only if supported by the reference."
+        if sprite_path.is_file():
+            files["sprite_proposal"] = sprite_path.name
+            files["sprite_review"] = sprite_sheet.name
+            next_step += " Check sprite-review.png on both backgrounds for fringes or missing edge pixels."
+        elif extraction is not None:
+            next_step += " No transparent sprite was exported; it requires a credible native grid and a reserved background."
         if info["overlay_marked"]:
             files["grid"] = "grid.png"
         else:
@@ -234,6 +279,8 @@ def run(args):
             report["palette_comparison"] = comparison
         if repairs is not None:
             report["pixel_repair"] = repairs
+        if extraction is not None:
+            report["sprite_extraction"] = extraction
         _write_json(bundle / "report.json", report)
         if destination.exists() or destination.is_symlink():
             raise ValueError("workflow reference output directory already exists")
@@ -264,5 +311,7 @@ def register(sub):
                          help="Compare both palettes on the same grid and color limit; requires --reserve-background.")
     command.add_argument("--repair-pixels", action="store_true",
                          help="Propose isolated interior color fixes on an estimated or specified native grid.")
+    command.add_argument("--extract-sprite", action="store_true",
+                         help="Propose a transparent PNG on a native grid using a reserved background mask.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)
