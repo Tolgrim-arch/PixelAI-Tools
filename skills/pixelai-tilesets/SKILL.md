@@ -107,3 +107,14 @@ omitted defs count as 1. The same seed and ratios produce the same map;
 this is a preference, not a per-map quota. Check the actual density at 1×,
 especially when the map is small. Give the visually quiet tiles most of
 the area so that accents and gameplay sprites have room to read.
+
+## Add a loose material transition without a second outline
+
+In a Wang atlas, use `autotile.shore_fragments` for small opaque fragments
+on the inner material near the boundary, for example
+`"shore_fragments":{"color":"chip","shadow":"chip_shadow","reach":6,"density":65}`.
+Keep the mass and lip readable first. Detached 2–3 px clusters thin out
+away from the boundary; the outer 2px of each tile stay untouched.
+Lower density or reach when you see a stripe rather than a few chips.
+Compare a base render and the textured mosaic at 1× using the same
+`tilecheck` seed. See the [original slate-bank example](../../samples/orilla-de-pizarra/README.md).

@@ -10,6 +10,7 @@ from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.schema import lint_op_fields, lint_post_fields
+from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
 from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
 
@@ -299,6 +300,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                     canvas.blit(defs[def_key], ox + rx_idx * tw, oy + ry_idx * th)
         elif kind == "autotile":
             lip = parse_color(op["lip"], palette) if "lip" in op else None
+            fragments = parse_fragments(op["shore_fragments"], palette) if "shore_fragments" in op else None
             autotile.draw_autotile_atlas(
                 canvas,
                 int(op.get("x", 0)),
@@ -308,6 +310,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 parse_color(op["outer"], palette),
                 lip_color=lip,
                 seed=int(op.get("seed", 42)),
+                shore_fragments=fragments,
             )
         elif kind == "char_rig":
             rig.draw_char_rig(
