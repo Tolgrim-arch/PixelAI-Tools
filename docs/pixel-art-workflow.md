@@ -65,6 +65,13 @@ también la costra o el bisel. Véase el
 [estudio del bistec jugoso](../samples/bistec/estudio-borde/README.md).
 La máscara sin cambios no demuestra que el borde esté bien.
 
+**Regla para cualquier contorno selectivo:** la transición de luz a sombra
+siempre debe verse natural, nunca fuerte ni brusca. Donde gira la forma, usa
+unos pocos píxeles opacos de color intermedio de la misma paleta, sobre el
+perímetro. No ensanches el borde, no añadas una segunda franja ni uses
+suavizado. Comprueba a 1× sobre fondo claro y oscuro; si se ve un corte brusco,
+corrígelo antes de exportar.
+
 ## 4. Valida, exporta y registra
 
 ```sh
