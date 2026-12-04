@@ -352,3 +352,66 @@ def test_mark_changes_reports_native_coordinates_and_explicit_rgba(tmp_path):
         assert img.getpixel((x, y)) == (255, 149, 116)
         assert img.getpixel((x+4, y)) == (246, 212, 108)
         assert img.getpixel((x+8, y)) == (102, 223, 242)
+
+
+def test_value_preview_matches_ramp_and_composites_alpha_before_grayscale(tmp_path):
+    recipe = _spec(tmp_path / "red.json", color="#ff0000")
+    out = tmp_path / "solid.png"
+    result = _preview(recipe, out, "--values", "--background", "#808080", "--zoom", 2)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["values"] == {"metric": "relative luminance (sRGB, D65)",
+                                "context": "context", "scales": [1, 2]}
+    assert not report["approved"]
+    with Image.open(out) as sheet:
+        native_x, zoom_x = sheet.width - 172, sheet.width - 86
+        # Pure red yields 127, not Pillow's default luma value (76).
+        assert sheet.getpixel((native_x + 1, 45)) == (127,) * 3
+        assert sheet.getpixel((native_x + 2, 45)) == (128,) * 3
+        assert {sheet.getpixel((zoom_x + x, y)) for x in (2, 3) for y in (46, 47)} == {(127,) * 3}
+        assert sheet.getpixel((zoom_x + 4, 46)) == (128,) * 3
+
+    # 50%-alpha red over opaque blue displays as (128, 0, 127),
+    # which encodes neutral 70; converting foreground and background first
+    # would instead blend neutral 127 and neutral 76 to about 102.
+    before = _spec(tmp_path / "translucent.json", color="#ff000080")
+    scene = tmp_path / "blue.png"
+    Image.new("RGB", (12, 8), "#0000ff").save(scene)
+    out = tmp_path / "scene.png"
+    result = _preview(recipe, out, "--scene", scene, "--at", 5, 3,
+                      "--against", before, "--values", "--mark-changes", "--zoom", 2)
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["values"]["context"] == "scene"
+    assert payload["comparisons"][0]["pixel_changes"]["counts"]["modified"] == 1
+    with Image.open(out) as sheet:
+        native_x, zoom_x = sheet.width - 362, sheet.width - 276
+        assert sheet.getpixel((84 + 6, 44 + 4)) == (128, 0, 127)
+        assert sheet.getpixel((native_x + 6, 44 + 4)) == (70,) * 3
+        assert sheet.getpixel((native_x + 7, 44 + 4)) == (76,) * 3
+        assert sheet.getpixel((native_x + 6, 44 + 44 + 4)) == (127,) * 3
+        assert {sheet.getpixel((zoom_x + x, y)) for x in (12, 13) for y in (52, 53)} == {(70,) * 3}
+
+
+def test_values_example_recovers_precision_without_changing_the_stroke(tmp_path):
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[1] / "samples" / "estudio-valores"
+    backdrop, out = tmp_path / "muro.png", tmp_path / "review.png"
+    render = subprocess.run(
+        [sys.executable, "-m", "pixelai", "render", str(sample / "muro.json"),
+         "-o", str(backdrop), "--fresh"], capture_output=True, text=True,
+    )
+    assert render.returncode == 0, render.stderr
+    result = _preview(sample / "runa.json", out, "--fresh", "--against",
+                      sample / "runa-isoluminante.json", "--scene", backdrop, "--at", 15, 6, "--values")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["comparisons"][0]["changed_silhouette_pixels"] == 0
+    assert report["comparisons"][0]["changed_visible_pixels"] == 30
+    with Image.open(out) as sheet:
+        # Same stroke and backdrop at the same anchor. On the wall's neutral
+        # field, the old top of the rune matches the adjacent stone exactly.
+        x = sheet.width - (10 + 160 + 10 + 76) + 20
+        assert sheet.getpixel((x, 50)) == sheet.getpixel((x + 1, 50)) == (98,) * 3
+        assert sheet.getpixel((x, 182))[0] > sheet.getpixel((x + 1, 182))[0] + 90

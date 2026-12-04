@@ -79,6 +79,21 @@ y fondo oscuro. Es una composición plana: no prueba colisiones, profundidad
 ni orden de dibujo. Si estás revisando animación, reduce el recorte o usa
 `--frame` para comparar las poses clave.
 
+### ¿El trazo se lee en juego?
+
+Añade `--values` al comparar contra la revisión anterior. La hoja conserva
+el color y presenta dos vistas adicionales, a 1× y con zoom entero. Convierte
+a gris **después** de componer el sprite sobre `--scene` o `--background`, con
+la misma luminancia sRGB de `palette check-ramp`; así se conserva el efecto
+del fondo, incluso en píxeles translúcidos.
+
+Si el trazo se pierde a 1×, prueba primero ajustar la claridad de la tinta,
+no engrosar la línea. Deja menos contraste en los detalles secundarios.
+Compara sin mover el sprite y usa `--mark-changes` si necesitas comprobar que
+solo cambió el color. La [runa sobre un muro](../samples/estudio-valores/README.md)
+muestra este caso con dos recetas editables. No conviertas el arte final a
+gris ni fuerces contraste alto cuando la intención sea sutil.
+
 ### Control del borde manual
 
 Si el contorno ya está dibujado, usa `lineless` para no añadir otro. Conserva

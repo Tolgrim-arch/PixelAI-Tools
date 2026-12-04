@@ -197,6 +197,8 @@ def register(sub, *, preview):
     check.add_argument("--frame", type=int, action="append", help="0-based frame index; repeat to select multiple frames.")
     check.add_argument("--zoom", type=int, default=4, help="Integer nearest-neighbor zoom (2-8, default 4).")
     check.add_argument("--background", help="Context background as #RRGGBB; the dark native view remains available.")
+    check.add_argument("--values", action="store_true",
+                       help="Add native and nearest-neighbor grayscale panels of the composited context.")
     check.add_argument("--scene", help="Native-size single-frame PNG to use for the context views (replaces --background).")
     placement = check.add_mutually_exclusive_group()
     placement.add_argument("--at", type=int, nargs=2, metavar=("X", "Y"),

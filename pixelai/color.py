@@ -143,6 +143,31 @@ def luminance(c: RGBA) -> float:
     return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
 
+def _srgb_to_linear(channel: int) -> float:
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+_SRGB_LINEAR = tuple(map(_srgb_to_linear, range(256)))
+
+
+def relative_y_srgb(color: tuple[int, ...]) -> float:
+    """Relative luminance of encoded sRGB (D65); ignores alpha."""
+    r, g, b = color[:3]
+    return 0.2126 * _SRGB_LINEAR[r] + 0.7152 * _SRGB_LINEAR[g] + 0.0722 * _SRGB_LINEAR[b]
+
+
+def lightness_from_relative_y(y: float) -> float:
+    """CIELAB L* from relative luminance."""
+    return (24389 / 27) * y if y <= 216 / 24389 else 116 * y ** (1 / 3) - 16
+
+
+def gray_from_relative_y(y: float) -> int:
+    """Encode relative luminance as an 8-bit neutral sRGB channel."""
+    encoded = 12.92 * y if y <= 0.0031308 else 1.055 * y ** (1 / 2.4) - 0.055
+    return round(encoded * 255)
+
+
 def lerp_rgba(a: RGBA, b: RGBA, t: float) -> RGBA:
     """Linearly interpolate between two RGBA colors."""
     t = max(0.0, min(1.0, t))

@@ -5,27 +5,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from pixelai.color import parse_color, rgba_to_hex
+from pixelai.color import gray_from_relative_y, lightness_from_relative_y, parse_color, relative_y_srgb, rgba_to_hex
 from pixelai.palettes import get_palette
-
-
-def _relative_y(color):
-    # Convert encoded sRGB to linear light before computing relative Y (D65).
-    def linear(channel):
-        value = channel / 255
-        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
-
-    r, g, b = map(linear, color[:3])
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def _lightness(y):
-    return (24389 / 27) * y if y <= 216 / 24389 else 116 * y ** (1 / 3) - 16
-
-
-def _gray_channel(y):
-    encoded = 12.92 * y if y <= 0.0031308 else 1.055 * y ** (1 / 2.4) - 0.055
-    return round(encoded * 255)
 
 
 def _write_swatch(path, colors, gray, values, flagged):
@@ -64,9 +45,9 @@ def _check(args):
     colors = [parse_color(entry, palette) for entry in entries]
     if any(color[3] != 255 for color in colors):
         raise ValueError("Ramp colors must be opaque; translucent colors depend on their background")
-    relative_y = [_relative_y(color) for color in colors]
-    lightness = [_lightness(y) for y in relative_y]
-    gray = [_gray_channel(y) for y in relative_y]
+    relative_y = [relative_y_srgb(color) for color in colors]
+    lightness = [lightness_from_relative_y(y) for y in relative_y]
+    gray = [gray_from_relative_y(y) for y in relative_y]
     sign = 1 if args.order == "dark-to-light" else -1
     steps = []
     for i, (first, second) in enumerate(zip(lightness, lightness[1:]), start=1):

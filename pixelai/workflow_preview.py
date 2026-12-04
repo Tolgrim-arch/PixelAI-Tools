@@ -1,10 +1,12 @@
 """Contact sheets for quick visual iteration, never an approval record."""
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
+from pixelai.color import gray_from_relative_y, relative_y_srgb
 from pixelai.contour_steps import analyze_steps, parse_step_selection, step_overlay
 from pixelai.filters import outside_background
 
@@ -16,6 +18,17 @@ SUPPORTED_PIXELS = 16_000_000
 def _composite(sprite, background):
     base = Image.new("RGBA", sprite.size, background)
     return Image.alpha_composite(base, sprite).convert("RGB")
+
+
+@lru_cache(maxsize=4096)
+def _neutral(rgb):
+    return gray_from_relative_y(relative_y_srgb(rgb))
+
+
+def _context_values(context):
+    """Remove hue from the displayed, already-composited RGB image."""
+    pixels = getattr(context, "get_flattened_data", context.getdata)
+    return Image.frombytes("L", context.size, bytes(map(_neutral, pixels())))
 
 
 def _shape(sprite):
@@ -162,7 +175,7 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
-                  mark_changes=False):
+                  mark_changes=False, values=False):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -219,6 +232,9 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         (f"{zoom}X {context_label}", max(76, context_width * zoom)),
         (f"{zoom}X Shape", max(64, width * zoom)),
     )
+    if values:
+        columns += (("1X Values", max(76, context_width)),
+                    (f"{zoom}X Values", max(76, context_width * zoom)))
     if clusters:
         columns += ((f"{zoom}X Clusters", max(136, width * zoom)),)
     if selection:
@@ -269,6 +285,9 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
                 for view in (dark, context, silhouette)
             ))
+            if values:
+                gray = _context_values(context)
+                views += (gray, gray.resize((gray.width * zoom, gray.height * zoom), Image.Resampling.NEAREST))
             frame = frames[index] if label == "Current" else previous[index]
             if clusters:
                 marks, findings = _cluster_view(frame)
@@ -318,6 +337,9 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 {"frame": index, "revision": label.lower(), "sprite_top_left": list(offsets[index, label])}
                 for index in indices for label in (("Previous", "Current") if previous is not None else ("Current",))
             ]
+    if values:
+        result["values"] = {"metric": "relative luminance (sRGB, D65)",
+                            "context": context_label.lower(), "scales": [1, zoom]}
     if clusters:
         result["clusters"] = cluster_reviews
     if selection:

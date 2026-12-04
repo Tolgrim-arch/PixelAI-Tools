@@ -198,7 +198,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     result = write_preview(frames, args.output, indices=args.frame, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
-                           clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes)
+                           clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
+                           values=args.values)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))
