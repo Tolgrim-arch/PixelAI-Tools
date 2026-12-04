@@ -109,7 +109,21 @@ def test_reserve_background_keeps_pigment_budget_and_isolates_connected_pixels(t
         "status": "applied", "color": background, "pixels": 32*24-16*12, "other_color_limit": 4,
     }
     assert report["files"]["background"] == "background.png"
-    assert "background.png" in report["next_step"]
+    assert report["files"]["background_review"] == "background-review.png"
+    assert "background-review.png" in report["next_step"]
+    panel = report["review_panels"]["background"]
+    assert panel["base"] == "source"
+    with Image.open(output / "background-review.png") as marked, Image.open(output / "review.png") as sheet:
+        assert marked.size == native.size
+        assert marked.getpixel((0, 0)) != native.getpixel((0, 0))
+        assert marked.getpixel((14, 11)) == native.getpixel((14, 11))
+        assert marked.getchannel("A").tobytes() == native.getchannel("A").tobytes()
+        factor = int(panel["scale"][:-1])
+        x, y, w, h = panel["rect"]
+        assert (w, h) == (32 * factor, 24 * factor)
+        expected = Image.new("RGBA", (w, h), "#22242e")
+        expected.alpha_composite(marked.resize((w, h), Image.Resampling.NEAREST))
+        assert sheet.crop((x, y, x+w, y+h)).tobytes() == expected.tobytes()
     assert set(json.loads((output / "palette.json").read_text())["colors"]) == {background, *swatches}
     with Image.open(output / "background.png") as mask, Image.open(output / "cleaned.png") as clean:
         assert mask.mode == "L" and clean.size == mask.size == native.size
@@ -134,6 +148,8 @@ def test_reserve_background_falls_back_without_all_four_sides(tmp_path):
     assert report["normalize"]["palette_cleanup"]["background"] == {"status": "uncertain_border"}
     assert "background" not in report["files"]
     assert not (reserved / "background.png").exists()
+    assert not (reserved / "background-review.png").exists()
+    assert "background" not in report["review_panels"]
     assert (plain / "cleaned.png").read_bytes() == (reserved / "cleaned.png").read_bytes()
 
 
@@ -167,3 +183,8 @@ def test_reserve_background_runs_after_grid_reconstruction_at_minimum_budget(tmp
         assert clean.size == mask.size == sprite.size
         assert clean.tobytes() == sprite.tobytes()
         assert mask.tobytes().count(255) == 60
+        assert report["review_panels"]["background"]["base"] == "cleaned"
+        with Image.open(output / "background-review.png") as marked:
+            assert marked.size == sprite.size
+            assert marked.getpixel((0, 0)) != clean.getpixel((0, 0))
+            assert marked.getpixel((4, 3)) == clean.getpixel((4, 3))

@@ -27,6 +27,10 @@ El flujo produce:
   la fuente. Revisa que sus líneas coincidan con bordes reales del motivo.
 - `background.png`: aparece solo si se aplicó `--reserve-background`.
   Los píxeles blancos marcan el fondo asignado; los negros quedan fuera.
+- `background-review.png`: la misma máscara en cian sobre la selección
+  original si la retícula se conservó, o sobre la imagen limpia si cambió.
+  La lámina `review.png` incluye una vista reducida o ampliada sin suavizado;
+  abre este PNG para comprobar el marcado a tamaño completo.
 
 Si aparece `palette_only_uncertain_grid`, usa la paleta como estudio o
 vuelve a ejecutar con `--crop X Y W H` sobre una sola pieza. Si sabes su
@@ -56,8 +60,8 @@ transparencia ni cambia el alfa en el paso de paleta. Si falta evidencia de
 fondo plano en algún lado o no se distingue otro motivo, usa la reducción
 normal e informa el motivo en `normalize.palette_cleanup.background.status`.
 
-Compara `review.png` y `background.png`, especialmente en brillos, bordes y
-huecos. Si la máscara se come parte del motivo, repite sin la opción o usa
+En `review.png`, comprueba si el cian invade brillos, bordes o huecos.
+Abre `background-review.png` para revisar el detalle a 1×. Si la máscara se come parte del motivo, repite sin la opción o usa
 `--palette-file` con muestras confiables; la paleta fija es una alternativa,
 no se combina con la reserva. Esta opción no decide la retícula ni recupera
 los colores originales del artista.

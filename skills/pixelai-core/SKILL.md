@@ -63,8 +63,8 @@ An uncertain grid means palette-only output; crop a single motif or give a known
 for color-only edits, and `--palette-file` when you have trustworthy swatches.
 If a noisy flat backdrop is consuming the palette, recrop one motif with
 background visible on all sides and use `--reserve-background` with
-`--output-colors`. The backdrop uses one swatch; inspect `background.png`
-when it exists (white = assigned background). If the mask overlaps the subject,
+`--output-colors`. The backdrop uses one swatch; check the cyan overlay in
+`review.png` and open `background-review.png` for full size. If the mask overlaps the subject,
 retry without reservation or use a fixed palette instead.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual

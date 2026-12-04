@@ -48,15 +48,24 @@ def _fit(image, zoom):
     return preview, "1x" if preview.size == image.size else "overview (reduced)"
 
 
-def _review(source, result, palette, status, metrics, destination):
+def _mark_background(base, mask):
+    """Tint only the opaquely assigned pixels, without moving the mask."""
+    tint = Image.new("RGBA", base.size, "#00d5ee")
+    tint.putalpha(mask.point([0] * 255 + [112]))
+    return Image.alpha_composite(base, tint)
+
+
+def _review(source, result, palette, status, metrics, destination, *, marked=None, marked_base=None):
     previews = (_fit(source, False), _fit(result, True))
     row_h = 36 + max(image.height for image, _ in previews)
     create_native = previews[1][1].endswith("x") and previews[1][1] != "1x"
     native_height = result.height + 27 if create_native else 0
+    marked_preview = _fit(marked, True) if marked is not None else None
+    second_height = max(native_height, marked_preview[0].height + 27 if marked_preview else 0)
     swatch_cols = 16
     swatch_rows = (len(palette) + swatch_cols - 1) // swatch_cols
     width = _PANEL[0] * 2 + 3 * _PAD
-    height = row_h + native_height + _PAD * 3 + 20 + swatch_rows * 15
+    height = row_h + second_height + _PAD * 3 + 20 + swatch_rows * 15
     sheet = Image.new("RGBA", (width, height), _INK)
     draw = ImageDraw.Draw(sheet)
     labels = {
@@ -78,7 +87,14 @@ def _review(source, result, palette, status, metrics, destination):
         draw.text((x, y - 14), "Cleaned reference | 1x", fill=_PAPER)
         sheet.alpha_composite(result, (x, y))
         boxes["native"] = {"scale": "1x", "rect": [x, y, *result.size]}
-    y = row_h + native_height + _PAD * 2
+    if marked_preview:
+        fitted, factor = marked_preview
+        x, y = _PAD, row_h + _PAD + 16
+        label = "Source" if marked_base == "source" else "Cleaned"
+        draw.text((x, y - 14), f"{label}: cyan background | {factor}", fill=_PAPER)
+        sheet.alpha_composite(fitted, (x, y))
+        boxes["background"] = {"scale": factor, "rect": [x, y, *fitted.size], "base": marked_base}
+    y = row_h + second_height + _PAD * 2
     summary = f"Visible RGB colors: {metrics['before']} to {metrics['after']}"
     if background := metrics.get("background"):
         summary += (f" | Background: {background['color']}" if background["status"] == "applied"
@@ -123,13 +139,25 @@ def run(args):
         colors = json.loads(palette.read_text(encoding="utf-8"))
         colors["source"] = source.name
         _write_json(palette, colors)
+        background_review = bundle / "background-review.png"
+        marked = None
+        marked_base = None
         with Image.open(cropped) as original, Image.open(cleaned_path) as cleaned:
-            boxes = _review(original.convert("RGBA"), cleaned.convert("RGBA"), colors["colors"],
-                            status, info["palette_cleanup"], review)
+            original, cleaned = original.convert("RGBA"), cleaned.convert("RGBA")
+            if background_mask.is_file():
+                # The mask is defined on the output grid, never a rescaled source mask.
+                same_grid = info["grid_decision"] == "kept"
+                marked_base = "source" if same_grid else "cleaned"
+                with Image.open(background_mask) as mask:
+                    marked = _mark_background(original if same_grid else cleaned, mask)
+                marked.save(background_review, "PNG")
+            boxes = _review(original, cleaned, colors["colors"], status, info["palette_cleanup"],
+                            review, marked=marked, marked_base=marked_base)
         files = {"review": "review.png", "cleaned": "cleaned.png", "palette": "palette.json", "report": "report.json"}
-        if background_mask.exists():
-            files["background"] = "background.png"
-            next_step += " Check background.png: white marks the pixels assigned to the background swatch."
+        if marked is not None:
+            files["background"] = background_mask.name
+            files["background_review"] = background_review.name
+            next_step += " Cyan in the review marks the assigned background. Inspect background-review.png at full size."
         elif args.reserve_background:
             next_step += " No separate background was reserved; review the regular palette or crop one motif with a flat margin on all sides."
         if info["overlay_marked"]:
