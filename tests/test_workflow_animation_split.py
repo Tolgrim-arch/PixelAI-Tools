@@ -1,0 +1,80 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+from pixelai.workflow_animation_split import _encode
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run(source, regions, out):
+    return subprocess.run([sys.executable, "-m", "pixelai", "workflow", "split-animation",
+                           str(source), "--regions", str(regions), "-o", str(out), "--json"],
+                          cwd=ROOT, capture_output=True, text=True, timeout=20)
+
+
+def test_splits_motion_and_static_without_overwriting(tmp_path):
+    a = Image.new("RGB", (12, 8), "#996622")
+    b, c = a.copy(), a.copy()
+    for frame, x in [(a, 1), (b, 2), (c, 4)]:
+        frame.putpixel((x, 4), (255, 245, 31))
+    src, regions, out = (tmp_path / n for n in ("source.gif", "regions.json", "out"))
+    a.save(src, save_all=True, append_images=[b, c], duration=[70, 90, 110], loop=0)
+    original = src.read_bytes()
+    regions.write_text(json.dumps({"moving": [0, 2, 6, 6], "unchanged": [6, 2, 6, 6]}))
+    r = _run(src, regions, out)
+    assert r.returncode == 0, r.stderr
+    result = json.loads(r.stdout)
+    assert result["duration_ms"] == 270 and result["source_frames"] == 3
+    assert result["outputs"]["moving"]["verification"] == "exact_playback"
+    assert result["outputs"]["unchanged"]["format"] == "PNG"
+    p = result["outputs"]["moving"]["file"]
+    with Image.open(out / p) as exported:
+        assert exported.n_frames == 3 and exported.size == (6, 6)
+        assert exported.info["loop"] == 0
+        exported.seek(1)
+        assert exported.info["duration"] == 90
+        assert exported.convert("RGB").getpixel((2, 2)) == (255, 245, 31)
+    assert src.read_bytes() == original
+    assert _run(src, regions, out).returncode != 0
+    invalid = tmp_path / "invalid"
+    regions.write_text(json.dumps({"../../bad": [0, 0, 4, 4]}))
+    assert _run(src, regions, invalid).returncode != 0
+    assert not invalid.exists()
+
+
+def test_infinite_loop_can_fall_back_to_lossless_apng(tmp_path):
+    a = Image.new("RGBA", (32, 16))
+    a.putdata([(i % 256, i // 256, 80, 255) for i in range(512)])
+    b = a.copy()
+    b.putpixel((7, 8), (9, 27, 17, 255))
+    path, fmt, count = _encode([a, b, b.copy()], [60, 70, 100], 0, tmp_path / "many-colors")
+    assert fmt == "APNG" and count == 2
+    with Image.open(path) as out:
+        assert out.convert("RGBA").tobytes() == a.tobytes()
+        assert out.info["duration"] == 60
+        out.seek(1)
+        assert out.convert("RGBA").tobytes() == b.tobytes()
+        assert out.info["duration"] == 170
+
+
+def test_explicit_matte_patch_is_local_and_recorded(tmp_path):
+    src, regions, out = (tmp_path / n for n in ("source.gif", "regions.json", "out"))
+    a = Image.new("RGB", (10, 8), "#64acc9")
+    a.putpixel((2, 6), (255, 255, 255))
+    a.putpixel((5, 2), (231, 77, 39))
+    b = a.copy()
+    b.putpixel((5, 2), (96, 75, 33))
+    a.save(src, save_all=True, append_images=[b], duration=[70, 90], loop=0)
+    matte = {"rect": [1, 5, 1, 1], "color": "#64acc9"}
+    regions.write_text(json.dumps({"piece": {"crop": [1, 1, 7, 7], "matte_patch": matte}}))
+    r = _run(src, regions, out)
+    assert r.returncode == 0, r.stderr
+    report = json.loads(r.stdout)
+    assert report["outputs"]["piece"]["matte_patch"] == matte
+    with Image.open(out / report["outputs"]["piece"]["file"]) as result:
+        assert result.convert("RGB").getpixel((1, 5)) == (100, 172, 201)
+        assert result.convert("RGB").getpixel((4, 1)) == (231, 77, 39)

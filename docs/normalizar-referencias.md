@@ -162,3 +162,31 @@ interpolación bilineal y guarda una copia JPEG. Compara la limpieza
 contra el original, no contra el JPEG ampliado, y examina por separado
 los bordes y los colores débiles. No incluyas las referencias de
 terceros al publicar una receta.
+
+
+## Separar elementos de un GIF animado
+
+No envíes un GIF animado al flujo estático. Selecciona una caja fija para
+cada motivo, lo bastante grande para contenerlo en **todos** los cuadros.
+Evita incluir etiquetas u otros objetos. Guarda un JSON como
+`{"pocion":[32,40,48,52]}` (coordenadas y tamaño en la fuente) y ejecuta:
+
+```sh
+pixelai workflow split-animation lamina.gif --regions recortes.json -o piezas --json
+```
+
+No hay recorte variable, escalado ni eliminación de fondo. Si una etiqueta
+invade un margen sin tocar el motivo, especifica solo esa zona como
+`{"crop":[32,40,48,52],"matte_patch":{"rect":[4,48,20,4],"color":"#64acc9"}}`.
+La zona del parche se mide dentro del recorte. Es una edición explícita,
+se registra en el informe y no debe cubrir ningún píxel del sprite.
+PixelBot compara
+los píxeles visibles y la duración de cada estado del recorte al decodificar
+el resultado. Puede fusionar cuadros consecutivos idénticos sin acortar
+el tiempo de pantalla. Guarda GIF solo si pasa esa comparación; para bucles
+infinitos prueba PNG animado (APNG) sin pérdida si GIF cambia colores. Una
+región que no se mueve se exporta como PNG estático y se marca en el informe.
+El fuente y las carpetas existentes nunca se sobrescriben. El informe
+diferencia la cantidad original y exportada de cuadros.
+Consulta el [formato PNG animado en Pillow](https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html#apng-sequences)
+para los detalles del formato y la reproducción.

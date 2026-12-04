@@ -78,4 +78,7 @@ review `sprite-repaired.png` separately before choosing it over `sprite.png`.
 Compare small details at 1× before making an original recipe; never publish the
 private reference or treat the workflow as an approval gate. For individual
 controls and batch use, use `pixelai normalize`.
+Split animated GIF sheets with `pixelai workflow split-animation` and fixed
+named crop boxes covering the full motion; never send them through still normalization.
+Check the playback report and keep any APNG fallback animated.
 See the [reference workflow](../../docs/normalizar-referencias.md).
