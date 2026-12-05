@@ -86,6 +86,14 @@ pixels, or the reverse. `atlas_pixel` locates the suspect in the input;
 bottom-left, bottom-right). Inspect before editing: empty results do not
 rule out color breaks, intentional translucency or larger holes.
 
+For opaque ground, add `--corner-color` alongside `--corner-focus`.
+Cyan ticks show a single opaque pixel that differs strongly from all
+eight neighboring pixels, but only when the neighbors are close to
+one another in color. An ordinary boundary between strongly different
+materials does not meet that condition. `color_evidence` reports the
+closest color jump and the largest jump within the ring. An intentional
+glint can still be flagged: inspect it at 1× before changing anything.
+
 For a single repeatable tile, add `--center-seams`. Compare
 `seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
 now meet inside the tile, without guide marks or filtering. Find the first

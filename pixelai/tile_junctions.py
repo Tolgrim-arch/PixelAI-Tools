@@ -1,8 +1,14 @@
-"""Read-only review of isolated binary-alpha pixels at legal Wang16 crossings."""
+"""Read-only review of isolated alpha and opaque color pixels at legal Wang16 crossings."""
 
-from itertools import product
+from itertools import combinations, product
 
 from PIL import Image, ImageDraw
+
+from pixelai.tile_seam_profile import edge_delta
+
+
+_RING_OFFSETS = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy)
+_COLOR_RULE = {"max_ring_delta": 10, "min_center_delta": 16, "min_excess_over_ring": 12}
 
 
 def wang_mask(corners, x, y):
@@ -19,22 +25,44 @@ def _source_coords(x, y, w, h):
     return 2 * (y >= 0) + (x >= 0), x % w, y % h
 
 
-def _isolated_pixels(tiles, masks):
-    """Require the full ring of eight neighbors to have the opposite binary alpha."""
+def _color_evidence(center, ring):
+    """Use a tight ring so material boundaries are not treated like isolated dots."""
+    if center[3] != 255 or any(p[3] != 255 for p in ring):
+        return None
+    colors = sorted(set(ring))
+    if center in colors:
+        return None
+    nearest = min(edge_delta(center, p) for p in colors)
+    if nearest < _COLOR_RULE["min_center_delta"]:
+        return None
+    ring_delta = max((edge_delta(a, b) for a, b in combinations(colors, 2)), default=0)
+    if ring_delta > _COLOR_RULE["max_ring_delta"] or nearest < ring_delta + _COLOR_RULE["min_excess_over_ring"]:
+        return None
+    return {"nearest_color_delta": round(nearest, 3), "ring_color_delta": round(ring_delta, 3)}
+
+
+def _isolated_pixels(tiles, masks, include_color):
+    """Inspect the full ring of eight neighbors for an isolated pixel."""
     w, h = tiles[0].size
 
-    def alpha(x, y):
+    def pixel(x, y):
         quadrant, tx, ty = _source_coords(x, y, w, h)
-        return tiles[masks[quadrant]].getpixel((tx, ty))[3]
+        return tiles[masks[quadrant]].getpixel((tx, ty))
 
     for x, y in ((-1, -1), (0, -1), (-1, 0), (0, 0)):
-        value = alpha(x, y)
+        center = pixel(x, y)
+        value = center[3]
         if value not in (0, 255):
             continue
-        if all(alpha(x + dx, y + dy) == 255 - value
-               for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy):
-            q, tx, ty = _source_coords(x, y, w, h)
-            yield ("hole" if value == 0 else "speck"), masks[q], tx, ty, x, y
+        ring = [pixel(x + dx, y + dy) for dx, dy in _RING_OFFSETS]
+        if all(p[3] == 255 - value for p in ring):
+            kind, evidence = ("hole" if value == 0 else "speck"), None
+        elif include_color and (evidence := _color_evidence(center, ring)):
+            kind = "color_outlier"
+        else:
+            continue
+        q, tx, ty = _source_coords(x, y, w, h)
+        yield kind, masks[q], tx, ty, x, y, evidence
 
 
 def _crossing_crop(tiles, masks, radius):
@@ -47,20 +75,24 @@ def _crossing_crop(tiles, masks, radius):
     return art
 
 
-def _save_sheet(tiles, findings, radius, destination):
+def _save_sheet(tiles, findings, radius, destination, include_color):
     zoom, card_w, card_h = 4, 192, 132
     cols = min(3, max(1, len(findings)))
     rows = (max(1, len(findings)) + cols - 1) // cols
     sheet = Image.new("RGBA", (max(290, cols * card_w), 32 + rows * card_h), "#22242e")
     draw = ImageDraw.Draw(sheet)
-    draw.text((12, 10), "Wang16 crossings | isolated alpha pixels", fill="#ede9df")
+    title = "Wang16 crossings | alpha and color" if include_color else "Wang16 crossings | isolated alpha pixels"
+    draw.text((12, 10), title, fill="#ede9df")
     if not findings:
-        draw.text((12, 43), "No isolated binary-alpha corners found.", fill="#bcd2f2")
+        summary = "No isolated corner pixels found." if include_color else "No isolated binary-alpha corners found."
+        draw.text((12, 43), summary, fill="#bcd2f2")
         draw.text((12, 61), "Still check colors and shapes in the mosaic.", fill="#ede9df")
     for i, item in enumerate(findings):
         x, y = 12 + i % cols * card_w, 33 + i // cols * card_h
         xx, yy = item["atlas_pixel"]
-        draw.text((x, y), f"{item['kind']} at ({xx}, {yy}) | tile {item['tile']}", fill="#f6d46c")
+        is_color = item["kind"] == "color_outlier"
+        marker, label = ("#7be4ff", "color spot") if is_color else ("#f6d46c", item["kind"])
+        draw.text((x, y), f"{label} at ({xx}, {yy}) | tile {item['tile']}", fill=marker)
         a, b, c, d = item["masks"]
         draw.text((x, y + 15), f"Tiles {a},{b}/{c},{d} | {item['arrangement_count']} cases", fill="#bcd2f2")
         art = _crossing_crop(tiles, item["masks"], radius)
@@ -77,32 +109,38 @@ def _save_sheet(tiles, findings, radius, destination):
         panel.alpha_composite(art.resize(panel.size, Image.Resampling.NEAREST))
         sheet.paste(panel, (left, top))
         px, py = ((radius + offset) * zoom + zoom // 2 for offset in item["junction_offset"])
-        draw.line((left - 7, top + py, left - 3, top + py), fill="#f6d46c", width=2)
-        draw.line((left + px, top + panel.height + 2, left + px, top + panel.height + 6), fill="#f6d46c", width=2)
+        draw.line((left - 7, top + py, left - 3, top + py), fill=marker, width=2)
+        draw.line((left + px, top + panel.height + 2, left + px, top + panel.height + 6), fill=marker, width=2)
         item["zoom_rect"] = [left, top, panel.width, panel.height]
     sheet.save(destination)
 
 
-def review_crossings(tiles, limit, destination):
+def review_crossings(tiles, limit, destination, *, include_color=False):
     w, h = tiles[0].size
     radius = min(8, w, h)
     groups = {}
     total = flagged = 0
     for masks in _legal_crossings():
         total += 1
-        findings = list(_isolated_pixels(tiles, masks))
+        findings = list(_isolated_pixels(tiles, masks, include_color))
         flagged += bool(findings)
-        for kind, tile, x, y, dx, dy in findings:
+        for kind, tile, x, y, dx, dy, evidence in findings:
             key = kind, tile, x, y
             if key not in groups:
                 groups[key] = {"kind": kind, "tile": tile, "tile_pixel": [x, y],
                                "atlas_pixel": [tile % 4 * w + x, tile // 4 * h + y],
                                "masks": list(masks), "junction_offset": [dx, dy], "arrangement_count": 0}
+                if evidence is not None:
+                    groups[key]["color_evidence"] = evidence
             groups[key]["arrangement_count"] += 1
     ranked = sorted(groups.values(), key=lambda item: (-item["arrangement_count"], item["tile"], item["tile_pixel"]))
     shown = ranked[:limit]
-    _save_sheet(tiles, shown, radius, destination)
-    return {"image": destination.name, "zoom": 4, "crop_radius": radius,
+    _save_sheet(tiles, shown, radius, destination, include_color)
+    report = {"image": destination.name, "zoom": 4, "crop_radius": radius,
             "legal_arrangements": total, "flagged_arrangements": flagged,
             "distinct_atlas_pixels": len(ranked), "findings": shown,
             "warning": "Only isolated binary-alpha corner pixels are flagged; inspect before editing."}
+    if include_color:
+        report["color_rule"] = dict(_COLOR_RULE)
+        report["warning"] = "Only isolated alpha and opaque color outliers are flagged; inspect before editing."
+    return report

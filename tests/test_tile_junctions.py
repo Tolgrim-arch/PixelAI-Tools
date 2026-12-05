@@ -79,3 +79,52 @@ class WangCornerReviewTest(unittest.TestCase):
                     self.assertEqual(findings[0]["junction_offset"], [0, 0])
             with self.assertRaisesRegex(ValueError, "requires --mode wang16"):
                 diagnose_tiles(source, root / "invalid", corner_focus=1)
+
+    def test_color_mode_flags_a_spot_but_not_an_opaque_material_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "opaque.png"
+            base_color = (68, 104, 94, 255)
+            other_material = (180, 114, 50, 255)
+            atlas = Image.new("RGBA", (32, 32), base_color)
+            atlas.putpixel((15, 23), (224, 192, 107, 255))  # One contrasting point on tile 9.
+            # The right half of tile 5 is a continuous second material.
+            atlas.paste(other_material, (12, 8, 16, 16))
+            atlas.save(source)
+            original = source.read_bytes()
+            alpha = diagnose_tiles(source, root / "alpha", "wang16", 8, corner_focus=4)
+            self.assertEqual(alpha["corner_focus"]["findings"], [])
+            output = root / "color"
+            result = subprocess.run(
+                [sys.executable, "-m", "pixelai", "tilecheck", str(source), "--mode", "wang16",
+                 "--tile-size", "8", "--corner-focus", "4", "--corner-color", "--output", str(output), "--json"],
+                capture_output=True, text=True, timeout=20, check=True,
+            )
+            report = json.loads(result.stdout)
+            check = report["corner_focus"]
+            finding, = check["findings"]
+            self.assertEqual(finding["kind"], "color_outlier")
+            self.assertEqual(finding["atlas_pixel"], [15, 23])
+            evidence = finding["color_evidence"]
+            self.assertGreaterEqual(evidence["nearest_color_delta"], check["color_rule"]["min_center_delta"])
+            self.assertLessEqual(evidence["ring_color_delta"], check["color_rule"]["max_ring_delta"])
+            self.assertGreater(check["flagged_arrangements"], 0)
+            self.assertEqual(report["status"], "needs_visual_review")
+            with Image.open(output / check["image"]) as sheet:
+                x, y, w, h = finding["zoom_rect"]
+                self.assertEqual(sheet.getpixel((x + 29, y + 29)), (224, 192, 107, 255))
+                self.assertEqual(sheet.getpixel((x + 30, y + h + 4)), (123, 228, 255, 255))
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_color_detector_accepts_tight_variation_but_not_translucency_or_shading(self):
+        from pixelai.tile_junctions import _color_evidence
+
+        dark = (50, 50, 50, 255)
+        light = (155, 155, 155, 255)
+        ring = [dark] * 7 + [(54, 54, 54, 255)]
+        self.assertIsNotNone(_color_evidence(light, ring))
+        self.assertIsNone(_color_evidence((60, 60, 60, 255), ring))
+        self.assertIsNone(_color_evidence(light, [dark] * 7 + [(90, 90, 90, 255)]))
+        self.assertIsNone(_color_evidence(light, [dark] * 7 + [(54, 54, 54, 128)]))
+        with self.assertRaisesRegex(ValueError, "requires --corner-focus"):
+            diagnose_tiles("not-opened.png", "not-created", "wang16", 8, corner_color=True)

@@ -191,7 +191,7 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False, corner_focus=None):
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False, corner_focus=None, corner_color=False):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
     if mode != "repeat" and (center_seams or seam_profile):
@@ -207,6 +207,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         raise ValueError("--focus-distinct requires --mode wang16 and --focus N")
     if corner_focus is not None and (mode != "wang16" or type(corner_focus) is not int or not 1 <= corner_focus <= 16):
         raise ValueError("--corner-focus requires --mode wang16 and a count from 1 to 16")
+    if corner_color and corner_focus is None:
+        raise ValueError("--corner-color requires --corner-focus N")
     rank_by_span = focus_by == "span"
     with Image.open(source) as image:
         texture = image.convert("RGBA")
@@ -307,7 +309,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                 if min(width, height) < 3:
                     report["focus"]["note"] = "Span ranking needs at least three pixels across a seam."
         if corner_focus is not None:
-            report["corner_focus"] = review_crossings(tiles, corner_focus, bundle / "corner_focus.png")
+            report["corner_focus"] = review_crossings(tiles, corner_focus, bundle / "corner_focus.png",
+                                                         include_color=corner_color)
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}
@@ -328,6 +331,8 @@ def register(sub):
                         help="Wang16 with --focus: show one representative per matching border pair.")
     parser.add_argument("--corner-focus", type=int, metavar="N",
                         help="Wang16: review up to N (1-16) isolated alpha pixels where four tiles meet.")
+    parser.add_argument("--corner-color", action="store_true",
+                        help="With --corner-focus, also flag opaque color spots against a consistent neighborhood.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--seam-profile", action="store_true",
@@ -338,7 +343,7 @@ def register(sub):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
                                         center_seams=args.center_seams, seam_profile=args.seam_profile,
                                         focus_by=args.focus_by, focus_distinct=args.focus_distinct,
-                                        corner_focus=args.corner_focus)))
+                                        corner_focus=args.corner_focus, corner_color=args.corner_color)))
         return 0
 
     parser.set_defaults(func=run)
