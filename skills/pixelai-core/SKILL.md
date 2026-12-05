@@ -59,7 +59,9 @@ python -m pixelai guide
 For enlarged/blurry references, start with `pixelai workflow repair-reference`.
 It requires a smaller reconstructed grid, so color-only cleanup cannot pass
 as a repair. Use `--native-size W H` for verified still grids, or `--frame N`
-and per-region `native_size` for GIFs. If softened GIFs may have lost details,
+and per-region `native_size` for GIFs. Use `--review-grid` on GIFs to compare
+the actual sampling cuts with source edges before accepting the grid.
+If softened GIFs may have lost details,
 run with `--compare-matte`. Review the changed cells against the source at 1×;
 the candidate can retain halos and does not replace the cleaned PNG.
 To carry over only intentional accents, list their native [x,y] cells in

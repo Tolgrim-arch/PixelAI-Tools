@@ -24,10 +24,12 @@ def run(args):
         return workflow_animation_split.run(Namespace(
             image=args.image, output=args.output, json=args.json, regions=args.regions,
             still=args.frame, still_colors=args.output_colors, clean_matte_fringe=True,
-            require_reconstructed_grid=True, compare_matte=args.compare_matte,
+            require_reconstructed_grid=True, compare_matte=args.compare_matte, review_grid=args.review_grid,
         ))
     if args.compare_matte:
         raise ValueError("--compare-matte requires an animated GIF with --frame and --regions")
+    if args.review_grid:
+        raise ValueError("--review-grid is for animated GIFs; still repairs already produce grid.png")
     if args.frame is not None or args.regions is not None:
         raise ValueError("--frame and --regions are for animated GIFs; use --crop for a still")
     return workflow_reference.run(Namespace(
@@ -52,5 +54,7 @@ def register(sub):
                          help="Maximum visible palette colors after reconstruction (2-64, default: 48).")
     command.add_argument("--compare-matte", action="store_true",
                          help="For GIF references, show where an exact-color matte variant changes the repaired PNG.")
+    command.add_argument("--review-grid", action="store_true",
+                         help="For GIF references, save the sampled grid and a source/PNG review for each crop.")
     command.add_argument("--json", action="store_true", help="Print the report as JSON.")
     command.set_defaults(func=run)

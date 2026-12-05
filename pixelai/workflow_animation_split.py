@@ -8,9 +8,9 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops, ImageFilter, ImageSequence
 
-from pixelai.grid_detect import GridDetectionResult
 from pixelai.grid_reconstruct import flat_background_mask, two_stage_reconstruct
 from pixelai.reference_palette import clean_palette, visible_rgb_count
+from pixelai.workflow_grid_review import manual_crop_grid, write_grid_review
 
 
 def _box(rect, size, label):
@@ -129,8 +129,7 @@ def _crop(composite, box, patch):
 def _fit_still_grid(crop, native):
     if native is None or crop.size == native:
         return crop
-    cols, rows = native
-    grid = GridDetectionResult(crop.width / cols, crop.height / rows, cols, rows, 0, 0, "native_size", "manual")
+    grid = manual_crop_grid(crop.size, native)
     return two_stage_reconstruct(crop, grid, snap_cuts=False, color_mode="center")
 
 
@@ -368,6 +367,7 @@ def run(args):
         size = gif.size
         regions, boxes = _regions(args.regions, size)
         compare_matte = getattr(args, "compare_matte", False)
+        review_grid = getattr(args, "review_grid", False)
         matte_cells = _matte_cells(regions, boxes, compare_matte)
         n, loop = gif.n_frames, gif.info.get("loop")
         if not 2 <= n <= 512 or n * size[0] * size[1] > 80_000_000:
@@ -408,7 +408,7 @@ def run(args):
         for name, frames in pieces.items():
             selection = regions[name]
             if args.still is not None:
-                original = frames[0].copy() if compare_matte else None
+                original = frames[0].copy() if compare_matte or review_grid else None
                 image, metrics = _clean_still(frames[0], color_limit, name,
                                               clean_fringe=args.clean_matte_fringe, native=boxes[name][2])
                 path = bundle / f"{name}.png"
@@ -430,7 +430,15 @@ def run(args):
                     metrics["grid_review"] = "source_scale_not_reconstructed"
                 metrics["output_size"] = list(image.size)
                 outputs[name]["cleanup"] = metrics
-                if original is not None:
+                if review_grid:
+                    subdir = bundle / "_grid_review" / name
+                    geometry = write_grid_review(subdir, original, image, native=boxes[name][2],
+                                                 frame=args.still, patched=boxes[name][1] is not None)
+                    for key in ("overlay", "comparison"):
+                        if key in geometry:
+                            geometry[key] = (subdir / geometry[key]).relative_to(bundle).as_posix()
+                    outputs[name]["geometry_review"] = geometry
+                if compare_matte:
                     outputs[name]["matte_comparison"] = _compare_matte(
                         bundle, name, original, image, metrics, color_limit, boxes[name][2], matte_cells.get(name, ()))
             if isinstance(selection, dict) and "matte_patch" in selection:

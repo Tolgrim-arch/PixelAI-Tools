@@ -243,3 +243,33 @@ def test_restore_matte_cells_copies_only_selected_pixels(tmp_path):
         result = run_selection(invalid, coords, *flags)
         assert result.returncode != 0 and message in result.stderr
         assert not invalid.exists()
+
+
+def test_review_grid_shows_fractional_cuts_without_changing_repair(tmp_path):
+    src, regions = tmp_path / "source.gif", tmp_path / "regions.json"
+    first = Image.new("RGB", (12, 10), "#64acc9")
+    first.paste("#d26b31", (3, 2, 9, 8))
+    second = first.copy()
+    second.putpixel((5, 5), (219, 84, 41))
+    frames = [frame.resize((77, 61), Image.Resampling.BILINEAR) for frame in (first, second)]
+    frames[0].save(src, save_all=True, append_images=frames[1:], duration=[60, 90], loop=0)
+    original = src.read_bytes()
+    regions.write_text(json.dumps({"piece": {"crop": [0, 0, 77, 61], "native_size": [12, 10]}}))
+    standard, review = tmp_path / "standard", tmp_path / "review"
+    assert _run(src, standard, "--frame", 1, "--regions", regions).returncode == 0
+    result = _run(src, review, "--frame", 1, "--regions", regions, "--review-grid")
+    assert result.returncode == 0, result.stderr
+    item = json.loads(result.stdout)["outputs"]["piece"]["geometry_review"]
+    assert item["status"] == "review_required" and item["source_frame"] == 1
+    assert item["source_size"] == [77, 61] and item["native_size"] == [12, 10]
+    assert item["step"] == [6.4167, 6.1] and item["offset"] == [0, 0]
+    with Image.open(review / item["overlay"]) as overlay, Image.open(src) as gif:
+        gif.seek(1)
+        frame = gif.convert("RGB")
+        assert overlay.size == frame.size
+        assert overlay.getpixel((13, 3)) != frame.getpixel((13, 3))
+        assert overlay.getpixel((12, 3)) == frame.getpixel((12, 3))
+    with Image.open(review / item["comparison"]) as sheet:
+        assert sheet.width >= 3 * 12 * item["display_zoom"]
+    assert (review / "piece.png").read_bytes() == (standard / "piece.png").read_bytes()
+    assert src.read_bytes() == original

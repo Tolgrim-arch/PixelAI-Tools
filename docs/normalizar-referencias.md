@@ -229,6 +229,15 @@ sobre fondo claro y oscuro antes de aceptar. El informe identifica la
 retícula de la fuente, las dimensiones del recorte, la paleta y los píxeles
 de borde eliminados. No llames nativa a esta retícula sin comprobarla.
 
+En GIF, añade `--review-grid` a `repair-reference` para revisar cada recorte
+antes de darlo por listo. Abre `_grid_review/<nombre>/grid.png`: las líneas
+marcan los cortes que realmente usó PixelBot, incluidas escalas fraccionarias.
+`review.png` compara el recorte fuente y el PNG a igual tamaño y muestra
+el PNG a 1× sobre claro y oscuro. En el informe, `geometry_review` registra
+el paso horizontal y vertical, el cuadro y si el recorte incluye un
+`matte_patch`. Si las líneas se desvían de los bordes, ajusta el recorte o
+`native_size` y vuelve a revisar; la lámina no certifica la retícula.
+
 Para un GIF ampliado con suavizado, añade `--compare-matte` si faltan
 acentos de un píxel:
 
