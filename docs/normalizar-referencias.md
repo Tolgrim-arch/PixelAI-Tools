@@ -204,7 +204,8 @@ comprobado por recorte, por ejemplo
 `{"objeto":{"crop":[24,32,96,72],"native_size":[32,24]}}`. Retira el
 fondo antes de reconstruir las celdas cuando las muestras estén mezcladas,
 para no volver a teñir el contorno. Si reducir al tamaño pedido y reampliar
-por vecino más cercano reproduce exactamente el recorte, PixelBot solo
+por vecino más cercano reproduce exactamente el recorte (también con un
+factor fraccionario), PixelBot solo
 borra el color exacto del fondo conectado al borde. Así conserva detalles
 de poco contraste y píxeles separados. El informe lo indica con
 `matte_cleanup: exact_grid_color`; un recorte interpolado puede seguir

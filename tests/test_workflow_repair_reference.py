@@ -95,6 +95,35 @@ def test_exact_scaled_gif_preserves_detached_low_contrast_pixels(tmp_path):
     assert src.read_bytes() == original
 
 
+def test_fractional_nearest_gif_keeps_faint_cells_and_counts_source_pixels(tmp_path):
+    src, regions, output = (tmp_path / name for name in ("fractional.gif", "regions.json", "repair"))
+    matte, accent = (100, 172, 201), (92, 153, 183)
+    native = Image.new("RGB", (12, 10), matte)
+    native.paste("#d26b31", (3, 3, 8, 8))
+    native.putpixel((9, 2), accent)
+    native.putpixel((10, 5), accent)
+    other = native.copy()
+    other.putpixel((9, 2), (202, 77, 113))
+    large = [frame.resize((47, 39), Image.Resampling.NEAREST) for frame in (native, other)]
+    large[0].save(src, save_all=True, append_images=large[1:], duration=[60, 90], loop=0)
+    regions.write_text(json.dumps({"signal": {"crop": [0, 0, 47, 39], "native_size": [12, 10]}}))
+
+    result = _run(src, output, "--frame", 0, "--regions", regions)
+    assert result.returncode == 0, result.stderr
+    metrics = json.loads(result.stdout)["outputs"]["signal"]["cleanup"]
+    assert metrics["matte_cleanup"] == "exact_grid_color"
+    assert metrics["cleared_pixels"] == dict((color, count) for count, color in large[0].getcolors())[matte]
+    assert metrics["fringe_pixels_removed"] == 0
+    expected = native.convert("RGBA")
+    for y in range(expected.height):
+        for x in range(expected.width):
+            if native.getpixel((x, y)) == matte:
+                expected.putpixel((x, y), (0, 0, 0, 0))
+    with Image.open(output / "signal.png") as repaired:
+        assert repaired.size == expected.size
+        assert repaired.tobytes() == expected.tobytes()
+
+
 def test_nonuniform_gif_cells_keep_heuristic_cleanup(tmp_path):
     src, regions, output = (tmp_path / n for n in ("sheet.gif", "regions.json", "repaired"))
     first = Image.new("RGB", (36, 30), "#64acc9")

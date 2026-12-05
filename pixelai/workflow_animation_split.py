@@ -134,11 +134,8 @@ def _fit_still_grid(crop, native):
 
 
 def _exact_still_grid(crop, native):
-    """Return the native cells only if integer nearest-neighbor recreates the crop."""
+    """Return native cells only if nearest-neighbor recreates every source pixel."""
     if native is None or native == crop.size:
-        return None
-    cols, rows = native
-    if crop.width % cols or crop.height % rows:
         return None
     reduced = crop.resize(native, Image.Resampling.NEAREST)
     restored = reduced.resize(crop.size, Image.Resampling.NEAREST)
@@ -189,7 +186,7 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte
     # of interpolation. Strip only the exact border-connected matte color.
     exact = _exact_still_grid(crop, native)
     matte_cleanup = "estimated_fringe" if clean_fringe else "tolerant_color"
-    cleared_scale = 1
+    source_size = crop.size
     tolerance = 34 if clean_fringe else 22
     if exact_matte_only:
         matte_cleanup = "exact_color_only"
@@ -201,13 +198,15 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte
         tolerance = 0.5  # RGB is integral: only identical pixels can match.
         # The backdrop detector needs at least three samples along both axes.
         if min(exact.size) >= 3:
-            cleared_scale = (crop.width // exact.width) * (crop.height // exact.height)
             crop = exact
     color, matte = flat_background_mask(crop, conservative=True, tolerance=tolerance)
     fringe = []
     cleared = matte.count(255)
     if cleared:
         mask = Image.frombytes("L", crop.size, bytes(matte))
+        if mask.size != source_size:
+            # Fractional nearest-neighbor enlargements give cells unequal areas.
+            cleared = mask.resize(source_size, Image.Resampling.NEAREST).histogram()[255]
         if clean_fringe:
             fringe = _matte_fringe(crop, color, mask)
         crop.paste((0, 0, 0, 0), (0, 0, *crop.size), mask)
@@ -234,7 +233,11 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte
                alpha.crop((0, 0, 1, h)), alpha.crop((w - 1, 0, w, h)))
         if any(edge.getbbox() is not None for edge in rim):
             raise ValueError(f"{name}: no flat backdrop or transparent margin; adjust the region")
-    crop = _fit_still_grid(crop, native)
+    if exact is None:
+        crop = _fit_still_grid(crop, native)
+    elif crop.size != native:
+        # Narrow exact grids detected their backdrop at source scale.
+        crop = crop.resize(native, Image.Resampling.NEAREST)
     if crop.getchannel("A").getbbox() is None:
         raise ValueError(f"{name}: no visible subject after clearing the backdrop and fitting the grid")
     cleaned = clean_palette(crop, limit, None)
@@ -244,7 +247,7 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte
                   for i, a in zip(range(0, len(raw_before), 4), alpha, strict=True))
     return cleaned, {
         "grid": "source_pixels", "matte_cleanup": matte_cleanup,
-        "cleared_pixels": cleared * cleared_scale, "fringe_pixels_removed": len(fringe),
+        "cleared_pixels": cleared, "fringe_pixels_removed": len(fringe),
         "colors_before": visible_rgb_count(crop),
         "colors_after": visible_rgb_count(cleaned), "foreground_pixels_recolored": changed,
         "alpha_box": list(cleaned.getchannel("A").getbbox()),
