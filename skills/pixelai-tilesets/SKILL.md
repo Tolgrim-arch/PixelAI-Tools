@@ -68,6 +68,15 @@ not count as one run: the next neighbors along that edge may differ.
 Check whether the stripe breaks a material or cluster before editing.
 Use default peak ranking as well to catch single-pixel errors.
 
+If many legal Wang16 pairs show the same problem, add `--focus-distinct`
+to either ranking. It keeps one representative for each pair of matching
+two-pixel-deep border strips, including the first inside row or column
+on each side. Fully transparent pixels are compared by visibility, not
+hidden RGB. Read `same_border_pairs` in `seams.json` to find every grouped
+pair and its rectangle in the native comparison sheets. The interiors
+may still differ. Check the mosaic for missed shape and pattern changes;
+the option does not remove tiles or legal pairs.
+
 For a single repeatable tile, add `--center-seams`. Compare
 `seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
 now meet inside the tile, without guide marks or filtering. Find the first

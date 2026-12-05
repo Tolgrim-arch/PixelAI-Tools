@@ -9,7 +9,7 @@ import unittest
 
 from PIL import Image
 
-from pixelai.tileqa import diagnose_tiles, legal_neighbor
+from pixelai.tileqa import _border_signature, diagnose_tiles, legal_neighbor
 
 
 class TileQATest(unittest.TestCase):
@@ -136,6 +136,60 @@ class TileQATest(unittest.TestCase):
                 self.assertEqual(sheet.crop((nx, ny, nx + nw, ny + nh)).tobytes(), assembled.tobytes())
             self.assertEqual(report["status"], "needs_visual_review")
             self.assertEqual(source.read_bytes(), original)
+
+    def test_distinct_focus_frees_a_slot_without_removing_any_legal_pairs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            atlas = Image.new("RGBA", (64, 64), (63, 98, 85, 255))
+            for y in range(4, 11):
+                for x in (14, 15):
+                    atlas.putpixel((x, y), (107, 144, 119, 255))
+            for y in range(7, 11):
+                for x in (46, 47):
+                    atlas.putpixel((x, y), (94, 123, 99, 255))
+            # Different interior, identical two-column strips. This pair still has its own native view.
+            atlas.putpixel((24, 24), (111, 138, 112, 255))
+            source = root / "atlas.png"
+            atlas.save(source)
+            original = source.read_bytes()
+            base = [sys.executable, "-m", "pixelai", "tilecheck", str(source),
+                    "--mode", "wang16", "--tile-size", "16", "--json", "--focus", "2", "--focus-by", "span"]
+            regular = subprocess.run(base + ["--output", str(root / "all")], capture_output=True, text=True,
+                                     timeout=20, check=True)
+            grouped = subprocess.run(base + ["--focus-distinct", "--output", str(root / "grouped")],
+                                     capture_output=True, text=True, timeout=20, check=True)
+            before, after = json.loads(regular.stdout), json.loads(grouped.stdout)
+            self.assertEqual(before["legal_seams"], after["legal_seams"])
+            self.assertEqual(len(after["legal_seams"]), 128)
+            self.assertEqual([s["first"] for s in before["focus"]["ranked_pairs"]], [0, 0])
+            first, next_group = after["focus"]["ranked_pairs"]
+            self.assertEqual((first["first"], next_group["first"]), (0, 2))
+            self.assertEqual(first["span_profile"]["longest_span"], 7)
+            self.assertEqual(next_group["span_profile"]["longest_span"], 4)
+            members = first["same_border_pairs"]
+            self.assertEqual(len(members), 4)
+            expected = [s for s in after["legal_seams"] if s["axis"] == "horizontal" and s["first"] == 0]
+            self.assertEqual(members, [{k: s[k] for k in ("first", "second", "comparison")} for s in expected])
+            self.assertTrue(all(legal_neighbor(s["first"], s["second"], first["axis"]) for s in members))
+            grouping = after["focus"]["grouping"]
+            self.assertEqual(grouping["pixels_deep_per_tile"], 2)
+            self.assertLess(grouping["distinct_borders"], grouping["eligible_pairs"])
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual((root / "all/mosaic.png").read_bytes(), (root / "grouped/mosaic.png").read_bytes())
+
+    def test_distinct_signature_keeps_adjacent_contrast_and_ignores_hidden_rgb(self):
+        tile = Image.new("RGBA", (4, 4), "black")
+        tile.putpixel((0, 1), (226, 9, 32, 0))
+        other = tile.copy()
+        other.putpixel((0, 1), (3, 88, 125, 0))
+        edge = _border_signature(tile, "horizontal", False)
+        self.assertEqual(edge, _border_signature(other, "horizontal", False))
+        other.putpixel((1, 1), (122, 157, 56, 128))
+        self.assertNotEqual(edge, _border_signature(other, "horizontal", False))
+        self.assertEqual(_border_signature(tile, "horizontal", True),
+                         _border_signature(other, "horizontal", True))
+        with self.assertRaisesRegex(ValueError, "requires --mode wang16 and --focus"):
+            diagnose_tiles("not-opened.png", "not-created", focus=1, focus_distinct=True)
 
     def test_vertical_trace_and_wrapped_repeat_trace(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -24,6 +24,40 @@ def legal_neighbor(first, second, axis):
     return bool(first & 8) == bool(second & 1) and bool(first & 4) == bool(second & 2)
 
 
+_BORDER_DEPTH = 2
+
+
+def _border_signature(tile, axis, trailing):
+    """Exact visible RGBA of the border and its adjacent pixels."""
+    w, h = tile.size
+    if axis == "horizontal":
+        box = (w - _BORDER_DEPTH, 0, w, h) if trailing else (0, 0, _BORDER_DEPTH, h)
+    else:
+        box = (0, h - _BORDER_DEPTH, w, h) if trailing else (0, 0, w, _BORDER_DEPTH)
+    data = bytearray(tile.crop(box).tobytes())
+    for i in range(0, len(data), 4):
+        if data[i + 3] == 0:
+            data[i:i + 3] = b"\0\0\0"
+    return bytes(data)
+
+
+def _group_ranked_borders(tiles, ranked, comparisons):
+    """Keep the first ranked representative of each ordered, exact border pair."""
+    signatures = {(axis, index, trailing): _border_signature(tile, axis, trailing)
+                  for axis in ("horizontal", "vertical") for index, tile in enumerate(tiles)
+                  for trailing in (False, True)}
+    groups = {}
+    for seam in ranked:
+        axis, first, second = seam["axis"], seam["first"], seam["second"]
+        key = (axis, signatures[axis, first, True], signatures[axis, second, False])
+        if key not in groups:
+            groups[key] = {**seam, "same_border_pairs": []}
+        groups[key]["same_border_pairs"].append(
+            {"first": first, "second": second, "comparison": comparisons[axis, first, second]}
+        )
+    return list(groups.values())
+
+
 def _source_trace(seam, size, mode):
     """Translate native tile coordinates to the unchanged input image."""
     w, h = size
@@ -96,6 +130,9 @@ def _focus_sheet(tiles, focus, destination, *, rank_by_span):
         zoom_x = x + native_width + gutter
         draw.text((x, y + 27), "1x", fill="#ede9df")
         draw.text((zoom_x, y + 27), "4x", fill="#ede9df")
+        if "same_border_pairs" in seam:
+            count = len(seam["same_border_pairs"])
+            draw.text((zoom_x + 30, y + 27), f"{count} {'pair' if count == 1 else 'pairs'}", fill="#bcd2f2")
         y += label_height
         horizontal = axis == "horizontal"
         pair_w, pair_h = (w * 2, h) if horizontal else (w, h * 2)
@@ -153,7 +190,7 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None):
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
     if mode != "repeat" and (center_seams or seam_profile):
@@ -165,6 +202,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         raise ValueError("--focus-by must be peak or span")
     if focus_by is not None and focus is None:
         raise ValueError("--focus-by requires --focus N")
+    if focus_distinct and (mode != "wang16" or focus is None):
+        raise ValueError("--focus-distinct requires --mode wang16 and --focus N")
     rank_by_span = focus_by == "span"
     with Image.open(source) as image:
         texture = image.convert("RGBA")
@@ -244,12 +283,23 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                                              -item["peak_edge_delta"]))
             else:
                 peaks.sort(key=lambda item: (-item["peak_edge_delta"], -item["mean_edge_delta"]))
-            focused = peaks[:focus]
+            if focus_distinct:
+                comparisons = {(s["axis"], s["first"], s["second"]): s["comparison"] for s in seams}
+                ranked = _group_ranked_borders(tiles, peaks, comparisons)
+            else:
+                ranked = peaks
+            focused = ranked[:focus]
             for seam in focused:
                 seam["source_trace"] = _source_trace(seam, (width, height), mode)
             filename = "seam_focus.png"
             _focus_sheet(tiles, focused, bundle / filename, rank_by_span=rank_by_span)
             report["focus"] = {"image": filename, "zoom": 4, "ranked_pairs": focused}
+            if focus_distinct:
+                report["focus"]["grouping"] = {
+                    "pixels_deep_per_tile": _BORDER_DEPTH,
+                    "eligible_pairs": len(peaks),
+                    "distinct_borders": len(ranked),
+                }
             if rank_by_span:
                 report["focus"]["ranked_by"] = "span"
                 if min(width, height) < 3:
@@ -270,6 +320,8 @@ def register(sub):
                         help="Review up to N seams (1-16) at 1x and 4x, with input-image coordinates.")
     parser.add_argument("--focus-by", choices=("peak", "span"),
                         help="With --focus, rank by the strongest jump (default) or longest standout run.")
+    parser.add_argument("--focus-distinct", action="store_true",
+                        help="Wang16 with --focus: show one representative per matching border pair.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--seam-profile", action="store_true",
@@ -279,7 +331,7 @@ def register(sub):
     def run(args):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
                                         center_seams=args.center_seams, seam_profile=args.seam_profile,
-                                        focus_by=args.focus_by)))
+                                        focus_by=args.focus_by, focus_distinct=args.focus_distinct)))
         return 0
 
     parser.set_defaults(func=run)
