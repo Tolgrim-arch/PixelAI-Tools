@@ -433,7 +433,8 @@ def run(args):
                 if review_grid:
                     subdir = bundle / "_grid_review" / name
                     geometry = write_grid_review(subdir, original, image, native=boxes[name][2],
-                                                 frame=args.still, patched=boxes[name][1] is not None)
+                                                 frame=args.still, crop=boxes[name][0], canvas=size,
+                                                 patched=boxes[name][1] is not None)
                     for key in ("overlay", "comparison"):
                         if key in geometry:
                             geometry[key] = (subdir / geometry[key]).relative_to(bundle).as_posix()

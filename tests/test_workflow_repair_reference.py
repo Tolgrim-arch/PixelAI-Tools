@@ -273,3 +273,31 @@ def test_review_grid_shows_fractional_cuts_without_changing_repair(tmp_path):
         assert sheet.width >= 3 * 12 * item["display_zoom"]
     assert (review / "piece.png").read_bytes() == (standard / "piece.png").read_bytes()
     assert src.read_bytes() == original
+
+
+def test_review_grid_distinguishes_crop_edge_from_source_edge(tmp_path):
+    src, regions, out = (tmp_path / n for n in ("sheet.gif", "regions.json", "review"))
+    first = Image.new("RGB", (24, 16), "#64acc9")
+    first.paste("#d26b31", (0, 5, 4, 9))
+    first.paste("#b85458", (12, 6, 18, 10))
+    second = first.copy()
+    second.putpixel((13, 7), (243, 100, 100))
+    frames = [i.resize((96, 64), Image.Resampling.NEAREST) for i in (first, second)]
+    frames[0].save(src, save_all=True, append_images=frames[1:], duration=[50, 80], loop=0)
+    regions.write_text(json.dumps({
+        "source-limit": {"crop": [0, 0, 32, 64], "native_size": [8, 16]},
+        "tight": {"crop": [20, 0, 40, 64], "native_size": [10, 16]},
+        "safe": {"crop": [40, 0, 40, 64], "native_size": [10, 16]},
+    }))
+    result = _run(src, out, "--frame", 0, "--regions", regions, "--review-grid")
+    assert result.returncode == 0, result.stderr
+    outputs = json.loads(result.stdout)["outputs"]
+    source = outputs["source-limit"]["geometry_review"]["crop_edge_review"]
+    tight = outputs["tight"]["geometry_review"]["crop_edge_review"]
+    assert source["sides"] == {"left": {"visible_cells": 4, "spans": [[5, 9]], "at_source_edge": True}}
+    assert "uncropped source" in source["next_step"]
+    assert tight["sides"] == {"right": {"visible_cells": 4, "spans": [[6, 10]], "at_source_edge": False}}
+    assert "wider crop" in tight["next_step"]
+    assert "crop_edge_review" not in outputs["safe"]["geometry_review"]
+    with Image.open(out / outputs["tight"]["geometry_review"]["comparison"]) as preview:
+        assert preview.getpixel((238, 82)) == (255, 189, 114)  # Right-side marker, above the legend.

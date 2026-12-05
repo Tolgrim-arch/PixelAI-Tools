@@ -237,6 +237,12 @@ el PNG a 1× sobre claro y oscuro. En el informe, `geometry_review` registra
 el paso horizontal y vertical, el cuadro y si el recorte incluye un
 `matte_patch`. Si las líneas se desvían de los bordes, ajusta el recorte o
 `native_size` y vuelve a revisar; la lámina no certifica la retícula.
+Si alguna celda visible toca el límite del recorte, `crop_edge_review`
+indica el lado y los tramos exactos, marcados en ámbar en la lámina. Si hay
+espacio en la fuente, amplía el recorte por ese lado sin cambiar el paso
+de la retícula. Si ya toca el borde del GIF y falta parte del motivo,
+busca una copia sin recortar. El aviso no declara un corte por sí solo
+ni cambia el PNG.
 
 Para un GIF ampliado con suavizado, añade `--compare-matte` si faltan
 acentos de un píxel:
