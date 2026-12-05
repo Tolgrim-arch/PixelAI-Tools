@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageSequence
+from PIL import Image, ImageChops, ImageSequence
 
 from pixelai.grid_detect import GridDetectionResult
 from pixelai.grid_reconstruct import flat_background_mask, two_stage_reconstruct
@@ -134,6 +134,20 @@ def _fit_still_grid(crop, native):
     return two_stage_reconstruct(crop, grid, snap_cuts=False, color_mode="center")
 
 
+def _exact_still_grid(crop, native):
+    """Return the native cells only if integer nearest-neighbor recreates the crop."""
+    if native is None or native == crop.size:
+        return None
+    cols, rows = native
+    if crop.width % cols or crop.height % rows:
+        return None
+    reduced = crop.resize(native, Image.Resampling.NEAREST)
+    restored = reduced.resize(crop.size, Image.Resampling.NEAREST)
+    if ImageChops.difference(crop, restored).getbbox(alpha_only=False) is None:
+        return reduced
+    return None
+
+
 def _matte_fringe(image, color, backdrop):
     """Find exposed samples consistent with a matte-contaminated edge blend."""
     w, h = image.size
@@ -172,7 +186,21 @@ def _matte_fringe(image, color, backdrop):
 
 
 def _clean_still(crop, limit, name, clean_fringe=False, native=None):
-    color, matte = flat_background_mask(crop, conservative=True, tolerance=34 if clean_fringe else 22)
+    # On a proven nearest-neighbor grid, a faint cell is source art, not evidence
+    # of interpolation. Strip only the exact border-connected matte color.
+    exact = _exact_still_grid(crop, native)
+    matte_cleanup = "estimated_fringe" if clean_fringe else "tolerant_color"
+    cleared_scale = 1
+    tolerance = 34 if clean_fringe else 22
+    if exact is not None:
+        matte_cleanup = "exact_grid_color"
+        clean_fringe = False
+        tolerance = 0.5  # RGB is integral: only identical pixels can match.
+        # The backdrop detector needs at least three samples along both axes.
+        if min(exact.size) >= 3:
+            cleared_scale = (crop.width // exact.width) * (crop.height // exact.height)
+            crop = exact
+    color, matte = flat_background_mask(crop, conservative=True, tolerance=tolerance)
     fringe = []
     cleared = matte.count(255)
     if cleared:
@@ -212,7 +240,8 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None):
     changed = sum(a > 0 and raw_before[i:i+3] != raw_after[i:i+3]
                   for i, a in zip(range(0, len(raw_before), 4), alpha, strict=True))
     return cleaned, {
-        "grid": "source_pixels", "cleared_pixels": cleared, "fringe_pixels_removed": len(fringe),
+        "grid": "source_pixels", "matte_cleanup": matte_cleanup,
+        "cleared_pixels": cleared * cleared_scale, "fringe_pixels_removed": len(fringe),
         "colors_before": visible_rgb_count(crop),
         "colors_after": visible_rgb_count(cleaned), "foreground_pixels_recolored": changed,
         "alpha_box": list(cleaned.getchannel("A").getbbox()),

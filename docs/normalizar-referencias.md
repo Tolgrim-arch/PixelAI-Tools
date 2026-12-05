@@ -202,8 +202,14 @@ fondo plano conectado al borde y limita los colores visibles sin tramado.
 Para reconstruir los píxeles de una referencia ampliada, pasa un tamaño
 comprobado por recorte, por ejemplo
 `{"objeto":{"crop":[24,32,96,72],"native_size":[32,24]}}`. Retira el
-fondo antes de reconstruir las celdas, para no volver a mezclarlo con el
-contorno. Valida la silueta y la textura con las dos imágenes a un tamaño
+fondo antes de reconstruir las celdas cuando las muestras estén mezcladas,
+para no volver a teñir el contorno. Si reducir al tamaño pedido y reampliar
+por vecino más cercano reproduce exactamente el recorte, PixelBot solo
+borra el color exacto del fondo conectado al borde. Así conserva detalles
+de poco contraste y píxeles separados. El informe lo indica con
+`matte_cleanup: exact_grid_color`; un recorte interpolado puede seguir
+mostrando `estimated_fringe` y requiere revisión del contorno.
+Valida la silueta y la textura con las dos imágenes a un tamaño
 comparable, y luego revisa el resultado a 1× y con zoom entero. Esto no
 promete recuperar los píxeles originales exactos.
 
