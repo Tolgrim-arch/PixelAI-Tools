@@ -133,3 +133,62 @@ def test_exact_gif_narrow_sprite_still_detects_backdrop(tmp_path):
     report = json.loads(result.stdout)["outputs"]["thin"]["cleanup"]
     assert report["matte_cleanup"] == "exact_grid_color"
     assert report["cleared_pixels"] == 176
+
+
+def test_compare_matte_exposes_lost_detail_without_replacing_the_repair(tmp_path):
+    src, regions = tmp_path / "sheet.gif", tmp_path / "regions.json"
+    first = Image.new("RGB", (16, 12), "#64acc9")
+    first.paste("#d26b31", (3, 2, 9, 9))
+    first.putpixel((13, 3), (79, 156, 182))
+    first.putpixel((12, 8), (88, 156, 189))
+    second = first.copy()
+    second.putpixel((6, 4), (245, 120, 68))
+    frames = [frame.resize((96, 72), Image.Resampling.BILINEAR) for frame in (first, second)]
+    frames[0].save(src, save_all=True, append_images=frames[1:], duration=[60, 90], loop=0)
+    original = src.read_bytes()
+    region = {"crop": [0, 0, 96, 72], "native_size": [16, 12]}
+    regions.write_text(json.dumps({"piece": region, "piece-changes": region}))
+    standard, reviewed = tmp_path / "standard", tmp_path / "reviewed"
+
+    first_result = _run(src, standard, "--frame", 0, "--regions", regions)
+    assert first_result.returncode == 0, first_result.stderr
+    assert not (standard / "_matte_review").exists()
+    result = _run(src, reviewed, "--frame", 0, "--regions", regions, "--compare-matte")
+    assert result.returncode == 0, result.stderr
+    outputs = json.loads(result.stdout)["outputs"]
+    for name, item in outputs.items():
+        cmp = item["matte_comparison"]
+        assert cmp["status"] == "review_required"
+        assert cmp["pixels_with_more_alpha"] >= 2
+        assert [13, 3] in cmp["outside_outline_samples"]
+        assert [12, 8] in cmp["outside_outline_samples"]
+        assert cmp["candidate"] == f"_matte_review/{name}/candidate.png"
+        assert cmp["sheet"] == f"_matte_review/{name}/changes.png"
+        assert (reviewed / item["file"]).read_bytes() == (standard / item["file"]).read_bytes()
+        with Image.open(reviewed / item["file"]) as baseline, Image.open(reviewed / cmp["candidate"]) as variant:
+            assert baseline.size == variant.size == (16, 12)
+            assert baseline.getpixel((13, 3))[3] == 0
+            assert variant.getpixel((13, 3))[3] == 255
+        with Image.open(reviewed / cmp["sheet"]) as sheet:
+            assert sheet.width > 3 * 16
+    assert src.read_bytes() == original
+
+
+def test_compare_matte_does_not_duplicate_exact_or_accept_stills(tmp_path):
+    src, regions, output = (tmp_path / n for n in ("sheet.gif", "regions.json", "repaired"))
+    first = Image.new("RGB", (4, 5), "#64acc9")
+    first.putpixel((1, 2), (210, 107, 49))
+    second = first.copy()
+    second.putpixel((1, 2), (245, 120, 68))
+    frames = [i.resize((16, 20), Image.Resampling.NEAREST) for i in (first, second)]
+    frames[0].save(src, save_all=True, append_images=frames[1:], duration=[60, 90], loop=0)
+    regions.write_text(json.dumps({"piece": {"crop": [0, 0, 16, 20], "native_size": [4, 5]}}))
+    result = _run(src, output, "--frame", 0, "--regions", regions, "--compare-matte")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["outputs"]["piece"]["matte_comparison"] == {"status": "already_exact"}
+    assert not (output / "_matte_review").exists()
+    still = tmp_path / "still.png"
+    frames[0].save(still)
+    invalid = _run(still, tmp_path / "invalid", "--native-size", 4, 5, "--compare-matte")
+    assert invalid.returncode != 0 and "--compare-matte requires an animated GIF" in invalid.stderr
+    assert not (tmp_path / "invalid").exists()

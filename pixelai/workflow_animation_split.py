@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageChops, ImageSequence
+from PIL import Image, ImageChops, ImageFilter, ImageSequence
 
 from pixelai.grid_detect import GridDetectionResult
 from pixelai.grid_reconstruct import flat_background_mask, two_stage_reconstruct
@@ -185,13 +185,17 @@ def _matte_fringe(image, color, backdrop):
     return fringe
 
 
-def _clean_still(crop, limit, name, clean_fringe=False, native=None):
+def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte_only=False):
     # On a proven nearest-neighbor grid, a faint cell is source art, not evidence
     # of interpolation. Strip only the exact border-connected matte color.
     exact = _exact_still_grid(crop, native)
     matte_cleanup = "estimated_fringe" if clean_fringe else "tolerant_color"
     cleared_scale = 1
     tolerance = 34 if clean_fringe else 22
+    if exact_matte_only:
+        matte_cleanup = "exact_color_only"
+        tolerance = 0.5
+        clean_fringe = False
     if exact is not None:
         matte_cleanup = "exact_grid_color"
         clean_fringe = False
@@ -248,6 +252,52 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None):
     }
 
 
+def _compare_matte(bundle, name, original, baseline, metrics, limit, native):
+    """Export a less aggressive alternative strictly as a review aid."""
+    from pixelai.visual_check import VisualExport, compare_visual, write_visual_review
+
+    if metrics["matte_cleanup"] == "exact_grid_color":
+        return {"status": "already_exact"}
+    try:
+        candidate, alternative = _clean_still(original, limit, name, native=native, exact_matte_only=True)
+    except ValueError as exc:
+        return {"status": "unavailable", "reason": str(exc)}
+    expected = VisualExport("PNG", baseline.size, None, ((baseline, None),))
+    actual = VisualExport("PNG", candidate.size, None, ((candidate, None),))
+    comparison = compare_visual(expected, actual)
+    if comparison["matches"]:
+        return {"status": "identical", "changed_pixels": 0}
+
+    directory = bundle / "_matte_review" / name
+    directory.mkdir(parents=True)
+    candidate_path = directory / "candidate.png"
+    review = write_visual_review(expected, actual, comparison, directory / "changes.png",
+                                 labels=("Normal cleanup", "Exact matte", "Pixel changes"))
+    candidate.save(candidate_path, "PNG")
+    candidate_alpha, baseline_alpha = candidate.getchannel("A"), baseline.getchannel("A")
+    gained_alpha = ImageChops.subtract(candidate_alpha, baseline_alpha)
+    # A pixel outside the baseline's one-cell neighborhood is worth checking first
+    # for a detached accent. This still does not identify art vs. blur.
+    distant_alpha = ImageChops.subtract(candidate_alpha, baseline_alpha.filter(ImageFilter.MaxFilter(3)))
+    distant_samples = []
+    for i, opacity in enumerate(distant_alpha.tobytes()):
+        if opacity:
+            distant_samples.append([i % baseline.width, i // baseline.width])
+            if len(distant_samples) == 12:
+                break
+    return {
+        "status": "review_required",
+        "candidate": candidate_path.relative_to(bundle).as_posix(),
+        "sheet": Path(review["path"]).relative_to(bundle).as_posix() if review["written"] else None,
+        "changed_pixels": comparison["changed_pixels"],
+        "pixels_with_more_alpha": sum(gained_alpha.histogram()[1:]),
+        "examples": comparison["issues"][0]["examples"],
+        "outside_outline_samples": distant_samples,
+        "cleanup": alternative["matte_cleanup"],
+        "next_step": "Compare against the source at 1x. The candidate may retain halos; keep only intentional details.",
+    }
+
+
 def run(args):
     source, dest = Path(args.image), Path(args.output)
     if dest.exists() or dest.is_symlink():
@@ -299,6 +349,7 @@ def run(args):
         for name, frames in pieces.items():
             selection = regions[name]
             if args.still is not None:
+                original = frames[0].copy() if getattr(args, "compare_matte", False) else None
                 image, metrics = _clean_still(frames[0], color_limit, name,
                                               clean_fringe=args.clean_matte_fringe, native=boxes[name][2])
                 path = bundle / f"{name}.png"
@@ -320,6 +371,9 @@ def run(args):
                     metrics["grid_review"] = "source_scale_not_reconstructed"
                 metrics["output_size"] = list(image.size)
                 outputs[name]["cleanup"] = metrics
+                if original is not None:
+                    outputs[name]["matte_comparison"] = _compare_matte(
+                        bundle, name, original, image, metrics, color_limit, boxes[name][2])
             if isinstance(selection, dict) and "matte_patch" in selection:
                 outputs[name]["matte_patch"] = selection["matte_patch"]
         report = {"source": source.name, "source_size": list(size), "source_frames": n,

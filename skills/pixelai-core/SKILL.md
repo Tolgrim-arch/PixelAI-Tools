@@ -59,8 +59,11 @@ python -m pixelai guide
 For enlarged/blurry references, start with `pixelai workflow repair-reference`.
 It requires a smaller reconstructed grid, so color-only cleanup cannot pass
 as a repair. Use `--native-size W H` for verified still grids, or `--frame N`
-and per-region `native_size` for GIFs. Use the following workflow only for
-diagnosis or when the source is already at the intended scale.
+and per-region `native_size` for GIFs. If softened GIFs may have lost details,
+run with `--compare-matte`. Review the changed cells against the source at 1×;
+the candidate can retain halos and does not replace the cleaned PNG.
+Use the following workflow only for diagnosis or when the source is already
+at the intended scale.
 
 Start with `pixelai workflow reference ref.jpg -o review --crop X Y W H --output-colors 16 --json`.
 Read `report.json` first, then inspect `review.png` and `grid.png` if it exists.

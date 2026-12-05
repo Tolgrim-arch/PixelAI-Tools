@@ -121,7 +121,7 @@ def describe_visual(report):
     return "\n".join(lines)
 
 
-def write_visual_review(expected, actual, report, output):
+def write_visual_review(expected, actual, report, output, *, labels=("Reference", "Current", "Pixel changes")):
     """Write a review of the shared frame with the most changed pixels."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -162,7 +162,7 @@ def write_visual_review(expected, actual, report, output):
     draw.text((padding, 8), f"Frame {frame} | {count} changed pixel(s)", fill="#ffffff")
     if region is not None:
         draw.text((padding, 26), _region_label(region), fill="#ffffff")
-    for col, (panel, label) in enumerate(zip(panels, ("Reference", "Current", "Pixel changes"), strict=True)):
+    for col, (panel, label) in enumerate(zip(panels, labels, strict=True)):
         x = padding + col * (cell + padding)
         draw.text((x, header - 21), f"{label} / 1x", fill="#ffffff")
         sheet.paste(panel, (x, header))

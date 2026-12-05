@@ -229,6 +229,25 @@ sobre fondo claro y oscuro antes de aceptar. El informe identifica la
 retícula de la fuente, las dimensiones del recorte, la paleta y los píxeles
 de borde eliminados. No llames nativa a esta retícula sin comprobarla.
 
+Para un GIF ampliado con suavizado, añade `--compare-matte` si faltan
+acentos de un píxel:
+
+```sh
+pixelai workflow repair-reference lamina.gif --frame 0 --regions recortes.json \
+  --compare-matte -o revision --json
+```
+
+El PNG principal no cambia. Si hay diferencias, `matte_comparison` indica
+el candidato que borra solo el color exacto del fondo, una lámina a 1× y
+con zoom entero y ejemplos de coordenadas en la retícula reconstruida.
+Revisa primero `outside_outline_samples`: muestra hasta doce celdas
+recuperadas fuera del vecindario inmediato de la silueta principal. Eso
+ayuda a encontrar un destello separado, pero no distingue arte de ruido.
+El cian de la lámina indica píxeles añadidos respecto al PNG principal.
+Compara con la fuente y conserva solo los detalles intencionales; el
+candidato también puede retener halos. Si la reducción ya era exacta, no
+genera otro PNG.
+
 ## Separar elementos de un GIF animado
 
 No envíes un GIF animado al flujo estático. Selecciona una caja fija para
