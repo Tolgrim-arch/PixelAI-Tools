@@ -128,3 +128,57 @@ class WangCornerReviewTest(unittest.TestCase):
         self.assertIsNone(_color_evidence(light, [dark] * 7 + [(54, 54, 54, 128)]))
         with self.assertRaisesRegex(ValueError, "requires --corner-focus"):
             diagnose_tiles("not-opened.png", "not-created", "wang16", 8, corner_color=True)
+
+    def test_compare_reports_resolved_and_introduced_even_when_sheet_is_limited(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prior, current = root / "before.png", root / "after.png"
+            terrain = (41, 99, 70, 255)
+            before = Image.new("RGBA", (32, 32), terrain)
+            before.putpixel((15, 23), (0, 0, 0, 0))
+            after = Image.new("RGBA", (32, 32), terrain)
+            after.putpixel((31, 31), (0, 0, 0, 0))
+            before.save(prior)
+            after.save(current)
+            originals = [p.read_bytes() for p in (prior, current)]
+            output = root / "review"
+            result = subprocess.run(
+                [sys.executable, "-m", "pixelai", "tilecheck", str(current), "--mode", "wang16",
+                 "--tile-size", "8", "--corner-focus", "1", "--corner-against", str(prior),
+                 "--output", str(output), "--json"], capture_output=True, text=True, timeout=20, check=True,
+            )
+            report = json.loads(result.stdout)
+            comparison = report["corner_focus"]["comparison"]
+            self.assertEqual(comparison["counts"], {"resolved": 1, "introduced": 1, "scope_changed": 0, "unchanged": 0})
+            self.assertEqual((comparison["flagged_before"], comparison["flagged_after"]), (32, 32))
+            self.assertEqual(comparison["examples_shown"], 1)
+            new, resolved = comparison["changes"]
+            self.assertEqual((new["atlas_pixel"], new["new_cases"]), ([31, 31], 32))
+            self.assertEqual((resolved["atlas_pixel"], resolved["cleared_cases"]), ([15, 23], 32))
+            with Image.open(output / comparison["image"]) as sheet:
+                for label, expected in (("before", terrain), ("after", (235, 228, 214, 255))):
+                    x, y, w, h = new["example_zoom_rects"][label]
+                    self.assertEqual(sheet.getpixel((x + w // 2 - 2, y + h // 2 - 2)), expected)
+            self.assertEqual([p.read_bytes() for p in (prior, current)], originals)
+            same = diagnose_tiles(current, root / "same", "wang16", 8, corner_focus=1, corner_against=current)
+            self.assertEqual(same["corner_focus"]["comparison"]["counts"]["unchanged"], 1)
+            self.assertEqual(same["corner_focus"]["comparison"]["changes"], [])
+
+    def test_compare_checks_exact_arrangements_and_rejects_different_dimensions(self):
+        from pixelai.tile_junctions import _changes
+
+        key = ("hole", 0, 7, 7)
+        left = {"atlas_pixel": [7, 7], "junction_offset": [-1, -1], "arrangements": {(0, 0, 0, 0)}}
+        right = {**left, "arrangements": {(0, 2, 0, 0)}}
+        counts, (item,) = _changes({key: left}, {key: right})
+        self.assertEqual(counts["scope_changed"], 1)
+        self.assertEqual((item["cases_before"], item["cases_after"]), (1, 1))
+        self.assertEqual((item["new_cases"], item["cleared_cases"]), (1, 1))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            now, baseline = root / "now.png", root / "wrong-size.png"
+            Image.new("RGBA", (32, 32)).save(now)
+            Image.new("RGBA", (16, 16)).save(baseline)
+            with self.assertRaisesRegex(ValueError, "same atlas dimensions"):
+                diagnose_tiles(now, root / "invalid", "wang16", 8, corner_focus=1, corner_against=baseline)
+            self.assertFalse((root / "invalid").exists())

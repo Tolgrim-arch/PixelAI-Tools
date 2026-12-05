@@ -115,9 +115,8 @@ def _save_sheet(tiles, findings, radius, destination, include_color):
     sheet.save(destination)
 
 
-def review_crossings(tiles, limit, destination, *, include_color=False):
+def _scan_crossings(tiles, include_color):
     w, h = tiles[0].size
-    radius = min(8, w, h)
     groups = {}
     total = flagged = 0
     for masks in _legal_crossings():
@@ -129,11 +128,78 @@ def review_crossings(tiles, limit, destination, *, include_color=False):
             if key not in groups:
                 groups[key] = {"kind": kind, "tile": tile, "tile_pixel": [x, y],
                                "atlas_pixel": [tile % 4 * w + x, tile // 4 * h + y],
-                               "masks": list(masks), "junction_offset": [dx, dy], "arrangement_count": 0}
+                               "masks": list(masks), "junction_offset": [dx, dy], "arrangements": set()}
                 if evidence is not None:
                     groups[key]["color_evidence"] = evidence
-            groups[key]["arrangement_count"] += 1
-    ranked = sorted(groups.values(), key=lambda item: (-item["arrangement_count"], item["tile"], item["tile_pixel"]))
+            groups[key]["arrangements"].add(masks)
+    return groups, total, flagged
+
+
+def _changes(before, after):
+    counts = dict(resolved=0, introduced=0, scope_changed=0, unchanged=0)
+    changes = []
+    for key in sorted(before.keys() | after.keys()):
+        old, new = before.get(key), after.get(key)
+        old_cases = old["arrangements"] if old else set()
+        new_cases = new["arrangements"] if new else set()
+        gained, lost = new_cases - old_cases, old_cases - new_cases
+        if not gained and not lost:
+            counts["unchanged"] += 1
+            continue
+        status = "resolved" if new is None else "introduced" if old is None else "scope_changed"
+        counts[status] += 1
+        finding = new if new is not None else old
+        changes.append({"status": status, "kind": key[0], "atlas_pixel": finding["atlas_pixel"],
+                        "junction_offset": finding["junction_offset"], "cases_before": len(old_cases),
+                        "cases_after": len(new_cases), "new_cases": len(gained), "cleared_cases": len(lost),
+                        "example_type": "new" if gained else "cleared",
+                        "example_masks": list(min(gained or lost))})
+    changes.sort(key=lambda f: (-bool(f["new_cases"]), -(f["new_cases"] + f["cleared_cases"]), f["atlas_pixel"]))
+    return counts, changes
+
+
+def _save_changes_sheet(before_tiles, after_tiles, changes, radius, destination):
+    size, zoom = 2 * radius, 4
+    sheet = Image.new("RGBA", (302, 29 + 118 * max(1, len(changes))), "#22242e")
+    draw = ImageDraw.Draw(sheet)
+    draw.text((12, 8), "Wang16 crossings | before and after", fill="#ede9df")
+    if not changes:
+        draw.text((12, 40), "No change in the detected crossing warnings.", fill="#bcd2f2")
+        draw.text((12, 58), "This does not compare every pixel or judge the art.", fill="#ede9df")
+    for i, change in enumerate(changes):
+        y = 29 + i * 118
+        px, py = change["atlas_pixel"]
+        status = change["status"].replace("_", " ")
+        tint = "#f6d46c" if change["example_type"] == "new" else "#7be4ff"
+        draw.text((12, y), f"{status} | ({px}, {py}) | {change['kind'].replace('_', ' ')}", fill=tint)
+        before, after = change["cases_before"], change["cases_after"]
+        a, b, c, d = change["example_masks"]
+        draw.text((12, y + 13), f"{before} > {after} cases | tiles {a},{b}/{c},{d}", fill="#bcd2f2")
+        top = y + 41
+        rects = {}
+        for label, tiles, native_x, zoom_x in (("before", before_tiles, 14, 113), ("after", after_tiles, 64, 208)):
+            art = _crossing_crop(tiles, change["example_masks"], radius)
+            for x, scale in ((native_x, 1), (zoom_x, zoom)):
+                draw.text((x, top - 14), f"{label} {scale}x", fill="#ede9df")
+                side = size * scale
+                panel = Image.new("RGBA", (side, side), "#ebe4d6")
+                panel.alpha_composite(art if scale == 1 else art.resize(panel.size, Image.Resampling.NEAREST))
+                sheet.paste(panel, (x, top))
+                if scale == zoom:
+                    dx, dy = ((radius + offset) * zoom + zoom // 2 for offset in change["junction_offset"])
+                    draw.line((x - 7, top + dy, x - 3, top + dy), fill=tint, width=2)
+                    draw.line((x + dx, top + side + 2, x + dx, top + side + 6), fill=tint, width=2)
+                    rects[label] = [x, top, side, side]
+        change["example_zoom_rects"] = rects
+    sheet.save(destination)
+
+
+def review_crossings(tiles, limit, destination, *, include_color=False, reference_tiles=None):
+    radius = min(8, *tiles[0].size)
+    groups, total, flagged = _scan_crossings(tiles, include_color)
+    ranked = [{k: v for k, v in group.items() if k != "arrangements"} |
+              {"arrangement_count": len(group["arrangements"])} for group in groups.values()]
+    ranked.sort(key=lambda item: (-item["arrangement_count"], item["tile"], item["tile_pixel"]))
     shown = ranked[:limit]
     _save_sheet(tiles, shown, radius, destination, include_color)
     report = {"image": destination.name, "zoom": 4, "crop_radius": radius,
@@ -143,4 +209,12 @@ def review_crossings(tiles, limit, destination, *, include_color=False):
     if include_color:
         report["color_rule"] = dict(_COLOR_RULE)
         report["warning"] = "Only isolated alpha and opaque color outliers are flagged; inspect before editing."
+    if reference_tiles is not None:
+        before, _, flagged_before = _scan_crossings(reference_tiles, include_color)
+        counts, changes = _changes(before, groups)
+        comparison_file = destination.with_name("corner_changes.png")
+        _save_changes_sheet(reference_tiles, tiles, changes[:limit], radius, comparison_file)
+        report["comparison"] = {"image": comparison_file.name, "counts": counts,
+                                "flagged_before": flagged_before, "flagged_after": flagged,
+                                "examples_shown": min(limit, len(changes)), "changes": changes}
     return report

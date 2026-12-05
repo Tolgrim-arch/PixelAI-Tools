@@ -191,7 +191,14 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False, corner_focus=None, corner_color=False):
+def _split_wang_atlas(texture, tile_size):
+    return [texture.crop(((i % 4) * tile_size, (i // 4) * tile_size,
+                          (i % 4 + 1) * tile_size, (i // 4 + 1) * tile_size)) for i in range(16)]
+
+
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *,
+                   center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False,
+                   corner_focus=None, corner_color=False, corner_against=None):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
     if mode != "repeat" and (center_seams or seam_profile):
@@ -209,14 +216,21 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         raise ValueError("--corner-focus requires --mode wang16 and a count from 1 to 16")
     if corner_color and corner_focus is None:
         raise ValueError("--corner-color requires --corner-focus N")
+    if corner_against is not None and corner_focus is None:
+        raise ValueError("--corner-against requires --corner-focus N")
     rank_by_span = focus_by == "span"
+    reference_tiles = None
     with Image.open(source) as image:
         texture = image.convert("RGBA")
     if mode == "wang16":
         if type(tile_size) is not int or tile_size < 4 or texture.size != (tile_size * 4, tile_size * 4):
             raise ValueError("wang16 requires a 4x4 atlas and explicit tile_size >= 4")
-        tiles = [texture.crop(((i % 4) * tile_size, (i // 4) * tile_size,
-                               (i % 4 + 1) * tile_size, (i // 4 + 1) * tile_size)) for i in range(16)]
+        tiles = _split_wang_atlas(texture, tile_size)
+        if corner_against is not None:
+            with Image.open(corner_against) as baseline:
+                if baseline.size != texture.size:
+                    raise ValueError("--corner-against requires the same atlas dimensions and tile order")
+                reference_tiles = _split_wang_atlas(baseline.convert("RGBA"), tile_size)
         rng = random.Random(seed)
         corners = [[rng.randrange(2) for _ in range(9)] for _ in range(9)]
         masks = [[wang_mask(corners, x, y) for x in range(8)] for y in range(8)]
@@ -310,7 +324,7 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                     report["focus"]["note"] = "Span ranking needs at least three pixels across a seam."
         if corner_focus is not None:
             report["corner_focus"] = review_crossings(tiles, corner_focus, bundle / "corner_focus.png",
-                                                         include_color=corner_color)
+                                                         include_color=corner_color, reference_tiles=reference_tiles)
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}
@@ -333,6 +347,8 @@ def register(sub):
                         help="Wang16: review up to N (1-16) isolated alpha pixels where four tiles meet.")
     parser.add_argument("--corner-color", action="store_true",
                         help="With --corner-focus, also flag opaque color spots against a consistent neighborhood.")
+    parser.add_argument("--corner-against", metavar="ATLAS",
+                        help="With --corner-focus, compare against an earlier Wang16 atlas with the same grid.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--seam-profile", action="store_true",
@@ -343,7 +359,8 @@ def register(sub):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
                                         center_seams=args.center_seams, seam_profile=args.seam_profile,
                                         focus_by=args.focus_by, focus_distinct=args.focus_distinct,
-                                        corner_focus=args.corner_focus, corner_color=args.corner_color)))
+                                        corner_focus=args.corner_focus, corner_color=args.corner_color,
+                                        corner_against=args.corner_against)))
         return 0
 
     parser.set_defaults(func=run)

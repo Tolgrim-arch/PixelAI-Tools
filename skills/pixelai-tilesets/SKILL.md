@@ -94,6 +94,14 @@ materials does not meet that condition. `color_evidence` reports the
 closest color jump and the largest jump within the ring. An intentional
 glint can still be flagged: inspect it at 1× before changing anything.
 
+After editing a corner, run the same review on the new atlas and add
+`--corner-against before.png`. Use the same tile order and atlas dimensions.
+`corner_changes.png` shows the same arrangement before and after at 1×
+and 4×. The JSON compares all detected cases, even when the sheet shows
+only the first N: it lists resolved and introduced warnings, plus warnings
+that now occur in a different set of arrangements. This compares warning
+coverage, not every pixel; still inspect the mosaic for visual regressions.
+
 For a single repeatable tile, add `--center-seams`. Compare
 `seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
 now meet inside the tile, without guide marks or filtering. Find the first
