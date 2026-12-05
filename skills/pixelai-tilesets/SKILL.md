@@ -77,6 +77,15 @@ pair and its rectangle in the native comparison sheets. The interiors
 may still differ. Check the mosaic for missed shape and pattern changes;
 the option does not remove tiles or legal pairs.
 
+To check where **four** Wang16 tiles meet, add `--corner-focus 8`. It
+checks all 512 legal 2×2 arrangements regardless of the mosaic seed.
+`corner_focus.png` shows 1× on light and dark and 4× with margin marks.
+It flags only a fully transparent corner pixel surrounded by eight opaque
+pixels, or the reverse. `atlas_pixel` locates the suspect in the input;
+`masks` lists the four representative tiles (top-left, top-right,
+bottom-left, bottom-right). Inspect before editing: empty results do not
+rule out color breaks, intentional translucency or larger holes.
+
 For a single repeatable tile, add `--center-seams`. Compare
 `seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
 now meet inside the tile, without guide marks or filtering. Find the first

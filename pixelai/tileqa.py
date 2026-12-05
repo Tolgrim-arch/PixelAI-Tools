@@ -7,6 +7,7 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageDraw
 
+from pixelai.tile_junctions import review_crossings, wang_mask
 from pixelai.tile_seam_profile import edge_delta, pair_span_profile, save_seam_profile
 
 
@@ -190,7 +191,7 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False):
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None, focus_distinct=False, corner_focus=None):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
     if mode != "repeat" and (center_seams or seam_profile):
@@ -204,6 +205,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         raise ValueError("--focus-by requires --focus N")
     if focus_distinct and (mode != "wang16" or focus is None):
         raise ValueError("--focus-distinct requires --mode wang16 and --focus N")
+    if corner_focus is not None and (mode != "wang16" or type(corner_focus) is not int or not 1 <= corner_focus <= 16):
+        raise ValueError("--corner-focus requires --mode wang16 and a count from 1 to 16")
     rank_by_span = focus_by == "span"
     with Image.open(source) as image:
         texture = image.convert("RGBA")
@@ -214,8 +217,7 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                                (i % 4 + 1) * tile_size, (i // 4 + 1) * tile_size)) for i in range(16)]
         rng = random.Random(seed)
         corners = [[rng.randrange(2) for _ in range(9)] for _ in range(9)]
-        masks = [[corners[y][x] + 2*corners[y][x+1] + 4*corners[y+1][x+1] + 8*corners[y+1][x]
-                  for x in range(8)] for y in range(8)]
+        masks = [[wang_mask(corners, x, y) for x in range(8)] for y in range(8)]
     else:
         tiles, masks = [texture], [[0] * 8 for _ in range(8)]
     width, height = tiles[0].size
@@ -304,6 +306,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                 report["focus"]["ranked_by"] = "span"
                 if min(width, height) < 3:
                     report["focus"]["note"] = "Span ranking needs at least three pixels across a seam."
+        if corner_focus is not None:
+            report["corner_focus"] = review_crossings(tiles, corner_focus, bundle / "corner_focus.png")
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}
@@ -322,6 +326,8 @@ def register(sub):
                         help="With --focus, rank by the strongest jump (default) or longest standout run.")
     parser.add_argument("--focus-distinct", action="store_true",
                         help="Wang16 with --focus: show one representative per matching border pair.")
+    parser.add_argument("--corner-focus", type=int, metavar="N",
+                        help="Wang16: review up to N (1-16) isolated alpha pixels where four tiles meet.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--seam-profile", action="store_true",
@@ -331,7 +337,8 @@ def register(sub):
     def run(args):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
                                         center_seams=args.center_seams, seam_profile=args.seam_profile,
-                                        focus_by=args.focus_by, focus_distinct=args.focus_distinct)))
+                                        focus_by=args.focus_by, focus_distinct=args.focus_distinct,
+                                        corner_focus=args.corner_focus)))
         return 0
 
     parser.set_defaults(func=run)
