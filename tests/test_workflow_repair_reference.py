@@ -192,3 +192,54 @@ def test_compare_matte_does_not_duplicate_exact_or_accept_stills(tmp_path):
     invalid = _run(still, tmp_path / "invalid", "--native-size", 4, 5, "--compare-matte")
     assert invalid.returncode != 0 and "--compare-matte requires an animated GIF" in invalid.stderr
     assert not (tmp_path / "invalid").exists()
+
+
+def test_restore_matte_cells_copies_only_selected_pixels(tmp_path):
+    src, regions = tmp_path / "sheet.gif", tmp_path / "regions.json"
+    first = Image.new("RGB", (16, 12), "#64acc9")
+    first.paste("#d26b31", (3, 2, 9, 9))
+    cells = [[13, 3], [12, 8]]
+    for at in cells:
+        first.putpixel(tuple(at), (79, 156, 182))
+    second = first.copy()
+    second.putpixel((6, 4), (245, 120, 68))
+    frames = [frame.resize((96, 72), Image.Resampling.BILINEAR) for frame in (first, second)]
+    frames[0].save(src, save_all=True, append_images=frames[1:], duration=[60, 90], loop=0)
+    original = src.read_bytes()
+
+    def run_selection(output, points, *options):
+        regions.write_text(json.dumps({"piece": {
+            "crop": [0, 0, 96, 72], "native_size": [16, 12], "restore_matte_cells": points,
+        }}))
+        return _run(src, output, "--frame", 0, "--regions", regions, *options)
+
+    output = tmp_path / "reviewed"
+    result = run_selection(output, cells, "--compare-matte")
+    assert result.returncode == 0, result.stderr
+    comparison = json.loads(result.stdout)["outputs"]["piece"]["matte_comparison"]
+    assert comparison["restoration"]["cells"] == cells
+    assert comparison["restoration"]["changed_pixels"] == 2
+    assert (output / comparison["restoration"]["sheet"]).is_file()
+    with (Image.open(output / "piece.png") as baseline,
+          Image.open(output / comparison["candidate"]) as candidate,
+          Image.open(output / comparison["restoration"]["file"]) as selected):
+        assert baseline.size == selected.size == (16, 12)
+        diff = {(x, y) for y in range(12) for x in range(16)
+                if baseline.getpixel((x, y)) != selected.getpixel((x, y))}
+        assert diff == set(map(tuple, cells))
+        assert all(selected.getpixel(at) == candidate.getpixel(at) and selected.getpixel(at)[3] == 255
+                   for at in diff)
+    assert src.read_bytes() == original
+
+    failures = [
+        (cells, (), "requires --compare-matte"),
+        ([[16, 3]], ("--compare-matte",), "fit the native grid"),
+        ([cells[0], cells[0]], ("--compare-matte",), "duplicate"),
+        ([[6, 4]], ("--compare-matte",), "must be transparent"),
+        ([[0, 0]], ("--compare-matte",), "and opaque"),
+    ]
+    for i, (coords, flags, message) in enumerate(failures):
+        invalid = tmp_path / f"invalid-{i}"
+        result = run_selection(invalid, coords, *flags)
+        assert result.returncode != 0 and message in result.stderr
+        assert not invalid.exists()

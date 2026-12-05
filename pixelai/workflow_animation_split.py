@@ -33,8 +33,8 @@ def _regions(path, size):
         patch = None
         native = None
         if isinstance(value, dict):
-            if "crop" not in value or set(value) - {"crop", "matte_patch", "native_size"}:
-                raise ValueError(f"region {name} needs crop and optional matte_patch or native_size")
+            if "crop" not in value or set(value) - {"crop", "matte_patch", "native_size", "restore_matte_cells"}:
+                raise ValueError(f"region {name} needs crop and optional matte_patch, native_size or restore_matte_cells")
             rect = value["crop"]
             box = _box(rect, size, f"region {name}")
             if "matte_patch" in value:
@@ -252,16 +252,58 @@ def _clean_still(crop, limit, name, clean_fringe=False, native=None, exact_matte
     }
 
 
-def _compare_matte(bundle, name, original, baseline, metrics, limit, native):
+def _matte_cells(regions, boxes, compare_matte):
+    selected = {}
+    for name, spec in regions.items():
+        if not isinstance(spec, dict) or "restore_matte_cells" not in spec:
+            continue
+        native = boxes[name][2]
+        if not compare_matte or native is None:
+            raise ValueError(f"{name}: restore_matte_cells requires --compare-matte and native_size")
+        points = spec["restore_matte_cells"]
+        if not isinstance(points, list) or not 1 <= len(points) <= 256:
+            raise ValueError(f"{name}: restore_matte_cells needs 1 to 256 [x,y] cells")
+        seen = set()
+        for point in points:
+            if (not isinstance(point, list) or len(point) != 2
+                    or any(type(value) is not int or not 0 <= value < size
+                           for value, size in zip(point, native, strict=True))):
+                raise ValueError(f"{name}: restore_matte_cells must fit the native grid")
+            key = tuple(point)
+            if key in seen:
+                raise ValueError(f"{name}: duplicate restore_matte_cells coordinate {key}")
+            seen.add(key)
+        selected[name] = [tuple(point) for point in points]
+    return selected
+
+
+def _restore_matte_cells(baseline, candidate, cells, limit, name):
+    proposal = baseline.copy()
+    for at in cells:
+        pixel = candidate.getpixel(at)
+        if baseline.getpixel(at)[3] or pixel[3] != 255:
+            raise ValueError(f"{name}: cell {at} must be transparent in the cleaned PNG and opaque in the matte candidate")
+        proposal.putpixel(at, pixel)
+    if visible_rgb_count(proposal) > limit:
+        raise ValueError(f"{name}: selected cells exceed the palette limit; increase --output-colors without recoloring the PNG")
+    return proposal
+
+
+def _compare_matte(bundle, name, original, baseline, metrics, limit, native, cells=()):
     """Export a less aggressive alternative strictly as a review aid."""
     from pixelai.visual_check import VisualExport, compare_visual, write_visual_review
 
     if metrics["matte_cleanup"] == "exact_grid_color":
+        if cells:
+            raise ValueError(f"{name}: exact-grid cleanup has no matte differences to restore")
         return {"status": "already_exact"}
     try:
         candidate, alternative = _clean_still(original, limit, name, native=native, exact_matte_only=True)
     except ValueError as exc:
+        if cells:
+            raise ValueError(f"{name}: no alternative is available for restore_matte_cells") from exc
         return {"status": "unavailable", "reason": str(exc)}
+    restored = _restore_matte_cells(baseline, candidate, cells, limit, name) if cells else None
     expected = VisualExport("PNG", baseline.size, None, ((baseline, None),))
     actual = VisualExport("PNG", candidate.size, None, ((candidate, None),))
     comparison = compare_visual(expected, actual)
@@ -285,7 +327,7 @@ def _compare_matte(bundle, name, original, baseline, metrics, limit, native):
             distant_samples.append([i % baseline.width, i // baseline.width])
             if len(distant_samples) == 12:
                 break
-    return {
+    report = {
         "status": "review_required",
         "candidate": candidate_path.relative_to(bundle).as_posix(),
         "sheet": Path(review["path"]).relative_to(bundle).as_posix() if review["written"] else None,
@@ -296,6 +338,21 @@ def _compare_matte(bundle, name, original, baseline, metrics, limit, native):
         "cleanup": alternative["matte_cleanup"],
         "next_step": "Compare against the source at 1x. The candidate may retain halos; keep only intentional details.",
     }
+    if restored is not None:
+        restored_path = directory / "restored.png"
+        restored.save(restored_path, "PNG")
+        restored_visual = VisualExport("PNG", restored.size, None, ((restored, None),))
+        changes = compare_visual(expected, restored_visual)
+        sheet = write_visual_review(expected, restored_visual, changes, directory / "restored-changes.png",
+                                    labels=("Normal cleanup", "Selected cells", "Pixel changes"))
+        report["restoration"] = {
+            "file": restored_path.relative_to(bundle).as_posix(),
+            "sheet": Path(sheet["path"]).relative_to(bundle).as_posix() if sheet["written"] else None,
+            "cells": cells,
+            "changed_pixels": changes["changed_pixels"],
+            "next_step": "Review the selected-cell PNG at 1x. The normal cleanup is unchanged.",
+        }
+    return report
 
 
 def run(args):
@@ -310,6 +367,8 @@ def run(args):
     with Image.open(source, formats=("GIF",)) as gif:
         size = gif.size
         regions, boxes = _regions(args.regions, size)
+        compare_matte = getattr(args, "compare_matte", False)
+        matte_cells = _matte_cells(regions, boxes, compare_matte)
         n, loop = gif.n_frames, gif.info.get("loop")
         if not 2 <= n <= 512 or n * size[0] * size[1] > 80_000_000:
             raise ValueError("split-animation requires 2-512 frames and at most 80 million decoded source pixels")
@@ -349,7 +408,7 @@ def run(args):
         for name, frames in pieces.items():
             selection = regions[name]
             if args.still is not None:
-                original = frames[0].copy() if getattr(args, "compare_matte", False) else None
+                original = frames[0].copy() if compare_matte else None
                 image, metrics = _clean_still(frames[0], color_limit, name,
                                               clean_fringe=args.clean_matte_fringe, native=boxes[name][2])
                 path = bundle / f"{name}.png"
@@ -373,7 +432,7 @@ def run(args):
                 outputs[name]["cleanup"] = metrics
                 if original is not None:
                     outputs[name]["matte_comparison"] = _compare_matte(
-                        bundle, name, original, image, metrics, color_limit, boxes[name][2])
+                        bundle, name, original, image, metrics, color_limit, boxes[name][2], matte_cells.get(name, ()))
             if isinstance(selection, dict) and "matte_patch" in selection:
                 outputs[name]["matte_patch"] = selection["matte_patch"]
         report = {"source": source.name, "source_size": list(size), "source_frames": n,

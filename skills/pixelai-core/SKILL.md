@@ -62,6 +62,9 @@ as a repair. Use `--native-size W H` for verified still grids, or `--frame N`
 and per-region `native_size` for GIFs. If softened GIFs may have lost details,
 run with `--compare-matte`. Review the changed cells against the source at 1×;
 the candidate can retain halos and does not replace the cleaned PNG.
+To carry over only intentional accents, list their native [x,y] cells in
+the region's `restore_matte_cells`, rerun with `--compare-matte` into
+a new directory, and inspect the separate `restored.png` and change sheet.
 Use the following workflow only for diagnosis or when the source is already
 at the intended scale.
 

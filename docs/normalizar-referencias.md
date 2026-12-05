@@ -248,6 +248,22 @@ Compara con la fuente y conserva solo los detalles intencionales; el
 candidato también puede retener halos. Si la reducción ya era exacta, no
 genera otro PNG.
 
+Después de comparar con la fuente, puedes copiar únicamente las celdas
+elegidas. Añade `restore_matte_cells` al recorte y repite el mismo comando
+con `--compare-matte` y un directorio de salida nuevo:
+
+```json
+{"objeto":{"crop":[0,0,96,72],"native_size":[16,12],"restore_matte_cells":[[13,3],[12,8]]}}
+```
+
+Las coordenadas se miden desde cero en el PNG reconstruido, no en el GIF.
+PixelBot admite solo celdas transparentes en la limpieza normal y opacas
+en el candidato. Guarda `restored.png` y `restored-changes.png` en
+`_matte_review/objeto/` y registra las coordenadas en
+`matte_comparison.restoration`. No modifica el PNG principal ni copia
+el resto del halo. Comprueba el resultado a 1× y sobre claro y oscuro;
+seleccionar celdas no demuestra que fueran píxeles originales exactos.
+
 ## Separar elementos de un GIF animado
 
 No envíes un GIF animado al flujo estático. Selecciona una caja fija para
