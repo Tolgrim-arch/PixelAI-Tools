@@ -53,6 +53,17 @@ the two native coordinates in their respective tiles. The ranking is a review
 queue, not a verdict: a high peak can be intentional, and a low peak cannot
 clear repetitive patterns, incompatible terrain shapes, or temporal seams.
 
+If a visible strip gets buried behind isolated highlights, run the same
+Wang16 command with `--focus-by span`. It ranks legal pairs by the longest
+contiguous run of jumps over the adjacent texture. Amber marks show the
+runs outside the artwork; open the corresponding native pair in
+`pairs_horizontal.png` or `pairs_vertical.png` using its `comparison.rect`
+in `seams.json`. The `span_profile.spans` offsets are rows for left/right
+joins and columns for top/bottom joins. Separate ends of a Wang edge do
+not count as one run: the next neighbors along that edge may differ.
+Check whether the stripe breaks a material or cluster before editing.
+Use default peak ranking as well to catch single-pixel errors.
+
 For a single repeatable tile, add `--center-seams`. Compare
 `seam_center.png` at 1× with `seam_center_4x.png`. The original boundaries
 now meet inside the tile, without guide marks or filtering. Find the first

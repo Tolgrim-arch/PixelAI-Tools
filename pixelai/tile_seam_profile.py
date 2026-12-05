@@ -15,15 +15,16 @@ def edge_delta(first, second):
     return sum(abs(a - b) for a, b in zip(rgba(first), rgba(second), strict=True)) / 4
 
 
-def _spans(flags):
+def _spans(flags, *, periodic=True):
     """Contiguous runs in a periodic row or column, using native coordinates."""
     n = len(flags)
     if all(flags):
         return [{"start": 0, "length": n, "wraps": False}]
-    origin = flags.index(False)
+    origin = flags.index(False) if periodic else -1
+    order = (((origin + step) % n for step in range(1, n + 1))
+             if periodic else range(n))
     spans, length = [], 0
-    for step in range(1, n + 1):
-        i = (origin + step) % n
+    for i in order:
         if flags[i]:
             if not length:
                 start = i
@@ -31,31 +32,33 @@ def _spans(flags):
         elif length:
             spans.append({"start": start, "length": length, "wraps": start + length > n})
             length = 0
+    if length:
+        spans.append({"start": start, "length": length, "wraps": False})
     return sorted(spans, key=lambda span: (-span["length"], span["start"]))
 
 
-def _axis_flags(texture, horizontal):
-    across, along = texture.size if horizontal else texture.size[::-1]
+def _axis_flags(first_tile, second_tile, horizontal):
+    across, along = first_tile.size if horizontal else first_tile.size[::-1]
     if across < 3:
         return None
-    pixels = texture.load()
+    left, right = first_tile.load(), second_tile.load()
 
-    def pixel(x, offset):
+    def pixel(pixels, x, offset):
         return pixels[x, offset] if horizontal else pixels[offset, x]
 
     flags = []
     for offset in range(along):
-        first, second = pixel(across - 1, offset), pixel(0, offset)
+        first, second = pixel(left, across - 1, offset), pixel(right, 0, offset)
         border = edge_delta(first, second)
-        nearby = max(edge_delta(first, pixel(across - 2, offset)), edge_delta(second, pixel(1, offset)))
+        nearby = max(edge_delta(first, pixel(left, across - 2, offset)), edge_delta(second, pixel(right, 1, offset)))
         flags.append(border > nearby + _MARGIN)
     return flags
 
 
-def _axis_report(flags):
+def _axis_report(flags, *, periodic=True):
     if flags is None:
         return {"available": False, "reason": "needs at least three pixels across the seam"}
-    spans = _spans(flags)
+    spans = _spans(flags, periodic=periodic)
     return {
         "available": True, "flagged_offsets": sum(flags), "offset_count": len(flags),
         "longest_span": spans[0]["length"] if spans else 0, "span_count": len(spans),
@@ -63,9 +66,14 @@ def _axis_report(flags):
     }
 
 
+def pair_span_profile(first, second, *, horizontal, periodic=False):
+    """Compare an aligned pair without assuming another tile above or below it."""
+    return _axis_report(_axis_flags(first, second, horizontal), periodic=periodic)
+
+
 def save_seam_profile(texture, shifted, offset, destination):
     """Show contrast spans in margins, leaving the shifted art unobstructed."""
-    horizontal, vertical = (_axis_flags(texture, axis) for axis in (True, False))
+    horizontal, vertical = (_axis_flags(texture, texture, axis) for axis in (True, False))
     axes = {"horizontal": _axis_report(horizontal), "vertical": _axis_report(vertical)}
     zoom, left, top = 4, 16, 56
     w, h = shifted.width * zoom, shifted.height * zoom

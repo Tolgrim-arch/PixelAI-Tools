@@ -87,6 +87,69 @@ class TileQATest(unittest.TestCase):
                 diagnose_tiles(root / "atlas.png", root / "bad", "wang16", 4, focus=17)
             self.assertFalse((root / "bad").exists())
 
+    def test_span_focus_ranks_a_long_break_above_an_isolated_peak_through_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            atlas = Image.new("RGBA", (32, 32), (64, 96, 80, 255))
+            # Tile 0: a bright speck at right. Tile 1: a subtler five-pixel band.
+            atlas.putpixel((7, 1), (251, 251, 251, 255))
+            for y in range(2, 7):
+                for x in (14, 15):
+                    atlas.putpixel((x, y), (104, 132, 107, 255))
+            source = root / "atlas.png"
+            atlas.save(source)
+            original = source.read_bytes()
+            base = [sys.executable, "-m", "pixelai", "tilecheck", str(source),
+                    "--mode", "wang16", "--tile-size", "8", "--json"]
+            peak_result = subprocess.run(base + ["--output", str(root / "peak"), "--focus", "1"],
+                                         capture_output=True, text=True, timeout=20)
+            span_result = subprocess.run(base + ["--output", str(root / "span"), "--focus", "1",
+                                                 "--focus-by", "span"], capture_output=True, text=True, timeout=20)
+            self.assertEqual(peak_result.returncode, 0, peak_result.stderr)
+            self.assertEqual(span_result.returncode, 0, span_result.stderr)
+            peak, = json.loads(peak_result.stdout)["focus"]["ranked_pairs"]
+            report = json.loads(span_result.stdout)
+            span, = report["focus"]["ranked_pairs"]
+            self.assertEqual(report["focus"]["ranked_by"], "span")
+            self.assertEqual((peak["axis"], peak["first"], peak["peak_offset"]), ("horizontal", 0, 1))
+            self.assertEqual((span["axis"], span["first"]), ("horizontal", 1))
+            self.assertTrue(legal_neighbor(span["first"], span["second"], "horizontal"))
+            self.assertLess(span["peak_edge_delta"], peak["peak_edge_delta"])
+            self.assertEqual(span["span_profile"]["spans"], [{"start": 2, "length": 5, "wraps": False}])
+            with Image.open(root / "span" / report["focus"]["image"]) as sheet:
+                x, y, w, h = span["focus_rect"]
+                self.assertEqual(sheet.getpixel((x - 4, y + 8)), (246, 212, 108, 255))
+                self.assertNotEqual(sheet.getpixel((x - 4, y + 7)), (246, 212, 108, 255))
+                self.assertNotEqual(sheet.getpixel((x - 4, y + 28)), (246, 212, 108, 255))
+                second = span["second"]
+                assembled = Image.new("RGBA", (16, 8))
+                assembled.paste(atlas.crop((8, 0, 16, 8)), (0, 0))
+                sx, sy = second % 4 * 8, second // 4 * 8
+                assembled.paste(atlas.crop((sx, sy, sx + 8, sy + 8)), (8, 0))
+                native = assembled.resize((w, h), Image.Resampling.NEAREST)
+                self.assertEqual(sheet.crop((x, y, x + w, y + h)).tobytes(), native.tobytes())
+            self.assertEqual(report["status"], "needs_visual_review")
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_wang_pair_span_does_not_join_perpendicular_endpoints(self):
+        from pixelai.tile_seam_profile import pair_span_profile
+
+        first = Image.new("RGBA", (8, 8), "black")
+        second = first.copy()
+        for x in (0, 7):
+            for y in (6, 7):
+                first.putpixel((x, y), (90, 90, 90, 255))
+        # The inner edge changes by just as much; no extra contrast at this offset.
+        first.putpixel((3, 7), (90, 90, 90, 255))
+        linear = pair_span_profile(first, second, horizontal=False)
+        self.assertEqual(linear["longest_span"], 1)
+        self.assertEqual(linear["flagged_offsets"], 2)
+        self.assertEqual([s["start"] for s in linear["spans"]], [0, 7])
+        wrapped = pair_span_profile(first, second, horizontal=False, periodic=True)
+        self.assertEqual(wrapped["spans"], [{"start": 7, "length": 2, "wraps": True}])
+        with self.assertRaisesRegex(ValueError, "requires --focus"):
+            diagnose_tiles("not-opened.png", "not-created", focus_by="span")
+
     def test_centered_repeat_preserves_odd_rectangular_tile_and_alpha_through_cli(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

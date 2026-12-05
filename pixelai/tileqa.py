@@ -7,7 +7,7 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageDraw
 
-from pixelai.tile_seam_profile import edge_delta, save_seam_profile
+from pixelai.tile_seam_profile import edge_delta, pair_span_profile, save_seam_profile
 
 
 def _edge_deltas(first, second, axis):
@@ -24,12 +24,12 @@ def legal_neighbor(first, second, axis):
     return bool(first & 8) == bool(second & 1) and bool(first & 4) == bool(second & 2)
 
 
-def _focus_sheet(tiles, focus, destination):
+def _focus_sheet(tiles, focus, destination, *, rank_by_span):
     """Keep diagnostic ticks outside the artwork, with unfiltered native pixels inside."""
     if not focus:
         sheet = Image.new("RGBA", (300, 46), "#22242e")
         draw = ImageDraw.Draw(sheet)
-        draw.text((10, 7), "No measurable edge jumps", fill="#ede9df")
+        draw.text((10, 7), "No standout seam spans" if rank_by_span else "No measurable edge jumps", fill="#ede9df")
         draw.text((10, 25), "Inspect the native mosaic for repetition and flow.", fill="#bcd2f2")
         sheet.save(destination)
         return
@@ -50,13 +50,27 @@ def _focus_sheet(tiles, focus, destination):
         x = (i % cols) * cell_w + padding
         y = row_starts[i // cols] + padding
         axis, first, second = seam["axis"], seam["first"], seam["second"]
-        draw.text((x, y - 6), f"{axis[0].upper()} {first} > {second} | peak {seam['peak_edge_delta']:g}", fill="#ede9df")
+        score = (f"{seam['span_profile']['longest_span']} px span" if rank_by_span
+                 else f"peak {seam['peak_edge_delta']:g}")
+        draw.text((x, y - 6), f"{axis[0].upper()} {first} > {second} | {score}", fill="#ede9df")
         y += label_height
         horizontal = axis == "horizontal"
         for tile_index, tx, ty in ((first, x, y), (second, x+w*scale, y) if horizontal else (second, x, y+h*scale)):
             enlarged = tiles[tile_index].resize((w * scale, h * scale), Image.Resampling.NEAREST)
             sheet.alpha_composite(enlarged, dest=(tx, ty))
-        if seam["peak_edge_delta"] > 0:
+        if rank_by_span:
+            length = h if horizontal else w
+            for span in seam["span_profile"]["spans"]:
+                for i in range(span["length"]):
+                    begin = ((span["start"] + i) % length) * scale
+                    end = begin + scale - 1
+                    if horizontal:
+                        for tx in (x - 4, x + 2*w*scale + 3):
+                            draw.line((tx, y + begin, tx, y + end), fill="#f6d46c", width=2)
+                    else:
+                        for ty in (y - 4, y + 2*h*scale + 3):
+                            draw.line((x + begin, ty, x + end, ty), fill="#f6d46c", width=2)
+        elif seam["peak_edge_delta"] > 0:
             offset = seam["peak_offset"] * scale + scale // 2
             if horizontal:
                 ticks = [(x-6, y+offset, x-2, y+offset), (x+2*w*scale+1, y+offset, x+2*w*scale+5, y+offset)]
@@ -88,7 +102,7 @@ def _centered_seams(texture, bundle):
     }
 
 
-def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False):
+def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus=None, *, center_seams=False, seam_profile=False, focus_by=None):
     if mode not in ("repeat", "wang16"):
         raise ValueError("Tile diagnostic mode must be repeat or wang16")
     if mode != "repeat" and (center_seams or seam_profile):
@@ -96,6 +110,11 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         raise ValueError(f"{option} requires repeat mode; use --focus for legal Wang16 pairs")
     if focus is not None and (type(focus) is not int or not 1 <= focus <= 16):
         raise ValueError("--focus requires a count from 1 to 16")
+    if focus_by not in (None, "peak", "span"):
+        raise ValueError("--focus-by must be peak or span")
+    if focus_by is not None and focus is None:
+        raise ValueError("--focus-by requires --focus N")
+    rank_by_span = focus_by == "span"
     with Image.open(source) as image:
         texture = image.convert("RGBA")
     if mode == "wang16":
@@ -126,8 +145,15 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
                     if focus is not None and any(deltas):
                         offset = max(range(len(deltas)), key=deltas.__getitem__)
                         pair = [[width-1, offset], [0, offset]] if axis == "horizontal" else [[offset, height-1], [offset, 0]]
-                        peaks.append({**seam, "peak_edge_delta": round(deltas[offset], 3),
-                                      "peak_offset": offset, "tile_pixel_pair": pair})
+                        candidate = {**seam, "peak_edge_delta": round(deltas[offset], 3),
+                                     "peak_offset": offset, "tile_pixel_pair": pair}
+                        if rank_by_span:
+                            profile = pair_span_profile(tiles[first], tiles[second],
+                                                        horizontal=axis == "horizontal", periodic=mode == "repeat")
+                            if not profile.get("longest_span"):
+                                continue
+                            candidate["span_profile"] = profile
+                        peaks.append(candidate)
     report = {"schema_version": 1, "mode": mode, "seed": seed, "status": "needs_visual_review",
               "tile_dimensions": [width, height], "sampled_masks": masks, "legal_seams": seams,
               "warning": "Edge deltas are diagnostic, not a seamlessness verdict; inspect structural and material continuity.",
@@ -161,11 +187,20 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
             sheet.save(bundle / filename)
         if focus is not None:
             # Stable sort keeps axis/tile order when both criteria tie.
-            peaks.sort(key=lambda item: (-item["peak_edge_delta"], -item["mean_edge_delta"]))
+            if rank_by_span:
+                peaks.sort(key=lambda item: (-item["span_profile"]["longest_span"],
+                                             -item["span_profile"]["flagged_offsets"],
+                                             -item["peak_edge_delta"]))
+            else:
+                peaks.sort(key=lambda item: (-item["peak_edge_delta"], -item["mean_edge_delta"]))
             focused = peaks[:focus]
             filename = "seam_focus.png"
-            _focus_sheet(tiles, focused, bundle / filename)
+            _focus_sheet(tiles, focused, bundle / filename, rank_by_span=rank_by_span)
             report["focus"] = {"image": filename, "zoom": 4, "ranked_pairs": focused}
+            if rank_by_span:
+                report["focus"]["ranked_by"] = "span"
+                if min(width, height) < 3:
+                    report["focus"]["note"] = "Span ranking needs at least three pixels across a seam."
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}
@@ -180,6 +215,8 @@ def register(sub):
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--focus", type=int, metavar="N",
                         help="Show up to N (1-16) seams ranked by their strongest local pixel jump.")
+    parser.add_argument("--focus-by", choices=("peak", "span"),
+                        help="With --focus, rank by the strongest jump (default) or longest standout run.")
     parser.add_argument("--center-seams", action="store_true",
                         help="Repeat mode only: place both wraps inside an unmarked native tile and 4x zoom.")
     parser.add_argument("--seam-profile", action="store_true",
@@ -188,7 +225,8 @@ def register(sub):
 
     def run(args):
         print(json.dumps(diagnose_tiles(args.source, args.output, args.mode, args.tile_size, args.seed, args.focus,
-                                        center_seams=args.center_seams, seam_profile=args.seam_profile)))
+                                        center_seams=args.center_seams, seam_profile=args.seam_profile,
+                                        focus_by=args.focus_by)))
         return 0
 
     parser.set_defaults(func=run)
