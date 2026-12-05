@@ -116,20 +116,58 @@ class TileQATest(unittest.TestCase):
             self.assertTrue(legal_neighbor(span["first"], span["second"], "horizontal"))
             self.assertLess(span["peak_edge_delta"], peak["peak_edge_delta"])
             self.assertEqual(span["span_profile"]["spans"], [{"start": 2, "length": 5, "wraps": False}])
+            sx, sy = span["second"] % 4 * 8, span["second"] // 4 * 8
+            trace = span["source_trace"]
+            self.assertEqual(trace["tiles_col_row"], [[1, 0], [sx // 8, sy // 8]])
+            self.assertEqual(trace["tile_rects"], [[8, 0, 8, 8], [sx, sy, 8, 8]])
+            self.assertEqual(trace["peak_points"], [[15, 2], [sx, sy + 2]])
+            self.assertEqual(trace["span_edge_rect_pairs"], [[[[15, 2, 1, 5], [sx, sy + 2, 1, 5]]]])
             with Image.open(root / "span" / report["focus"]["image"]) as sheet:
                 x, y, w, h = span["focus_rect"]
                 self.assertEqual(sheet.getpixel((x - 4, y + 8)), (246, 212, 108, 255))
                 self.assertNotEqual(sheet.getpixel((x - 4, y + 7)), (246, 212, 108, 255))
                 self.assertNotEqual(sheet.getpixel((x - 4, y + 28)), (246, 212, 108, 255))
-                second = span["second"]
                 assembled = Image.new("RGBA", (16, 8))
                 assembled.paste(atlas.crop((8, 0, 16, 8)), (0, 0))
-                sx, sy = second % 4 * 8, second // 4 * 8
                 assembled.paste(atlas.crop((sx, sy, sx + 8, sy + 8)), (8, 0))
                 native = assembled.resize((w, h), Image.Resampling.NEAREST)
                 self.assertEqual(sheet.crop((x, y, x + w, y + h)).tobytes(), native.tobytes())
+                nx, ny, nw, nh = span["native_rect"]
+                self.assertEqual(sheet.crop((nx, ny, nx + nw, ny + nh)).tobytes(), assembled.tobytes())
             self.assertEqual(report["status"], "needs_visual_review")
             self.assertEqual(source.read_bytes(), original)
+
+    def test_vertical_trace_and_wrapped_repeat_trace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            atlas = Image.new("RGBA", (32, 32), "black")
+            # Tile 9: bottom edge with an interior three-pixel accent.
+            for x in (10, 11, 12):
+                for y in (22, 23):
+                    atlas.putpixel((x, y), (90, 90, 90, 255))
+            source = root / "atlas.png"
+            atlas.save(source)
+            report = diagnose_tiles(source, root / "wang", "wang16", 8, focus=1, focus_by="span")
+            seam, = report["focus"]["ranked_pairs"]
+            self.assertEqual((seam["axis"], seam["first"]), ("vertical", 9))
+            sx, sy = seam["second"] % 4 * 8, seam["second"] // 4 * 8
+            self.assertEqual(seam["source_trace"]["span_edge_rect_pairs"],
+                             [[[[10, 23, 3, 1], [sx + 2, sy, 3, 1]]]])
+            with Image.open(root / "wang" / report["focus"]["image"]) as sheet:
+                x, y, w, h = seam["native_rect"]
+                self.assertEqual((w, h), (8, 16))
+                self.assertEqual(sheet.getpixel((x + 2, y + 7)), (90, 90, 90, 255))
+                self.assertEqual(sheet.getpixel((x + 2, y + 8)), (0, 0, 0, 255))
+
+            tile = Image.new("RGBA", (8, 8), "black")
+            for y in (6, 7, 0, 1):
+                for x in (6, 7):
+                    tile.putpixel((x, y), (90, 90, 90, 255))
+            tile.save(source)
+            report = diagnose_tiles(source, root / "repeat", focus=1, focus_by="span")
+            seam, = report["focus"]["ranked_pairs"]
+            self.assertEqual(seam["source_trace"]["span_edge_rect_pairs"],
+                             [[[[7, 6, 1, 2], [0, 6, 1, 2]], [[7, 0, 1, 2], [0, 0, 1, 2]]]])
 
     def test_wang_pair_span_does_not_join_perpendicular_endpoints(self):
         from pixelai.tile_seam_profile import pair_span_profile

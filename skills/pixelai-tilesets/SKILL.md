@@ -47,19 +47,23 @@ whether clusters continue across joins. See
 [Raymond Schlitter's tile-making tutorial](https://www.slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles)
 for the reasoning behind checking the assembled pattern instead of isolated tiles.
 
-Then use `seam_focus.png` to inspect local jumps that a mean can hide. The cyan
-ticks sit outside the sprite pixels. In `seams.json`, `tile_pixel_pair` gives
-the two native coordinates in their respective tiles. The ranking is a review
+Then use `seam_focus.png` to inspect local jumps that a mean can hide.
+Each pair appears at 1× and 4×; the cyan ticks stay outside the zoomed art.
+The two atlas cells are labeled by column and row, starting at zero. In
+`seams.json`, `tile_pixel_pair` gives coordinates within each tile, while
+`source_trace.peak_points` gives the same positions in the input PNG.
+The ranking is a review
 queue, not a verdict: a high peak can be intentional, and a low peak cannot
 clear repetitive patterns, incompatible terrain shapes, or temporal seams.
 
 If a visible strip gets buried behind isolated highlights, run the same
 Wang16 command with `--focus-by span`. It ranks legal pairs by the longest
 contiguous run of jumps over the adjacent texture. Amber marks show the
-runs outside the artwork; open the corresponding native pair in
-`pairs_horizontal.png` or `pairs_vertical.png` using its `comparison.rect`
-in `seams.json`. The `span_profile.spans` offsets are rows for left/right
-joins and columns for top/bottom joins. Separate ends of a Wang edge do
+runs outside the artwork. `span_profile.spans` offsets are rows for left/right
+joins and columns for top/bottom joins. For each reported span,
+`source_trace.span_edge_rect_pairs` gives the two annotated edges in the
+input PNG as `[x, y, width, height]` boxes. A wrapped span in repeat
+mode has two pairs of boxes, one at each end. Separate ends of a Wang edge do
 not count as one run: the next neighbors along that edge may differ.
 Check whether the stripe breaks a material or cluster before editing.
 Use default peak ranking as well to catch single-pixel errors.

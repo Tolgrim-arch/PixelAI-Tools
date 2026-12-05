@@ -24,6 +24,41 @@ def legal_neighbor(first, second, axis):
     return bool(first & 8) == bool(second & 1) and bool(first & 4) == bool(second & 2)
 
 
+def _source_trace(seam, size, mode):
+    """Translate native tile coordinates to the unchanged input image."""
+    w, h = size
+    grid = ([[index % 4, index // 4] for index in (seam["first"], seam["second"])]
+            if mode == "wang16" else [[0, 0], [0, 0]])
+    rects = [[col * w, row * h, w, h] for col, row in grid]
+    horizontal = seam["axis"] == "horizontal"
+    trace = {
+        "tiles_col_row": grid,
+        "tile_rects": rects,
+        "peak_points": [[rect[0] + point[0], rect[1] + point[1]]
+                        for rect, point in zip(rects, seam["tile_pixel_pair"], strict=True)],
+    }
+    if "span_profile" in seam:
+        edge_length = h if horizontal else w
+        spans = []
+        for span in seam["span_profile"]["spans"]:
+            start, length = span["start"], span["length"]
+            first_length = min(length, edge_length - start)
+            segments = [(start, first_length)]
+            if first_length < length:
+                segments.append((0, length - first_length))
+            pairs = []
+            for offset, count in segments:
+                ax, ay = rects[0][:2]
+                bx, by = rects[1][:2]
+                if horizontal:
+                    pairs.append([[ax + w - 1, ay + offset, 1, count], [bx, by + offset, 1, count]])
+                else:
+                    pairs.append([[ax + offset, ay + h - 1, count, 1], [bx + offset, by, count, 1]])
+            spans.append(pairs)
+        trace["span_edge_rect_pairs"] = spans
+    return trace
+
+
 def _focus_sheet(tiles, focus, destination, *, rank_by_span):
     """Keep diagnostic ticks outside the artwork, with unfiltered native pixels inside."""
     if not focus:
@@ -34,9 +69,11 @@ def _focus_sheet(tiles, focus, destination, *, rank_by_span):
         sheet.save(destination)
         return
     w, h = tiles[0].size
-    scale, padding, label_height = 4, 10, 16
+    scale, padding, label_height = 4, 10, 52
+    native_width = max(2 * w, 28)
+    gutter = 22
     cols = min(3, len(focus))
-    cell_w = max(170, w * 2 * scale + padding * 2)
+    cell_w = max(205, native_width + gutter + w * 2 * scale + padding * 2)
     row_starts = [0]
     for i in range(0, len(focus), cols):
         height = h * (2 if any(seam["axis"] == "vertical" for seam in focus[i:i+cols]) else 1)
@@ -46,18 +83,32 @@ def _focus_sheet(tiles, focus, destination, *, rank_by_span):
         raise ValueError("Focus sheet too large; reduce --focus or use smaller tiles")
     sheet = Image.new("RGBA", size, "#22242e")
     draw = ImageDraw.Draw(sheet)
-    for i, seam in enumerate(focus):
-        x = (i % cols) * cell_w + padding
-        y = row_starts[i // cols] + padding
+    for index, seam in enumerate(focus):
+        x = (index % cols) * cell_w + padding
+        y = row_starts[index // cols] + padding
         axis, first, second = seam["axis"], seam["first"], seam["second"]
         score = (f"{seam['span_profile']['longest_span']} px span" if rank_by_span
                  else f"peak {seam['peak_edge_delta']:g}")
         draw.text((x, y - 6), f"{axis[0].upper()} {first} > {second} | {score}", fill="#ede9df")
+        first_cell, second_cell = seam["source_trace"]["tiles_col_row"]
+        draw.text((x, y + 11), f"C{first_cell[0]} R{first_cell[1]}  >  C{second_cell[0]} R{second_cell[1]}",
+                  fill="#bcd2f2")
+        zoom_x = x + native_width + gutter
+        draw.text((x, y + 27), "1x", fill="#ede9df")
+        draw.text((zoom_x, y + 27), "4x", fill="#ede9df")
         y += label_height
         horizontal = axis == "horizontal"
-        for tile_index, tx, ty in ((first, x, y), (second, x+w*scale, y) if horizontal else (second, x, y+h*scale)):
-            enlarged = tiles[tile_index].resize((w * scale, h * scale), Image.Resampling.NEAREST)
-            sheet.alpha_composite(enlarged, dest=(tx, ty))
+        pair_w, pair_h = (w * 2, h) if horizontal else (w, h * 2)
+        for pair_x, zoom in ((x, 1), (zoom_x, scale)):
+            next_x = pair_x + w * zoom if horizontal else pair_x
+            next_y = y if horizontal else y + h * zoom
+            for index, tx, ty in ((first, pair_x, y), (second, next_x, next_y)):
+                tile = tiles[index]
+                if zoom != 1:
+                    tile = tile.resize((w * zoom, h * zoom), Image.Resampling.NEAREST)
+                sheet.alpha_composite(tile, dest=(tx, ty))
+        seam["native_rect"] = [x, y, pair_w, pair_h]
+        x = zoom_x
         if rank_by_span:
             length = h if horizontal else w
             for span in seam["span_profile"]["spans"]:
@@ -194,6 +245,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
             else:
                 peaks.sort(key=lambda item: (-item["peak_edge_delta"], -item["mean_edge_delta"]))
             focused = peaks[:focus]
+            for seam in focused:
+                seam["source_trace"] = _source_trace(seam, (width, height), mode)
             filename = "seam_focus.png"
             _focus_sheet(tiles, focused, bundle / filename, rank_by_span=rank_by_span)
             report["focus"] = {"image": filename, "zoom": 4, "ranked_pairs": focused}
@@ -214,7 +267,7 @@ def register(sub):
     parser.add_argument("--tile-size", type=int)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--focus", type=int, metavar="N",
-                        help="Show up to N (1-16) seams ranked by their strongest local pixel jump.")
+                        help="Review up to N seams (1-16) at 1x and 4x, with input-image coordinates.")
     parser.add_argument("--focus-by", choices=("peak", "span"),
                         help="With --focus, rank by the strongest jump (default) or longest standout run.")
     parser.add_argument("--center-seams", action="store_true",
