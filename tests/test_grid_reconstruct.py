@@ -7,10 +7,28 @@ import unittest
 from PIL import Image
 
 from pixelai.grid_detect import GridDetectionResult, detect_grid
-from pixelai.grid_reconstruct import render_grid_overlay, two_stage_reconstruct
+from pixelai.grid_reconstruct import _axis_gradient_profile, compute_snapped_cuts, render_grid_overlay, two_stage_reconstruct
 
 
 class TestGridReconstruct(unittest.TestCase):
+    def test_cut_snapping_detects_equal_luminance_color_edges(self) -> None:
+        image = Image.new("RGBA", (40, 8), (100, 100, 100, 255))
+        # Similar luma: red 255 -> 76.2; green 130 -> 76.3.
+        colors = ((255, 0, 0, 255), (0, 130, 0, 255))
+        for x in range(40):
+            for y in range(8):
+                image.putpixel((x, y), colors[sum(x >= cut for cut in (9, 19, 29)) % 2])
+        profile = _axis_gradient_profile(image, "x")
+        self.assertEqual(compute_snapped_cuts(profile, 10.0, 0.0, 40, 4), [0, 9, 19, 29, 40])
+
+    def test_cut_snapping_detects_black_silhouette_on_transparency(self) -> None:
+        image = Image.new("RGBA", (8, 40), (0, 0, 0, 0))
+        for y in range(40):
+            for x in range(8):
+                image.putpixel((x, y), (0, 0, 0, 255 if sum(y >= cut for cut in (9, 19, 29)) % 2 else 0))
+        profile = _axis_gradient_profile(image, "y")
+        self.assertEqual(compute_snapped_cuts(profile, 10.0, 0.0, 40, 4), [0, 9, 19, 29, 40])
+
     def test_two_stage_preserves_rare_highlight_color(self) -> None:
         # 16x16 sprite with a single rare bright gold highlight pixel
         native = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
