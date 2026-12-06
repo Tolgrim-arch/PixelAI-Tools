@@ -44,6 +44,13 @@ class TestGridReconstruct(unittest.TestCase):
         profile = _axis_gradient_profile(image, "y")
         self.assertEqual(compute_snapped_cuts(profile, 10.0, 0.0, 40, 4), [0, 9, 19, 29, 40])
 
+    def test_cut_snapping_follows_progressive_grid_drift(self) -> None:
+        profile = [1.0] * 79
+        expected = [9, 20, 31, 42, 53, 64, 75]
+        for cut in expected:
+            profile[cut - 1] = 100.0
+        self.assertEqual(compute_snapped_cuts(profile, 10.0, 0.0, 80, 8), [0, *expected, 80])
+
     def test_two_stage_preserves_rare_highlight_color(self) -> None:
         # 16x16 sprite with a single rare bright gold highlight pixel
         native = Image.new("RGBA", (16, 16), (0, 0, 0, 0))

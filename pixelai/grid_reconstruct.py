@@ -106,9 +106,9 @@ def compute_snapped_cuts(
 ) -> list[int]:
     """Return n_cells + 1 cut positions snapped to local gradient maxima.
 
-    Each interior cut targets `offset + k * step` and snaps to the strongest
-    gradient boundary within `+/- step * snap_ratio`, while enforcing a minimum
-    cell width (`0.55 * step`) so slivers and tear lines cannot form.
+    Each interior cut searches near the expected lattice position, carrying
+    forward only shifts backed by a visible edge. This follows gradual drift
+    while enforcing a minimum cell width so slivers cannot form.
     """
     if n_cells <= 1 or step < 2.0 or not profile:
         return _uniform_cuts(step, offset, extent, n_cells)
@@ -126,9 +126,11 @@ def compute_snapped_cuts(
     first = offset % step
     base = first if first >= 0.5 * step else first + step
     prev = 0
+    drift = 0.0
 
     for k in range(1, n_cells):
-        target = int(round(base + (k - 1) * step))
+        nominal = base + (k - 1) * step
+        target = int(round(nominal + drift))
         remaining = n_cells - k
         lo = max(prev + min_gap, target - rad, 1)
         hi = min(extent - remaining, target + rad, extent - 1)
@@ -151,6 +153,7 @@ def compute_snapped_cuts(
 
         if best_val >= min_peak:
             cuts[k] = best_c
+            drift = best_c - nominal
         else:
             cuts[k] = max(lo, min(hi, target))
         prev = cuts[k]
