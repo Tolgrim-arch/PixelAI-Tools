@@ -34,6 +34,8 @@ identical frames can be intentional pauses.
 
 ## Guided review before polishing
 
+For item and character flags, follow the [pixel fault review workflow](docs/reconocimiento-de-fallos.md): detect, inspect at 1X, classify, repair only a copy, then verify. Record intentional flags instead of deleting them to clear the report.
+
 - Items: run `pixelai workflow preview draft.json --profile item --cue "short threaded base" -o draft-review.png`. Open **1X Shape** first. If the object is not recognizable without its name, change the shape before spending time on shading. Then inspect both native background views.
 - Characters: select `--profile character` to review facing, limb separation, equipment attachment and stance. Use a real scene with `--scene` and `--ground-at` when available.
 - Animation: select `--profile animation` for named-clip findings. Use the reported recipe `frame` with `--frame` to inspect it. For foot plants or attachment paths, declare sockets and run `animation-check --rules`.

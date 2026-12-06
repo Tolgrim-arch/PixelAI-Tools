@@ -174,7 +174,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     from pixelai.animation_qa import render_settings
-    from pixelai.guided_review import preview_indices, report as guided_report
+    from pixelai.guided_review import pixel_review_workflow, preview_indices, report as guided_report
     from pixelai.stroke_review import StrokeReview
     from pixelai.workflow_preview import write_preview
 
@@ -230,6 +230,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     if guidance is not None:
+        if native_shape:
+            guidance["workflow"] = pixel_review_workflow(result)
         result["guided_review"] = guidance
     print(json.dumps(result))
     if result.get("edge_only_passed") is False:

@@ -38,6 +38,8 @@ que tocan el borde, están aislados incluso en diagonal o tienen alfa parcial.
 Cada aviso indica el cuadro, las primeras coordenadas en la cuadrícula nativa,
 qué revisar y cómo verificar una edición. Tocar el borde no implica un recorte;
 un destello suelto puede ser deliberado. No se corrige el original.
+Sigue el [flujo de reconocimiento de fallos](reconocimiento-de-fallos.md)
+para decidir qué corregir y cómo verificar una copia revisada.
 
 Si hay avisos, **Review Map** añade una columna sin pintar encima del sprite:
 ámbar para contacto con el borde, coral para píxeles aislados y cian para

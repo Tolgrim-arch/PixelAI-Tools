@@ -1,0 +1,53 @@
+{
+  "width": 20,
+  "height": 16,
+  "fresh": true,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true
+  },
+  "palette": {
+    "ink": "#55382e",
+    "rim": "#af774a",
+    "gold": "#e6af63",
+    "shine": "#ffdc8b"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "x": 1,
+      "y": 3,
+      "rows": [
+        "..ooooo..........",
+        ".ohooogo.........",
+        "oho...ogo........",
+        "oo.....ogoooooooo",
+        "oo.....ohhhhhhhho",
+        "oo.....oggggggggo",
+        "omo...omooommmomo",
+        ".omooomo...omo.oo",
+        "..ooooo....ooo.oo",
+        "...............oo"
+      ],
+      "colors": {
+        "o": "ink",
+        "m": "rim",
+        "g": "gold",
+        "h": "shine"
+      }
+    },
+    {
+      "op": "pixel",
+      "x": 14,
+      "y": 2,
+      "color": "shine"
+    },
+    {
+      "op": "pixel",
+      "x": 19,
+      "y": 4,
+      "color": "rim"
+    }
+  ]
+}

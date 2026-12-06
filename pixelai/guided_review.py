@@ -149,6 +149,38 @@ def report(profile, frames, indices, spec, *, cue=None, marks=None):
     return result
 
 
+def pixel_review_workflow(preview):
+    """Describe the manual repair loop without recording or inferring a verdict."""
+    comparison_ready = bool(preview["comparisons"])
+    return {
+        "schema_version": 1,
+        "id": "pixel_fault_review",
+        "scope": "item_and_character",
+        "next": "inspect_native",
+        "automatic_edits": False,
+        "steps": [
+            {"id": "detect", "actor": "pixelbot", "status": "complete",
+             "instruction": "Preserve the original recipe and generate the 1X views and, if needed, the Review Map."},
+            {"id": "inspect_native", "actor": "reviewer", "status": "pending",
+             "instruction": "Check the recognition cue, 1X Shape and both backgrounds before using the map to locate a flag."},
+            {"id": "classify", "actor": "reviewer", "status": "pending",
+             "instruction": "Classify each relevant flag by frame and native coordinate; a flag is not a defect.",
+             "outcomes": [
+                 {"id": "defect", "next": "repair_copy"},
+                 {"id": "intentional", "next": "verify", "instruction": "Keep the pixel and record the reason."},
+                 {"id": "uncertain", "next": "inspect_native",
+                  "instruction": "Get better context or a reference; leave the original unchanged."},
+             ]},
+            {"id": "repair_copy", "actor": "reviewer", "status": "conditional",
+             "instruction": "Edit only demonstrated defects in a separate recipe; keep unrelated details and scale fixed."},
+            {"id": "verify", "actor": "reviewer", "status": "pending",
+             "instruction": "If edited, compare with --against ORIGINAL --mark-changes. Check the repaired region "
+                            "and preserved details at 1X. A vanished or moved flag alone does not prove a repair.",
+             "comparison_ready": comparison_ready},
+        ],
+    }
+
+
 def tile_steps(report):
     mode = report["mode"]
     checks = [{

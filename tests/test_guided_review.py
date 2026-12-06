@@ -208,3 +208,28 @@ def test_clean_item_does_not_add_empty_diagnostic_column(capsys, tmp_path):
     assert not review["guided_review"]["findings"]
     assert "review_map" not in review
     assert review["approved"] is False
+
+
+def test_pixel_fault_workflow_keeps_an_intentional_flag(capsys, tmp_path):
+    sample = ROOT / "samples/revision-de-fallos"
+    original, fixed = (sample / f"llave-{name}.json" for name in ("borrador", "revisada"))
+    snapshots = original.read_bytes(), fixed.read_bytes()
+    detection = run_json(capsys, "workflow", "preview", original, "--profile", "item",
+                         "--cue", "bow hole and two teeth", "-o", tmp_path / "detect.png")
+    review = run_json(capsys, "workflow", "preview", fixed, "--profile", "item",
+                      "--against", original, "--mark-changes", "-o", tmp_path / "verify.png")
+    workflow = review["guided_review"]["workflow"]
+    assert workflow["schema_version"] == 1 and workflow["automatic_edits"] is False
+    assert workflow["next"] == "inspect_native"
+    assert [step["id"] for step in workflow["steps"]] == [
+        "detect", "inspect_native", "classify", "repair_copy", "verify"]
+    assert [step["status"] for step in workflow["steps"]] == [
+        "complete", "pending", "pending", "conditional", "pending"]
+    assert not detection["guided_review"]["workflow"]["steps"][-1]["comparison_ready"]
+    assert workflow["steps"][-1]["comparison_ready"]
+    assert review["approved"] is False
+    finding, = review["guided_review"]["findings"]
+    assert finding["code"] == "isolated_alpha" and finding["points"] == [[14, 2]]
+    comparison, = review["comparisons"]
+    assert comparison["changed_visible_pixels"] == comparison["changed_silhouette_pixels"] == 1
+    assert (original.read_bytes(), fixed.read_bytes()) == snapshots
