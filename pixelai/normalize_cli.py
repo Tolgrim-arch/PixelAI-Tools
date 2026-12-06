@@ -297,8 +297,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
     clean_bg = not (args.no_clean_bg or args.reference)
     if args.step is not None and (not math.isfinite(args.step) or args.step < 1):
         raise ValueError("--step needs a finite cell size of at least 1")
-    if args.output_colors is not None and not 2 <= args.output_colors <= 64:
-        raise ValueError("--output-colors needs an integer from 2 to 64")
+    if args.output_colors is not None and not 2 <= args.output_colors <= 256:
+        raise ValueError("--output-colors needs an integer from 2 to 256")
     if args.palette_snap and (args.output_colors is not None or args.palette_file or args.palette_colors):
         raise ValueError("choose either --palette-snap or final palette cleanup, not both")
     swatches = (read_palette(args.palette_file) if args.palette_file else
@@ -455,10 +455,10 @@ def register(subparsers: argparse._SubParsersAction) -> None:
                            help="Skip resampling. Use for palette-only cleanup of small or uncertain references.")
     palette_opts = p.add_mutually_exclusive_group()
     palette_opts.add_argument("--output-colors", type=int, metavar="N",
-                              help="Reduce the final output to at most N visible RGB colors, without dithering (2-64).")
+                              help="Reduce the final output to at most N visible RGB colors, without dithering (2-256).")
     palette_opts.add_argument("--palette-file", help="Map final colors to a JSON palette, leaving alpha unchanged.")
     palette_opts.add_argument("--palette-colors", metavar="HEX,...",
-                              help="Map final colors to 1-64 comma-separated RGB hex colors, leaving alpha unchanged.")
+                              help="Map final colors to 1-256 comma-separated RGB hex colors, leaving alpha unchanged.")
     grid_opts.add_argument(
         "--step",
         type=float,

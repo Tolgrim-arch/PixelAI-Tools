@@ -15,8 +15,8 @@ def read_palette(path):
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if isinstance(payload, dict):
         payload = payload.get("colors", payload.get("palette"))
-    if not isinstance(payload, list) or not 1 <= len(payload) <= 64 or not all(isinstance(c, str) for c in payload):
-        raise ValueError("--palette-file needs a JSON list of 1 to 64 opaque colors, or an object with that colors list")
+    if not isinstance(payload, list) or not 1 <= len(payload) <= 256 or not all(isinstance(c, str) for c in payload):
+        raise ValueError("--palette-file needs a JSON list of 1 to 256 opaque colors, or an object with that colors list")
     swatches = {}
     for token in payload:
         color = parse_color(token, {})
@@ -29,8 +29,8 @@ def read_palette(path):
 def parse_inline_palette(value):
     """Parse a comma-separated opaque RGB palette for the normalize CLI."""
     tokens = [token.strip() for token in value.split(",")]
-    if not 1 <= len(tokens) <= 64 or any(not re.fullmatch(r"#?[0-9a-fA-F]{6}", token) for token in tokens):
-        raise ValueError("--palette-colors needs 1 to 64 comma-separated six-digit hex colors")
+    if not 1 <= len(tokens) <= 256 or any(not re.fullmatch(r"#?[0-9a-fA-F]{6}", token) for token in tokens):
+        raise ValueError("--palette-colors needs 1 to 256 comma-separated six-digit hex colors")
     swatches = {}
     for token in tokens:
         color = parse_color(token)

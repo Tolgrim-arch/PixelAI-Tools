@@ -328,6 +328,8 @@ pixelai normalize input.png --reference --palette-colors "#0d2b45,#203c56,#ffecd
 For enlarged artwork with small isolated color noise, `--color-mode majority`
 selects a source color for each reconstructed cell instead of averaging colors.
 It can help retain a deliberate checkerboard or dither pattern at native size.
+For larger fixed palettes, `--palette-colors` and `--palette-file` accept up to
+256 opaque colors; `--output-colors` can reduce to any limit from 2 to 256.
 
 PixelAI-Tools is the main working repository. Continue development on `master`.
 The improvements developed in PixelBot have been integrated here.
