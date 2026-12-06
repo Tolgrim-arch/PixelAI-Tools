@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -22,6 +23,18 @@ def read_palette(path):
         if color[3] != 255:
             raise ValueError("--palette-file colors must be opaque; the source supplies alpha")
         swatches[token] = color
+    return swatches
+
+
+def parse_inline_palette(value):
+    """Parse a comma-separated opaque RGB palette for the normalize CLI."""
+    tokens = [token.strip() for token in value.split(",")]
+    if not 1 <= len(tokens) <= 64 or any(not re.fullmatch(r"#?[0-9a-fA-F]{6}", token) for token in tokens):
+        raise ValueError("--palette-colors needs 1 to 64 comma-separated six-digit hex colors")
+    swatches = {}
+    for token in tokens:
+        color = parse_color(token)
+        swatches[f"#{color[0]:02x}{color[1]:02x}{color[2]:02x}"] = color
     return swatches
 
 
