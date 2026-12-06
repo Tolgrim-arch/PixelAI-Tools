@@ -319,6 +319,12 @@ python -m pip install -e .
 ```
 *Requires Python 3.11+ and Pillow 10 or newer.*
 
+To recover a reference image with a fixed palette directly from the CLI:
+
+```bash
+pixelai normalize input.png --reference --palette-colors "#0d2b45,#203c56,#ffecd6" -o clean.png
+```
+
 PixelAI-Tools is the main working repository. Continue development on `master`.
 The improvements developed in PixelBot have been integrated here.
 

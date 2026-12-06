@@ -78,6 +78,33 @@ def test_manual_grid_with_fixed_palette_after_blur_and_jpeg(tmp_path):
     assert source.read_bytes() == before
 
 
+def test_inline_palette_in_batch_preserves_alpha(tmp_path):
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    for name in ("one.png", "two.png"):
+        image = Image.new("RGBA", (2, 1))
+        image.putdata([(231, 30, 42, 255), (45, 80, 92, 96)])
+        image.save(inputs / name)
+    outputs = tmp_path / "outputs"
+    result = _cli("normalize", inputs, "--keep-grid", "--palette-colors", "#ff0000, 0000ff",
+                  "--denoise", 0, "-o", outputs, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["count"] == 2
+    for name in ("one_native.png", "two_native.png"):
+        with Image.open(outputs / name) as output:
+            assert [output.getpixel((x, 0))[3] for x in range(2)] == [255, 96]
+            assert {output.getpixel((x, 0))[:3] for x in range(2)} <= {(255, 0, 0), (0, 0, 255)}
+
+
+def test_inline_palette_rejects_invalid_colors(tmp_path):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (2, 2), "red").save(source)
+    result = _cli("normalize", source, "--keep-grid", "--palette-colors", "ff0000,broken")
+    assert result.returncode != 0
+    assert "--palette-colors needs" in result.stderr
+
+
 @pytest.mark.parametrize("mode", ["reduce", "fixed"])
 def test_palette_only_preserves_partial_alpha_and_ignores_hidden_rgb(tmp_path, mode):
     source, output, palette = (tmp_path / n for n in ("original.png", "clean.png", "palette.json"))
