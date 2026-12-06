@@ -34,8 +34,20 @@ def _median_int(values: list[int]) -> int:
     return (values[mid - 1] + values[mid]) // 2
 
 
+def _edge_strength(raw: bytes, first: int, second: int) -> float:
+    """Measure visible color and coverage changes across adjacent pixels."""
+    a = raw[first + 3] / 255.0
+    b = raw[second + 3] / 255.0
+    return (
+        0.299 * abs(raw[first] * a - raw[second] * b)
+        + 0.587 * abs(raw[first + 1] * a - raw[second + 1] * b)
+        + 0.114 * abs(raw[first + 2] * a - raw[second + 2] * b)
+        + 255.0 * abs(a - b)
+    )
+
+
 def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
-    """Compute 1D |d1| luminance gradient profile summed across the orthogonal axis.
+    """Compute visible color and alpha edge energy along one axis.
 
     For axis == 'x', returns length (w - 1) where index i is the boundary energy
     between column i and column i + 1 (cut position i + 1).
@@ -53,14 +65,9 @@ def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
         y_step = max(1, h // 256)
         for y in range(0, h, y_step):
             base = y * stride
-            a0 = raw[base + 3] / 255.0
-            prev = (0.299 * raw[base] + 0.587 * raw[base + 1] + 0.114 * raw[base + 2]) * a0
             for x in range(1, w):
                 i = base + x * 4
-                a = raw[i + 3] / 255.0
-                cur = (0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2]) * a
-                prof[x - 1] += abs(cur - prev)
-                prev = cur
+                prof[x - 1] += _edge_strength(raw, i - 4, i)
         return prof
 
     if h < 2:
@@ -68,15 +75,9 @@ def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
     prof = [0.0] * (h - 1)
     x_step = max(1, w // 256)
     for x in range(0, w, x_step):
-        i0 = x * 4
-        a0 = raw[i0 + 3] / 255.0
-        prev = (0.299 * raw[i0] + 0.587 * raw[i0 + 1] + 0.114 * raw[i0 + 2]) * a0
         for y in range(1, h):
             i = y * stride + x * 4
-            a = raw[i + 3] / 255.0
-            cur = (0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2]) * a
-            prof[y - 1] += abs(cur - prev)
-            prev = cur
+            prof[y - 1] += _edge_strength(raw, i - stride, i)
     return prof
 
 
