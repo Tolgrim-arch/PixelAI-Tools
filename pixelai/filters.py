@@ -1,5 +1,6 @@
 """Post-processing filters for pixel art canvases."""
 
+from collections import deque
 from copy import deepcopy
 
 from pixelai.canvas import Canvas
@@ -50,6 +51,71 @@ def _blend_selout(neighbor: RGBA, base_ink: RGBA, amount: float) -> RGBA:
     return (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), 255)
 
 
+def dither_pairs(
+    canvas: Canvas, pairs: list, color: RGBA, source_colors: list[RGBA], axis: str = "x"
+) -> Canvas:
+    """Apply hand-placed two-pixel transitions without touching the alpha mask."""
+    if axis not in ("x", "y"):
+        raise ValueError("dither_pairs.axis must be 'x' or 'y'")
+    if not isinstance(pairs, list) or not pairs:
+        raise ValueError("dither_pairs.pairs must be a nonempty array of [x, y] anchors")
+    sources = set(source_colors)
+    if len(sources) < 2 or color[3] != 255 or any(c[3] != 255 for c in sources):
+        raise ValueError("dither_pairs requires an opaque color and at least two distinct opaque source colors")
+    values = [luminance(c) for c in sources]
+    if not min(values) < luminance(color) < max(values):
+        raise ValueError("dither_pairs.color must have intermediate luminance between the source colors")
+    dx, dy = (1, 0) if axis == "x" else (0, 1)
+    targets: set[int] = set()
+    for anchor in pairs:
+        if (not isinstance(anchor, list) or len(anchor) != 2
+                or any(type(n) is not int for n in anchor)):
+            raise ValueError("dither_pairs anchors must be [x, y] with two integers")
+        x, y = anchor
+        for px, py in ((x, y), (x + dx, y + dy)):
+            if any(canvas.get_pixel(px + sx, py + sy)[3] != 255
+                   for sx, sy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))):
+                raise ValueError(f"dither_pairs ({px}, {py}) is not inside an opaque region")
+            if canvas.get_pixel(px, py) not in sources:
+                raise ValueError(f"dither_pairs ({px}, {py}) is not one of source_colors")
+            idx = py * canvas.width + px
+            if idx in targets:
+                raise ValueError(f"dither_pairs overlapping target at ({px}, {py})")
+            targets.add(idx)
+    out = canvas.copy()
+    for idx in targets:
+        # Keep alpha, z-buffer, and mark metadata untouched.
+        out.pixels[idx] = color
+    return out
+
+
+def outside_background(canvas: Canvas, *, include_shadows: bool = True) -> set[tuple[int, int]]:
+    """Four-connected transparency reachable from an edge, optionally including ground shadows."""
+    w, h = canvas.width, canvas.height
+    outside: set[tuple[int, int]] = set()
+    queue = deque()
+
+    def enqueue(x: int, y: int) -> None:
+        if not canvas.in_bounds(x, y) or (x, y) in outside:
+            return
+        idx = y * w + x
+        if canvas.pixels[idx][3] == 0 or (include_shadows and idx in canvas.shadow_pixels):
+            outside.add((x, y))
+            queue.append((x, y))
+
+    for x in range(w):
+        enqueue(x, 0)
+        enqueue(x, h - 1)
+    for y in range(h):
+        enqueue(0, y)
+        enqueue(w - 1, y)
+    while queue:
+        x, y = queue.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            enqueue(x + dx, y + dy)
+    return outside
+
+
 def outline(
     canvas: Canvas,
     color: RGBA,
@@ -61,6 +127,7 @@ def outline(
     selout_lit: RGBA | None = None,
     selout_shade: RGBA | None = None,
     light_dir: tuple[int, int] = (-1, -1),
+    exterior_only: bool = False,
 ) -> Canvas:
     """Add a 1px outline (flat, selective, or light-directional) around opaque pixels."""
     if canvas.touches_border():
@@ -72,6 +139,7 @@ def outline(
                 "1px outline was clipped at the edge (use larger canvas, y>=1, or auto_pad=true)."
             )
 
+    outside = outside_background(canvas) if exterior_only else None
     out = canvas.copy()
     out.mark_no_outline = False
     out.mark_shadow = False
@@ -81,6 +149,8 @@ def outline(
 
     for y in range(canvas.height):
         for x in range(canvas.width):
+            if outside is not None and (x, y) not in outside:
+                continue
             idx = y * canvas.width + x
             # Outline can be drawn on transparent pixels OR over ground shadow / no_outline pixels
             if (

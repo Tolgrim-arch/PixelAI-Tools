@@ -1,0 +1,35 @@
+{
+  "width": 32,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true,
+    "max_colors": 8
+  },
+  "palette": {
+    "ink": "#30354A",
+    "shadow": "#414762",
+    "face": "#596681",
+    "plane": "#718595",
+    "bevel": "#91A3A7",
+    "light": "#B7BBAB",
+    "detail": "#84959F"
+  },
+  "ops": [
+    {"op":"polygon","color":"ink","points":[[2,23],[4,17],[6,11],[11,7],[13,6],[19,7],[21,10],[26,12],[29,19],[29,23],[26,26],[21,27],[10,27],[5,26]],"filled":true},
+    {"op":"polygon","color":"shadow","points":[[3,22],[5,16],[7,12],[12,8],[18,8],[21,11],[25,13],[28,19],[28,23],[25,25],[20,26],[10,26],[5,25]],"filled":true},
+    {"op":"polygon","color":"face","points":[[3,22],[5,16],[9,15],[12,13],[18,13],[21,17],[18,20],[17,24],[11,25],[6,24]],"filled":true},
+    {"op":"polygon","color":"plane","points":[[6,13],[8,10],[12,7],[17,8],[20,11],[24,12],[22,14],[17,15],[13,17],[9,15],[5,18]],"filled":true},
+    {"op":"polygon","color":"bevel","points":[[8,11],[11,8],[13,7],[17,8],[19,10],[15,10],[12,11],[10,13],[7,14]],"filled":true},
+    {"op":"line","color":"light","x0":9,"y0":10,"x1":12,"y1":8},
+    {"op":"polygon","color":"face","points":[[24,14],[26,16],[27,20],[24,19],[22,17]],"filled":true},
+    {"op":"polygon","color":"shadow","points":[[4,20],[7,19],[10,20],[9,23],[5,23]],"filled":true},
+    {"op":"polygon","color":"detail","points":[[12,11],[16,10],[18,11],[16,12],[14,12],[13,13],[11,13]],"filled":true},
+    {"op":"polygon","color":"plane","points":[[8,17],[10,15],[13,16],[12,18],[10,19],[8,19]],"filled":true},
+    {"op":"polygon","color":"shadow","points":[[14,18],[18,17],[20,18],[18,19],[15,19]],"filled":true},
+    {"op":"polygon","color":"plane","points":[[17,21],[17,22],[15,23],[13,23],[13,22],[15,22]],"filled":true},
+    {"op":"line","color":"face","x0":22,"y0":22,"x1":25,"y1":21},
+    {"op":"pixel","color":"light","x":10,"y":12}
+  ]
+}

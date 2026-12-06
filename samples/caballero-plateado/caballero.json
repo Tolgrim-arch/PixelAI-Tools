@@ -1,0 +1,139 @@
+{
+  "asset_id": "caballero_plateado_rig_32",
+  "width": 32,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "fresh": true,
+  "craft": {"lock_canvas_size":true, "max_colors":8},
+  "palette": {"borde":"#101523", "sombra":"#25334A", "reflejo_oscuro":"#465C76", "acero":"#7796AF", "acero_claro":"#B9D2E2", "especular":"#F0FCFF", "tela":"#722F45", "tela_oscura":"#4B2438"},
+  "bones": [
+    {"name":"raiz", "parent":null, "x":17, "y":30, "end_x":17, "end_y":21},
+    {"name":"cadera", "parent":"raiz", "x":17, "y":21, "end_x":17, "end_y":17},
+    {"name":"torso", "parent":"cadera", "x":17, "y":20, "end_x":17, "end_y":13},
+    {"name":"casco", "parent":"torso", "x":17, "y":12, "end_x":17, "end_y":5},
+    {"name":"brazo_escudo", "parent":"torso", "x":21, "y":15, "end_x":23, "end_y":18},
+    {"name":"codo_escudo", "parent":"brazo_escudo", "x":23, "y":18, "end_x":25, "end_y":20},
+    {"name":"escudo", "parent":"codo_escudo", "x":25, "y":20, "end_x":27, "end_y":19},
+    {"name":"hombro", "parent":"torso", "x":12.5, "y":14.5, "end_x":11.5, "end_y":18},
+    {"name":"codo", "parent":"hombro", "x":11.5, "y":18, "end_x":10.5, "end_y":21},
+    {"name":"mano", "parent":"codo", "x":10.5, "y":21, "end_x":10, "end_y":22},
+    {"name":"espada", "parent":"mano", "x":10.5, "y":21, "end_x":2, "end_y":29},
+    {"name":"muslo_lejano", "parent":"cadera", "x":14, "y":22, "end_x":14, "end_y":26},
+    {"name":"rodilla_lejana", "parent":"muslo_lejano", "x":14, "y":26, "end_x":13, "end_y":29},
+    {"name":"bota_lejana", "parent":"rodilla_lejana", "x":13, "y":28.5, "end_x":16, "end_y":30},
+    {"name":"muslo_cercano", "parent":"cadera", "x":20, "y":22, "end_x":22.5, "end_y":26},
+    {"name":"rodilla_cercana", "parent":"muslo_cercano", "x":22.5, "y":26, "end_x":22.5, "end_y":29},
+    {"name":"bota_cercana", "parent":"rodilla_cercana", "x":22.5, "y":28.5, "end_x":26, "end_y":30}
+  ],
+  "parts": {
+    "muslo_lejano": {"op":"grid", "x":11, "y":22, "rows":["afedba", "aeddca", "adcbca", "aeddaa", "afedba"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "rodilla_lejana": {"op":"grid", "x":10, "y":25, "rows":[".aeddaa", ".afedba", "aeddcba", "aeddcca", "adcccba"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "bota_lejana": {"op":"grid", "x":10, "y":28, "rows":["aeddcca", "adcccba", "aaaaaaa"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro"}},
+    "muslo_cercano": {"op":"grid", "x":17, "y":22, "rows":["gggha.", "baaa..", "dfeda.", "eedcba", "ddcbba"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular", "g":"tela", "h":"tela_oscura"}},
+    "rodilla_cercana": {"op":"grid", "x":17, "y":25, "rows":["eedcba...", "ddcbba...", "adccbba..", ".aedcbba.", ".addcbbba"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro"}},
+    "bota_cercana": {"op":"grid", "x":18, "y":28, "rows":["aedcbba.", "addcbbba", "aaaaaaaa"], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro"}},
+    "torso": {"op":"grid", "x":9, "y":10, "rows":["....aaaaaaa.....", "...aeddccbba....", "..afeedccbbbaa..", ".afeddccbcddbba.", "aeddcbbceddccbba", "aeddcbbcddccbbba", "adccbbddccbbbha.", ".adccbbeddcbgha.", ".adeddccdcbggha.", "..adeddccbgggha.", "..addddcbgggha..", "..accbbaggggha..", "..afedbagggha...", "..aeddcabaaa...."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular", "g":"tela", "h":"tela_oscura"}},
+    "casco": {"op":"grid", "x":10, "y":2, "rows":["....kkkkkk......", "..kklhllsmkk....", ".klhllssmmdkk...", "klhlssmmdslsk...", "khlsmmddslhlmkk.", "klsmmddkslhhlsmk", "ksmmddkskkkkkkmk", "ksmddkdsmmlsmdkk", ".ksmddkmhldldkk.", ".kmdddllsmdmdk..", "..kmdmsmddkkk...", "...kkkkkkkk....."], "colors":{"k":"borde", "d":"sombra", "m":"reflejo_oscuro", "s":"acero", "l":"acero_claro", "h":"especular"}},
+    "espada": {"op":"grid", "x":1, "y":17, "rows":["..........aa", ".........aca", "........aca.", "......aacba.", ".....adcaaa.", "......aedfa.", ".....aedfa..", "....aedfa...", "...aedfa....", "..aedfa.....", ".aedfa......", "aedfa.......", "aeaa........", "aa.........."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "hombro": {"op":"grid", "x":7, "y":12, "rows":["...aaaaa..", "..aefeedaa", ".aefedccba", "aefedccbba", "aeddcbbbda", "adcccbbdaa", ".adeddcaa."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "codo": {"op":"grid", "x":7, "y":17, "rows":["adcccbbdaa", ".adeddcaa.", "..acbbda..", ".aedcca...", "aefdbba..."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "mano": {"op":"grid", "x":7, "y":20, "rows":[".aedcca", "aefdbba", "adcbbaa", ".aaaa.."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}},
+    "brazo_escudo": {"op":"grid", "x":22, "y":16, "rows":["aaa", "add", "add", "add"], "colors":{"a":"borde", "d":"acero"}},
+    "codo_escudo": {"op":"grid", "x":23, "y":18, "rows":["ccca", "ccca", "ccca", "aaaa"], "colors":{"a":"borde", "c":"reflejo_oscuro"}},
+    "escudo": {"op":"grid", "x":20, "y":13, "rows":["..aaaaaa...", ".aefeedcaa.", "aefeddccbda", "afeddccbbda", "afeddcbbbda", "aeddcbbcbda", "aeddcbbcdca", ".adcbbcdda.", ".adcbefda..", "..adffeda..", "..acfedba..", "...aedca...", "....aca....", ".....a....."], "colors":{"a":"borde", "b":"sombra", "c":"reflejo_oscuro", "d":"acero", "e":"acero_claro", "f":"especular"}}
+  },
+  "clips": {
+    "reposo": {
+      "loop": true,
+      "frames": [
+        ["neutro", 230, {}],
+        ["inhala", 140, {"torso":{"dy":-1}, "casco":-2, "hombro":5, "codo":-3, "espada":-4, "brazo_escudo":-5}],
+        ["sostiene", 180, {"torso":{"dy":-1, "a":-2}, "casco":2, "hombro":4, "codo":2, "espada":-5, "brazo_escudo":-5, "escudo":3}],
+        ["exhala", 140, {"torso":-2, "casco":2, "hombro":3, "codo":-3, "brazo_escudo":-3}]
+      ]
+    },
+    "guardia": {
+      "loop": true,
+      "frames": [
+        ["neutro", 180, {}],
+        ["carga", 100, {"torso":{"dy":1, "a":3}, "hombro":-7, "codo":6, "espada":3, "brazo_escudo":-19, "codo_escudo":-13, "escudo":{"a":23, "dx":-2, "dy":-1}}],
+        ["sube", 80, {"torso":{"dy":1, "a":5}, "casco":-3, "hombro":-9, "codo":9, "espada":0, "brazo_escudo":-28, "codo_escudo":-26, "escudo":{"a":38, "dx":-3, "dy":-2}}],
+        ["bloquea", 240, {"torso":{"dx":1, "dy":1, "a":6}, "casco":-4, "hombro":-10, "codo":11, "espada":-2, "brazo_escudo":-37, "codo_escudo":-29, "escudo":{"a":49, "dx":-4, "dy":-2}}],
+        ["cede", 110, {"torso":{"dy":1, "a":5}, "casco":-2, "hombro":-8, "codo":9, "espada":-1, "brazo_escudo":-26, "codo_escudo":-23, "escudo":{"a":34, "dx":-3, "dy":-2}}],
+        ["baja", 100, {"torso":2, "hombro":-3, "codo":4, "espada":0, "brazo_escudo":-10, "codo_escudo":-10, "escudo":{"a":12, "dx":-1, "dy":0}}]
+      ]
+    },
+    "marcha": {
+      "loop": true,
+      "frames": [
+        ["contacto_a", 100, {"torso":3, "casco":-2, "hombro":-6, "codo":10, "espada":-4, "brazo_escudo":8, "codo_escudo":-8, "muslo_lejano":12, "rodilla_lejana":8, "bota_lejana":-20, "muslo_cercano":-20, "rodilla_cercana":-6, "bota_cercana":25}],
+        ["apoyo_a", 110, {"cadera":{"dy":1}, "torso":2, "casco":-2, "hombro":-2, "codo":{"a":8, "dx":1, "dy":-1}, "espada":-7, "brazo_escudo":4, "muslo_lejano":21, "rodilla_lejana":23, "bota_lejana":-22, "muslo_cercano":-5, "rodilla_cercana":1, "bota_cercana":{"a":4, "dy":-1}}],
+        ["pasa_a", 100, {"torso":{"dy":-1}, "hombro":3, "codo":3, "espada":-6, "brazo_escudo":-4, "muslo_lejano":-10, "rodilla_lejana":33, "bota_lejana":{"a":-10, "dy":-1}, "muslo_cercano":11, "rodilla_cercana":-2, "bota_cercana":-9}],
+        ["sale_a", 90, {"torso":{"dy":-1, "a":2}, "hombro":5, "codo":3, "espada":-12, "brazo_escudo":-8, "muslo_lejano":-25, "rodilla_lejana":6, "bota_lejana":{"a":18, "dy":-1}, "muslo_cercano":20, "rodilla_cercana":8, "bota_cercana":-25, "escudo":-6}],
+        ["contacto_b", 100, {"torso":3, "casco":-2, "hombro":7, "codo":5, "espada":-19, "brazo_escudo":-10, "escudo":{"a":8, "dx":-1, "dy":0}, "muslo_lejano":-24, "rodilla_lejana":-7, "bota_lejana":27, "muslo_cercano":20, "rodilla_cercana":6, "bota_cercana":-26}],
+        ["apoyo_b", 110, {"cadera":{"dy":0}, "torso":2, "casco":-2, "hombro":4, "codo":{"a":6, "dx":1, "dy":-1}, "espada":-8, "brazo_escudo":-6, "muslo_lejano":-7, "rodilla_lejana":0, "bota_lejana":{"a":7, "dy":-1}, "muslo_cercano":23, "rodilla_cercana":{"a":30, "dy":-1}, "bota_cercana":-33}],
+        ["pasa_b", 100, {"torso":{"dy":-1}, "hombro":-2, "codo":8, "espada":-5, "brazo_escudo":4, "muslo_lejano":9, "rodilla_lejana":-1, "bota_lejana":-8, "muslo_cercano":-10, "rodilla_cercana":32, "bota_cercana":{"a":-12, "dy":-1}}],
+        ["sale_b", 90, {"torso":{"dy":-1, "a":2}, "hombro":-7, "codo":11, "espada":-4, "brazo_escudo":7, "muslo_lejano":16, "rodilla_lejana":11, "bota_lejana":-21, "muslo_cercano":-25, "rodilla_cercana":6, "bota_cercana":{"a":17, "dy":-1}}]
+      ]
+    },
+    "retroceso": {
+      "loop": false,
+      "frames": [
+        ["neutro", 70, {}],
+        ["impacto", 80, {"torso":{"dx":-1, "a":-7}, "casco":-8, "hombro":{"a":-7, "dx":1, "dy":-1}, "codo":6, "espada":4, "brazo_escudo":-12, "codo_escudo":-12, "escudo":-6}],
+        ["retrocede", 100, {"torso":{"dx":-1, "dy":-1, "a":-10}, "casco":-6, "hombro":{"a":-9, "dx":1, "dy":-1}, "codo":7, "espada":3, "brazo_escudo":-21, "codo_escudo":-12, "escudo":-5}],
+        ["afirma", 120, {"torso":{"dy":1, "a":-5}, "casco":4, "hombro":{"a":-4, "dx":1}, "codo":5, "espada":12, "brazo_escudo":-13, "codo_escudo":-7, "escudo":1}],
+        ["recupera", 100, {"torso":-2, "casco":1, "hombro":3, "codo":3, "espada":-4, "brazo_escudo":-4}],
+        ["asienta", 160, {"torso":1, "casco":-1}]
+      ]
+    },
+    "ataque": {
+      "loop": false,
+      "frames": [
+        ["neutro", 70, {}],
+        ["preparacion", 100, {"torso":{"a":-9, "dx":0, "dy":1}, "casco":4, "hombro":28, "codo":9, "mano":0, "espada":81, "brazo_escudo":-24, "codo_escudo":-22, "escudo":{"a":31, "dx":-1, "dy":-1}}],
+        ["carga_alta", 90, {"torso":{"a":-7, "dx":0, "dy":0}, "casco":5, "hombro":-145, "codo":-24, "mano":0, "espada":225, "brazo_escudo":20, "codo_escudo":18, "escudo":{"a":-29, "dx":-1, "dy":-1}}, {"sword_in_front":true}],
+        ["corte", 60, {"raiz":{"a":0, "dx":-2, "dy":-1}, "torso":{"a":13, "dx":0, "dy":0}, "casco":-8, "hombro":-80, "codo":-16, "mano":0, "espada":-48, "brazo_escudo":18, "codo_escudo":20, "escudo":{"a":-40, "dx":-2, "dy":0}, "muslo_lejano":7, "rodilla_lejana":7, "bota_lejana":-14, "muslo_cercano":-19, "rodilla_cercana":-3, "bota_cercana":19}, {"sword_in_front":true}],
+        ["extension", 70, {"raiz":{"a":0, "dx":-1, "dy":0}, "torso":{"a":16, "dx":0, "dy":0}, "casco":-10, "hombro":-63, "codo":-17, "mano":0, "espada":-51, "brazo_escudo":15, "codo_escudo":20, "escudo":{"a":-43, "dx":-2, "dy":-1}, "muslo_lejano":12, "rodilla_lejana":9, "bota_lejana":-20, "muslo_cercano":-23, "rodilla_cercana":6, "bota_cercana":17}, {"sword_in_front":true}],
+        ["recoge", 110, {"torso":{"a":7, "dx":0, "dy":0}, "casco":-4, "hombro":-26, "codo":8, "mano":0, "espada":24, "brazo_escudo":8, "codo_escudo":9, "escudo":{"a":-15, "dx":-1, "dy":0}, "muslo_lejano":6, "rodilla_lejana":8, "bota_lejana":-14, "muslo_cercano":-8, "rodilla_cercana":3, "bota_cercana":5}, {"sword_in_front":true}],
+        ["fin", 120, {}]
+      ]
+    },
+    "dano": {
+      "loop": false,
+      "frames": [
+        ["neutro", 60, {}],
+        ["impacto", 60, {"cadera":{"a":-4, "dx":-1, "dy":0}, "torso":{"a":-14, "dx":0, "dy":-1}, "casco":-11, "hombro":-24, "codo":-8, "mano":0, "espada":48, "brazo_escudo":-31, "codo_escudo":-27, "escudo":{"a":49, "dx":-2, "dy":-1}, "muslo_lejano":-9, "rodilla_lejana":18, "bota_lejana":-5, "muslo_cercano":22, "rodilla_cercana":-6, "bota_cercana":-12}, {"effects":[{"op":"grid", "x":27, "y":8, "rows":["..s", "hs.", ".s.", "s.."], "colors":{"s":"acero_claro", "h":"especular"}}]}],
+        ["tambalea", 90, {"cadera":{"a":-2, "dx":-1, "dy":0}, "torso":{"a":-21, "dx":0, "dy":0}, "casco":-10, "hombro":-16, "codo":5, "mano":0, "espada":45, "brazo_escudo":-24, "codo_escudo":-10, "escudo":{"a":36, "dx":-2, "dy":0}, "muslo_lejano":-14, "rodilla_lejana":23, "bota_lejana":-6, "muslo_cercano":20, "rodilla_cercana":15, "bota_cercana":-25}],
+        ["baja", 90, {"cadera":{"a":0, "dx":0, "dy":0}, "torso":{"a":-10, "dx":0, "dy":0}, "casco":-4, "hombro":-10, "codo":12, "mano":0, "espada":{"a":13}, "brazo_escudo":-13, "codo_escudo":-8, "escudo":{"a":12, "dx":-1, "dy":0}, "muslo_lejano":-9, "rodilla_lejana":9, "bota_lejana":0, "muslo_cercano":9, "rodilla_cercana":9, "bota_cercana":-13}],
+        ["se_afirma", 100, {"torso":{"a":-5, "dx":0, "dy":0}, "casco":0, "hombro":-4, "codo":8, "mano":0, "espada":2, "brazo_escudo":-6, "codo_escudo":-6, "escudo":{"a":10, "dx":-1, "dy":0}}],
+        ["fin", 140, {}]
+      ]
+    },
+    "carrera": {
+      "loop": true,
+      "frames": [
+        ["contacto_a", 60, {"torso":{"a":12, "dx":0, "dy":0}, "casco":-8, "hombro":-15, "codo":9, "mano":0, "espada":-15, "brazo_escudo":13, "codo_escudo":-3, "escudo":{"a":-16, "dx":-2, "dy":0}, "muslo_lejano":27, "rodilla_lejana":17, "bota_lejana":-36, "muslo_cercano":-38, "rodilla_cercana":7, "bota_cercana":29}],
+        ["carga_a", 60, {"cadera":{"a":0, "dx":0, "dy":1}, "torso":{"a":13, "dx":0, "dy":0}, "casco":-8, "hombro":-5, "codo":20, "mano":0, "espada":-36, "brazo_escudo":10, "codo_escudo":-7, "escudo":{"a":-14, "dx":-2, "dy":0}, "muslo_lejano":34, "rodilla_lejana":32, "bota_lejana":-26, "muslo_cercano":-13, "rodilla_cercana":7, "bota_cercana":6}],
+        ["vuelo_a", 60, {"cadera":{"a":0, "dx":0, "dy":-1}, "torso":{"a":13, "dx":0, "dy":0}, "casco":-9, "hombro":4, "codo":27, "mano":0, "espada":-54, "brazo_escudo":-18, "codo_escudo":-8, "escudo":{"a":21, "dx":-2, "dy":0}, "muslo_lejano":-18, "rodilla_lejana":60, "bota_lejana":-19, "muslo_cercano":26, "rodilla_cercana":19, "bota_cercana":-36}],
+        ["avance_a", 60, {"cadera":{"a":0, "dx":0, "dy":-1}, "torso":{"a":12, "dx":0, "dy":0}, "casco":-7, "hombro":7, "codo":22, "mano":0, "espada":-50, "brazo_escudo":-17, "codo_escudo":-12, "escudo":{"a":19, "dx":-2, "dy":0}, "muslo_lejano":-41, "rodilla_lejana":17, "bota_lejana":19, "muslo_cercano":38, "rodilla_cercana":18, "bota_cercana":-33}],
+        ["contacto_b", 60, {"torso":{"a":12, "dx":0, "dy":0}, "casco":-9, "hombro":10, "codo":18, "mano":0, "espada":-50, "brazo_escudo":-17, "codo_escudo":-8, "escudo":{"a":21, "dx":-2, "dy":0}, "muslo_lejano":-38, "rodilla_lejana":5, "bota_lejana":33, "muslo_cercano":27, "rodilla_cercana":20, "bota_cercana":-37, "cadera":{"a":0, "dx":0, "dy":-1}}],
+        ["carga_b", 60, {"cadera":{"a":0, "dx":0, "dy":-1}, "torso":{"a":13, "dx":0, "dy":0}, "casco":-8, "hombro":0, "codo":21, "mano":0, "espada":-38, "brazo_escudo":-10, "codo_escudo":-8, "escudo":{"a":17, "dx":-2, "dy":0}, "muslo_lejano":-14, "rodilla_lejana":7, "bota_lejana":7, "muslo_cercano":35, "rodilla_cercana":32, "bota_cercana":-27}],
+        ["vuelo_b", 60, {"cadera":{"a":0, "dx":0, "dy":-1}, "torso":{"a":13, "dx":0, "dy":0}, "casco":-8, "hombro":-12, "codo":14, "mano":0, "espada":-19, "brazo_escudo":12, "codo_escudo":-7, "escudo":{"a":-10, "dx":-2, "dy":0}, "muslo_lejano":26, "rodilla_lejana":19, "bota_lejana":-36, "muslo_cercano":-22, "rodilla_cercana":58, "bota_cercana":-19}],
+        ["avance_b", 60, {"cadera":{"a":0, "dx":0, "dy":-1}, "torso":{"a":12, "dx":0, "dy":0}, "casco":-8, "hombro":-17, "codo":7, "mano":0, "espada":-17, "brazo_escudo":13, "codo_escudo":-5, "escudo":{"a":-13, "dx":-2, "dy":0}, "muslo_lejano":38, "rodilla_lejana":18, "bota_lejana":-35, "muslo_cercano":-41, "rodilla_cercana":19, "bota_cercana":19}]
+      ]
+    },
+    "muerte": {
+      "loop": false,
+      "frames": [
+        ["neutro", 60, {}],
+        ["pierde_equilibrio", 90, {"cadera":{"a":-13, "dx":-1, "dy":0}, "torso":{"a":-11, "dx":0, "dy":0}, "casco":-8, "hombro":-26, "codo":-20, "mano":0, "espada":73, "brazo_escudo":-22, "codo_escudo":-13, "escudo":{"a":34, "dx":-1, "dy":0}, "muslo_lejano":-7, "rodilla_lejana":18, "bota_lejana":{"a":-6, "dx":0, "dy":-1}, "muslo_cercano":22, "rodilla_cercana":6, "bota_cercana":-15}],
+        ["cede_rodilla", 100, {"cadera":{"a":-28, "dx":2, "dy":1}, "torso":{"a":-10, "dx":0, "dy":0}, "casco":-5, "hombro":-34, "codo":-36, "mano":0, "espada":9, "brazo_escudo":-31, "codo_escudo":-12, "escudo":{"a":48, "dx":-1, "dy":1}, "muslo_lejano":18, "rodilla_lejana":{"a":24, "dx":0, "dy":-2}, "bota_lejana":{"a":-3, "dx":0, "dy":-2}, "muslo_cercano":-19, "rodilla_cercana":38, "bota_cercana":6}],
+        ["cae", 100, {"cadera":{"a":-62, "dx":2, "dy":0}, "torso":{"a":-6, "dx":0, "dy":0}, "casco":-4, "hombro":-24, "codo":-22, "mano":0, "espada":126, "brazo_escudo":-25, "codo_escudo":7, "escudo":{"a":38, "dx":-1, "dy":0}, "muslo_lejano":-15, "rodilla_lejana":-30, "bota_lejana":18, "muslo_cercano":12, "rodilla_cercana":24, "bota_cercana":29}],
+        ["suelo", 90, {"cadera":{"a":-87, "dx":3, "dy":1}, "torso":{"a":0, "dx":0, "dy":0}, "casco":{"a":-2, "dx":0, "dy":1}, "hombro":-23, "codo":-21, "mano":0, "espada":151, "brazo_escudo":9, "codo_escudo":14, "escudo":{"a":39, "dx":0, "dy":1}, "muslo_lejano":-14, "rodilla_lejana":-20, "bota_lejana":20, "muslo_cercano":7, "rodilla_cercana":20, "bota_cercana":48}],
+        ["inmovil", 320, {"cadera":{"a":-90, "dx":3, "dy":1}, "torso":{"a":0, "dx":0, "dy":0}, "casco":{"a":-2, "dx":0, "dy":1}, "hombro":-22, "codo":-22, "mano":0, "espada":155, "brazo_escudo":9, "codo_escudo":14, "escudo":{"a":39, "dx":0, "dy":1}, "muslo_lejano":-14, "rodilla_lejana":-20, "bota_lejana":20, "muslo_cercano":7, "rodilla_cercana":20, "bota_cercana":40}]
+      ]
+    }
+  }
+}

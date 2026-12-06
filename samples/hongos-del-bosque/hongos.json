@@ -1,0 +1,75 @@
+{
+  "asset_id": "hongos_del_bosque",
+  "width": 21,
+  "height": 19,
+  "fresh": true,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {"lock_canvas_size": true, "max_colors": 15},
+  "runtime": {"pivot": [11, 16], "view": "down", "ground_anchor": [11, 16], "sort_origin": [11, 16]},
+  "palette": {
+    "ink": "#392b39", "rim_shade": "#60404b", "rim_turn": "#845346",
+    "cap_shadow": "#a2614c", "cap_mid": "#ca865c", "cap_warm": "#e6aa6d",
+    "cap_light": "#f3c780", "fleck": "#fae5aa",
+    "stem_shadow": "#877066", "stem_mid": "#c4a281", "stem_light": "#ead1a1",
+    "moss_dark": "#26443e", "moss_shade": "#365d4d", "moss_mid": "#4e7956", "moss_tip": "#84a463"
+  },
+  "defs": {
+    "moss": {
+      "width": 18, "height": 6,
+      "ops": [{"op": "grid", "rows": [
+        "....gh............",
+        "..gghhhgg....hh...",
+        ".ghhjjhhgggghhgg..",
+        "ghhjhhgggghjhhggg.",
+        ".kggggkkkgggghgkk.",
+        "..kkkk....kkkkkk.."
+      ], "colors": {"k":"moss_dark", "g":"moss_shade", "h":"moss_mid", "j":"moss_tip"}}]
+    },
+    "tall": {
+      "width": 12, "height": 14,
+      "ops": [{"op": "grid", "rows": [
+        "....wwm.....",
+        "..wwwlmmr...",
+        ".wllllmmmr..",
+        ".wllflwmmmr.",
+        "wllflwmmmsri",
+        "wmwwwmmsmsdi",
+        "rmmmsmsdddii",
+        ".rdddddiiid.",
+        "....qbbq....",
+        "....qLbq....",
+        "....qLLq....",
+        "...qbLLq....",
+        "...qbqq.....",
+        "....q......."
+      ], "colors": {
+        "i":"ink", "d":"rim_shade", "r":"rim_turn", "s":"cap_shadow", "m":"cap_mid",
+        "w":"cap_warm", "l":"cap_light", "f":"fleck", "q":"stem_shadow", "b":"stem_mid", "L":"stem_light"
+      }}]
+    },
+    "low": {
+      "width": 8, "height": 10,
+      "ops": [{"op": "grid", "rows": [
+        "...wwr..",
+        "..wllmr.",
+        ".wllmmr.",
+        "wllmmssi",
+        "wmmsmsdi",
+        ".rddiii.",
+        "...qLq..",
+        "...qbq..",
+        "...qLq..",
+        "....q..."
+      ], "colors": {
+        "i":"ink", "d":"rim_shade", "r":"rim_turn", "s":"cap_shadow", "m":"cap_mid",
+        "w":"cap_warm", "l":"cap_light", "q":"stem_shadow", "b":"stem_mid", "L":"stem_light"
+      }}]
+    }
+  },
+  "ops": [
+    {"op":"stamp", "def":"moss", "x":1, "y":12},
+    {"op":"stamp", "def":"tall", "x":1, "y":2},
+    {"op":"stamp", "def":"low", "x":12, "y":7}
+  ]
+}

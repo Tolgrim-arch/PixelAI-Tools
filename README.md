@@ -4,7 +4,7 @@
 
 **Deterministic, CLI-only Pixel Art, Animation & Volumetric Sprite-Stacking Studio built for AI Coding Agents**
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![100% CLI](https://img.shields.io/badge/Interface-100%25%20CLI-111827?style=for-the-badge&logo=gnubash&logoColor=white)](#cli-toolkit-overview)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
 [![AI Agent Ready](https://img.shields.io/badge/AI%20Agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-6366F1?style=for-the-badge)](#ai-agent-integration)
@@ -66,6 +66,11 @@ pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
 
 ---
 
+#### Discover commands programmatically
+
+`pixelai commands --json` lists the installed command groups; `pixelai commands workflow preview --json` describes arguments, choices and optional flags without running the command. See the [agent CLI guide](docs/cli-para-agentes.md) for the JSON contract and a reproducible preview.
+
+
 ### 2. Multi-Animation Creature & Character Packs
 Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, emotes, contact sheets, and animated showcase banners) in a single command.
 
@@ -93,6 +98,28 @@ Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, em
     </td>
   </tr>
 </table>
+
+#### Goblin salvaje · animaciones 2D
+
+Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se reproduce por separado con todos sus cuadros y tiempos originales. Las vistas previas se repiten para facilitar la revisión; los bucles de juego se definen en los manifiestos.
+
+| Animación | GIF independiente | Cuadros | Duración |
+| --- | :---: | ---: | ---: |
+| [Reposo](samples/goblin/animaciones/gifs/idle.gif) | ![Reposo del goblin](samples/goblin/animaciones/gifs/idle.gif) | 5 | 1,60 s |
+| [Reposo agresivo](samples/goblin/animaciones/gifs/idle_agresivo.gif) | ![Reposo agresivo del goblin](samples/goblin/animaciones/gifs/idle_agresivo.gif) | 6 | 0,98 s |
+| [Caminata](samples/goblin/animaciones/gifs/walk.gif) | ![Caminata del goblin](samples/goblin/animaciones/gifs/walk.gif) | 8 | 0,80 s |
+| [Carrera agachada](samples/goblin/animaciones/gifs/run_crouched.gif) | ![Carrera agachada del goblin](samples/goblin/animaciones/gifs/run_crouched.gif) | 8 | 0,52 s |
+| [Salto](samples/goblin/animaciones/gifs/jump.gif) | ![Salto del goblin](samples/goblin/animaciones/gifs/jump.gif) | 4 | 0,39 s |
+| [Caída](samples/goblin/animaciones/gifs/fall.gif) | ![Caída del goblin](samples/goblin/animaciones/gifs/fall.gif) | 3 | 0,30 s |
+| [Aterrizaje](samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](samples/goblin/animaciones/gifs/land.gif) | 4 | 0,39 s |
+| [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 8 | 0,75 s |
+| [Reacción a un golpe](samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](samples/goblin/animaciones/gifs/hurt.gif) | 5 | 0,52 s |
+| [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
+| [Muerte por estallido](samples/goblin/animaciones/gifs/death_burst.gif) | ![Estallido de píxeles del goblin](samples/goblin/animaciones/gifs/death_burst.gif) | 9 | 1,32 s |
+
+[Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md). Revisa los apoyos, los agarres y los empalmes con [`pixelai motion-check`](docs/motion-check.md). El [detector de fallos `pixelai animation-check`](docs/animation-check.md) añade revisión automática de cuadros y un informe visual. Todo render de varios cuadros ejecuta el detector; usa `--qa-strict --qa-sheet revision.png` antes de entregar.
+
+El estallido se puede reutilizar como `pixel_burst` en cualquier receta. Consulta `pixelai guide --op pixel_burst` o prueba el [cristal con una paleta propia](samples/pixel-burst/README.md).
 
 ---
 
@@ -190,6 +217,27 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
   </tr>
 </table>
 
+
+#### Caballero plateado: rig nativo 2D
+
+<p align="center">
+  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/ataque-4x.gif" width="128" height="128" alt="Caballero plateado atacando con espada" /></a>
+  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/carrera-4x.gif" width="128" height="128" alt="Caballero plateado corriendo" /></a><br />
+  <sub><b>32×32 px · 17 huesos · 8 clips</b> · Ataque y carrera a 4× sin suavizado</sub>
+</p>
+
+PixelBot articula casco, extremidades, espada y escudo con `bone_rig`. La [demostración reproducible](samples/caballero-plateado/README.md) incluye el daño y la caída, el rig editable y los comandos para exportar el atlas de 51 fotogramas.
+
+
+#### Cascada animada
+
+<p align="center">
+  <a href="samples/cascada/cascada.gif"><img src="samples/cascada/cascada-preview-4x.gif" width="128" height="144" alt="Cascada pixel art: el agua cae y la espuma se dispersa en una poza" /></a><br />
+  <sub><b>32×36 px · 8 cuadros · 720 ms por bucle</b> · Vista 4× sin suavizado</sub>
+</p>
+
+La roca queda fija mientras bajan los reflejos y se abre la espuma. [Receta editable](samples/cascada/cascada.json) · [Guía y comandos para reproducirla](samples/cascada/README.md).
+
 ---
 
 ### 6. Curated Palettes, Bitmap Typography & Blind A/B QA
@@ -267,9 +315,73 @@ Run `pixelai --help` or `pixelai <command> --help` for full built-in documentati
 ```bash
 git clone https://github.com/Tolgrim-arch/PixelAI-Tools.git
 cd PixelAI-Tools
-pip install -e .
+python -m pip install -e .
 ```
-*Requires Python 3.10+ and Pillow.*
+*Requires Python 3.11+ and Pillow 10 or newer.*
+
+PixelAI-Tools is the main working repository. Continue development on `master`.
+The improvements developed in PixelBot have been integrated here.
+
+For animated specs, `outline` with `auto_pad: true` adds the same one-pixel
+transparent margin on all sides of every frame if any frame touches the border
+at that outline stage. Runtime coordinates shift with the artwork.
+
+### PixelBot Craft
+
+For new PixelBot sprites, use `"style_profile": "pixelbot_craft"`. It selects
+the shared `pixelbot13` palette unless you supply another, and draws
+a light-directed, color-tinted one-pixel outline only on the outside of the
+silhouette. Transparent holes stay open; automatic padding is shared across
+frames. Use `"style": "lineless"` to keep hand-authored edges without adding
+an outline pass.
+
+```bash
+pixelai guide --craft
+pixelai validate samples/bistec/32-v2/crudo.json --fresh
+pixelai render samples/bistec/32-v2/crudo.json -o crudo.png --fresh
+```
+
+Pixel-perfect output is the default: `craft.pixel_perfect` makes render and
+validate reject partially transparent pixels in the final frames. Set it to
+`false` only when the asset intentionally needs an effect such as smoke,
+glow or translucent glass. For fixed-size assets, `craft.lock_canvas_size`
+rejects any final frame whose size differs from the declared canvas, including
+unintended outline padding. Leave a native margin or disable auto padding when
+appropriate. The profile does not modify the pixels to pass these checks.
+
+Build light and shadow as directional clusters, not rings. Lighten the
+lit outline, deepen the shaded side, and use opaque bridge pixels only where
+the interior shadow boundary or a curve needs them. Review at 1× first, then
+use integer nearest-neighbor zoom. The [approved steak V2](samples/bistec/32-v2/README.md)
+shows these techniques across four aligned 32×32 variants. Composition,
+banding and material readability still require visual judgment.
+
+Use `"craft": {"lock_silhouette": true, "subpixel_budget": 4}` for color-only
+motions: every rendered frame must preserve the first frame's dimensions and
+alpha mask, and may change up to four visible RGB pixels relative to it. This
+is optional for walk and action cycles. The profile warns when the total
+visible palette exceeds 24 colors; override with `craft.max_colors`. It never
+quantizes, dithers, or blurs the art automatically. Compose light/shadow
+clusters and place any intermediate colors intentionally.
+
+For optical mixing or texture, compare a clean version and a subtly dithered one at native size. Keep smooth skin clean unless the texture is an intentional design choice.
+Use `dither_pairs` for controlled two-pixel groups along a light/shadow boundary
+when a checkerboard reads as noise. Supply a bridge color and its allowed
+source colors. The filter rejects boundary pixels, overlapping pairs and
+bridge luminance outside the source range. See
+[the apple V5 recipe](samples/manzana/manzana-v5.json) and run
+`pixelai guide --op dither_pairs`.
+
+
+### Review the art before exporting
+
+Use [the PixelBot creation workflow](docs/pixel-art-workflow.md) to compare a
+recipe at native size, on light and dark backgrounds, and as a silhouette.
+`pixelai workflow preview` builds the review sheet without a managed project;
+`--against` compares a previous recipe and reports whether the occupied
+silhouette changed. It does not approve the art or replace the export checks.
+Use `--reference PNG` to see an inspiration image at native size on its own row;
+see the [woodland mushroom study](samples/hongos-del-bosque/README.md).
 
 ### Run Your First Commands
 ```bash

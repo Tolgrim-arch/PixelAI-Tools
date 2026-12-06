@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "asset_id": "goblin_salvaje",
+  "texture": "goblin-walk.png",
+  "frames": [
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "0",
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "1",
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "2",
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "3",
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "4",
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "5",
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "6",
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 100
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "walk",
+      "id": "7",
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 80
+    }
+  ],
+  "clips": {
+    "walk": {
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "loop": true
+    }
+  },
+  "transitions": [],
+  "texture_sha256": "0e2caef92771777fd7eb6e334636f11c1789d3808cb9cbb0ba007883aefc1b71"
+}

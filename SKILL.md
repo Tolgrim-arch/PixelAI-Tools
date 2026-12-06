@@ -32,6 +32,19 @@ to compare individual silhouettes, recognizing legitimate shared shapes.
 Specify `durations_ms` and named `clips` for holds and distinct actions;
 identical frames can be intentional pauses.
 
+## Guided review before polishing
+
+Before outlining, build and inspect a **flat, unoutlined silhouette at 1X** on the final native grid. A thin tooth, hook or tip must have a visible body pixel of its own; do not represent it only with two outline pixels. Reserve space for the border and the gaps. When a hole needs an inner rim, leave room for it in the unoutlined shape; verify the opening still reads at 1X. Add a 1px outline to the transparent pixels around that body, then add material and detail. Use `workflow preview --against SILHOUETTE --outline-check --keep-open X Y` to check the outline-only pass.
+
+
+For item and character flags, follow the [pixel fault review workflow](docs/reconocimiento-de-fallos.md): detect, inspect at 1X, classify, repair only a copy, then verify. Record intentional flags instead of deleting them to clear the report.
+
+- Items: run `pixelai workflow preview draft.json --profile item --cue "short threaded base" -o draft-review.png`. Open **1X Shape** first. If the object is not recognizable without its name, change the shape before spending time on shading. Then inspect both native background views.
+- Characters: select `--profile character` to review facing, limb separation, equipment attachment and stance. Use a real scene with `--scene` and `--ground-at` when available.
+- Animation: select `--profile animation` for named-clip findings. Use the reported recipe `frame` with `--frame` to inspect it. For foot plants or attachment paths, declare sockets and run `animation-check --rules`.
+- Tiles: select `--profile tileset` for the tile workflow; use `tilecheck` for actual atlas seam diagnostics and its coordinate-based `review_steps`. References: run `workflow reference` and verify the native grid before palette cleanup or extraction.
+- Findings give a place to look and a way to verify a proposed edit. Use **Review Map** to locate edge, isolated-pixel and alpha flags without marking the artwork. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
+
 ## Fresh generation and acceptance
 - For a new asset, write a new spec with `"fresh": true`; validate and render with `--fresh`. Do not import an old PNG, inherit an old spec, or copy a rejected design into a new deliverable. Existing files are references only unless the user requests editing an accepted asset.
 - Use a new explicit seed for a requested variation and compare silhouettes, not just colors. Keep rejected work separate and never present it as a new result.
@@ -43,6 +56,11 @@ identical frames can be intentional pauses.
 - Any failed criterion rejects the candidate. Preserve rejected specs/images for root-cause comparison and improve the shared engine before rerendering; a rename, metadata edit, or transparent padding cannot turn rejected pixels into a new asset.
 
 ## Quick Start for AI Agents
+
+For review handoff, use `workflow preview --bundle DIR` and pass both files together; check them with `workflow verify-preview DIR --json`. Integrity is not approval.
+
+Discover commands from the installed binary before choosing flags: `pixelai commands --json` lists command groups; `pixelai commands workflow preview --json` exposes the exact inputs, choices, defaults and mutually exclusive flags for preview. Use an argument array rather than a shell string. For calls that accept `--json`, read successful results from stdout and errors from stderr; an invalid invocation exits 2. See [the agent CLI guide](docs/cli-para-agentes.md) for examples.
+
 1. Run `python -m pixelai.cli guide` to view the full JSON DSL and palette keys (`cozy24`, `endesga32`, `sweetie16`, `pico8`, `gameboy`).
 2. Render a sprite or animation in a single CLI call via stdin (`-`):
    ```powershell
@@ -84,6 +102,7 @@ identical frames can be intentional pauses.
   - `pixelai grid read <img.png> --region x,y,w,h --save-palette pal.json` & `pixelai grid patch <img.png> -o out.png --region x,y,w,h --palette-file pal.json --stdin` (surgical pixel-level reading and patching via palette-mapped character grids without regenerating the entire asset).
   - `pixelai knowledge list|get|search <topic_or_query>` (on-demand pixel-art craft rules, size budgets, animation timing, material rendering, and generated-art tells checklist).
   - `pixelai palette list|search <query>` (browse and search 14+ built-in curated palettes such as `cozy24`, `endesga32`, `sweetie16`, `dawnbringer16`, `dungeon16`, `cyberpunk16`, `autumn16`, `resurrect64`, `slso8`, `oil6`, `nyx8`).
+  - For flat four-color side-view RPG characters, use `"palette": "retro_rpg24"` with `ink` and three named fills per sprite. Reassign colors by material instead of mapping to nearest RGB. See [the RPG palette guide](docs/paleta-rpg-retro.md).
   - `pixelai text "TITLE" -o title.png --font 5x7|3x5 --color #fff5e4 --outline #21181b --shadow #140c1c --scale 3` (crisp pixel-perfect bitmap typography for UI labels, signs, and itch.io showcase banners).
   - `pixelai ab compare <old.png> <new.png> -o ab.png --blind --key ab.key.json` & `pixelai ab reveal ab.key.json --pick A|B` (blind A/B visual comparison to prevent silent regressions during iterative edits).
   - `pixelai doctor` & `pixelai install <claude|codex|gemini|cursor>` (verify environment health and install `SKILL.md`, role playbooks in `.agents/roles/`, and the once-per-session inspection reminder hook in `.agents/hooks/inspect_nudge.py`).

@@ -1,0 +1,56 @@
+{
+  "width": 296,
+  "height": 96,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {"lock_canvas_size": true, "max_colors": 7},
+  "palette": {
+    "field": "#557453", "low": "#4c674e", "blade": "#628055",
+    "tip": "#718b58", "bud": "#a5aa73", "root": "#596a50"
+  },
+  "defs": {
+    "01_sprig": {"width": 6, "height": 4, "ops": [
+      {"op":"grid","rows":[".h....",".b..h.","..bbbs",".sssss"],"colors":{"h":"tip","b":"blade","s":"low"}}
+    ]},
+    "02_moss": {"width": 6, "height": 3, "ops": [
+      {"op":"grid","rows":["..bb..",".bddb.","..ddd."],"colors":{"b":"blade","d":"root"}}
+    ]},
+    "03_border": {"width": 24, "height": 24, "ops": [
+      {"op":"rect","x":0,"y":0,"w":24,"h":24,"color":"field"},
+      {"op":"stamp","def":"01_sprig","x":22,"y":6,"wrap":"x","remap":{"tip":"blade"}},
+      {"op":"stamp","def":"02_moss","x":11,"y":23,"wrap":"y","remap":{"blade":"field"}}
+    ]},
+    "04_regular": {"width": 24, "height": 24, "ops": [
+      {"op":"stamp","def":"03_border"},
+      {"op":"stamp","def":"01_sprig","x":7,"y":9},
+      {"op":"stamp","def":"02_moss","x":15,"y":15},
+      {"op":"stamp","def":"01_sprig","x":4,"y":17,"flip_x":true,"remap":{"tip":"blade"}}
+    ]},
+    "05_quiet": {"width": 24, "height": 24, "ops": [
+      {"op":"stamp","def":"03_border"},
+      {"op":"stamp","def":"02_moss","x":11,"y":13,"remap":{"blade":"field"}}
+    ]},
+    "06_dense": {"width": 24, "height": 24, "ops": [
+      {"op":"stamp","def":"03_border"},
+      {"op":"stamp","def":"01_sprig","x":6,"y":5,"flip_x":true},
+      {"op":"stamp","def":"01_sprig","x":12,"y":10},
+      {"op":"stamp","def":"02_moss","x":14,"y":13},
+      {"op":"stamp","def":"01_sprig","x":9,"y":16,"remap":{"tip":"blade"}},
+      {"op":"stamp","def":"02_moss","x":3,"y":15}
+    ]},
+    "07_buds": {"width": 24, "height": 24, "ops": [
+      {"op":"stamp","def":"03_border"},
+      {"op":"stamp","def":"01_sprig","x":8,"y":8,"remap":{"tip":"blade"}},
+      {"op":"stamp","def":"02_moss","x":12,"y":12},
+      {"op":"grid","x":11,"y":7,"rows":[".f.","fb.","..b"],"colors":{"f":"bud","b":"blade"}},
+      {"op":"stamp","def":"01_sprig","x":3,"y":16,"flip_x":true,"remap":{"tip":"blade"}}
+    ]}
+  },
+  "ops": [
+    {"op":"tilemap","mode":"ortho","tile_w":24,"tile_h":24,"map":{"G":"04_regular"},
+     "rows":["GGGGGG","GGGGGG","GGGGGG","GGGGGG"]},
+    {"op":"tilemap","mode":"ortho","x":152,"tile_w":24,"tile_h":24,"map":{"G":"04_regular"},
+     "variants":{"G":["05_quiet","06_dense","07_buds"]},"variant_seed":17,
+     "rows":["GGGGGG","GGGGGG","GGGGGG","GGGGGG"]}
+  ]
+}

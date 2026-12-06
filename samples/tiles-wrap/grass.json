@@ -1,0 +1,33 @@
+{
+  "width": 24,
+  "height": 24,
+  "fresh": true,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {"lock_canvas_size": true, "max_colors": 5},
+  "palette": {
+    "floor": "#557754",
+    "low": "#4D6A50",
+    "blade": "#608056",
+    "tip": "#6B8B5D"
+  },
+  "defs": {
+    "sprig": {"width": 5, "height": 4, "ops": [
+      {"op": "grid", "rows": [".h...", ".bb.h", "..bbb", ".ssss"],
+       "colors": {"h": "tip", "b": "blade", "s": "low"}}
+    ]},
+    "patch": {"width": 4, "height": 2, "ops": [
+      {"op": "grid", "rows": [".bb.", "sss."], "colors": {"b": "blade", "s": "low"}}
+    ]}
+  },
+  "ops": [
+    {"op": "rect", "x": 0, "y": 0, "w": 24, "h": 24, "color": "floor"},
+    {"op": "stamp", "def": "sprig", "x": 22, "y": 4, "wrap": "xy"},
+    {"op": "stamp", "def": "sprig", "x": 9, "y": 22, "wrap": "xy", "flip_x": true},
+    {"op": "stamp", "def": "sprig", "x": 14, "y": 12, "wrap": "xy", "remap": {"tip": "blade"}},
+    {"op": "stamp", "def": "patch", "x": 4, "y": 11, "wrap": "xy", "remap": {"blade": "floor"}},
+    {"op": "stamp", "def": "patch", "x": 2, "y": 18, "wrap": "xy", "flip_x": true},
+    {"op": "stamp", "def": "patch", "x": 19, "y": 17, "wrap": "xy"},
+    {"op": "stamp", "def": "patch", "x": 14, "y": 5, "wrap": "xy", "flip_x": true}
+  ]
+}

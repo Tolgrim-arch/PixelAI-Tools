@@ -1,0 +1,81 @@
+{
+  "extends": "manzana-v3.json",
+  "style": "lineless",
+  "animation_qa": {"ignore": ["timing_spike"]},
+  "craft": {"lock_silhouette": true, "subpixel_budget": 4},
+  "durations_ms": [
+    760,
+    140,
+    200,
+    160
+  ],
+  "frames": [
+    {
+      "name": "brillo_1",
+      "ops": []
+    },
+    {
+      "name": "brillo_2",
+      "ops": [
+        {
+          "op": "pixel",
+          "x": 11,
+          "y": 12,
+          "color": "melocoton"
+        },
+        {
+          "op": "pixel",
+          "x": 12,
+          "y": 12,
+          "color": "crema"
+        }
+      ]
+    },
+    {
+      "name": "brillo_3",
+      "ops": [
+        {
+          "op": "pixel",
+          "x": 11,
+          "y": 13,
+          "color": "melocoton"
+        },
+        {
+          "op": "pixel",
+          "x": 12,
+          "y": 12,
+          "color": "crema"
+        },
+        {
+          "op": "pixel",
+          "x": 12,
+          "y": 13,
+          "color": "melocoton"
+        }
+      ]
+    },
+    {
+      "name": "brillo_4",
+      "ops": [
+        {
+          "op": "pixel",
+          "x": 11,
+          "y": 12,
+          "color": "melocoton"
+        },
+        {
+          "op": "pixel",
+          "x": 12,
+          "y": 12,
+          "color": "crema"
+        },
+        {
+          "op": "pixel",
+          "x": 12,
+          "y": 13,
+          "color": "melocoton"
+        }
+      ]
+    }
+  ]
+}

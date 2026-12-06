@@ -15,6 +15,21 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "required": ["parts"], "optional": ["x", "y"],
         "example": {"op": "assembly", "parts": [{"id": "body", "width": 8, "height": 8, "offset": [4, 4], "ops": [{"op": "rect", "x": 0, "y": 0, "w": 8, "h": 8, "color": "#448855"}]}]},
     },
+    "pixel_burst": {
+        "summary": "Place a hand-drawn six-stage pixel burst: flash, opening smoke ring, and dissipation.",
+        "required": ["x", "y"],
+        "optional": ["age", "start", "scale", "colors"],
+        "example": {"op": "pixel_burst", "x": 16, "y": 16, "start": 0,
+                    "colors": {"smoke": "#605081", "lit_smoke": "#9676BF", "core": "#F5DFFF"}},
+        "notes": [
+            "Position x/y anchors the burst center on whole pixels. Use scale 1–8 (integer nearest neighbor).",
+            "Add frame_count: 6 (or slot it into an existing animation). start defaults to frame 0.",
+            "Instead of start, set age to choose a fixed stage (0–5). Outside the six stages nothing is drawn.",
+            "Suggested durations_ms: [50, 70, 90, 110, 120, 130]. The animation controls timing.",
+            "Override opaque colors by role: outline, shadow, smoke, lit_smoke, flash, core.",
+            "Holes reveal existing artwork. External outlines are disabled for the burst unless outline: true.",
+        ],
+    },
     "pixel": {
         "summary": "Set a single pixel at (x, y).",
         "required": ["x", "y", "color"],
@@ -26,6 +41,20 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "required": ["x0", "y0", "x1", "y1", "color"],
         "optional": ["width"],
         "example": {"op": "line", "x0": 2, "y0": 2, "x1": 14, "y1": 10, "color": "wood", "width": 2},
+    },
+    "stroke": {
+        "summary": "Draw an ordered one-pixel path; skip redundant L-turns before painting any pixels.",
+        "required": ["points", "color"],
+        "optional": ["pixel_perfect", "closed", "keep", "stable"],
+        "example": {"op": "stroke", "points": [[2, 4], [7, 4], [7, 8], [12, 9]],
+                    "color": "#3b465e", "keep": [1]},
+        "notes": [
+            "Pixel-perfect corner thinning is on by default. Set pixel_perfect: false for the raw path.",
+            "Use closed: true to connect last to first. keep lists zero-based waypoint indices for intentional corners.",
+            "Set stable: true for the same pixels when reversing an open path or rotating/reversing the waypoints of a closed path.",
+            "Only points of this stroke are considered. Omitted pixels reveal what was already painted, not transparency.",
+            "For a one-pixel Bezier curve, opt into its pixel_perfect flag. Keep normal line for straight or thick marks.",
+        ],
     },
     "rect": {
         "summary": "Draw a filled or outlined rectangle with optional bevel or recessed lip.",
@@ -48,7 +77,9 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "bezier": {
         "summary": "Draw a quadratic or N-degree Bezier curve through control points.",
         "required": ["points", "color"],
-        "optional": ["thickness"],
+        "optional": ["thickness", "pixel_perfect", "stable"],
+        "notes": ["Set pixel_perfect: true only at thickness 1 to remove redundant L-turns before painting.",
+                  "Set stable: true at thickness 1 so reversing control points renders the same pixels."],
         "example": {"op": "bezier", "points": [[2, 20], [16, 4], [30, 20]], "color": "wood", "thickness": 2},
     },
     "polygon": {
@@ -70,10 +101,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "grid", "x": 0, "y": 0, "rows": ["..oo..", ".oggo."]},
     },
     "dither": {
-        "summary": "Fill a rectangle with checkerboard or Bayer 4x4 ordered dithering.",
+        "summary": "Fill a rectangle with checkerboard or ordered Bayer 2x2 / 4x4 dithering.",
         "required": ["x", "y", "w", "h", "color_a", "color_b"],
         "optional": ["mode", "ratio"],
-        "example": {"op": "dither", "x": 0, "y": 0, "w": 16, "h": 16, "color_a": "grass", "color_b": "grass_d", "mode": "bayer4", "ratio": 0.5},
+        "example": {"op": "dither", "x": 0, "y": 0, "w": 16, "h": 16, "color_a": "grass", "color_b": "grass_d", "mode": "bayer2x2", "ratio": 0.5},
     },
     "band_gradient": {
         "summary": "Flat color bands with Bayer 4x4 dithering strictly along band edges.",
@@ -136,10 +167,10 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "scatter", "x": 0, "y": 0, "w": 32, "h": 32, "color": "grass_l", "target_color": "grass", "pattern": "grass"},
     },
     "stamp": {
-        "summary": "Blit a reusable `def` canvas with optional flip, rotation, ramp_shift, and color remap.",
+        "summary": "Blit a reusable `def` canvas. With no rotation, wrap='x', 'y', or 'xy' continues a motif across tile edges.",
         "required": ["def"],
-        "optional": ["x", "y", "flip_x", "flip_y", "remap", "angle", "pivot", "ramp_shift"],
-        "example": {"op": "stamp", "def": "leaf", "x": 8, "y": 8, "angle": 45},
+        "optional": ["x", "y", "flip_x", "flip_y", "remap", "angle", "pivot", "ramp_shift", "wrap"],
+        "example": {"op": "stamp", "def": "leaf", "x": 15, "y": 4, "wrap": "xy"},
     },
     "load_png": {
         "summary": "Blit an external PNG file (forbidden in `--fresh` mode).",
@@ -202,8 +233,8 @@ _GENERATOR_FIELDS = {
     "item_rig": "x y kind item orientation size shine frame shadow_color color secondary_color glass_color cork_color fill_level state flame_color",
     "nature_rig": "x y kind variant stage sway ground_base frame w h seed color trunk_color accent_color shadow_color foliage_color bark_ramp band_colors ramp fruit bush_ramp shape layout r style growth trunk_only fracture fracture_only deposit",
     "ui_rig": "x y kind component theme state selected color count w h frame_width inner_fill fill value fill_color segmented filled composition",
-    "tilemap": "x y tile_w tile_h mode map rows step_x step_y",
-    "autotile": "x y tile_size inner outer lip seed",
+    "tilemap": "x y tile_w tile_h mode map rows step_x step_y variants variant_seed variant_weights",
+    "autotile": "x y tile_size inner outer lip seed shore_fragments",
     "emote": "x y kind frame",
     "iso_tile": "cx cy rx ry color border",
     "iso_box": "cx cy rx ry h top left right bevel ground_shadow door windows window roof",
@@ -232,6 +263,18 @@ OP_SPECS["char_rig"]["notes"] = [
     "Modular paper-doll templates (top-down native size>=32): outfit='base' renders a clean anatomical body base; hair_style='none' renders a clean bald head; layers accepts any subset of shadow|legs|arms_far|torso|arms_near|head|face|hair|hat (plus aliases body, arms); emit_anchors=true records exact per-frame pixel anchors in canvas attachments.",
     "Inspect all required directions/actions. Body-plan variety does not certify natural anatomy, acting or commercial finish.",
 ]
+OP_SPECS["autotile"]["notes"] = [
+    "Optional shore_fragments scatters detached 2-3 px clusters on the inner material near the transition. Give color and optionally shadow, reach (2..8 px, default 5), and density (0..100, default 45). Use palette colors and tiles at least 8x8.",
+    "The effect preserves the outer 2px of every tile and does not paint the main lip or add texture to solid tiles. Inspect the rendered neighborhood, not just the atlas.",
+]
+
+OP_SPECS["tilemap"]["notes"] = [
+    "Optional ortho variants: variants maps existing tokens to alternate def names, e.g. {'G':['sparse','dense']}. The mapped base def is included automatically.",
+    "Each participating def must match tile_w x tile_h (at least 5x5); the outer two pixels on each side must match the mapped base, ignoring hidden RGB. Validate before export and inspect the mixed scene at 1x.",
+    "Optional variant_weights sets relative frequency per token and participating def (1..1000; omitted weights default to 1). A weight is not a per-map quota.",
+    "variant_seed (signed 64-bit integer, default 0) picks reproducibly per local row, column, and token. Changes elsewhere in the map do not shuffle unchanged cells.",
+]
+
 OP_SPECS["building"]["notes"] = [
     "Optional architecture mode requires native w>=64,h>=64: profile = longhouse|l_wing|t_plan|courtyard|stepped|tower.",
     "architecture.rotation = 0|90|180|270; wall_height [0.8,1.2], roof_pitch [0.7,1.3]. Unknown or inactive legacy controls fail explicitly.",
@@ -247,7 +290,16 @@ OP_SPECS["ui_rig"]["notes"] = [
 
 
 POST_OP_SPECS: dict[str, dict[str, Any]] = {
-    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir"]},
+    "dither_pairs": {
+        "required": ["pairs", "color", "source_colors"], "optional": ["axis"],
+        "notes": ["Places pairs at author-chosen [x, y] anchors along an interior color transition.",
+                  "Use axis x (default) for horizontal pairs or y for vertical pairs.",
+                  "Targets must have four opaque neighbors and match one of source_colors.",
+                  "The opaque bridge color must have luminance between the darkest and lightest source colors."],
+        "example": {"op": "dither_pairs", "pairs": [[21, 18], [19, 20]],
+                    "color": "transition", "source_colors": ["rojo", "carmin", "berry"]},
+    },
+    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir", "exterior_only"]},
     "recolor_material": {"required": ["material"], "optional": ["target_colors", "reflectance", "recolor_outline"]},
     "drop_shadow": {"required": [], "optional": ["dx", "dy", "color"]},
     "pad": {"required": [], "optional": ["size"]},
@@ -368,6 +420,8 @@ def format_op_guide(op_name: str) -> str:
             f"# post op: `{key}`",
             f"- Required fields: {', '.join(meta['required']) or 'none'}",
             f"- Optional fields: {', '.join(meta['optional']) or 'none'}",
+            *meta.get("notes", []),
+            *(["", "Example:", json.dumps(meta["example"], indent=2)] if "example" in meta else []),
         ])
     all_names = sorted(set(OP_SPECS) | set(POST_OP_SPECS))
     match = difflib.get_close_matches(key, all_names, n=3, cutoff=0.5)
@@ -395,7 +449,19 @@ def build_json_schema() -> dict[str, Any]:
             "palette": {"oneOf": [{"type": "string", "enum": palette_names}, {"type": "object"}]},
             "palette_ext": {"type": "object", "additionalProperties": {"type": "string"}},
             "style": {"type": "string", "enum": ["ext_outline", "lineless"]},
-            "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd"]},
+            "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd", "pixelbot_craft"]},
+            "craft": {"type": "object", "additionalProperties": False, "properties": {
+                "max_colors": {"type": "integer", "minimum": 1},
+                "pixel_perfect": {"type": "boolean", "default": True},
+                "lock_canvas_size": {"type": "boolean", "default": False},
+                "lock_silhouette": {"type": "boolean"},
+                "subpixel_budget": {"type": "integer", "minimum": 0},
+            }},
+            "animation_qa": {"type": "object", "additionalProperties": False, "properties": {
+                "profile": {"enum": ["sprite", "vfx"], "default": "sprite"},
+                "strict": {"type": "boolean", "default": False},
+                "ignore": {"type": "array", "items": {"type": "string"}},
+            }},
             "outline_color": {"type": "string"},
             "auto_pad": {"type": "boolean"},
             "fresh": {"type": "boolean"},
@@ -428,6 +494,21 @@ def build_json_schema() -> dict[str, Any]:
                     "type": "object",
                     "required": ["op"],
                     "properties": {"op": {"type": "string", "enum": op_names}},
+                    "if": {"properties": {"op": {"const": "pixel_burst"}}},
+                    "then": {
+                        "required": ["x", "y"],
+                        "not": {"required": ["age", "start"]},
+                        "properties": {
+                            "x": {"type": "integer"},
+                            "y": {"type": "integer"},
+                            "age": {"type": "integer", "minimum": 0},
+                            "start": {"type": "integer", "minimum": 0},
+                            "scale": {"type": "integer", "minimum": 1, "maximum": 8},
+                            "colors": {"type": "object", "additionalProperties": False,
+                                       "properties": {k: {} for k in
+                                                      ("outline", "shadow", "smoke", "lit_smoke", "flash", "core")}},
+                        },
+                    },
                 },
             },
             "post": {
@@ -436,6 +517,19 @@ def build_json_schema() -> dict[str, Any]:
                     "type": "object",
                     "required": ["op"],
                     "properties": {"op": {"type": "string", "enum": post_names}},
+                    "if": {"properties": {"op": {"const": "dither_pairs"}}},
+                    "then": {
+                        "required": ["pairs", "color", "source_colors"],
+                        "properties": {
+                            "axis": {"enum": ["x", "y"]},
+                            "pairs": {"type": "array", "minItems": 1, "items": {
+                                "type": "array", "minItems": 2, "maxItems": 2,
+                                "items": {"type": "integer"}
+                            }},
+                            "color": {},
+                            "source_colors": {"type": "array", "minItems": 2}
+                        }
+                    },
                 },
             },
             "fx": {"type": "array", "items": {"type": "object"}},

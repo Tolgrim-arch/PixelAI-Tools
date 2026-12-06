@@ -11,14 +11,35 @@
 - **Instant Historical Error Resolution:** Any mistake or aesthetic shortcoming made in previous sprite/animation requests must be analyzed and resolved directly in the engine with extreme precision (better bevels, cleaner silhouettes, smarter shading/anti-aliasing/sub-pixel animation helpers, stricter validation, etc.).
 - **Zero Workarounds:** Never work around a limitation of `pixelai-tools` by writing ad-hoc one-off scripts. If the tool limits you or produces subpar art, upgrade the tool.
 
-## Git & GitHub Workflow (Mandatory)
-- **Repository:** https://github.com/Tolgrim-arch/pixelai-tools
-- **Continuous Sync:** Commit, push, open Pull Requests, and merge **constantly** throughout development to keep the remote repository up to date with every improvement.
-- **Required Co-Author Trailers:** Every single commit message and Pull Request body **must** include the following trailers at the end:
+## Git & GitHub Workflow
+- **Working repository:** https://github.com/Tolgrim-arch/PixelAI-Tools, based on `master`.
+- **Commit attribution:** Include the following trailers in every commit:
   ```text
   Co-authored-by: Claude <noreply@anthropic.com>
   Co-authored-by: Codex <noreply@openai.com>
   ```
+
+## PixelBot Craft for New Art (Mandatory)
+- **Always aim for pixel-perfect work.** Start at the intended native resolution with whole-pixel coordinates. Export and inspect at 1×; use integer nearest-neighbor zoom for close review. Use `"style_profile": "pixelbot_craft"` and run `pixelai guide --craft` before drawing. Keep the binary-alpha check on unless the material intentionally needs translucency, such as glass or smoke. Lock the canvas size for fixed-grid assets.
+- **Draw form with clusters.** Establish a single light direction; block the silhouette and make connected groups for light, midtone, and shadow. Give the top, bevel and side different values. Do not shade in concentric rings or trace parallel bands around the form. Use hue-shifted ramps and share compatible colors.
+- **Use selective edges.** Lighten the lit outline and deepen the shadow-facing outline with colored ink. Add a few **opaque** intermediate pixels on the inner shadow boundary or only where they help an important curve. Remove purposeless isolated pixels. If you draw the contour yourself, use `"style": "lineless"` to avoid a second outline pass.
+- **Never jump abruptly from a lit outline to a dark outline.** Follow the turn of the form with a small group of opaque, palette-matched intermediate colors on the perimeter. Do not thicken, blur, or add a parallel band. Check at 1× on light and dark backgrounds; revise any harsh cutoff before delivery.
+- **Use dithering only when it earns its pixels.** Use it locally for optical mixing or texture, not on smooth skin that should read cleanly. Compare with an untextured version at 1×. Prefer sparse, low-contrast `dither_pairs` when Bayer or a checkerboard reads as noise.
+- **Review the shape before refining it.** Use `pixelai workflow preview` for native light/dark, integer zoom, and silhouette views. Compare against the previous recipe when fixing a structural defect. If two attempts repeat that defect, change the construction strategy rather than making another cosmetic revision. Follow the [general creation workflow](docs/pixel-art-workflow.md).
+- **Verify the deliverable.** Run `pixelai validate` and `pixelai render`. Check readability and volume by eye at 1× and at integer zoom, ideally on the intended backgrounds. Keep dimensions, silhouette and anchors consistent for interchangeable sprites; use `craft.lock_silhouette` and a small `craft.subpixel_budget` for color-only idle/glints, not for intentional silhouette motion.
+- **Animation delivery gate.** Render animations with `--qa-strict --qa-sheet review.png` and inspect both the report and actual playback at 1×. Use `"animation_qa":{"profile":"vfx"}` for intentional effect frames and document any ignored visual code. Before delivery of an atlas with anchors, run `pixelai animation-check <manifest> --rules <rules> --strict`. Do not equate a clean report with visual approval.
+- **Reproduce the approved examples.** The [32×32 steak V2](samples/bistec/32-v2/README.md) shows form, relief and aligned cooking variants. The [apple V5](samples/manzana/NOTAS-V5.md) shows controlled tramado. Prefer the version that reads better at 1×, not the one with more effects.
+
+## Repairing Reference Sprites (Mandatory)
+
+- For enlarged or blurry references, use `pixelai workflow repair-reference`.
+  Repair the pixel scale first. Background removal, palette cleanup and a
+  successful read/write test do not fix the source grid.
+- Verify the proposed grid against multiple edges and inspect the before/after
+  at equal displayed size, 1× and integer zoom. Do not count a source-scale
+  preview as a completed repair. If the grid cannot be supported, leave it
+  unresolved and keep the original. Deliver one static PNG per motif; any
+  animation is supplementary.
 
 ## Core Constraints
 - **100% CLI:** Executed directly via CLI (Python). Do **not** build, bundle, or distribute `.exe` binaries.

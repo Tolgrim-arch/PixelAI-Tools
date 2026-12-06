@@ -95,7 +95,8 @@ def _edge_profiles(img: Image.Image) -> tuple[list[float], list[float]]:
     """Compute 1D horizontal (column-boundary) and vertical (row-boundary) edge energy."""
     rgb = img.convert("RGB")
     w, h = rgb.size
-    data = list(rgb.getdata())
+    flatten = getattr(rgb, "get_flattened_data", None)
+    data = flatten() if flatten is not None else list(rgb.getdata())
 
     # Stride sampling for speed on large images while keeping full 1px resolution along the axis
     row_step = max(1, h // 180)

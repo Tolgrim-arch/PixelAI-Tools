@@ -6,10 +6,13 @@ from typing import Any
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, TRANSPARENT, brighten, darken, hue_ramp, parse_color
 from pixelai.exporter import extract_spec_from_png
+from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.schema import lint_op_fields, lint_post_fields
-from pixelai import autotile, building, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
+from pixelai.shore_fragments import parse_fragments
+from pixelai.tile_variants import choose_variant, prepare_variants
+from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
 
 
 _GENERATOR_OPS = frozenset({
@@ -27,19 +30,27 @@ def _execute_ops(
     defs: dict[str, Canvas],
     frame_idx: int = 0,
     total_frames: int = 1,
+    *, stroke_review=None,
 ) -> None:
     """Execute a sequence of drawing operations on a Canvas."""
     for index, op in enumerate(ops):
         try:
-            _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames)
+            observe = None
+            if stroke_review is not None and isinstance(op, dict) and op.get("op") in ("stroke", "bezier"):
+                def observe(trace, keep, closed, ink):
+                    stroke_review.record(frame_idx, index, op["op"], trace, keep, closed, ink, canvas)
+            _execute_ops_unchecked(canvas, [op], palette, defs, frame_idx, total_frames, observe=observe)
         except KeyError as exc:
             raise ValueError(f"ops[{index}] ({op.get('op')}): missing or unknown field/key {exc}") from exc
         except (ValueError, TypeError, IndexError, OSError) as exc:
             kind = op.get("op") if isinstance(op, dict) else None
             raise ValueError(f"ops[{index}] ({kind}): {exc}") from exc
 
+    if stroke_review is not None:
+        stroke_review.finish(frame_idx, canvas)
 
-def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
+
+def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, *, observe=None):
     for op in ops:
         kind = op["op"]
         for warn in lint_op_fields(op):
@@ -59,7 +70,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
         canvas.mark_shadow = is_shadow_op
         if "outline" in op:
             canvas.mark_no_outline = not bool(op["outline"])
-        elif kind == "particles":
+        elif kind in ("particles", "pixel_burst"):
             canvas.mark_no_outline = True
         else:
             canvas.mark_no_outline = is_shadow_op
@@ -91,6 +102,17 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 parse_color(op["color"], palette),
                 width=int(op.get("width", 1)),
             )
+        elif kind == "stroke":
+            pts = whole_points(op["points"])
+            closed, perfect = op.get("closed", False), op.get("pixel_perfect", True)
+            stable = op.get("stable", False)
+            if any(type(flag) is not bool for flag in (closed, perfect, stable)):
+                raise ValueError("Stroke closed, pixel_perfect and stable must be booleans")
+            keep = op.get("keep", [])
+            if not isinstance(keep, list) or any(type(i) is not int or not 0 <= i < len(pts) for i in keep):
+                raise ValueError("Stroke keep must list zero-based waypoint indices")
+            canvas.draw_stroke(pts, parse_color(op["color"], palette), closed=closed,
+                               keep={pts[i] for i in keep}, pixel_perfect=perfect, stable=stable, observe=observe)
         elif kind == "rect":
             canvas.draw_rect(
                 op["x"], op["y"], op["w"], op["h"],
@@ -115,12 +137,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 filled=bool(op.get("filled", True)),
             )
         elif kind == "bezier":
-            pts = [(int(p[0]), int(p[1])) for p in op["points"]]
-            canvas.draw_bezier(
-                pts,
-                parse_color(op["color"], palette),
-                thickness=int(op.get("thickness", 1)),
-            )
+            perfect, stable = op.get("pixel_perfect", False), op.get("stable", False)
+            if type(perfect) is not bool or type(stable) is not bool:
+                raise ValueError("Bezier pixel_perfect and stable must be booleans")
+            pts = (whole_points(op["points"], minimum=2) if perfect or stable
+                   else [(int(p[0]), int(p[1])) for p in op["points"]])
+            thickness = op.get("thickness", 1)
+            if (perfect or stable) and (type(thickness) is not int or thickness != 1):
+                raise ValueError("Bezier pixel_perfect and stable paths require thickness 1")
+            canvas.draw_bezier(pts, parse_color(op["color"], palette),
+                               thickness=int(thickness), pixel_perfect=perfect, stable=stable, observe=observe)
         elif kind == "particles":
             pw = int(op.get("w", canvas.width))
             ph = int(op.get("h", canvas.height))
@@ -188,6 +214,9 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 target_color=tgt,
                 pattern=op.get("pattern", "noise"),
             )
+        elif kind == "pixel_burst":
+            from pixelai.pixel_burst import draw
+            draw(canvas, op, palette, frame_idx)
         elif kind == "stamp":
             def_name = op["def"]
             if def_name not in defs:
@@ -222,6 +251,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 remap=remap,
                 angle=float(op.get("angle", 0.0)),
                 pivot=pivot,
+                wrap=op.get("wrap"),
             )
         elif kind == "load_png":
             src = load_png_as_canvas(op["path"])
@@ -244,13 +274,16 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
             oy = int(op.get("y", 0))
             mode = op.get("mode", "ortho").lower()
             mapping: dict[str, str] = op.get("map", {})
+            pools, variant_seed = prepare_variants(op, mode, mapping, defs, (tw, th))
             cells: list[tuple[int, int, str]] = []
             for ry_idx, row in enumerate(op["rows"]):
                 tokens = row.split() if " " in row else list(row)
                 for rx_idx, tok in enumerate(tokens):
                     if tok == ".":
                         continue
-                    def_key = mapping.get(tok, tok)
+                    pool = pools.get(tok)
+                    def_key = (choose_variant(pool, variant_seed, rx_idx, ry_idx, tok) if pool
+                               else mapping.get(tok, tok))
                     if def_key not in defs:
                         raise ValueError(f"Tilemap token {tok!r} -> {def_key!r} not in defs")
                     cells.append((rx_idx, ry_idx, def_key))
@@ -267,6 +300,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                     canvas.blit(defs[def_key], ox + rx_idx * tw, oy + ry_idx * th)
         elif kind == "autotile":
             lip = parse_color(op["lip"], palette) if "lip" in op else None
+            fragments = parse_fragments(op["shore_fragments"], palette) if "shore_fragments" in op else None
             autotile.draw_autotile_atlas(
                 canvas,
                 int(op.get("x", 0)),
@@ -276,6 +310,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames):
                 parse_color(op["outer"], palette),
                 lip_color=lip,
                 seed=int(op.get("seed", 42)),
+                shore_fragments=fragments,
             )
         elif kind == "char_rig":
             rig.draw_char_rig(
@@ -760,10 +795,13 @@ def _resolve_post_ops(
     profile_cfg: dict[str, Any] = {}
     if profile_name:
         key = str(profile_name).strip().lower()
-        if key not in _STYLE_PROFILES:
-            avail = ", ".join(sorted(_STYLE_PROFILES))
+        if key == craft.PROFILE_ID:
+            profile_cfg = craft.profile()["outline"]
+        elif key in _STYLE_PROFILES:
+            profile_cfg = _STYLE_PROFILES[key]
+        else:
+            avail = ", ".join(sorted([*_STYLE_PROFILES, craft.PROFILE_ID]))
             raise ValueError(f"Unknown style_profile {profile_name!r}. Available: {avail}")
-        profile_cfg = _STYLE_PROFILES[key]
 
     raw_post = list(spec.get("post", []))
 
@@ -779,9 +817,10 @@ def _resolve_post_ops(
             if lum < 65:
                 fallback_col = "0"
         default_col = spec.get("outline_color", fallback_col)
-        outline_op: dict[str, Any] = {"op": "outline", "color": default_col, **profile_cfg}
-        if spec.get("auto_pad"):
-            outline_op["auto_pad"] = True
+        outline_op: dict[str, Any] = {"op": "outline", **profile_cfg,
+                                     "color": spec.get("outline_color", profile_cfg.get("color", default_col))}
+        if "auto_pad" in spec:
+            outline_op["auto_pad"] = bool(spec["auto_pad"])
         # Insert before 'scale' so the outline stays 1px in art resolution
         out_ops = []
         inserted = False
@@ -849,6 +888,18 @@ def _apply_post(
                 selout_lit=selout_lit,
                 selout_shade=selout_shade,
                 light_dir=light_dir,
+                exterior_only=bool(post.get("exterior_only", False)),
+            )
+        elif kind == "dither_pairs":
+            sources = post.get("source_colors")
+            if not isinstance(sources, list):
+                raise ValueError("dither_pairs.source_colors must be an array")
+            canvas = filters.dither_pairs(
+                canvas,
+                post.get("pairs"),
+                parse_color(post["color"], palette),
+                [parse_color(c, palette) for c in sources],
+                axis=post.get("axis", "x"),
             )
         elif kind == "recolor_material":
             targets = (
@@ -1150,7 +1201,7 @@ def _ordered_layers(spec: dict[str, Any]) -> list[dict[str, Any]]:
 
 def run_layers(spec: dict[str, Any]) -> list[tuple[str, Canvas]]:
     """Render each visible named layer in `spec['layers']` (sorted back-to-front by `z`) into its own Canvas."""
-    spec = _resolve_style_ref(_resolve_extends(spec))
+    spec = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
     width = int(spec["width"])
     height = int(spec["height"])
     palette = resolve_palette(spec.get("palette"), spec.get("palette_ext"))
@@ -1206,10 +1257,39 @@ def _merge_frame_ops_into_base(
     return merged + appended
 
 
+def _apply_animation_post(
+    frames: list[Canvas], post_ops: list[dict[str, Any]], palette: dict[str, RGBA]
+) -> list[Canvas]:
+    """Reserve identical margins at each auto-padded outline stage."""
+    for post in post_ops:
+        if (
+            post["op"] == "outline"
+            and post.get("auto_pad")
+            and any(frame.touches_border() for frame in frames)
+        ):
+            # Pad before outlining, so subsequent filters see the same coordinate
+            # shift in every frame. pad() also translates runtime attachments.
+            frames = [filters.pad(frame) for frame in frames]
+        frames = [_apply_post(frame, [post], palette) for frame in frames]
+    return frames
+
+
 def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
     """Execute a spec into one or more post-processed frames and their names."""
-    spec = _resolve_style_ref(_resolve_extends(spec))
+    frames, names, _ = run_frames_with_spec(spec)
+    return frames, names
+
+
+def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str], dict[str, Any]]:
+    """Return rendered frames and the effective recipe used to render them."""
+    effective = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
+    frames, names = _run_prepared_frames(effective, stroke_review=stroke_review)
+    return frames, names, effective
+
+
+def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str]]:
     from pixelai.runtime_contract import attach_runtime
+    craft_checks = craft.settings(spec)
     width = int(spec["width"])
     height = int(spec["height"])
     palette = resolve_palette(spec.get("palette"), spec.get("palette_ext"))
@@ -1249,12 +1329,18 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
             raw_frames = [{"name": f"frame_{i}", "ops": []} for i in range(fc)]
 
     fx_list = spec.get("fx", [])
+    if stroke_review is not None:
+        if fx_list:
+            raise ValueError("--stroke-steps reviews authored frames before FX; disable fx for this preview")
+        stroke_review.size = (width, height)
+        stroke_review.background = bg
     if not isinstance(fx_list, list):
         raise ValueError("fx: expected an array of FX objects")
 
     if not raw_frames:
         canvas = Canvas(width, height, fill=bg)
-        _execute_ops(canvas, _merge_frame_ops_into_base([], base_ops), palette, defs, frame_idx=0, total_frames=1)
+        _execute_ops(canvas, _merge_frame_ops_into_base([], base_ops), palette, defs, frame_idx=0, total_frames=1,
+                     stroke_review=stroke_review if stroke_review is not None and stroke_review.selects(0) else None)
         attach_runtime(canvas, spec, 0, 1)
         base_frame = _apply_post(canvas, post_ops, palette)
         if fx_list:
@@ -1264,7 +1350,10 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
                 palette=palette,
                 total_frames=spec.get("frame_count"),
             )
-            return fx_frames, [f"frame_{i}" for i in range(len(fx_frames))]
+            names = [f"frame_{i}" for i in range(len(fx_frames))]
+            craft.review(fx_frames, names, craft_checks)
+            return fx_frames, names
+        craft.review([base_frame], ["frame_0"], craft_checks)
         return [base_frame], ["frame_0"]
 
     total = len(raw_frames)
@@ -1277,12 +1366,15 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
             if fspec.get("inherit_base", True)
             else list(fspec.get("ops", []))
         )
-        _execute_ops(canvas, effective_ops, palette, defs, frame_idx=idx, total_frames=total)
+        _execute_ops(canvas, effective_ops, palette, defs, frame_idx=idx, total_frames=total,
+                     stroke_review=stroke_review if stroke_review is not None and stroke_review.selects(idx) else None)
         attach_runtime(canvas, spec, idx, total)
-        frames.append(_apply_post(canvas, post_ops, palette))
+        frames.append(canvas)
         names.append(fspec.get("name", f"frame_{idx}"))
+    frames = _apply_animation_post(frames, post_ops, palette)
     if fx_list:
         frames = fx.apply_fx_pipeline(frames, fx_list, palette=palette)
+    craft.review(frames, names, craft_checks)
     return frames, names
 
 

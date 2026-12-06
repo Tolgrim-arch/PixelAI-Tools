@@ -1,0 +1,243 @@
+{
+  "width": 16,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "palette": {
+    "contorno_suave": "#9D655F",
+    "contorno_luz": "#C18672",
+    "sombra": "#D08A74",
+    "tono_medio": "#E9A990",
+    "piel": "#F5C19E",
+    "luz": "#FFDBB4",
+    "rubor": "#EE9C91",
+    "labio": "#AB6267",
+    "boca_tono": "#D88883",
+    "pestana": "#513842",
+    "iris_sombra": "#2D5B58",
+    "iris": "#4AA384",
+    "iris_luz": "#8DE4AA",
+    "brillo": "#FFFBE9",
+    "ceja": "#AC746E",
+    "esclera": "#FEECE3",
+    "parpado": "#A96964"
+  },
+  "craft": {
+    "lock_canvas_size": true,
+    "max_colors": 17
+  },
+  "runtime": {
+    "view": "down",
+    "action": "idle",
+    "pivot": [
+      8,
+      31
+    ],
+    "ground_anchor": [
+      8,
+      31
+    ],
+    "sort_origin": [
+      8,
+      31
+    ],
+    "sockets": {
+      "eye_left": [
+        5,
+        11
+      ],
+      "eye_right": [
+        10,
+        11
+      ],
+      "nose_left": [
+        7,
+        13
+      ],
+      "nose_right": [
+        8,
+        13
+      ],
+      "mouth_left": [
+        7,
+        15
+      ],
+      "mouth_right": [
+        8,
+        15
+      ]
+    }
+  },
+  "layers": [
+    {
+      "name": "cuerpo",
+      "z": 0,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 17,
+          "rows": [
+            ".....osaaso.....",
+            "....dmlaalmd....",
+            "....sallllas....",
+            "....saaaaaas....",
+            "....smaaaams....",
+            "....omaaaamo....",
+            "....omammamo....",
+            "....omassamo....",
+            "....oas..sao....",
+            "....oma..amo....",
+            "....osa..aso....",
+            "....oma..amo....",
+            "....oms..smo....",
+            ".....do..od....."
+          ],
+          "colors": {
+            "a": "piel",
+            "d": "contorno_luz",
+            "l": "luz",
+            "m": "tono_medio",
+            "o": "contorno_suave",
+            "s": "sombra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "brazos",
+      "z": 1,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 18,
+          "rows": [
+            "...ds......sd...",
+            "..dls......sld..",
+            "..dam......mad..",
+            "..oam......mao..",
+            ".oam........mao.",
+            ".dls........sld.",
+            "..dm........md.."
+          ],
+          "colors": {
+            "a": "piel",
+            "d": "contorno_luz",
+            "l": "luz",
+            "m": "tono_medio",
+            "o": "contorno_suave",
+            "s": "sombra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cabeza",
+      "z": 2,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 3,
+          "rows": [
+            ".....dddddd.....",
+            "...ddlllllldd...",
+            "..dlllllllllld..",
+            ".dlllllllllllld.",
+            ".dlllllaallllld.",
+            ".daallaaaallaad.",
+            ".saaaaaaaaaaaas.",
+            "odaaaaaaaaaaaado",
+            "smaaaaaaaaaaaams",
+            "omaaaaaaaaaaaamo",
+            ".daaaraaaaraaad.",
+            ".dsrmaaaaaamrsd.",
+            "..saaaaaaaaaas..",
+            "...daaaaaaaad...",
+            "....smmmmmms....",
+            ".....oddddo....."
+          ],
+          "colors": {
+            "a": "piel",
+            "d": "contorno_luz",
+            "l": "luz",
+            "m": "tono_medio",
+            "o": "contorno_suave",
+            "r": "rubor",
+            "s": "sombra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ojos_anime",
+      "z": 3,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 7,
+          "rows": [
+            "....cc....cc....",
+            "................",
+            "....lEl..lEl....",
+            "...lEED..DEEl...",
+            "...ESDw..wDSE...",
+            "...lSDM..MDSl...",
+            "....MBB..BBM...."
+          ],
+          "colors": {
+            "B": "iris_luz",
+            "D": "iris_sombra",
+            "E": "pestana",
+            "M": "iris",
+            "S": "esclera",
+            "c": "ceja",
+            "l": "parpado",
+            "w": "brillo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nariz",
+      "z": 4,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 13,
+          "rows": [
+            ".......ll.......",
+            ".......mm......."
+          ],
+          "colors": {
+            "l": "luz",
+            "m": "tono_medio"
+          }
+        }
+      ]
+    },
+    {
+      "name": "boca",
+      "z": 5,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 15,
+          "rows": [
+            "......q..q......",
+            ".......bb......."
+          ],
+          "colors": {
+            "b": "labio",
+            "q": "boca_tono"
+          }
+        }
+      ]
+    }
+  ],
+  "asset_id": "maniqui_chibi_ojos_esmeralda"
+}

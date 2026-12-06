@@ -1,0 +1,18 @@
+{
+  "width": 96,
+  "height": 96,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {"lock_canvas_size": true, "max_colors": 10},
+  "palette": {
+    "damp": "#997964",
+    "slate": "#4c6662",
+    "bank": "#644e4c",
+    "chip": "#c0a587",
+    "chip_shadow": "#776057"
+  },
+  "ops": [
+    {"op":"autotile","tile_size":24,"inner":"damp","outer":"slate","lip":"bank","seed":18,
+     "shore_fragments":{"color":"chip","shadow":"chip_shadow","reach":6,"density":65}}
+  ]
+}

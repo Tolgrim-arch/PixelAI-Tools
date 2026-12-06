@@ -41,6 +41,7 @@ def task_guidance(category, stage):
         "domain_checks": DOMAIN_CHECKS.get(category, ["Establish the asset category before selecting domain checks."]),
         "inspection_protocol": [
             "Open the actual artifact at native resolution and integer zoom; a filename or written claim is not visual evidence.",
+            "For animation, run render --qa-strict --qa-sheet before delivery and review the flagged frames. Audit the exported artifact with animation-check, including --rules when sockets or transitions matter; use profile vfx for intentional effects.",
             "Inspect silhouettes, major masses, materials and whole scenes before rewarding small details.",
             "Compare the current revision with rejected candidates and existing catalog members.",
             "Report uncertainty and missing tests as unverified; metrics alone never establish artistic quality.",

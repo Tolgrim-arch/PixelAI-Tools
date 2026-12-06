@@ -168,7 +168,7 @@ def operate(project, action, task=None, response=None):
         db.close()
 
 
-def register(sub):
+def register(sub, *, preview):
     def emit(value):
         print(json.dumps(value))
         return 0
@@ -179,8 +179,58 @@ def register(sub):
     init.add_argument("directory")
     init.add_argument("--brief", required=True)
     init.set_defaults(func=lambda a: emit(initialize(a.directory, a.brief)))
-    workflow = sub.add_parser("workflow", help="Run the persistent experimental agent task queue; approval is not yet supported.")
+    workflow = sub.add_parser("workflow", help="Preview a recipe or run the experimental task queue. Neither grants approval.")
     ws = workflow.add_subparsers(dest="workflow_action", required=True)
+    check = ws.add_parser("preview", help="Build a native-size and integer-zoom review sheet without starting a project.")
+    check.add_argument("spec", help="Current JSON recipe (file or - for stdin).")
+    destination = check.add_mutually_exclusive_group(required=True)
+    destination.add_argument("-o", "--output", help="New PNG path. Never overwrites an existing file.")
+    destination.add_argument("--bundle", metavar="DIR", help="New directory containing a review PNG and its JSON report.")
+    check.add_argument("--against", help="Previous JSON recipe file at the same canvas size and frame count.")
+    check.add_argument("--reference", metavar="PNG",
+                       help="Single-frame reference PNG shown at native size and integer zoom; not a diff or recipe input.")
+    check.add_argument("--mark-changes", action="store_true",
+                       help="With --against, map added, removed and recolored/alpha-changed pixels.")
+    check.add_argument("--edge-only", action="store_true",
+                       help="With --against, require unchanged alpha and recolors limited to the original exterior perimeter.")
+    check.add_argument("--outline-check", action="store_true",
+                       help="With --against, preserve every original body pixel; allow only a 1px outline on transparency.")
+    check.add_argument("--keep-open", type=int, nargs=2, action="append", metavar=("X", "Y"),
+                       help="With --outline-check, require a native position to remain transparent. Repeat as needed.")
+    check.add_argument("--steps", nargs=5, metavar=("SIDE", "X", "Y", "W", "H"),
+                       help="Measure silhouette step lengths in one native-pixel selection (side: top, bottom, left, right).")
+    check.add_argument("--stroke-steps", action="store_true",
+                       help="Flag cadence in authored 1px strokes and Pixel Perfect or stable Beziers before post-processing.")
+    check.add_argument("--stroke-option", type=int, metavar="N",
+                       help="Preview numbered stroke suggestion N at 1X without applying it (implies --stroke-steps).")
+    check.add_argument("--clusters", action="store_true",
+                       help="Show exact-color isolated and diagonal-only pixels in an advisory map.")
+    check.add_argument("--fresh", action="store_true", help="Apply render's fresh-mode rules to the current recipe.")
+    check.add_argument("--frame", type=int, action="append", help="0-based frame index; repeat to select multiple frames.")
+    check.add_argument("--zoom", type=int, default=4, help="Integer nearest-neighbor zoom (2-8, default 4).")
+    check.add_argument("--background", help="Context background as #RRGGBB; the dark native view remains available.")
+    check.add_argument("--values", action="store_true",
+                       help="Add native and nearest-neighbor grayscale panels of the composited context.")
+    check.add_argument("--scene", help="Native-size single-frame PNG to use for the context views (replaces --background).")
+    placement = check.add_mutually_exclusive_group()
+    placement.add_argument("--at", type=int, nargs=2, metavar=("X", "Y"),
+                           help="With --scene, place the sprite canvas top-left at X Y in native pixels.")
+    placement.add_argument("--ground-at", type=int, nargs=2, metavar=("X", "Y"),
+                           help="With --scene, align each rendered runtime.ground_anchor to X Y in native pixels.")
+    from pixelai.guided_review import PROFILES
+    check.add_argument("--profile", choices=PROFILES,
+                       help="Add an ordered review checklist and actionable findings for this asset type.")
+    check.add_argument("--cue", help="Feature the reviewer must recognize at 1X (with --profile item or character).")
+    check.add_argument("--json", action="store_true", help="Emit JSON errors as well as the JSON result.")
+    check.set_defaults(func=preview)
+    from pixelai.preview_bundle import register as register_preview_bundle
+    register_preview_bundle(ws)
+    from pixelai.workflow_animation_split import register as register_animation_split
+    from pixelai.workflow_reference import register as register_reference
+    from pixelai.workflow_repair_reference import register as register_repair_reference
+    register_animation_split(ws)
+    register_reference(ws)
+    register_repair_reference(ws)
     for action in ("start", "next", "status", "resume", "submit"):
         parser = ws.add_parser(action, help=f"{action.capitalize()} a managed workflow.")
         parser.add_argument("project")

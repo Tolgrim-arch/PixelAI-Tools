@@ -1,0 +1,161 @@
+{
+  "width": 16,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "palette": {
+    "ink": "#503A45",
+    "turn": "#775057",
+    "shade": "#A97268",
+    "bridge": "#C68D78",
+    "base": "#E4AE8A",
+    "light": "#F5CBA4",
+    "eye": "#44303B"
+  },
+  "craft": {
+    "max_colors": 7,
+    "lock_canvas_size": true
+  },
+  "asset_id": "jugador_maniqui",
+  "runtime": {
+    "view": "down",
+    "action": "idle",
+    "pivot": [
+      8,
+      31
+    ],
+    "ground_anchor": [
+      8,
+      31
+    ],
+    "sort_origin": [
+      8,
+      31
+    ],
+    "sockets": {
+      "hand_left": [
+        2,
+        20
+      ],
+      "hand_right": [
+        13,
+        20
+      ],
+      "foot_left": [
+        5,
+        29
+      ],
+      "foot_right": [
+        10,
+        29
+      ]
+    }
+  },
+  "layers": [
+    {
+      "name": "torso_y_piernas",
+      "z": 0,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 10,
+          "rows": [
+            "......daad......",
+            ".....dmaamd.....",
+            "....omllllmo....",
+            "...olllaalllo...",
+            "...sllaaaalls...",
+            "...saaaaaaaas...",
+            "...sdaaaaaads...",
+            "....smaaaams....",
+            "....smaaaams....",
+            "....omaaaamo....",
+            "....omaaaamo....",
+            "....oaaaaaao....",
+            "....oamssmao....",
+            "....oam..mao....",
+            "....oas..sao....",
+            ".....sm..ms.....",
+            ".....om..mo.....",
+            ".....om..mo.....",
+            "....oal..lao....",
+            "....oam..mao....",
+            ".....ds..sd....."
+          ],
+          "colors": {
+            "a": "base",
+            "d": "turn",
+            "l": "light",
+            "m": "bridge",
+            "o": "ink",
+            "s": "shade"
+          }
+        }
+      ]
+    },
+    {
+      "name": "brazos_y_manos",
+      "z": 1,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 13,
+          "rows": [
+            "..dm........md..",
+            ".dlla......alld.",
+            ".olla......allo.",
+            ".oam........mao.",
+            ".oas........sao.",
+            ".omd........dmo.",
+            ".oa..........ao.",
+            ".ol..........lo.",
+            ".oma........amo.",
+            ".ds..........sd."
+          ],
+          "colors": {
+            "a": "base",
+            "d": "turn",
+            "l": "light",
+            "m": "bridge",
+            "o": "ink",
+            "s": "shade"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cabeza_y_rostro",
+      "z": 2,
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 1,
+          "rows": [
+            "......dddd......",
+            ".....dlllld.....",
+            "....dlllllld....",
+            "....sllaalls....",
+            "....saaaaaas....",
+            "....maaaaaam....",
+            "...dmaeaaeamd...",
+            "...dsmallamsd...",
+            "....smaaaams....",
+            "....dmaaaamd....",
+            ".....dmssmd....."
+          ],
+          "colors": {
+            "a": "base",
+            "d": "turn",
+            "e": "eye",
+            "l": "light",
+            "m": "bridge",
+            "s": "shade"
+          }
+        }
+      ]
+    }
+  ]
+}

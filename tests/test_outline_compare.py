@@ -41,9 +41,9 @@ class TestOutlineCompare(unittest.TestCase):
             payload = json.loads(buf.getvalue())
             self.assertEqual(payload["compare_outlines"], str(cmp_path))
 
-            img = Image.open(cmp_path)
-            # 3 columns wide -> width must be significantly larger than height
-            self.assertGreater(img.width, img.height * 2)
+            with Image.open(cmp_path) as img:
+                # 3 columns wide -> width must be significantly larger than height
+                self.assertGreater(img.width, img.height * 2)
 
 
 if __name__ == "__main__":

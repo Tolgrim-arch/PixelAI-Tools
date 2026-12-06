@@ -1,0 +1,20 @@
+{
+  "width": 38,
+  "height": 24,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true
+  },
+  "ops": [
+    {"op":"stroke","points":[[7,17],[8,14],[11,11],[14,9],[18,8],[22,8],[27,9],[33,11]],"stable":true,"color":"#b0a5d9","keep":[7]},
+    {"op":"stroke","points":[[11,16],[11,14],[13,12]],"stable":true,"color":"#755f9c"},
+    {"op":"stroke","points":[[15,15],[15,13],[17,11]],"stable":true,"color":"#8b76b3"},
+    {"op":"stroke","points":[[19,14],[19,12],[21,10]],"stable":true,"color":"#a290bf"},
+    {"op":"stroke","points":[[23,13],[24,11]],"stable":true,"color":"#ae98bd"},
+    {"op":"pixel","x":26,"y":11,"color":"#b8a2bf"},
+    {"op":"stroke","points":[[3,19],[4,18],[5,18],[6,17],[7,17],[8,16],[10,16],[11,15],[14,15],[15,14],[18,14],[19,13],[23,13],[24,12],[28,12],[29,11],[33,11]],"stable":true,"color":"#dfb285","keep":[16]},
+    {"op":"pixel","x":31,"y":10,"color":"#c2a8bd"},
+    {"op":"pixel","x":32,"y":11,"color":"#d1ada1"}
+  ]
+}

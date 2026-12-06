@@ -1,0 +1,146 @@
+{
+  "original": {
+    "schema_version": 1,
+    "passed": true,
+    "checks": [
+      {
+        "id": "apoyo_cercano",
+        "kind": "plant",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "apoyo_lejano",
+        "kind": "plant",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "agarre_carrera",
+        "kind": "connection",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "agarre_ataque",
+        "kind": "connection",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "hombro_ataque",
+        "kind": "connection",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "reposo_a_ataque",
+        "kind": "transition",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "ataque_a_reposo",
+        "kind": "transition",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "salto_a_caida",
+        "kind": "transition",
+        "passed": true,
+        "issue_count": 0
+      }
+    ],
+    "issues": []
+  },
+  "alterado": {
+    "schema_version": 1,
+    "passed": false,
+    "checks": [
+      {
+        "id": "apoyo_cercano",
+        "kind": "plant",
+        "passed": false,
+        "issue_count": 1
+      },
+      {
+        "id": "apoyo_lejano",
+        "kind": "plant",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "agarre_carrera",
+        "kind": "connection",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "agarre_ataque",
+        "kind": "connection",
+        "passed": false,
+        "issue_count": 1
+      },
+      {
+        "id": "hombro_ataque",
+        "kind": "connection",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "reposo_a_ataque",
+        "kind": "transition",
+        "passed": true,
+        "issue_count": 0
+      },
+      {
+        "id": "ataque_a_reposo",
+        "kind": "transition",
+        "passed": false,
+        "issue_count": 1
+      },
+      {
+        "id": "salto_a_caida",
+        "kind": "transition",
+        "passed": true,
+        "issue_count": 0
+      }
+    ],
+    "issues": [
+      {
+        "check": "apoyo_cercano",
+        "reason": "foot_slip",
+        "distance_px": 3,
+        "limit": 1,
+        "clip": "run_crouched",
+        "frame": "2",
+        "clip_index": 2,
+        "socket": "foot_near"
+      },
+      {
+        "check": "agarre_ataque",
+        "reason": "socket_gap",
+        "sockets": [
+          "hand",
+          "grip"
+        ],
+        "distance_px": 6,
+        "limit": 2,
+        "clip": "attack",
+        "frame": "19",
+        "clip_index": 1
+      },
+      {
+        "check": "ataque_a_reposo",
+        "reason": "pose_jump",
+        "changed_pixels": 367,
+        "limit": 0,
+        "from_clip": "attack",
+        "from_frame": "24",
+        "to_clip": "idle_agresivo",
+        "to_frame": "0"
+      }
+    ]
+  }
+}

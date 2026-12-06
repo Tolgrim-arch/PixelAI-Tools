@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "input": "goblin-fallos.gif",
+  "profile": "sprite",
+  "passed": false,
+  "summary": {
+    "error": 1,
+    "warning": 5
+  },
+  "clips": [
+    {
+      "name": "gif",
+      "frames": 12,
+      "loop": true,
+      "duration_ms": 1580
+    }
+  ],
+  "issues": [
+    {
+      "code": "stray_pixel",
+      "severity": "warning",
+      "clip": "gif",
+      "frame_index": 1,
+      "frame_id": "1",
+      "neighbor_indices": [
+        0,
+        2
+      ],
+      "metrics": {
+        "pixels": [
+          [
+            2,
+            4
+          ]
+        ]
+      },
+      "message": "An isolated small cluster appears for one frame. Check for stray pixels."
+    },
+    {
+      "code": "border_pop",
+      "severity": "warning",
+      "clip": "gif",
+      "frame_index": 3,
+      "frame_id": "3",
+      "neighbor_indices": [
+        2,
+        4
+      ],
+      "metrics": {
+        "edges": [
+          "left"
+        ]
+      },
+      "message": "A frame suddenly touches an edge. Check clipping or the canvas margin."
+    },
+    {
+      "code": "palette_flicker",
+      "severity": "warning",
+      "clip": "gif",
+      "frame_index": 5,
+      "frame_id": "5",
+      "neighbor_indices": [
+        4,
+        6
+      ],
+      "metrics": {
+        "before_change": 1.0,
+        "after_change": 1.0,
+        "neighbors_change": 0.0
+      },
+      "message": "The silhouette is stable, but many pixels change color and immediately revert."
+    },
+    {
+      "code": "silhouette_pop",
+      "severity": "warning",
+      "clip": "gif",
+      "frame_index": 7,
+      "frame_id": "7",
+      "neighbor_indices": [
+        6,
+        8
+      ],
+      "metrics": {
+        "before_change": 0.5776,
+        "after_change": 0.5776,
+        "neighbors_change": 0.0
+      },
+      "message": "The silhouette changes sharply and immediately returns. Check this pose."
+    },
+    {
+      "code": "timing_spike",
+      "severity": "warning",
+      "clip": "gif",
+      "frame_index": 9,
+      "frame_id": "9",
+      "neighbor_indices": [
+        8,
+        10
+      ],
+      "metrics": {
+        "duration_ms": 480,
+        "neighbor_max_ms": 100
+      },
+      "message": "A single interior frame holds far longer than its neighbors. Check its timing."
+    },
+    {
+      "code": "empty_frame",
+      "severity": "error",
+      "clip": "gif",
+      "frame_index": 11,
+      "frame_id": "11",
+      "neighbor_indices": [],
+      "metrics": {},
+      "message": "No visible pixels. Verify that the blank frame is intentional."
+    }
+  ],
+  "motion": null,
+  "strict": false,
+  "gate_passed": false
+}
