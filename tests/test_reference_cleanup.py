@@ -10,9 +10,35 @@ import pytest
 
 from pixelai.grid_detect import GridDetectionResult
 from pixelai.normalize_cli import _reference_hold
+from pixelai.reference_palette import parse_inline_palette, read_palette
 from tests.test_grid_detect import _make_synthetic_pixel_art
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_repair_palette_accepts_256_colors_and_rejects_257(tmp_path):
+    colors = [f"#{i:02x}1020" for i in range(256)]
+    palette_file = tmp_path / "palette.json"
+    palette_file.write_text(json.dumps(colors), encoding="utf-8")
+    assert len(read_palette(palette_file)) == 256
+    assert len(parse_inline_palette(",".join(colors))) == 256
+    with pytest.raises(ValueError, match="1 to 256"):
+        parse_inline_palette(",".join(colors + ["#101021"]))
+
+    source = tmp_path / "source.png"
+    output = tmp_path / "output.png"
+    image = Image.new("RGBA", (16, 16))
+    image.putdata([(i, 16, 32, 96 if i == 0 else 255) for i in range(256)])
+    image.save(source)
+    result = _cli("normalize", source, "--keep-grid", "--palette-file", palette_file,
+                  "-o", output, "--json")
+    assert result.returncode == 0, result.stderr
+    with Image.open(output) as repaired:
+        assert repaired.tobytes() == image.tobytes()
+
+    reduced = _cli("normalize", source, "--keep-grid", "--output-colors", 256,
+                   "-o", tmp_path / "reduced.png", "--json")
+    assert reduced.returncode == 0, reduced.stderr
 
 
 def _cli(*args):
