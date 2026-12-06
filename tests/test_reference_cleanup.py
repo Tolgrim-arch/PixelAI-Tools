@@ -41,6 +41,39 @@ def test_repair_palette_accepts_256_colors_and_rejects_257(tmp_path):
     assert reduced.returncode == 0, reduced.stderr
 
 
+def test_reference_palette_retains_small_blue_and_gold_accents(tmp_path):
+    source, output = (tmp_path / name for name in ("source.png", "repaired.png"))
+    image = Image.new("RGBA", (32, 32), (18, 8, 25, 0))
+    for y in range(2, 30):
+        pink = (180 + y * 2, 55 + y * 3, 115 + y * 2, 255)
+        for x in range(2, 30):
+            image.putpixel((x, y), pink)
+    for y in range(10, 12):
+        for x in range(10, 12):
+            image.putpixel((x, y), (50, 120, 230, 255))
+        for x in range(20, 22):
+            image.putpixel((x, y), (240, 180, 40, 255))
+    image.save(source)
+
+    result = _cli("normalize", source, "--reference", "--keep-grid", "--output-colors", 16,
+                  "-o", output, "--json")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["palette_cleanup"]["method"] == "coverage"
+    assert report["palette_cleanup"]["after"] <= 16
+    with Image.open(output) as repaired:
+        blue = repaired.getpixel((10, 10))
+        gold = repaired.getpixel((20, 10))
+        assert blue[2] > blue[0] * 1.2 and blue[2] > blue[1] * 1.08
+        assert gold[0] > gold[1] * 1.05 and gold[1] > gold[2] * 1.25
+        assert repaired.getchannel("A").tobytes() == image.getchannel("A").tobytes()
+
+    legacy = _cli("normalize", source, "--reference", "--keep-grid", "--output-colors", 16,
+                  "--palette-method", "median", "--json")
+    assert legacy.returncode == 0, legacy.stderr
+    assert json.loads(legacy.stdout)["palette_cleanup"]["method"] == "median"
+
+
 def _cli(*args):
     return subprocess.run([sys.executable, "-m", "pixelai", *map(str, args)],
                           cwd=ROOT, capture_output=True, text=True, timeout=20)

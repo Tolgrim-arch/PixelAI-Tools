@@ -119,6 +119,7 @@ def _process_single(
     working_image: Path | None = None,
     background_mask_path: Path | None = None,
     regular_palette_path: Path | None = None,
+    palette_method: str | None = None,
 ) -> dict[str, object]:
     with Image.open(src_path) as original:
         if reference and getattr(original, "is_animated", False):
@@ -183,19 +184,22 @@ def _process_single(
 
         palette_metrics = None
         if output_colors is not None or swatches:
+            chosen_method = palette_method or ("coverage" if reference else "median")
             before = visible_rgb_count(native)
             background = None
             if background_mask_path is not None:
                 unquantized = native
-                native, background, mask = clean_palette_reserving_background(unquantized, output_colors)
+                native, background, mask = clean_palette_reserving_background(
+                    unquantized, output_colors, method=chosen_method)
                 if mask is not None:
                     mask.save(background_mask_path, "PNG")
                     if regular_palette_path is not None:
-                        clean_palette(unquantized, output_colors, None).save(regular_palette_path, "PNG")
+                        clean_palette(unquantized, output_colors, None, method=chosen_method).save(regular_palette_path, "PNG")
             else:
-                native = clean_palette(native, output_colors, swatches)
+                native = clean_palette(native, output_colors, swatches, method=chosen_method)
             palette_metrics = {"mode": "fixed" if swatches else "reduced", "before": before,
-                               "after": visible_rgb_count(native), "limit": len(swatches) if swatches else output_colors}
+                               "after": visible_rgb_count(native), "limit": len(swatches) if swatches else output_colors,
+                               "method": "fixed" if swatches else chosen_method}
             if background is not None:
                 palette_metrics["background"] = background
 
@@ -304,7 +308,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
     swatches = (read_palette(args.palette_file) if args.palette_file else
                 parse_inline_palette(args.palette_colors) if args.palette_colors else None)
     reference_options = dict(reference=args.reference, crop=args.crop, native_size=args.native_size,
-                             keep_grid=args.keep_grid, output_colors=args.output_colors, swatches=swatches)
+                             keep_grid=args.keep_grid, output_colors=args.output_colors, swatches=swatches,
+                             palette_method=args.palette_method)
 
     if src.is_dir():
         files = sorted(
@@ -459,6 +464,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     palette_opts.add_argument("--palette-file", help="Map final colors to a JSON palette, leaving alpha unchanged.")
     palette_opts.add_argument("--palette-colors", metavar="HEX,...",
                               help="Map final colors to 1-256 comma-separated RGB hex colors, leaving alpha unchanged.")
+    p.add_argument("--palette-method", choices=("coverage", "median"),
+                   help="Color reduction method: coverage preserves distinct accents (default for --reference); median favors common colors (default otherwise).")
     grid_opts.add_argument(
         "--step",
         type=float,
