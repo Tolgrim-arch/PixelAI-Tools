@@ -191,6 +191,10 @@ def register(sub, *, preview):
                        help="With --against, map added, removed and recolored/alpha-changed pixels.")
     check.add_argument("--edge-only", action="store_true",
                        help="With --against, require unchanged alpha and recolors limited to the original exterior perimeter.")
+    check.add_argument("--outline-check", action="store_true",
+                       help="With --against, preserve every original body pixel; allow only a 1px outline on transparency.")
+    check.add_argument("--keep-open", type=int, nargs=2, action="append", metavar=("X", "Y"),
+                       help="With --outline-check, require a native position to remain transparent. Repeat as needed.")
     check.add_argument("--steps", nargs=5, metavar=("SIDE", "X", "Y", "W", "H"),
                        help="Measure silhouette step lengths in one native-pixel selection (side: top, bottom, left, right).")
     check.add_argument("--stroke-steps", action="store_true",

@@ -24,6 +24,26 @@ añadiendo sombreado. Si dos intentos repiten el mismo defecto, cambia el
 planteamiento (proporción, pose, cámara o fuente de referencia), no solo colores
 o píxeles de borde. El comando no certifica que esa decisión sea acertada.
 
+### Primero la silueta, después el contorno
+
+1. En el lienzo nativo, bloquea **solo la forma** con un color de relleno y `style: "lineless"`. Mira el borrador a 1×: una llave necesita un aro, un vástago y dientes que se lean **antes** de pintar el borde.
+2. Reserva margen para el outline y separa las formas que deban quedar distintas. Si un diente mide 1 px, ese píxel es de metal. No lo reemplaces con dos píxeles oscuros: cambia proporciones si no cabe.
+3. En una copia, aplica el outline de 1 px **sobre la transparencia adyacente**, no sobre el relleno. Conserva los huecos que distinguen el objeto. Si usas contorno selectivo, la transición entre luz y sombra debe ser gradual.
+4. Compara el contorno con el borrador original al mismo tamaño. Después, en otra pasada, añade el material, la luz y los detalles, sin perder la lectura a 1×.
+
+```sh
+pixelai workflow preview samples/revision-de-fallos/llave-contorno.json --against samples/revision-de-fallos/llave-silueta.json --outline-check --keep-open 5 6 --keep-open 14 10 --profile item --mark-changes -o llave-outline.png
+```
+
+`--outline-check` es opcional para la **pasada de contorno**, no para una
+revisión de color. Falla si se pierde o recolorea un píxel del cuerpo, si no
+se añade outline, o si se añaden píxeles que no son vecinos directos del
+cuerpo original. `--keep-open` se puede repetir para proteger posiciones
+transparentes, como el centro del aro y la separación entre los dientes.
+No prueba que el contorno esté completo ni que la llave se reconozca: revisa
+también la lámina a 1×. No lo combines con `--edge-only`, que revisa una
+operación distinta: recolorear un borde que ya existe.
+
 ### Guía según el tipo de arte
 
 ```sh

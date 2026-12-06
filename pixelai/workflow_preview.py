@@ -106,6 +106,39 @@ def _check_edge_only(before, after):
             "violations": violations, "examples": examples}
 
 
+def _check_outline_stage(before, after, keep_open):
+    """Compare final art to the deliberately unoutlined body on the same grid."""
+    violations = {"body_changed": 0, "outside_one_pixel": 0, "gap_filled": 0}
+    examples = []
+    core_count, added = 0, 0
+
+    def flag(x, y, reason):
+        violations[reason] += 1
+        if len(examples) < 24:
+            examples.append({"x": x, "y": y, "reason": reason})
+
+    for i, (first, second) in enumerate(zip(before.pixels, after.pixels, strict=True)):
+        x, y = i % before.width, i // before.width
+        if first[3]:
+            core_count += 1
+            if first != second:
+                flag(x, y, "body_changed")
+        elif second[3]:
+            added += 1
+            if not any(before.get_pixel(x+dx, y+dy)[3] for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1))):
+                flag(x, y, "outside_one_pixel")
+    for x, y in keep_open:
+        if after.get_pixel(x, y)[3]:
+            flag(x, y, "gap_filled")
+    return {
+        "passed": bool(core_count and added and not any(violations.values())),
+        "body_pixels": core_count, "added_outline_pixels": added,
+        "keep_open": [list(p) for p in keep_open],
+        "violations": violations, "examples": examples,
+        "reason": "empty_body" if not core_count else "no_outline_added" if not added else None,
+    }
+
+
 def _image(frame):
     result = Image.new("RGBA", (frame.width, frame.height))
     result.putdata(frame.pixels)
@@ -221,7 +254,8 @@ def select_indices(frames, indices):
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
                   mark_changes=False, values=False, stroke_reviews=None, stroke_option=None,
-                  reference_path=None, native_shape=False, guided_marks=None):
+                  reference_path=None, native_shape=False, guided_marks=None,
+                  outline_check=False, keep_open=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -239,6 +273,13 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         raise ValueError("--scene replaces --background; choose one")
     background = ImageColor.getrgb(background or PAPER)
     indices = select_indices(frames, indices)
+    if outline_check and previous is None:
+        raise ValueError("--outline-check requires --against with the approved silhouette")
+    if outline_check and edge_only:
+        raise ValueError("Choose either --outline-check or --edge-only")
+    if keep_open and not outline_check:
+        raise ValueError("--keep-open requires --outline-check")
+    gaps = list(dict.fromkeys(tuple(p) for p in (keep_open or ())))
     if edge_only and previous is None:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
     if mark_changes and previous is None:
@@ -250,6 +291,11 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         for n in indices
     ):
         raise ValueError("Compared frames must have the same canvas dimensions")
+
+    for index in indices if gaps else ():
+        for x, y in gaps:
+            if not previous[index].in_bounds(x, y) or previous[index].get_pixel(x, y)[3]:
+                raise ValueError(f"--keep-open {x} {y} must select a transparent pixel in the baseline (frame {index})")
 
     width = max(frames[n].width for n in indices)
     height = max(frames[n].height for n in indices)
@@ -347,6 +393,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             comparisons.append({"frame": index, **_compare(before, current)})
             if edge_only:
                 comparisons[-1]["edge_only"] = _check_edge_only(previous[index], frames[index])
+            if outline_check:
+                comparisons[-1]["outline_check"] = _check_outline_stage(previous[index], frames[index], gaps)
             variants.insert(0, ("Previous", before))
         for label, sprite in variants:
             draw.text((padding, y), f"Frame {index} / {label}", fill="#bcd2f2")
@@ -498,6 +546,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         }
         if stroke_option is not None:
             result["stroke_steps"]["option_scope"] = "isolated_stroke_drawing_stage"
+    if outline_check:
+        result["outline_check_passed"] = all(row["outline_check"]["passed"] for row in comparisons)
     if edge_only:
         result["edge_only_passed"] = all(item["edge_only"]["passed"] for item in comparisons)
     return result

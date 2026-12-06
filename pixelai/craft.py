@@ -103,6 +103,8 @@ def guide() -> str:
         "# PixelBot Craft",
         f'Activate with "style_profile": "{PROFILE_ID}".',
         f'Default palette: {cfg["palette_name"]}. An explicit palette overrides it.',
+        "Build and check a flat, unoutlined silhouette at 1x before any outline pass.",
+        "Thin teeth and tips need an actual body pixel before the border goes around them.",
         "Default outline: one pixel, light-directed, exterior only, auto-padded across frames.",
         'Set "style": "lineless" to keep a hand-drawn outline without adding another one.',
         f'Default color budget: {cfg["checks"]["max_colors"]} visible colors (warning, never quantization).',

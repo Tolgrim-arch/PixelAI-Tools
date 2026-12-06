@@ -190,6 +190,12 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         _enforce_fresh_catalog_gate(frames, spec)
         return frames, _diagnostics(frames, names), stroke_review, effective
 
+    if args.outline_check and not args.against:
+        raise ValueError("--outline-check requires --against with the approved silhouette")
+    if args.outline_check and args.edge_only:
+        raise ValueError("--outline-check adds a border; --edge-only recolors one. Choose one.")
+    if args.keep_open and not args.outline_check:
+        raise ValueError("--keep-open requires --outline-check")
     if args.edge_only and not args.against:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
     if args.mark_changes and not args.against:
@@ -226,7 +232,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
                            values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option,
-                           reference_path=args.reference, native_shape=native_shape, guided_marks=marks)
+                           reference_path=args.reference, native_shape=native_shape, guided_marks=marks,
+                           outline_check=args.outline_check, keep_open=args.keep_open)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     if guidance is not None:
@@ -234,6 +241,9 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
             guidance["workflow"] = pixel_review_workflow(result)
         result["guided_review"] = guidance
     print(json.dumps(result))
+    if result.get("outline_check_passed") is False:
+        print("Outline check failed; inspect the protected pixels and the preview sheet.", file=sys.stderr)
+        return 1
     if result.get("edge_only_passed") is False:
         print("Edge-only check failed; inspect the comparison coordinates and preview sheet.", file=sys.stderr)
         return 1

@@ -34,6 +34,9 @@ identical frames can be intentional pauses.
 
 ## Guided review before polishing
 
+Before outlining, build and inspect a **flat, unoutlined silhouette at 1X** on the final native grid. A thin tooth, hook or tip must have a visible body pixel of its own; do not represent it only with two outline pixels. Reserve space for the border and the gaps. Add a 1px outline to the transparent pixels around that body, then add material and detail. Use `workflow preview --against SILHOUETTE --outline-check --keep-open X Y` to check the outline-only pass.
+
+
 For item and character flags, follow the [pixel fault review workflow](docs/reconocimiento-de-fallos.md): detect, inspect at 1X, classify, repair only a copy, then verify. Record intentional flags instead of deleting them to clear the report.
 
 - Items: run `pixelai workflow preview draft.json --profile item --cue "short threaded base" -o draft-review.png`. Open **1X Shape** first. If the object is not recognizable without its name, change the shape before spending time on shading. Then inspect both native background views.

@@ -14,6 +14,8 @@ El mapa usa **ámbar** para contacto con el lienzo, **coral** para aislamiento y
 
 ## Ejemplo reproducible: una llave y dos píxeles sueltos
 
+Para construir el objeto, empieza por [la silueta sin contorno](pixel-art-workflow.md#primero-la-silueta-después-el-contorno). Esta revisión de fallos se hace sobre la llave ya construida.
+
 Desde la raíz de PixelBot y con rutas de salida nuevas:
 
 ```sh

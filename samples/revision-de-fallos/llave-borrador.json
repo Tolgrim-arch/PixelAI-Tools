@@ -2,52 +2,64 @@
   "width": 20,
   "height": 16,
   "fresh": true,
-  "style": "lineless",
+  "style": "ext_outline",
   "style_profile": "pixelbot_craft",
   "craft": {
     "lock_canvas_size": true
   },
   "palette": {
-    "ink": "#55382e",
-    "rim": "#af774a",
-    "gold": "#e6af63",
-    "shine": "#ffdc8b"
+    "ink": "#402820",
+    "gold": "#dba45a",
+    "shine": "#ffd887",
+    "shade": "#b97840"
   },
   "ops": [
     {
       "op": "grid",
-      "x": 1,
+      "x": 2,
       "y": 3,
       "rows": [
-        "..ooooo..........",
-        ".ohooogo.........",
-        "oho...ogo........",
-        "oo.....ogoooooooo",
-        "oo.....ohhhhhhhho",
-        "oo.....oggggggggo",
-        "omo...omooommmomo",
-        ".omooomo...omo.oo",
-        "..ooooo....ooo.oo",
-        "...............oo"
+        "..hhh..........",
+        ".hhhhh.........",
+        "gg...gg........",
+        "gg...ghhhhhhhhh",
+        "gg...gggggggggg",
+        "gg...gsssssssss",
+        ".ggggg....g...g",
+        "..ggg.....g...g",
+        "..............g"
       ],
       "colors": {
-        "o": "ink",
-        "m": "rim",
         "g": "gold",
-        "h": "shine"
+        "h": "shine",
+        "s": "shade"
       }
     },
     {
       "op": "pixel",
       "x": 14,
       "y": 2,
-      "color": "shine"
+      "color": "shine",
+      "outline": false
     },
     {
       "op": "pixel",
       "x": 19,
       "y": 4,
-      "color": "rim"
+      "color": "shade",
+      "outline": false
+    }
+  ],
+  "post": [
+    {
+      "op": "outline",
+      "color": "ink",
+      "auto_pad": false,
+      "exterior_only": true,
+      "clean_jaggies": false,
+      "selout": true,
+      "directional_selout": false,
+      "selout_amount": 0.78
     }
   ]
 }

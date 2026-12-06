@@ -464,3 +464,57 @@ def test_reference_rejects_animation_non_png_and_scene_combination(tmp_path):
         assert result.returncode == 1
         assert error in json.loads(result.stderr)["error"]
         assert not output.exists()
+
+
+def test_outline_stage_keeps_key_teeth_and_the_gap_at_native_size(tmp_path):
+    from pathlib import Path
+    from pixelai.runner import run_spec
+
+    root = Path(__file__).resolve().parents[1] / "samples/revision-de-fallos"
+    base, outlined = (root / f"llave-{name}.json" for name in ("silueta", "contorno"))
+    result = _preview(outlined, tmp_path / "outline.png", "--against", base,
+                      "--outline-check", "--keep-open", 5, 6, "--keep-open", 14, 10)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["outline_check_passed"] and report["approved"] is False
+    check = report["comparisons"][0]["outline_check"]
+    assert check["body_pixels"] > 0 and check["added_outline_pixels"] > 0
+    a, b = [run_spec(json.loads(path.read_text(encoding="utf-8"))) for path in (base, outlined)]
+    for x, y in ((12, 10), (16, 11)):
+        body = a.get_pixel(x, y)
+        assert body[3] == 255 and b.get_pixel(x, y) == body
+        assert all(b.get_pixel(u, v)[3] == 255 and b.get_pixel(u, v) != body
+                   for u, v in ((x-1, y), (x+1, y), (x, y+1)))
+    assert b.get_pixel(5, 6)[3] == b.get_pixel(14, 10)[3] == 0
+
+
+def test_outline_stage_rejects_replacing_body_with_ink_and_filling_gap(tmp_path):
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "samples/revision-de-fallos"
+    base = root / "llave-silueta.json"
+    spec = json.loads((root / "llave-contorno.json").read_text(encoding="utf-8"))
+    for x, y in [(16, 11), (14, 10), (19, 1)]:
+        spec["ops"].append({"op": "pixel", "x": x, "y": y, "color": "ink", "outline": False})
+    invalid = tmp_path / "duplicate-ink.json"
+    invalid.write_text(json.dumps(spec), encoding="utf-8")
+    output = tmp_path / "failed.png"
+    result = _preview(invalid, output, "--against", base, "--outline-check", "--keep-open", 14, 10)
+    assert result.returncode == 1 and output.is_file()
+    report = json.loads(result.stdout)
+    assert report["outline_check_passed"] is False and report["approved"] is False
+    found = report["comparisons"][0]["outline_check"]
+    assert {"x": 16, "y": 11, "reason": "body_changed"} in found["examples"]
+    assert {"x": 14, "y": 10, "reason": "gap_filled"} in found["examples"]
+    assert {"x": 19, "y": 1, "reason": "outside_one_pixel"} in found["examples"]
+
+
+def test_outline_stage_requires_a_new_outline_and_valid_baseline_points(tmp_path):
+    path = _spec(tmp_path / "original.json")
+    invalid = tmp_path / "invalid.png"
+    result = _preview(path, invalid, "--against", path, "--outline-check", "--keep-open", 1, 1)
+    assert result.returncode == 1 and "--keep-open" in json.loads(result.stderr)["error"]
+    assert not invalid.exists()
+    unchanged = _preview(path, tmp_path / "same.png", "--against", path, "--outline-check")
+    assert unchanged.returncode == 1
+    assert json.loads(unchanged.stdout)["comparisons"][0]["outline_check"]["reason"] == "no_outline_added"
