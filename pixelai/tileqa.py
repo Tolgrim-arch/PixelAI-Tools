@@ -325,6 +325,8 @@ def diagnose_tiles(source, output, mode="repeat", tile_size=None, seed=42, focus
         if corner_focus is not None:
             report["corner_focus"] = review_crossings(tiles, corner_focus, bundle / "corner_focus.png",
                                                          include_color=corner_color, reference_tiles=reference_tiles)
+        from pixelai.guided_review import tile_steps
+        report["review_steps"] = tile_steps(report)
         (bundle / "seams.json").write_text(json.dumps(report, indent=2))
         bundle.rename(destination)
     return {**report, "output": str(destination)}

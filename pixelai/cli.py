@@ -174,6 +174,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     from pixelai.animation_qa import render_settings
+    from pixelai.guided_review import preview_indices, report as guided_report
     from pixelai.stroke_review import StrokeReview
     from pixelai.workflow_preview import write_preview
 
@@ -187,7 +188,7 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         frames, names, effective = run_frames_with_spec(spec, stroke_review=stroke_review)
         render_settings(effective)
         _enforce_fresh_catalog_gate(frames, spec)
-        return frames, _diagnostics(frames, names), stroke_review
+        return frames, _diagnostics(frames, names), stroke_review, effective
 
     if args.edge_only and not args.against:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
@@ -195,20 +196,32 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         raise ValueError("--mark-changes requires --against to compare pixels")
     if args.stroke_option is not None and args.stroke_option < 1:
         raise ValueError("--stroke-option expects a positive, 1-based option number")
+    if args.cue is not None and (args.profile not in ("item", "character") or not args.cue.strip()):
+        raise ValueError("--cue needs a nonempty cue and --profile item or character")
     review_strokes = args.stroke_steps or args.stroke_option is not None
-    frames, warnings, current_strokes = render_source(args.spec, args.fresh)
+    frames, warnings, current_strokes, effective = render_source(args.spec, args.fresh)
     if args.against == "-":
         raise ValueError("--against requires a file path, not stdin")
-    previous, previous_warnings, previous_strokes = render_source(args.against) if args.against else (None, [], None)
+    previous, previous_warnings, previous_strokes, _ = (
+        render_source(args.against) if args.against else (None, [], None, None)
+    )
     stroke_reviews = {"Current": current_strokes, "Previous": previous_strokes} if review_strokes else None
-    result = write_preview(frames, args.output, indices=args.frame, previous=previous,
+    indices = preview_indices(args.profile, args.frame, len(frames))
+    guidance = None
+    if args.profile:
+        from pixelai.workflow_preview import select_indices
+        indices = select_indices(frames, indices)
+        guidance = guided_report(args.profile, frames, indices, effective, cue=args.cue)
+    result = write_preview(frames, args.output, indices=indices, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
                            values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option,
-                           reference_path=args.reference)
+                           reference_path=args.reference, native_shape=args.profile in ("item", "character"))
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
+    if guidance is not None:
+        result["guided_review"] = guidance
     print(json.dumps(result))
     if result.get("edge_only_passed") is False:
         print("Edge-only check failed; inspect the comparison coordinates and preview sheet.", file=sys.stderr)

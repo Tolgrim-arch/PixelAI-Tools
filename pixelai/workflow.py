@@ -211,6 +211,10 @@ def register(sub, *, preview):
                            help="With --scene, place the sprite canvas top-left at X Y in native pixels.")
     placement.add_argument("--ground-at", type=int, nargs=2, metavar=("X", "Y"),
                            help="With --scene, align each rendered runtime.ground_anchor to X Y in native pixels.")
+    from pixelai.guided_review import PROFILES
+    check.add_argument("--profile", choices=PROFILES,
+                       help="Add an ordered review checklist and actionable findings for this asset type.")
+    check.add_argument("--cue", help="Feature the reviewer must recognize at 1X (with --profile item or character).")
     check.add_argument("--json", action="store_true", help="Emit JSON errors as well as the JSON result.")
     check.set_defaults(func=preview)
     from pixelai.workflow_animation_split import register as register_animation_split

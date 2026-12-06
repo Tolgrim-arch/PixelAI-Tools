@@ -287,6 +287,15 @@ def run(args):
             "schema_version": 1, "status": status, "source": source.name,
             "next_step": next_step, "files": files, "review_panels": boxes,
             "normalize": info, "artistic_approval": False,
+            "review_steps": [
+                {"id": "native_grid", "status": "manual", "image": files.get("grid", "review.png"),
+                 "inspect": "Verify cell size and phase before repairing colors or extracting sprites.",
+                 "revise": "Crop to one intact motif or use --native-size only when supported by the source.",
+                 "verify": "Compare thin details and the silhouette at 1X; do not call palette cleanup a grid recovery."},
+                {"id": "palette", "status": "manual", "image": "review.png",
+                 "inspect": ("After confirming the grid, compare foreground colors and check for accidental color loss."
+                             if native_grid else "Use colors as a study only; a native grid was not reconstructed.")},
+            ],
         }
         if comparison is not None:
             report["palette_comparison"] = comparison

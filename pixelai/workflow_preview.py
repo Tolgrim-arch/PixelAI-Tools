@@ -38,7 +38,7 @@ def _shape(sprite):
     return alpha.point([0] + [255] * 255)
 
 
-def _review_views(sprite, context, zoom, values):
+def _review_views(sprite, context, zoom, values, native_shape):
     dark = _composite(sprite, INK)
     silhouette = Image.new("RGB", sprite.size, INK)
     silhouette.paste("#ffffff", (0, 0, *sprite.size), _shape(sprite))
@@ -47,6 +47,8 @@ def _review_views(sprite, context, zoom, values):
         return view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
 
     views = (dark, context, enlarge(dark), enlarge(context), enlarge(silhouette))
+    if native_shape:
+        views = (silhouette,) + views
     if values:
         gray = _context_values(context)
         views += (gray, enlarge(gray))
@@ -171,10 +173,17 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
     return offsets
 
 
+def select_indices(frames, indices):
+    indices = list(range(len(frames))) if indices is None else indices
+    if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
+        raise ValueError("Provide unique 0-based frame indices within the recipe")
+    return indices
+
+
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
                   mark_changes=False, values=False, stroke_reviews=None, stroke_option=None,
-                  reference_path=None):
+                  reference_path=None, native_shape=False):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -191,9 +200,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
     if scene_path is not None and background is not None:
         raise ValueError("--scene replaces --background; choose one")
     background = ImageColor.getrgb(background or PAPER)
-    indices = list(range(len(frames))) if indices is None else indices
-    if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
-        raise ValueError("Provide unique 0-based frame indices within the recipe")
+    indices = select_indices(frames, indices)
     if edge_only and previous is None:
         raise ValueError("--edge-only requires --against to establish the original perimeter")
     if mark_changes and previous is None:
@@ -240,6 +247,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         (f"{zoom}X {context_label}", max(76, context_width * zoom)),
         (f"{zoom}X Shape", max(64, width * zoom)),
     )
+    if native_shape:
+        columns = (("1X Shape", max(64, width)),) + columns
     if values:
         columns += (("1X Values", max(76, context_width)),
                     (f"{zoom}X Values", max(76, context_width * zoom)))
@@ -274,11 +283,14 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         x += col_width + padding
 
     y = header
+    shape_panels = []
     if reference is not None:
         draw.text((padding, y), f"Reference PNG / {reference.width} x {reference.height}", fill="#bcd2f2")
-        views = _review_views(reference, _composite(reference, background), zoom, values)
+        views = _review_views(reference, _composite(reference, background), zoom, values, native_shape)
         for left, view in zip(lefts[:len(views)], views, strict=True):
             sheet.paste(view, (left, y + row_label))
+        if native_shape:
+            shape_panels.append({"revision": "reference", "rect": [lefts[0], y + row_label, *reference.size]})
         y += row_height
     comparisons = []
     cluster_reviews = []
@@ -301,7 +313,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                 composed = scene.copy()
                 composed.alpha_composite(sprite, dest=offsets[index, label])
                 context = composed.convert("RGB")
-            views = _review_views(sprite, context, zoom, values)
+            views = _review_views(sprite, context, zoom, values, native_shape)
+            if native_shape:
+                shape_panels.append({"frame": index, "revision": label.lower(),
+                                     "rect": [lefts[0], y + row_label, *sprite.size]})
             frame = frames[index] if label == "Current" else previous[index]
             if clusters:
                 marks, findings = _cluster_view(frame)
@@ -382,6 +397,8 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         sheet.save(destination, format="PNG")
     result = {"status": "preview_only", "visual_review": "pending", "approved": False,
               "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
+    if native_shape:
+        result["native_shape_panels"] = shape_panels
     if reference is not None:
         bounds = reference.getchannel("A").getbbox()
         result["reference"] = {"size": list(reference.size),

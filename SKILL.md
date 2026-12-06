@@ -32,6 +32,14 @@ to compare individual silhouettes, recognizing legitimate shared shapes.
 Specify `durations_ms` and named `clips` for holds and distinct actions;
 identical frames can be intentional pauses.
 
+## Guided review before polishing
+
+- Items: run `pixelai workflow preview draft.json --profile item --cue "short threaded base" -o draft-review.png`. Open **1X Shape** first. If the object is not recognizable without its name, change the shape before spending time on shading. Then inspect both native background views.
+- Characters: select `--profile character` to review facing, limb separation, equipment attachment and stance. Use a real scene with `--scene` and `--ground-at` when available.
+- Animation: select `--profile animation` for named-clip findings. Use the reported recipe `frame` with `--frame` to inspect it. For foot plants or attachment paths, declare sockets and run `animation-check --rules`.
+- Tiles: select `--profile tileset` for the tile workflow; use `tilecheck` for actual atlas seam diagnostics and its coordinate-based `review_steps`. References: run `workflow reference` and verify the native grid before palette cleanup or extraction.
+- Findings give a place to look and a way to verify a proposed edit. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
+
 ## Fresh generation and acceptance
 - For a new asset, write a new spec with `"fresh": true`; validate and render with `--fresh`. Do not import an old PNG, inherit an old spec, or copy a rejected design into a new deliverable. Existing files are references only unless the user requests editing an accepted asset.
 - Use a new explicit seed for a requested variation and compare silhouettes, not just colors. Keep rejected work separate and never present it as a new result.

@@ -24,6 +24,41 @@ añadiendo sombreado. Si dos intentos repiten el mismo defecto, cambia el
 planteamiento (proporción, pose, cámara o fuente de referencia), no solo colores
 o píxeles de borde. El comando no certifica que esa decisión sea acertada.
 
+### Guía según el tipo de arte
+
+```sh
+pixelai workflow preview samples/manzana/manzana-v5.json --fresh --profile item --cue "tallo corto sobre la manzana" -o manzana-revision.png
+```
+
+Abre **1X Shape** antes del zoom: ¿puedes identificar el objeto sin el nombre?
+Luego comprueba el material y el contorno sobre claro y oscuro. El
+`guided_review` del JSON ordena las decisiones y separa las comprobaciones
+manuales de los avisos medibles. Para ítems y personajes, señala los píxeles
+que tocan el borde, están aislados incluso en diagonal o tienen alfa parcial.
+Cada aviso indica el cuadro, las primeras coordenadas en la cuadrícula nativa,
+qué revisar y cómo verificar una edición. Tocar el borde no implica un recorte;
+un destello suelto puede ser deliberado. No se corrige el original.
+
+| Tipo | Punto de partida | Comprobación posterior |
+| --- | --- | --- |
+| Ítem | `--profile item --cue "rasgo identificable"` | Confirma la silueta a 1× antes de texturizar; compara revisiones con `--against --mark-changes`. |
+| Personaje | `--profile character` | Mira la separación de las extremidades, el agarre y el apoyo en el escenario. |
+| Tileset | `--profile tileset` | Ejecuta `tilecheck` para ver la repetición y las uniones reales; `review_steps` enlaza las láminas y los tramos nativos. |
+| Animación | `--profile animation` | Revisa los avisos por clip y abre los cuadros con `--frame`; usa `animation-check --rules` para contactos declarados. |
+| Referencia borrosa | `workflow reference` | Lee `review_steps`: confirma escala y fase de la retícula antes de tocar la paleta. |
+
+Sin `--frame`, un perfil muestra hasta cinco cuadros repartidos. El perfil
+de animación analiza **todos** los clips, aunque solo muestre parte del atlas.
+`frame` en sus avisos es el índice de la receta que acepta `--frame`;
+`frame_index` es la posición dentro del clip. No se prueban anclajes no
+declarados ni se evalúa si un objeto se reconoce automáticamente.
+
+El corpus de regresión combina una manzana, un personaje, una baldosa, la
+cascada y una referencia sintética borrosa con casos deliberadamente fallidos.
+Ejecuta `python -m pytest -q tests/test_guided_review.py` para verificar la
+revisión a 1×, las coordenadas, el orden retícula-paleta y que no se modifiquen
+las fuentes. Las pruebas no sustituyen mirar las láminas.
+
 ## 3. Compara resultados a tamaño de juego
 
 Desde la raíz del repositorio, reproduce un caso real:
@@ -33,8 +68,7 @@ pixelai workflow preview samples/bistec/32-v2/jugoso.json --against samples/bist
 ```
 
 Abre el PNG al 100 %. Cada cuadro aparece a 1× y ampliado por vecino más
-cercano, sobre oscuro y sobre claro o color de contexto. La última columna
-aísla la silueta ampliada. `--background "#657741"` usa un color representativo del
+cercano, sobre oscuro y sobre claro o color de contexto. La vista **Shape** aísla la silueta. `--background "#657741"` usa un color representativo del
 escenario; no simula el mapa real. `--zoom 2` a `--zoom 8` solo cambia la
 ampliación. En animación, `--frame 0 --frame 3` acota los cuadros de la hoja;
 el índice empieza en cero. La comparación requiere el mismo número de cuadros
