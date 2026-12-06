@@ -364,6 +364,8 @@ recipe at native size, on light and dark backgrounds, and as a silhouette.
 `pixelai workflow preview` builds the review sheet without a managed project;
 `--against` compares a previous recipe and reports whether the occupied
 silhouette changed. It does not approve the art or replace the export checks.
+Use `--reference PNG` to see an inspiration image at native size on its own row;
+see the [woodland mushroom study](samples/hongos-del-bosque/README.md).
 
 ### Run Your First Commands
 ```bash

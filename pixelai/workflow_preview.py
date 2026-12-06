@@ -38,6 +38,30 @@ def _shape(sprite):
     return alpha.point([0] + [255] * 255)
 
 
+def _review_views(sprite, context, zoom, values):
+    dark = _composite(sprite, INK)
+    silhouette = Image.new("RGB", sprite.size, INK)
+    silhouette.paste("#ffffff", (0, 0, *sprite.size), _shape(sprite))
+
+    def enlarge(view):
+        return view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
+
+    views = (dark, context, enlarge(dark), enlarge(context), enlarge(silhouette))
+    if values:
+        gray = _context_values(context)
+        views += (gray, enlarge(gray))
+    return views
+
+
+def _open_reference(path, zoom):
+    with Image.open(path, formats=("PNG",)) as source:
+        if source.is_animated or source.info.get("default_image"):
+            raise ValueError("--reference requires a single-frame PNG")
+        if source.width * source.height * zoom * zoom > SUPPORTED_PIXELS:
+            raise ValueError("Reference too large for preview; crop it at native size or reduce --zoom")
+        return source.convert("RGBA")
+
+
 def _compare(before, after):
     visible_changes = sum(
         first != second and (first[3] > 0 or second[3] > 0)
@@ -149,7 +173,8 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
 
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
-                  mark_changes=False, values=False, stroke_reviews=None, stroke_option=None):
+                  mark_changes=False, values=False, stroke_reviews=None, stroke_option=None,
+                  reference_path=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -183,6 +208,13 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
 
     width = max(frames[n].width for n in indices)
     height = max(frames[n].height for n in indices)
+    reference = None
+    if reference_path is not None:
+        if scene_path is not None:
+            raise ValueError("--reference cannot be used with --scene; use --background for both sprites")
+        reference = _open_reference(reference_path, zoom)
+        width = max(width, reference.width)
+        height = max(height, reference.height)
     scene = None
     offsets = {}
     context_width, context_height = width, height
@@ -228,10 +260,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         columns += ((f"{zoom}X Changes", max(180, width * zoom)),)
     padding, header, row_label = 10, 26, 18
     row_height = max(height, context_height, source_height) * zoom + row_label + padding
-    row_count = len(indices) * (2 if previous is not None else 1)
+    row_count = len(indices) * (2 if previous is not None else 1) + int(reference is not None)
     size = (sum(w for _, w in columns) + padding * (len(columns) + 1), header + row_count * row_height)
     if size[0] * size[1] > SUPPORTED_PIXELS:
-        raise ValueError("Preview too large; select frames with --frame, crop --scene or reduce --zoom")
+        raise ValueError("Preview too large; select frames with --frame, crop --scene/--reference or reduce --zoom")
     sheet = Image.new("RGB", size, "#161820")
     draw = ImageDraw.Draw(sheet)
     lefts = []
@@ -242,6 +274,12 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         x += col_width + padding
 
     y = header
+    if reference is not None:
+        draw.text((padding, y), f"Reference PNG / {reference.width} x {reference.height}", fill="#bcd2f2")
+        views = _review_views(reference, _composite(reference, background), zoom, values)
+        for left, view in zip(lefts[:len(views)], views, strict=True):
+            sheet.paste(view, (left, y + row_label))
+        y += row_height
     comparisons = []
     cluster_reviews = []
     step_reviews = []
@@ -257,23 +295,13 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             variants.insert(0, ("Previous", before))
         for label, sprite in variants:
             draw.text((padding, y), f"Frame {index} / {label}", fill="#bcd2f2")
-            dark = _composite(sprite, INK)
             if scene is None:
                 context = _composite(sprite, background)
             else:
                 composed = scene.copy()
                 composed.alpha_composite(sprite, dest=offsets[index, label])
                 context = composed.convert("RGB")
-            mask = _shape(sprite)
-            silhouette = Image.new("RGB", sprite.size, INK)
-            silhouette.paste("#ffffff", (0, 0, sprite.width, sprite.height), mask)
-            views = (dark, context, *(
-                view.resize((view.width * zoom, view.height * zoom), Image.Resampling.NEAREST)
-                for view in (dark, context, silhouette)
-            ))
-            if values:
-                gray = _context_values(context)
-                views += (gray, gray.resize((gray.width * zoom, gray.height * zoom), Image.Resampling.NEAREST))
+            views = _review_views(sprite, context, zoom, values)
             frame = frames[index] if label == "Current" else previous[index]
             if clusters:
                 marks, findings = _cluster_view(frame)
@@ -286,7 +314,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             if selection:
                 steps_report = analyze_steps(frame, *selection)
                 step_reviews.append({"frame": index, "revision": label.lower(), **steps_report})
-                views += (step_overlay(mask, steps_report, zoom),)
+                views += (step_overlay(_shape(sprite), steps_report, zoom),)
                 status = steps_report["status"]
                 notes = {"reselect": "Re-select", "insufficient": "Short span", "flat": "Flat"}
                 message = notes.get(status, f"{len(steps_report['findings'])} signals")
@@ -354,6 +382,11 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
         sheet.save(destination, format="PNG")
     result = {"status": "preview_only", "visual_review": "pending", "approved": False,
               "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
+    if reference is not None:
+        bounds = reference.getchannel("A").getbbox()
+        result["reference"] = {"size": list(reference.size),
+                               "alpha_bounds": list(bounds) if bounds is not None else None,
+                               "mode": "visual_only"}
     if scene is not None:
         result["scene"] = {"size": list(scene.size)}
         if ground_at is None:

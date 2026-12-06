@@ -415,3 +415,52 @@ def test_values_example_recovers_precision_without_changing_the_stroke(tmp_path)
         x = sheet.width - (10 + 160 + 10 + 76) + 20
         assert sheet.getpixel((x, 50)) == sheet.getpixel((x + 1, 50)) == (98,) * 3
         assert sheet.getpixel((x, 182))[0] > sheet.getpixel((x + 1, 182))[0] + 90
+
+
+def test_reference_png_preserves_native_size_and_stays_out_of_revision_diff(tmp_path):
+    recipe = _spec(tmp_path / "recipe.json")
+    before = _spec(tmp_path / "before.json", color="#00ff00")
+    reference = tmp_path / "reference.png"
+    base = Image.new("RGBA", (7, 3), (17, 23, 45, 0))
+    base.putpixel((5, 1), (11, 125, 240, 255))
+    base.save(reference)
+    original = reference.read_bytes()
+    output = tmp_path / "review.png"
+    result = _preview(recipe, output, "--reference", reference, "--zoom", 2,
+                      "--against", before, "--mark-changes", "--clusters", "--values")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["reference"] == {"size": [7, 3], "alpha_bounds": [5, 1, 6, 2], "mode": "visual_only"}
+    assert data["comparisons"][0]["kind"] == "same_silhouette"
+    assert data["comparisons"][0]["changed_visible_pixels"] == 1
+    assert [row["revision"] for row in data["clusters"]] == ["previous", "current"]
+    assert data["approved"] is False
+    assert reference.read_bytes() == original
+    with Image.open(output) as sheet:
+        assert sheet.getpixel((15, 45)) == (11, 125, 240)
+        assert sheet.getpixel((14, 45)) == (34, 36, 46)
+        assert sheet.getpixel((180, 46)) == sheet.getpixel((181, 47)) == (11, 125, 240)
+        assert sheet.getpixel((179, 46)) == sheet.getpixel((182, 47)) == (34, 36, 46)
+
+
+def test_reference_rejects_animation_non_png_and_scene_combination(tmp_path):
+    recipe = _spec(tmp_path / "recipe.json")
+    plain = tmp_path / "static.png"
+    animated = tmp_path / "animated.png"
+    renamed = tmp_path / "mislabeled.png"
+    output = tmp_path / "review.png"
+    first = Image.new("RGBA", (8, 8), "red")
+    second = Image.new("RGBA", (8, 8), "blue")
+    first.save(plain)
+    first.save(animated, save_all=True, append_images=[second], duration=80)
+    first.save(renamed, format="GIF")
+    for args, error in [
+        (("--reference", animated), "single-frame PNG"),
+        (("--reference", renamed), "cannot identify image"),
+        (("--reference", plain, "--scene", plain, "--at", 0, 0), "cannot be used with --scene"),
+        (("--reference", plain, "--mark-changes"), "requires --against"),
+    ]:
+        result = _preview(recipe, output, *args)
+        assert result.returncode == 1
+        assert error in json.loads(result.stderr)["error"]
+        assert not output.exists()

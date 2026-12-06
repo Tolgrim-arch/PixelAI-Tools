@@ -205,7 +205,8 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
-                           values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option)
+                           values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option,
+                           reference_path=args.reference)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     print(json.dumps(result))

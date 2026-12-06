@@ -55,6 +55,25 @@ Usa medidas y revisión visual juntas. Para tiles, comprueba también empalmes
 con `tilecheck`; para personajes, compara el apoyo y escala en el entorno;
 para animaciones, mira la reproducción, no solo cuadros aislados.
 
+### Compara un diseño nuevo con una referencia PNG
+
+```sh
+pixelai workflow preview samples/hongos-del-bosque/hongos.json \
+  --fresh --reference /ruta/privada/referencia.png -o revision-hongos.png
+```
+
+La referencia estática aparece en su propia fila, a 1× y con el mismo zoom
+entero que la receta. Los lienzos pueden tener tamaños distintos: no se
+reescalan, no se recortan y no se alinean entre sí. La fila no contribuye a las
+métricas de comparación ni se importa a la receta. El JSON incluye el tamaño
+de la referencia y los límites de su alfa (derecha y abajo excluidos).
+
+Combina `--reference` con `--against anterior.json` si también necesitas
+comparar dos revisiones. `--mark-changes` y `--edge-only` solo comparan revisiones.
+Usa `--background` para probar ambas sobre el mismo color; `--reference` no se
+combina con `--scene`. Si la referencia es privada, mantén también la hoja
+que la contiene fuera del repositorio.
+
 ### Contexto del juego, no solo un fondo plano
 
 Para juzgar tamaño, contraste y relación con las baldosas, revisa el sprite

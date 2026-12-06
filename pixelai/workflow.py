@@ -185,6 +185,8 @@ def register(sub, *, preview):
     check.add_argument("spec", help="Current JSON recipe (file or - for stdin).")
     check.add_argument("-o", "--output", required=True, help="New PNG path. Never overwrites an existing file.")
     check.add_argument("--against", help="Previous JSON recipe file at the same canvas size and frame count.")
+    check.add_argument("--reference", metavar="PNG",
+                       help="Single-frame reference PNG shown at native size and integer zoom; not a diff or recipe input.")
     check.add_argument("--mark-changes", action="store_true",
                        help="With --against, map added, removed and recolored/alpha-changed pixels.")
     check.add_argument("--edge-only", action="store_true",
