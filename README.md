@@ -213,6 +213,17 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
 </table>
 
 
+#### Caballero plateado: rig nativo 2D
+
+<p align="center">
+  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/ataque-4x.gif" width="128" height="128" alt="Caballero plateado atacando con espada" /></a>
+  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/carrera-4x.gif" width="128" height="128" alt="Caballero plateado corriendo" /></a><br />
+  <sub><b>32×32 px · 17 huesos · 8 clips</b> · Ataque y carrera a 4× sin suavizado</sub>
+</p>
+
+PixelBot articula casco, extremidades, espada y escudo con `bone_rig`. La [demostración reproducible](samples/caballero-plateado/README.md) incluye el daño y la caída, el rig editable y los comandos para exportar el atlas de 51 fotogramas.
+
+
 #### Cascada animada
 
 <p align="center">
