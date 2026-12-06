@@ -330,6 +330,8 @@ selects a source color for each reconstructed cell instead of averaging colors.
 It can help retain a deliberate checkerboard or dither pattern at native size.
 For larger fixed palettes, `--palette-colors` and `--palette-file` accept up to
 256 opaque colors; `--output-colors` can reduce to any limit from 2 to 256.
+When reducing a reference image, PixelAI keeps distinct accent hues by default;
+`--palette-method median` selects the older frequency-oriented reduction.
 
 PixelAI-Tools is the main working repository. Continue development on `master`.
 The improvements developed in PixelBot have been integrated here.

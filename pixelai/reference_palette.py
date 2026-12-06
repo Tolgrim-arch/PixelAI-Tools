@@ -38,8 +38,10 @@ def parse_inline_palette(value):
     return swatches
 
 
-def clean_palette(image, limit, swatches, *, reserved=None):
+def clean_palette(image, limit, swatches, *, reserved=None, method="median"):
     """Do not count hidden RGB as pigment or turn fractional alpha binary."""
+    if method not in ("median", "coverage"):
+        raise ValueError(f"Unsupported palette method: {method!r}")
     raw = bytearray(image.convert("RGBA").tobytes())
     visible = (i for i in range(0, len(raw), 4) if raw[i + 3])
     if swatches:
@@ -59,7 +61,8 @@ def clean_palette(image, limit, swatches, *, reserved=None):
                 visible_rgb.extend(raw[i:i+3])
         if visible_rgb:
             strip = Image.frombytes("RGB", (len(visible_rgb)//3, 1), bytes(visible_rgb))
-            reduced = strip.quantize(colors=limit - (bg is not None), method=Image.Quantize.MEDIANCUT,
+            quantizer = Image.Quantize.MAXCOVERAGE if method == "coverage" else Image.Quantize.MEDIANCUT
+            reduced = strip.quantize(colors=limit - (bg is not None), method=quantizer,
                                      dither=Image.Dither.NONE).convert("RGB").tobytes()
             j = 0
             for i in range(0, len(raw), 4):
@@ -69,24 +72,24 @@ def clean_palette(image, limit, swatches, *, reserved=None):
     return Image.frombytes("RGBA", image.size, bytes(raw))
 
 
-def clean_palette_reserving_background(image, limit):
+def clean_palette_reserving_background(image, limit, *, method="median"):
     """Use one swatch for a confident backdrop, and quantize the rest separately."""
     rgba = image.convert("RGBA")
     bg, mask = flat_background_mask(rgba, conservative=True)
     if bg is None:
-        return clean_palette(rgba, limit, None), {"status": "uncertain_border"}, None
+        return clean_palette(rgba, limit, None, method=method), {"status": "uncertain_border"}, None
     background_pixels = mask.count(255)
     if background_pixels < 1 or not any(
         a and not hit for a, hit in zip(rgba.getchannel("A").tobytes(), mask, strict=True)
     ):
-        return clean_palette(rgba, limit, None), {"status": "no_separate_subject"}, None
+        return clean_palette(rgba, limit, None, method=method), {"status": "no_separate_subject"}, None
     metrics = {
         "status": "applied",
         "color": "#{:02x}{:02x}{:02x}".format(*bg),
         "pixels": background_pixels,
         "other_color_limit": limit - 1,
     }
-    cleaned = clean_palette(rgba, limit, None, reserved=(bytes(bg), mask))
+    cleaned = clean_palette(rgba, limit, None, reserved=(bytes(bg), mask), method=method)
     return cleaned, metrics, Image.frombytes("L", rgba.size, bytes(mask))
 
 
