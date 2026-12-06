@@ -33,7 +33,13 @@ def main():
         assert Path(report["artifact"]) == proof.resolve() and report["approved"] is False
         with Image.open(proof) as sprite:
             assert sprite.format == "PNG" and sprite.width > 100
-        print("Installed PixelBot: discovered command, parsed a JSON error and rendered the native review sheet.")
+        pack = json.loads(call(*args, "--bundle", "review bundle", "--fresh", "--json", check=True).stdout)
+        saved = Path(pack["bundle_directory"])
+        moved = saved.with_name("moved bundle")
+        saved.rename(moved)
+        proof = json.loads(call("workflow", "verify-preview", moved.name, "--json", check=True).stdout)
+        assert proof["integrity"] == "verified" and proof["approved"] is False
+        print("Installed PixelBot: discovered command, parsed a JSON error, rendered, and verified a moved bundle.")
 
 
 if __name__ == "__main__":

@@ -172,7 +172,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_workflow_preview(args: argparse.Namespace) -> int:
+def _build_workflow_preview(args: argparse.Namespace, output) -> dict:
     from pixelai.animation_qa import render_settings
     from pixelai.guided_review import pixel_review_workflow, preview_indices, report as guided_report
     from pixelai.stroke_review import StrokeReview
@@ -227,7 +227,7 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
                 previous_marks = {}
                 guided_report(args.profile, previous, indices, {}, marks=previous_marks)
                 marks["Previous"] = previous_marks
-    result = write_preview(frames, args.output, indices=indices, previous=previous,
+    result = write_preview(frames, output, indices=indices, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
@@ -240,6 +240,17 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
         if native_shape:
             guidance["workflow"] = pixel_review_workflow(result)
         result["guided_review"] = guidance
+    return result
+
+
+def _cmd_workflow_preview(args: argparse.Namespace) -> int:
+    if args.bundle is None:
+        result = _build_workflow_preview(args, args.output)
+    else:
+        from pixelai.preview_bundle import publish_preview, stage_preview
+
+        with stage_preview(args.bundle) as (image, destination):
+            result = publish_preview(image, destination, _build_workflow_preview(args, image))
     print(json.dumps(result))
     if result.get("outline_check_passed") is False:
         print("Outline check failed; inspect the protected pixels and the preview sheet.", file=sys.stderr)

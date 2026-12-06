@@ -26,7 +26,8 @@ def test_nested_catalog_matches_parser_contract_and_is_deterministic():
     assert one["path"] == args and one["supports_json_flag"]
     options = {a["name"]: a for a in one["arguments"]}
     assert options["spec"]["kind"] == "positional" and options["spec"]["required"]
-    assert options["output"]["flags"] == ["-o", "--output"] and options["output"]["required"]
+    assert options["output"]["flags"] == ["-o", "--output"]
+    assert {"arguments": ["output", "bundle"], "required": True} in one["mutually_exclusive"]
     assert options["keep_open"]["arity"] == 2 and options["keep_open"]["repeatable"]
     assert options["outline_check"]["action"] == "store_true" and options["outline_check"]["arity"] == 0
     assert options["profile"]["choices"] == ["item", "character", "tileset", "animation"]

@@ -57,6 +57,8 @@ For item and character flags, follow the [pixel fault review workflow](docs/reco
 
 ## Quick Start for AI Agents
 
+For review handoff, use `workflow preview --bundle DIR` and pass both files together; check them with `workflow verify-preview DIR --json`. Integrity is not approval.
+
 Discover commands from the installed binary before choosing flags: `pixelai commands --json` lists command groups; `pixelai commands workflow preview --json` exposes the exact inputs, choices, defaults and mutually exclusive flags for preview. Use an argument array rather than a shell string. For calls that accept `--json`, read successful results from stdout and errors from stderr; an invalid invocation exits 2. See [the agent CLI guide](docs/cli-para-agentes.md) for examples.
 
 1. Run `python -m pixelai.cli guide` to view the full JSON DSL and palette keys (`cozy24`, `endesga32`, `sweetie16`, `pico8`, `gameboy`).

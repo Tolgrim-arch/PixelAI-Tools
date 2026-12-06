@@ -183,7 +183,9 @@ def register(sub, *, preview):
     ws = workflow.add_subparsers(dest="workflow_action", required=True)
     check = ws.add_parser("preview", help="Build a native-size and integer-zoom review sheet without starting a project.")
     check.add_argument("spec", help="Current JSON recipe (file or - for stdin).")
-    check.add_argument("-o", "--output", required=True, help="New PNG path. Never overwrites an existing file.")
+    destination = check.add_mutually_exclusive_group(required=True)
+    destination.add_argument("-o", "--output", help="New PNG path. Never overwrites an existing file.")
+    destination.add_argument("--bundle", metavar="DIR", help="New directory containing a review PNG and its JSON report.")
     check.add_argument("--against", help="Previous JSON recipe file at the same canvas size and frame count.")
     check.add_argument("--reference", metavar="PNG",
                        help="Single-frame reference PNG shown at native size and integer zoom; not a diff or recipe input.")
@@ -221,6 +223,8 @@ def register(sub, *, preview):
     check.add_argument("--cue", help="Feature the reviewer must recognize at 1X (with --profile item or character).")
     check.add_argument("--json", action="store_true", help="Emit JSON errors as well as the JSON result.")
     check.set_defaults(func=preview)
+    from pixelai.preview_bundle import register as register_preview_bundle
+    register_preview_bundle(ws)
     from pixelai.workflow_animation_split import register as register_animation_split
     from pixelai.workflow_reference import register as register_reference
     from pixelai.workflow_repair_reference import register as register_repair_reference

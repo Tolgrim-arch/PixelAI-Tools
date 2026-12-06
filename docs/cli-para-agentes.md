@@ -43,6 +43,28 @@ del sprite: silueta, contorno exterior e interior cuando corresponde, y
 detalles. El [flujo visual](pixel-art-workflow.md) explica cómo revisar cada
 etapa.
 
+## Entregar una revisión a otro agente
+
+Para conservar la lámina y su informe juntos, usa `--bundle` **en lugar de**
+`-o` y elige un directorio nuevo:
+
+```sh
+pixelai workflow preview samples/revision-de-fallos/llave-contorno.json --against samples/revision-de-fallos/llave-silueta.json --outline-check --keep-open 5 6 --keep-open 14 10 --profile item --mark-changes --bundle build/llave-revision --json
+pixelai workflow verify-preview build/llave-revision --json
+```
+
+`review.png` es la lámina; `report.json` guarda los cuadros, mapas y avisos
+de esa revisión, más el tamaño y SHA-256 del PNG. El informe usa nombres
+relativos, así que puedes mover la carpeta completa y verificarla sin las
+recetas originales. No incluye la receta, el historial de comandos ni una
+copia de los insumos. Si la vista contiene una referencia privada, la lámina
+también: revisa su audiencia antes de compartirla.
+
+`verify-preview` verifica que el PNG coincida con el informe. No autentica
+al autor ni concede aprobación artística. Si falla el control de contorno,
+se guarda igualmente la lámina con un código de salida no cero; puedes
+verificar la integridad de ese paquete sin convertir el fallo en aprobado.
+
 ## Prueba del ejecutable instalado
 
 Con `pixelai` instalado y en PATH:
@@ -52,10 +74,10 @@ python tests/smoke_agent_cli.py
 ```
 
 La prueba parte desde un directorio temporal con espacios, descubre el
-comando, comprueba un error de sintaxis y genera un PNG real con el motor.
+comando, comprueba un error de sintaxis, genera un PNG real con el motor y verifica un paquete después de moverlo.
 La ejecuta también la matriz de GitHub Actions.
 
 La guía de [CLI-Anything](https://github.com/HKUDS/CLI-Anything/blob/34f519533bc175d2fe287ab8316b0dd99bb9cc43/cli-anything-plugin/HARNESS.md)
 sirvió como referencia para las respuestas JSON, la documentación para
-agentes y la prueba del ejecutable instalado. PixelBot conserva su flujo
+agentes, los paquetes portátiles de revisión y la prueba del ejecutable instalado. PixelBot conserva su flujo
 basado en recetas y no necesita instalar un wrapper ni abrir un REPL.
