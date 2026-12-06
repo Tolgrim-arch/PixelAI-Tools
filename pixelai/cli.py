@@ -208,16 +208,25 @@ def _cmd_workflow_preview(args: argparse.Namespace) -> int:
     stroke_reviews = {"Current": current_strokes, "Previous": previous_strokes} if review_strokes else None
     indices = preview_indices(args.profile, args.frame, len(frames))
     guidance = None
+    marks = {}
+    native_shape = args.profile in ("item", "character")
     if args.profile:
         from pixelai.workflow_preview import select_indices
         indices = select_indices(frames, indices)
-        guidance = guided_report(args.profile, frames, indices, effective, cue=args.cue)
+        current_marks = {}
+        guidance = guided_report(args.profile, frames, indices, effective, cue=args.cue, marks=current_marks)
+        if native_shape:
+            marks["Current"] = current_marks
+            if previous is not None and len(previous) == len(frames):
+                previous_marks = {}
+                guided_report(args.profile, previous, indices, {}, marks=previous_marks)
+                marks["Previous"] = previous_marks
     result = write_preview(frames, args.output, indices=indices, previous=previous,
                            zoom=args.zoom, background=args.background, edge_only=args.edge_only,
                            scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
                            clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
                            values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option,
-                           reference_path=args.reference, native_shape=args.profile in ("item", "character"))
+                           reference_path=args.reference, native_shape=native_shape, guided_marks=marks)
     result["warnings"] = warnings
     result["previous_warnings"] = previous_warnings
     if guidance is not None:

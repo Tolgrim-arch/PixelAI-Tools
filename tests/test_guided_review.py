@@ -149,3 +149,62 @@ def test_reject_cue_outside_recognition_profiles(capsys, tmp_path, flags):
     assert main(["workflow", "preview", str(source), "-o", str(output), *flags, "--json"]) == 1
     assert "--cue needs" in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_review_map_keeps_overlapping_flags_distinct_at_2x(capsys, tmp_path):
+    original, candidate = (tmp_path / f"{n}.json" for n in ("before", "after"))
+    common = {"op": "rect", "x": 2, "y": 2, "w": 3, "h": 3, "color": "#a2ba83"}
+    speck = {"op": "pixel", "x": 0, "y": 0, "color": "#ffffff80"}
+    other = {"op": "pixel", "x": 7, "y": 7, "color": "#f2a3c9"}
+    for path, ops in ((original, [common, other]), (candidate, [common, speck])):
+        path.write_text(json.dumps({"width": 8, "height": 8, "style": "lineless", "ops": ops}), encoding="utf-8")
+    before = original.read_bytes(), candidate.read_bytes()
+    output = tmp_path / "map.png"
+    proof = run_json(capsys, "workflow", "preview", candidate, "--against", original,
+                     "--mark-changes", "--profile", "item", "--zoom", 2, "-o", output)
+    assert before == (original.read_bytes(), candidate.read_bytes())
+    result = proof["review_map"]
+    previous, current = result["panels"]
+    assert (previous["revision"], current["revision"]) == ("previous", "current")
+    assert current["rect"][2:] == [16, 16]
+    x, y, _, _ = current["rect"]
+    with Image.open(output) as image:
+        for code in ("edge_contact", "isolated_alpha", "partial_alpha"):
+            flag = result["legend"][code]
+            dx, dy = flag["quadrant"]
+            rgb = tuple(bytes.fromhex(flag["color"][1:]))
+            assert image.getpixel((x+dx, y+dy)) == rgb
+        assert image.getpixel((x+1, y+1)) not in {
+            tuple(bytes.fromhex(flag["color"][1:])) for flag in result["legend"].values()
+        }
+    counts = result["coordinate_changes"][0]["counts"]
+    assert counts["edge_contact"] == counts["isolated_alpha"] == {"added": 1, "removed": 1, "unchanged": 0}
+    assert counts["partial_alpha"] == {"added": 1, "removed": 0, "unchanged": 0}
+    assert proof["comparisons"][0]["changed_silhouette_pixels"] == 2
+
+
+def test_review_map_marks_points_past_json_sample_limit(capsys, tmp_path):
+    spec = tmp_path / "edge.json"
+    spec.write_text(json.dumps({
+        "width": 24, "height": 8, "style": "lineless",
+        "ops": [{"op": "rect", "x": 1, "y": 0, "w": 19, "h": 2, "color": "#7dcd97"}],
+    }), encoding="utf-8")
+    output = tmp_path / "all.png"
+    report = run_json(capsys, "workflow", "preview", spec, "--profile", "character", "-o", output)
+    finding, = report["guided_review"]["findings"]
+    assert finding["count"] == 19 and len(finding["points"]) == 12
+    map_data = report["review_map"]
+    panel, = map_data["panels"]
+    x, y, _, _ = panel["rect"]
+    with Image.open(output) as image:
+        assert image.getpixel((x+19*map_data["zoom"], y)) == (255, 211, 104)
+        assert image.getpixel((x+20*map_data["zoom"], y)) != (255, 211, 104)
+
+
+def test_clean_item_does_not_add_empty_diagnostic_column(capsys, tmp_path):
+    source = ROOT / "samples/manzana/manzana-v5.json"
+    review = run_json(capsys, "workflow", "preview", source, "--profile", "item",
+                      "-o", tmp_path / "clean.png")
+    assert not review["guided_review"]["findings"]
+    assert "review_map" not in review
+    assert review["approved"] is False

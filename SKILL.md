@@ -38,7 +38,7 @@ identical frames can be intentional pauses.
 - Characters: select `--profile character` to review facing, limb separation, equipment attachment and stance. Use a real scene with `--scene` and `--ground-at` when available.
 - Animation: select `--profile animation` for named-clip findings. Use the reported recipe `frame` with `--frame` to inspect it. For foot plants or attachment paths, declare sockets and run `animation-check --rules`.
 - Tiles: select `--profile tileset` for the tile workflow; use `tilecheck` for actual atlas seam diagnostics and its coordinate-based `review_steps`. References: run `workflow reference` and verify the native grid before palette cleanup or extraction.
-- Findings give a place to look and a way to verify a proposed edit. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
+- Findings give a place to look and a way to verify a proposed edit. Use **Review Map** to locate edge, isolated-pixel and alpha flags without marking the artwork. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
 
 ## Fresh generation and acceptance
 - For a new asset, write a new spec with `"fresh": true`; validate and render with `--fresh`. Do not import an old PNG, inherit an old spec, or copy a rejected design into a new deliverable. Existing files are references only unless the user requests editing an accepted asset.

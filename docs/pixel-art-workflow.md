@@ -39,6 +39,17 @@ Cada aviso indica el cuadro, las primeras coordenadas en la cuadrícula nativa,
 qué revisar y cómo verificar una edición. Tocar el borde no implica un recorte;
 un destello suelto puede ser deliberado. No se corrige el original.
 
+Si hay avisos, **Review Map** añade una columna sin pintar encima del sprite:
+ámbar para contacto con el borde, coral para píxeles aislados y cian para
+alfa parcial. Si un píxel combina señales, conserva las tres en cuadrantes
+distintos. El mapa localiza todos los puntos, aunque el JSON solo enumere
+una muestra. Con `--against`, puedes comparar ambos mapas y consultar el
+conteo de marcas añadidas, retiradas o que siguen en la misma coordenada.
+Mover una marca no demuestra que el problema se haya corregido: comprueba
+la silueta y la lectura en la vista de 1×. Las filas de la referencia PNG
+no se diagnostican.
+
+
 | Tipo | Punto de partida | Comprobación posterior |
 | --- | --- | --- |
 | Ítem | `--profile item --cue "rasgo identificable"` | Confirma la silueta a 1× antes de texturizar; compara revisiones con `--against --mark-changes`. |

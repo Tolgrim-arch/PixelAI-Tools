@@ -173,6 +173,44 @@ def _scene_placements(variants, scene_size, top_left, ground_at):
     return offsets
 
 
+# One quadrant per flag, even at 2x. An occupied pixel can have all three.
+_GUIDED_MARKS = {
+    "edge_contact": ("Edge", "#ffd368", (0, 0)),
+    "isolated_alpha": ("Solo", "#ff947d", (1, 0)),
+    "partial_alpha": ("Alpha", "#65dff6", (0, 1)),
+}
+
+
+def _guided_map(sprite, points, zoom):
+    base = Image.new("RGB", sprite.size, INK)
+    base.paste("#687381", (0, 0, *sprite.size), _shape(sprite))
+    base = base.resize((base.width * zoom, base.height * zoom), Image.Resampling.NEAREST)
+    mark = ImageDraw.Draw(base)
+    seen, overlapping = set(), set()
+    for values in points.values():
+        overlapping.update(p for p in values if p in seen)
+        seen.update(values)
+    for code, (_, color, (qx, qy)) in _GUIDED_MARKS.items():
+        for px, py in points.get(code, ()):
+            chip = zoom // 2 if (px, py) in overlapping else zoom
+            x = px * zoom + (zoom - chip) * qx
+            y = py * zoom + (zoom - chip) * qy
+            mark.rectangle((x, y, x + chip - 1, y + chip - 1), fill=color)
+    return base
+
+
+def _compare_guided_marks(marks, indices):
+    comparisons = []
+    for i in indices:
+        counts = {}
+        for code in _GUIDED_MARKS:
+            old = set(marks["Previous"].get(i, {}).get(code, ()))
+            new = set(marks["Current"].get(i, {}).get(code, ()))
+            counts[code] = {"added": len(new - old), "removed": len(old - new), "unchanged": len(old & new)}
+        comparisons.append({"frame": i, "counts": counts})
+    return comparisons
+
+
 def select_indices(frames, indices):
     indices = list(range(len(frames))) if indices is None else indices
     if not indices or len(set(indices)) != len(indices) or any(not 0 <= n < len(frames) for n in indices):
@@ -183,7 +221,7 @@ def select_indices(frames, indices):
 def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                   background=None, edge_only=False, scene_path=None, scene_position=None, ground_at=None, clusters=False, steps=None,
                   mark_changes=False, values=False, stroke_reviews=None, stroke_option=None,
-                  reference_path=None, native_shape=False):
+                  reference_path=None, native_shape=False, guided_marks=None):
     """Write native, integer-zoom and silhouette views to a new PNG path."""
     path = Path(output)
     if path.suffix.lower() != ".png":
@@ -265,6 +303,10 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
             columns += (("1X Original Stroke", max(118, source_width)),
                         ("1X Proposed Stroke", max(118, source_width)),
                         (f"{zoom}X Proposed Moves", max(136, source_width * zoom)))
+    guided_marks = guided_marks or {}
+    include_guided_map = any(points for frames in guided_marks.values() for points in frames.values())
+    if include_guided_map:
+        columns += ((f"{zoom}X Review Map", max(158, width * zoom)),)
     if mark_changes:
         columns += ((f"{zoom}X Changes", max(180, width * zoom)),)
     padding, header, row_label = 10, 26, 18
@@ -284,6 +326,7 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
 
     y = header
     shape_panels = []
+    guided_panels = []
     if reference is not None:
         draw.text((padding, y), f"Reference PNG / {reference.width} x {reference.height}", fill="#bcd2f2")
         views = _review_views(reference, _composite(reference, background), zoom, values, native_shape)
@@ -376,6 +419,19 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
                         draw.text((lefts[len(views)-1], y), move_note,
                                   fill="#f6d46c" if context_warnings else "#dfe4f0")
                 stroke_reports.append(row_report)
+            if include_guided_map:
+                left = lefts[len(views)]
+                points = guided_marks.get(label, {}).get(index, {})
+                if points:
+                    for j, (code, (legend, color, _)) in enumerate(_GUIDED_MARKS.items()):
+                        draw.text((left + j * 52, y), f"{legend} {len(points.get(code, ()))}", fill=color)
+                else:
+                    note = "No pixel flags" if _shape(sprite).getbbox() else "No visible pixels"
+                    draw.text((left, y), note, fill="#9fa6b8")
+                view = _guided_map(sprite, points, zoom)
+                views += (view,)
+                guided_panels.append({"frame": index, "revision": label.lower(),
+                                      "rect": [left, y + row_label, *view.size]})
             if mark_changes:
                 left = lefts[-1]
                 if label == "Current":
@@ -399,6 +455,16 @@ def write_preview(frames, output, *, indices=None, previous=None, zoom=4,
               "artifact": str(path.resolve()), "frames": indices, "zoom": zoom, "comparisons": comparisons}
     if native_shape:
         result["native_shape_panels"] = shape_panels
+    if include_guided_map:
+        result["review_map"] = {
+            "coordinate_space": "rendered_frame_pixels",
+            "zoom": zoom,
+            "legend": {code: {"label": label, "color": color, "quadrant": list(pos)}
+                       for code, (label, color, pos) in _GUIDED_MARKS.items()},
+            "panels": guided_panels,
+        }
+        if "Previous" in guided_marks:
+            result["review_map"]["coordinate_changes"] = _compare_guided_marks(guided_marks, indices)
     if reference is not None:
         bounds = reference.getchannel("A").getbbox()
         result["reference"] = {"size": list(reference.size),

@@ -86,7 +86,7 @@ def _shape_checks(frame, index):
     visible = [(i % w, i // w) for i, pixel in enumerate(frame.pixels) if pixel[3]]
     measurements = {"frame": index, "size": [w, h], "visible_pixels": len(visible), "bounds": None, "colors": 0}
     if not visible:
-        return measurements, [_finding("empty", index, ())]
+        return measurements, [_finding("empty", index, ())], {}
     points = set(visible)
     xs, ys = zip(*visible)
     measurements["bounds"] = [min(xs), min(ys), max(xs)+1, max(ys)+1]
@@ -96,15 +96,16 @@ def _shape_checks(frame, index):
         (x+dx, y+dy) in points for dx, dy in NEIGHBORS
     )]
     partial = [(x, y) for x, y in visible if frame.pixels[y*w+x][3] < 255]
-    issues = [_finding(code, index, values) for code, values in (
+    marks = {code: values for code, values in (
         ("edge_contact", edge), ("isolated_alpha", isolated), ("partial_alpha", partial),
-    ) if values]
+    ) if values}
+    issues = [_finding(code, index, values) for code, values in marks.items()]
     if edge:
         issues[0]["edges"] = [label for label, hit in (
             ("left", min(xs) == 0), ("right", max(xs) == w-1),
             ("top", min(ys) == 0), ("bottom", max(ys) == h-1),
         ) if hit]
-    return measurements, issues
+    return measurements, issues, marks
 
 
 NEIGHBORS = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
@@ -117,7 +118,7 @@ def _finding(code, frame, points):
             "message": message, "revise": revise, "verify": verify}
 
 
-def report(profile, frames, indices, spec, *, cue=None):
+def report(profile, frames, indices, spec, *, cue=None, marks=None):
     result = {
         "profile": profile, "status": "needs_visual_review", "automatic_approval": False,
         "reviewed_frames": indices,
@@ -128,8 +129,10 @@ def report(profile, frames, indices, spec, *, cue=None):
         result["recognition_cue"] = cue
     if profile in ("item", "character"):
         checks = [_shape_checks(frames[i], i) for i in indices]
-        result["frames"] = [measurement for measurement, _ in checks]
-        result["findings"] = [f for _, findings in checks for f in findings]
+        result["frames"] = [measurement for measurement, _, _ in checks]
+        result["findings"] = [f for _, findings, _ in checks for f in findings]
+        if marks is not None:
+            marks.update({m["frame"]: points for m, _, points in checks})
     elif profile == "animation":
         fps = int(spec.get("fps", 8))
         timings = durations_ms(len(frames), fps, spec.get("durations_ms"))
