@@ -66,6 +66,11 @@ pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
 
 ---
 
+#### Discover commands programmatically
+
+`pixelai commands --json` lists the installed command groups; `pixelai commands workflow preview --json` describes arguments, choices and optional flags without running the command. See the [agent CLI guide](docs/cli-para-agentes.md) for the JSON contract and a reproducible preview.
+
+
 ### 2. Multi-Animation Creature & Character Packs
 Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, emotes, contact sheets, and animated showcase banners) in a single command.
 

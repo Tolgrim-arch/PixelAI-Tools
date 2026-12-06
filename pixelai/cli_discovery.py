@@ -1,0 +1,139 @@
+"""Read-only CLI discovery for agents, derived from the live argument parser."""
+import argparse
+from contextvars import ContextVar
+import json
+import re
+import sys
+
+from pixelai import __version__
+
+
+_JSON_PARSE_ERRORS = ContextVar("pixelai_json_parse_errors", default=False)
+
+
+class AgentArgumentParser(argparse.ArgumentParser):
+    """Preserve argparse's exit status while allowing explicit JSON diagnostics."""
+
+    def error(self, message):
+        if not _JSON_PARSE_ERRORS.get():
+            return super().error(message)
+        print(json.dumps({
+            "ok": False, "error_code": "invalid_arguments",
+            "command": self.prog, "error": message,
+        }, ensure_ascii=True), file=sys.stderr)
+        self.exit(2)
+
+
+def parse_args(parser, argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # A literal filename after the end-of-options marker isn't a JSON opt-in.
+    options = argv[:argv.index("--")] if "--" in argv else argv
+    token = _JSON_PARSE_ERRORS.set("--json" in options)
+    try:
+        return parser.parse_args(argv)
+    finally:
+        _JSON_PARSE_ERRORS.reset(token)
+
+
+# argparse has no public introspection interface. Keep the use of its private
+# action metadata in this adapter; never call an action or command handler.
+def _children(parser):
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            summaries = {item.dest: item.help for item in action._get_subactions()}
+            canonical = {}
+            for name, child in action.choices.items():
+                canonical.setdefault(id(child), name)
+                primary = canonical[id(child)]
+                yield name, child, primary, summaries.get(primary) or child.description or ""
+
+
+def _visible(action):
+    return action.help != argparse.SUPPRESS and not isinstance(action, argparse._SubParsersAction)
+
+
+def _serializable(value):
+    try:
+        json.dumps(value, allow_nan=False)
+    except (TypeError, ValueError):
+        return None
+    return value
+
+
+def _argument(action):
+    class_name = type(action).__name__.strip("_").removesuffix("Action")
+    kind = re.sub(r"(?<!^)(?=[A-Z])", "_", class_name).lower()
+    flags = list(action.option_strings)
+    converter = action.type
+    return {
+        "name": action.dest if action.dest != argparse.SUPPRESS else flags[-1],
+        "kind": "option" if flags else "positional",
+        "flags": flags,
+        "required": bool(action.required),
+        "arity": 1 if action.nargs is None else action.nargs,
+        "action": kind,
+        "repeatable": kind in {"append", "appendconst", "count", "extend"},
+        "value_type": (getattr(converter, "__name__", None) or "custom") if converter else (
+            "string" if action.nargs != 0 else None
+        ),
+        "choices": list(action.choices) if action.choices is not None else None,
+        "default": _serializable(action.default) if action.default != argparse.SUPPRESS else None,
+        "metavar": action.metavar,
+        "help": action.help or "",
+    }
+
+
+def _describe(parser, path, summary, *, recursive):
+    arguments = [_argument(action) for action in parser._actions if _visible(action)]
+    mutex = []
+    for group in parser._mutually_exclusive_groups:
+        members = [a.dest for a in group._group_actions if _visible(a)]
+        if len(members) > 1:
+            mutex.append({"arguments": members, "required": bool(group.required)})
+    commands = []
+    for name, child, primary, brief in _children(parser):
+        entry = {"name": name, "summary": brief}
+        if name != primary:
+            entry["alias_for"] = primary
+        elif recursive:
+            entry["command"] = _describe(child, [*path, name], brief, recursive=True)
+        commands.append(entry)
+    return {
+        "path": path,
+        "summary": summary or parser.description or "",
+        "usage": " ".join(parser.format_usage().split()),
+        "runnable": callable(parser.get_default("func")),
+        "supports_json_flag": any("--json" in arg["flags"] for arg in arguments),
+        "arguments": arguments,
+        "mutually_exclusive": mutex,
+        "commands": commands,
+    }
+
+
+def catalog(parser, path, *, recursive=False):
+    node = parser
+    summary = None
+    traversed = []
+    for token in path:
+        children = {key: (child, brief) for key, child, _, brief in _children(node)}
+        if token not in children:
+            available = ", ".join(children) or "none"
+            location = " ".join(["pixelai", *traversed])
+            raise ValueError(f"Unknown subcommand {token!r} after {location}; available: {available}")
+        node, summary = children[token]
+        traversed.append(token)
+    return {"ok": True, "schema_version": 1, "program": "pixelai", "version": __version__,
+            "command": _describe(node, traversed, summary, recursive=recursive)}
+
+
+def register(sub, root):
+    command = sub.add_parser("commands", help="Discover the installed CLI as versioned JSON without executing commands.")
+    command.add_argument("path", nargs="*", help="Exact command path, e.g. workflow preview. Omit to list top-level commands.")
+    command.add_argument("--recursive", action="store_true", help="Expand descendants instead of listing summaries only.")
+    command.add_argument("--json", action="store_true", help="Use JSON for errors; successful catalogs are always JSON.")
+
+    def emit(args):
+        print(json.dumps(catalog(root, args.path, recursive=args.recursive), ensure_ascii=True, allow_nan=False))
+        return 0
+
+    command.set_defaults(func=emit)

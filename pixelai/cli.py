@@ -810,7 +810,9 @@ def _cmd_fx(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    from pixelai.cli_discovery import AgentArgumentParser, register as register_cli_discovery
+
+    parser = AgentArgumentParser(
         prog="pixelai",
         description="CLI-only deterministic pixel art & animation generator for AI agents.",
     )
@@ -1244,12 +1246,15 @@ def build_parser() -> argparse.ArgumentParser:
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    register_cli_discovery(sub, parser)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    from pixelai.cli_discovery import parse_args
+
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parse_args(parser, argv)
     try:
         return args.func(args)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError) as exc:

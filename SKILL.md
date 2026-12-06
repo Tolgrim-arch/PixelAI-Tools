@@ -56,6 +56,9 @@ For item and character flags, follow the [pixel fault review workflow](docs/reco
 - Any failed criterion rejects the candidate. Preserve rejected specs/images for root-cause comparison and improve the shared engine before rerendering; a rename, metadata edit, or transparent padding cannot turn rejected pixels into a new asset.
 
 ## Quick Start for AI Agents
+
+Discover commands from the installed binary before choosing flags: `pixelai commands --json` lists command groups; `pixelai commands workflow preview --json` exposes the exact inputs, choices, defaults and mutually exclusive flags for preview. Use an argument array rather than a shell string. For calls that accept `--json`, read successful results from stdout and errors from stderr; an invalid invocation exits 2. See [the agent CLI guide](docs/cli-para-agentes.md) for examples.
+
 1. Run `python -m pixelai.cli guide` to view the full JSON DSL and palette keys (`cozy24`, `endesga32`, `sweetie16`, `pico8`, `gameboy`).
 2. Render a sprite or animation in a single CLI call via stdin (`-`):
    ```powershell
