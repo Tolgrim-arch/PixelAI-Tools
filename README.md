@@ -325,6 +325,10 @@ To recover a reference image with a fixed palette directly from the CLI:
 pixelai normalize input.png --reference --palette-colors "#0d2b45,#203c56,#ffecd6" -o clean.png
 ```
 
+For enlarged artwork with small isolated color noise, `--color-mode majority`
+selects a source color for each reconstructed cell instead of averaging colors.
+It can help retain a deliberate checkerboard or dither pattern at native size.
+
 PixelAI-Tools is the main working repository. Continue development on `master`.
 The improvements developed in PixelBot have been integrated here.
 
