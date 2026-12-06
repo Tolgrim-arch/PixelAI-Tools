@@ -500,9 +500,9 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     )
     p.add_argument(
         "--color-mode",
-        choices=("median", "mode", "center"),
+        choices=("median", "mode", "center", "majority"),
         default="median",
-        help="Stage B color recovery mode: 'median' (default), 'mode' (weighted mean), or 'center' (detail-preserving).",
+        help="Stage B color recovery: 'median' (default), 'mode' (weighted mean), 'center' (detail-preserving), or 'majority' (most frequent source color).",
     )
     p.add_argument(
         "--no-snap-cuts",

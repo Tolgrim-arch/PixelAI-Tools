@@ -199,8 +199,10 @@ def two_stage_reconstruct(
             - 'mode': center-weighted mean of winning-label pixels.
             - 'center': prefers the crisp center pixel on high-variance detail
               cells, falling back to median on flat cells.
+            - 'majority': selects the most frequent original color among pixels
+              in the winning structural region, weighted toward the cell center.
     """
-    if color_mode not in ("median", "mode", "center"):
+    if color_mode not in ("median", "mode", "center", "majority"):
         raise ValueError(f"Unsupported color_mode: {color_mode!r}")
 
     rgba = img.convert("RGBA")
@@ -325,6 +327,12 @@ def two_stage_reconstruct(
                 g_m = _median_int([c[1] for c in orig_samples])
                 b_m = _median_int([c[2] for c in orig_samples])
                 dst_px[gx, gy] = (r_m, g_m, b_m, 255)
+            elif color_mode == "majority":
+                color_weights: dict[tuple[int, int, int], float] = defaultdict(float)
+                for r, g, b, weight in orig_samples:
+                    color_weights[(r, g, b)] += weight
+                winner = max(color_weights, key=lambda color: (color_weights[color], color))
+                dst_px[gx, gy] = (*winner, 255)
             elif color_mode == "mode":
                 w_tot = sum(c[3] for c in orig_samples)
                 if w_tot > 0.0:

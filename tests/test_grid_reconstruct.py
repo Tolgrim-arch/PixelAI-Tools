@@ -11,6 +11,21 @@ from pixelai.grid_reconstruct import _axis_gradient_profile, compute_snapped_cut
 
 
 class TestGridReconstruct(unittest.TestCase):
+    def test_majority_color_preserves_checkerboard_under_pixel_noise(self) -> None:
+        native = Image.new("RGBA", (6, 6))
+        pixels = native.load()
+        colors = ((30, 45, 70, 255), (225, 185, 75, 255))
+        for y in range(6):
+            for x in range(6):
+                pixels[x, y] = colors[(x + y) % 2]
+        enlarged = native.resize((36, 36), Image.Resampling.NEAREST)
+        for y in range(6):
+            for x in range(6):
+                enlarged.putpixel((x * 6, y * 6), (130, 120, 105, 255))
+        grid = GridDetectionResult(6, 6, 6, 6, 0, 0, "forced", "high")
+        restored = two_stage_reconstruct(enlarged, grid, color_mode="majority")
+        self.assertEqual(restored.tobytes(), native.tobytes())
+
     def test_cut_snapping_detects_equal_luminance_color_edges(self) -> None:
         image = Image.new("RGBA", (40, 8), (100, 100, 100, 255))
         # Similar luma: red 255 -> 76.2; green 130 -> 76.3.
