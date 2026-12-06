@@ -485,7 +485,11 @@ def test_outline_stage_keeps_key_teeth_and_the_gap_at_native_size(tmp_path):
         assert body[3] == 255 and b.get_pixel(x, y) == body
         assert all(b.get_pixel(u, v)[3] == 255 and b.get_pixel(u, v) != body
                    for u, v in ((x-1, y), (x+1, y), (x, y+1)))
-    assert b.get_pixel(5, 6)[3] == b.get_pixel(14, 10)[3] == 0
+    opening = {(x, y) for x in (5, 6) for y in (6, 7, 8)}
+    hole_before = {(x, y) for x in range(4, 8) for y in range(5, 10)}
+    assert all(a.get_pixel(x, y)[3] == 0 for x, y in hole_before)
+    assert all(b.get_pixel(x, y)[3] == 255 for x, y in hole_before - opening)
+    assert all(b.get_pixel(x, y)[3] == 0 for x, y in opening | {(14, 10)})
 
 
 def test_outline_stage_rejects_replacing_body_with_ink_and_filling_gap(tmp_path):

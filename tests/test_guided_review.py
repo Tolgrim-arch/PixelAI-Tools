@@ -38,6 +38,21 @@ def test_item_reads_at_native_size_before_polish(capsys, tmp_path):
         assert sum(p == (255, 255, 255) for p in pixels()) == g["frames"][0]["visible_pixels"]
 
 
+def test_sprite_construction_order_is_explicit_in_both_profiles(capsys, tmp_path):
+    source = ROOT / "samples/revision-de-fallos/llave-revisada.json"
+    for profile in ("item", "character"):
+        report = run_json(capsys, "workflow", "preview", source, "--profile", profile,
+                          "-o", tmp_path / f"{profile}.png")
+        review = report["guided_review"]
+        steps = review["construction_workflow"]["stages"]
+        assert [s["id"] for s in steps] == ["silhouette", "outline", "details"]
+        assert "inner rims" in steps[1]["instruction"]
+        assert "--outline-check" in steps[1]["check"]
+        assert steps[1]["protect_opening"][0] == "--keep-open"
+        assert review["workflow"]["id"] == "pixel_fault_review"
+        assert report["approved"] is False
+
+
 def test_item_guidance_localizes_without_calling_edge_contact_clipping(capsys, tmp_path):
     base = {"width": 8, "height": 8, "style": "lineless", "ops": [
         {"op": "rect", "x": 1, "y": 2, "w": 3, "h": 4, "color": "#b68765"}

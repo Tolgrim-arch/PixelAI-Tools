@@ -19,14 +19,14 @@
       "x": 2,
       "y": 3,
       "rows": [
-        "..ggg..........",
-        ".ggggg.........",
-        "gg...gg........",
-        "gg...gggggggggg",
-        "gg...gggggggggg",
-        "gg...gggggggggg",
-        ".ggggg....g...g",
-        "..ggg.....g...g",
+        "..gggg.........",
+        ".gggggg........",
+        "gg....gg.......",
+        "gg....ggggggggg",
+        "gg....ggggggggg",
+        "gg....ggggggggg",
+        ".g....gg..g...g",
+        ".gggggg...g...g",
         "..............g"
       ],
       "colors": {

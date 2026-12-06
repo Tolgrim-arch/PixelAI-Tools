@@ -128,6 +128,7 @@ def report(profile, frames, indices, spec, *, cue=None, marks=None):
     if cue:
         result["recognition_cue"] = cue
     if profile in ("item", "character"):
+        result["construction_workflow"] = sprite_construction_workflow()
         checks = [_shape_checks(frames[i], i) for i in indices]
         result["frames"] = [measurement for measurement, _, _ in checks]
         result["findings"] = [f for _, findings, _ in checks for f in findings]
@@ -147,6 +148,27 @@ def report(profile, frames, indices, spec, *, cue=None, marks=None):
             revise, verify = ANIMATION_ACTIONS[issue["code"]]
             result["findings"].append({**issue, "frame": int(issue["frame_id"]), "revise": revise, "verify": verify})
     return result
+
+
+def sprite_construction_workflow():
+    """Ordered authoring stages; context still determines which openings need ink."""
+    return {
+        "schema_version": 1,
+        "id": "silhouette_outline_details",
+        "stages": [
+            {"id": "silhouette",
+             "instruction": "Block the body with one flat fill at native size, with no outline. "
+                            "Confirm the identifying shape and openings at 1X before moving on."},
+            {"id": "outline",
+             "instruction": "Add the outer outline and, where the shape calls for it, the inner rims. "
+                            "Do not replace the body pixels or close the defining gaps.",
+             "check": ["--against", "SILHOUETTE.json", "--outline-check"],
+             "protect_opening": ["--keep-open", "X", "Y"]},
+            {"id": "details",
+             "instruction": "Add material, light, shadow and accents only after the outline reads at 1X. "
+                            "Compare the result with the outlined draft so details do not obscure the form."},
+        ],
+    }
 
 
 def pixel_review_workflow(preview):
