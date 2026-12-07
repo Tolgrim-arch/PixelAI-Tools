@@ -427,6 +427,7 @@ pixelai inspect farmhouse_128x128.png
 - **Self-Documenting CLI:** Every command exposes `--help` and `--json` structured output so agents never need to guess flags or parse prose.
 - **Built-in Agent Skills (`skills/`):** Dedicated domain skills cover core rendering, isometric/top-down buildings, characters, creatures, foliage, UI/HUD, tilesets, VFX, palettes, export QA, and volumetric sprite stacking (`skills/pixelai-sprite-stack/` with Godot 4, Unity, and Web Canvas 2D runtime recipes).
 - **Live Guide:** Agents can query `pixelai guide --op <name>` or `pixelai schema` at any time to write valid specs on the first try.
+- **Evaluation Benchmark:** `pixelai benchmark corpus --output benchmarks/corpus.json` exports 130 briefs across every managed category; `pixelai benchmark score` aggregates three-run results and reports gates by category. See [`benchmarks/README.md`](benchmarks/README.md). Targets are experimental until artifact evaluations are collected.
 
 ---
 
