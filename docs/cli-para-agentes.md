@@ -51,12 +51,25 @@ Cada paso se valida con el mismo parser que ejecuta PixelAI:
 Valida el plan sin invocar comandos ni crear archivos:
 
 ```sh
-pixelai pipeline plan.json --dry-run --json
+pixelai pipeline plan.json --dry-run --protect-existing --json
 ```
 
 Después ejecútalo y revisa `steps[*].ok`, `steps[*].exit_code` y
 `steps[*].result`. El ejecutor se detiene en el primer fallo, salvo que se
-indique `--continue-on-error`.
+indique `--continue-on-error`. Cada ejecución guarda un diario atómico en
+`plan.json.run.json` por defecto; usa `--state ruta.json` para elegir otro.
+Si el proceso se interrumpe o un paso falla, `--resume` salta solo los pasos
+registrados como exitosos y vuelve a ejecutar los demás. El diario está ligado
+a una huella del plan: si cambian los argumentos, PixelAI rechaza reutilizarlo.
+Un paso que se interrumpió mientras corría puede haber dejado archivos
+parciales; revisa o elimina esos artefactos antes de reanudarlo.
+`--protect-existing` también permite detectar durante la validación las rutas
+de salida conocidas que ya existen y bloquea el pipeline completo antes de
+ejecutar su primer paso.
+
+```sh
+pixelai pipeline plan.json --resume --json
+```
 
 Usa un arreglo de argumentos en lugar de un comando de shell concatenado.
 Prueba el flujo real con una salida nueva:
