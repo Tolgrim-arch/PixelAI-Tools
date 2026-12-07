@@ -48,13 +48,18 @@ def _load_plan(path: Path) -> list[dict[str, Any]]:
 
 def _validate_step(parser: argparse.ArgumentParser, step: dict[str, Any]) -> dict[str, Any]:
     argv = step["args"]
+    diagnostics = io.StringIO()
     try:
-        parsed = parser.parse_args(argv)
+        with contextlib.redirect_stderr(diagnostics):
+            parsed = parser.parse_args(argv)
     except SystemExit as exc:
+        diagnostic = diagnostics.getvalue().strip().splitlines()
+        message = diagnostic[-1] if diagnostic else "arguments could not be parsed"
         return {
             "id": step["id"], "args": argv, "valid": False,
             "exit_code": int(exc.code) if isinstance(exc.code, int) else 2,
-            "error": "arguments could not be parsed",
+            "error_code": "invalid_arguments",
+            "error": message,
         }
     return {
         "id": step["id"], "args": argv, "valid": True,

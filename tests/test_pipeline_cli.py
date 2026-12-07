@@ -19,11 +19,15 @@ def test_pipeline_dry_run_validates_every_step_without_running(capsys, tmp_path)
     ])
 
     assert main(["pipeline", str(plan), "--dry-run", "--json"]) == 2
-    report = json.loads(capsys.readouterr().out)
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert captured.err == ""
     assert report["dry_run"] is True and report["ok"] is False
     assert [step["id"] for step in report["steps"]] == ["catalog", "bad"]
     assert report["steps"][0]["valid"] is True
     assert report["steps"][1]["valid"] is False
+    assert report["steps"][1]["error_code"] == "invalid_arguments"
+    assert "--output" in report["steps"][1]["error"]
 
 
 def test_pipeline_runs_json_steps_and_returns_each_result(capsys, tmp_path):
