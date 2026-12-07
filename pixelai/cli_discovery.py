@@ -11,16 +11,37 @@ from pixelai import __version__
 _JSON_PARSE_ERRORS = ContextVar("pixelai_json_parse_errors", default=False)
 
 
+def json_error(*, error_code: str, command: str, message: str, exit_code: int,
+               error_type: str | None = None) -> dict[str, object]:
+    """Build the stable machine-readable error envelope used by the CLI."""
+    payload: dict[str, object] = {
+        "ok": False,
+        "schema_version": 1,
+        "error_code": error_code,
+        "command": command,
+        "message": message,
+        # Keep the historical key while agents migrate to ``message``.
+        "error": message,
+        "exit_code": exit_code,
+    }
+    if error_type is not None:
+        payload["error_type"] = error_type
+    return payload
+
+
 class AgentArgumentParser(argparse.ArgumentParser):
     """Preserve argparse's exit status while allowing explicit JSON diagnostics."""
 
     def error(self, message):
         if not _JSON_PARSE_ERRORS.get():
             return super().error(message)
-        print(json.dumps({
-            "ok": False, "error_code": "invalid_arguments",
-            "command": self.prog, "error": message,
-        }, ensure_ascii=True), file=sys.stderr)
+        print(json.dumps(json_error(
+            error_code="invalid_arguments",
+            command=self.prog,
+            message=message,
+            exit_code=2,
+            error_type="ArgumentError",
+        ), ensure_ascii=True), file=sys.stderr)
         self.exit(2)
 
 
@@ -122,8 +143,22 @@ def catalog(parser, path, *, recursive=False):
             raise ValueError(f"Unknown subcommand {token!r} after {location}; available: {available}")
         node, summary = children[token]
         traversed.append(token)
-    return {"ok": True, "schema_version": 1, "program": "pixelai", "version": __version__,
-            "command": _describe(node, traversed, summary, recursive=recursive)}
+    return {
+        "ok": True,
+        "schema_version": 1,
+        "program": "pixelai",
+        "version": __version__,
+        "contract": {
+            "success_stdout": "json when the command's --json flag is supplied",
+            "error_stderr": "json when --json is supplied, human-readable otherwise",
+            "exit_codes": {
+                "success": 0,
+                "execution_error": 1,
+                "invalid_arguments": 2,
+            },
+        },
+        "command": _describe(node, traversed, summary, recursive=recursive),
+    }
 
 
 def register(sub, root):
