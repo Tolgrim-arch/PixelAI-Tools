@@ -494,10 +494,11 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p.add_argument("--palette-method", choices=("coverage", "median"),
                    help="Color reduction method: coverage preserves distinct accents (default for --reference); median favors common colors (default otherwise).")
     grid_opts.add_argument(
-        "--step",
+        "--step", "--pixel-size",
+        dest="step",
         type=float,
         default=None,
-        help="Manual cell size in pixels (skips auto-detection).",
+        help="Manual cell size in pixels (skips auto-detection). '--pixel-size' is an equivalent alias.",
     )
     p.add_argument(
         "--min-step",

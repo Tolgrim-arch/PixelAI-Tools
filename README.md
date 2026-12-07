@@ -332,7 +332,8 @@ For larger fixed palettes, `--palette-colors` and `--palette-file` accept up to
 256 opaque colors; `--output-colors` can reduce to any limit from 2 to 256.
 When reducing a reference image, PixelAI keeps distinct accent hues by default;
 `--palette-method median` selects the older frequency-oriented reduction.
-If `normalize --reference` cannot verify the grid, its JSON report includes
+The manual grid override is available as either `--step N` or
+`--pixel-size N`. If `normalize --reference` cannot verify the grid, its JSON report includes
 unverified half, full and double-step options to inspect. A manual `--step`
 is reported as `confidence: manual`; it is not evidence that the grid is correct.
 
