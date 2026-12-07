@@ -58,6 +58,10 @@
   },
   "art_direction": [
     "Always aim for pixel-perfect art: compose on the native grid; use whole-pixel positions and integer nearest-neighbor zoom. Never repair native art by scaling down a larger sprite.",
+    "Translate the brief into a visual hierarchy before drawing: name the focal feature, supporting shapes, mood, camera, and one distinctive silhouette cue. Allocate most contrast and detail to the focal feature; leave quieter regions so it reads immediately at native size.",
+    "Set a detail budget from the native canvas: use large clusters for the main masses, medium clusters for form and material, and only a few single-pixel accents. If a requested feature cannot fit legibly, simplify nearby forms or increase the native canvas instead of scattering noise.",
+    "Choose ramps for the subject and lighting instead of forcing every asset into the profile palette. Keep palette roles distinct (deep shadow, local shadow, base, light, accent); check value separation in grayscale and preserve hue shifts between shadow and light.",
+    "For characters and creatures, define pose, balance, head-to-body ratio, limb gaps, and gesture before facial decoration. For props, define the functional silhouette and material planes before highlights. For scenes, establish foreground, focal plane, and background value groups before texture.",
     "Establish one light direction and design the silhouette, front/top/side planes and broad light and shadow clusters before adding detail.",
     "Shape light and shadow as connected masses that follow the form, not concentric rings (pillow shading). Break parallel bands that merely track the outline.",
     "For one-pixel lineart use stroke (keep intentional corners) or bezier with pixel_perfect: true; inspect at 1x before applying any global cleanup.",
@@ -74,6 +78,7 @@
     "Inspect the sprite at 1x first, on light and dark backgrounds if relevant. Compare alternatives at 1x before opening an integer-scale preview or pixel ruler.",
     "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery. When a pass should only recolor the contour, use pixelai workflow preview --against PREVIOUS --edge-only to check its scope.",
     "If the surface looks noisy, use pixelai workflow preview --clusters. Review isolated and diagonal-only marks in context; keep purposeful glints and diagonal edges.",
+    "At native size, test the brief in one glance: can a viewer identify the subject, focal feature, pose or function, and intended mood without labels? If not, revise silhouette, value grouping, or composition before adding detail.",
     "If a curve has an abrupt step, use pixelai workflow preview --steps SIDE X Y W H on one flank. Review the shape at 1x before adding bridge tones; keep intentional corners.",
     "For one-pixel paths redrawn in reverse or closed from a different seam, opt into stable: true. Use workflow preview --against PREVIOUS --mark-changes to locate the exact changed pixels.",
     "Check the silhouette and material at a glance. If detail does not read, fix the large shapes and contrast before adding more pixels.",

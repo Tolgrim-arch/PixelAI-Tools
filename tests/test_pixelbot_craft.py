@@ -78,7 +78,9 @@ def test_craft_rejects_mutations_before_export(tmp_path, ops, reason):
 def test_craft_cli_guide_schema_and_apple(tmp_path):
     guide = cli("guide", "--craft").stdout
     for required in ("pixelbot13", "concentric rings", "inner shadow boundary", "smooth skin",
-                     "1x first", "samples/bistec/32-v2/README.md", "dither_pairs"):
+                     "1x first", "samples/bistec/32-v2/README.md", "dither_pairs",
+                     "visual hierarchy", "detail budget", "check value separation in grayscale",
+                     "can a viewer identify the subject"):
         assert required in guide
     props = build_json_schema()["properties"]
     assert "pixelbot_craft" in props["style_profile"]["enum"]
