@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 import pytest
 
 from pixelai.grid_detect import GridDetectionResult
-from pixelai.normalize_cli import _reference_hold
+from pixelai.normalize_cli import _grid_step_options, _reference_hold
 from pixelai.reference_palette import parse_inline_palette, read_palette
 from tests.test_grid_detect import _make_synthetic_pixel_art
 
@@ -98,8 +98,19 @@ def test_reference_holds_uncertain_jpeg_and_shares_its_candidate(tmp_path):
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
     assert report["grid_decision"] == "kept" and report["output_size"] == [88, 72]
+    assert report["confidence"] == "unverified"
     assert report["candidate_grid"] and report["grid_hold_reason"]
+    assert isinstance(report["grid_step_options"], list)
     assert not report["overlay_marked"]
+
+
+def test_uncertain_grid_offers_unverified_harmonics_for_review():
+    candidate = GridDetectionResult(11.75, 11.74, 75, 98, 4.9, 4.9, "arbitrated", "medium")
+    options = _grid_step_options(candidate, (880, 1150))
+    assert [item["native_size"] for item in options] == [[150, 196], [75, 98], [37, 49]]
+    assert all(item["verified"] is False for item in options)
+    rectangular = GridDetectionResult(8, 16, 110, 72, 0, 0, "arbitrated", "medium")
+    assert _grid_step_options(rectangular, (880, 1150)) == []
 
 
 def test_reference_distinguishes_jpeg_block_period_from_png():

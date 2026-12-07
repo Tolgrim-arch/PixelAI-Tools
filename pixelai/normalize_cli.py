@@ -62,7 +62,8 @@ def _fitted_grid(size, native, label):
     cols, rows = native
     if not (0 < cols <= width and 0 < rows <= height):
         raise ValueError("--native-size must be positive and no larger than the input crop")
-    return GridDetectionResult(width/cols, height/rows, cols, rows, 0, 0, label, "manual")
+    confidence = "unverified" if label == "reference_kept" else "manual"
+    return GridDetectionResult(width/cols, height/rows, cols, rows, 0, 0, label, confidence)
 
 
 def _reference_hold(grid, fmt):
@@ -76,6 +77,26 @@ def _reference_hold(grid, fmt):
     if signal and max(signal["score_x"], signal["score_y"]) < .06:
         return "weak_periodic_signal"
     return None
+
+
+def _grid_step_options(grid, size):
+    """Offer plausible square-grid scales for inspection, never auto-approval."""
+    if max(grid.step_x, grid.step_y) > 1.12 * min(grid.step_x, grid.step_y):
+        return []
+    width, height = size
+    center = (grid.step_x + grid.step_y) / 2.0
+    options = []
+    seen = set()
+    for ratio in (0.5, 1.0, 2.0):
+        step = center * ratio
+        if not 2.0 <= step <= min(width, height) / 2.0:
+            continue
+        native_size = (max(1, round(width / step)), max(1, round(height / step)))
+        if native_size not in seen:
+            options.append({"step": round(step, 3), "native_size": list(native_size),
+                            "verified": False})
+            seen.add(native_size)
+    return options
 
 
 def _no_source_overwrite(sources, destinations):
@@ -139,6 +160,7 @@ def _process_single(
             im.convert("RGBA").save(working_image, "PNG")
         t0 = time.perf_counter()
         candidate = None
+        step_options = []
         hold = None
         if keep_grid:
             grid = _fitted_grid(im.size, im.size, "kept")
@@ -152,6 +174,7 @@ def _process_single(
                 hold = _reference_hold(grid, fmt)
                 if hold:
                     candidate = grid.to_dict()
+                    step_options = _grid_step_options(grid, im.size)
                     grid = _fitted_grid(im.size, im.size, "reference_kept")
         detect_s = time.perf_counter() - t0
 
@@ -244,6 +267,7 @@ def _process_single(
             "overlay_marked": overlay_path is not None and not grid_unchanged,
             "grid_hold_reason": hold,
             "candidate_grid": candidate,
+            "grid_step_options": step_options,
             "palette_cleanup": palette_metrics,
             "output_size": [reconstructed.width, reconstructed.height],
             "snap_cuts": snap_cuts,
@@ -407,6 +431,9 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         )
         if res["grid_hold_reason"]:
             print(f"Source grid kept ({res['grid_hold_reason']}); crop a single motif or give --native-size W H.")
+            for option in res["grid_step_options"]:
+                width, height = option["native_size"]
+                print(f"Unverified option: --step {option['step']} (about {width}x{height} native pixels). Inspect before using.")
         if res["palette_cleanup"]:
             colors_info = res["palette_cleanup"]
             print(f"Visible RGB colors: {colors_info['before']} -> {colors_info['after']}.")
