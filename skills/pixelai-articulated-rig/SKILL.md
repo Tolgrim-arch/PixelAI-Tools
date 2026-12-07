@@ -5,8 +5,9 @@ description: Build and inspect articulated 2D pixel-art characters and creatures
 
 # Articulated 2D sprites with `pixelai rig`
 
-`pixelai rig` binds pixels from one transparent PNG to named bones, poses the
-bones, and exports a PNG, GIF, contact sheet, or game sheet. A bone has a parent,
+`pixelai rig` binds independently drawn transparent PNG parts to named bones
+(or infers ownership from one PNG for simpler legacy assets), poses the bones,
+and exports a PNG, GIF, contact sheet, or game sheet. A bone has a parent,
 start and end coordinates, and integer `z` draw order. The rig uses nearest-bone
 ownership unless `paint` polygons override it. `--owner-map` shows the assigned
 pixels and a bone legend. Poses supply local rotations in **radians**, optional
@@ -23,13 +24,30 @@ tails, or wings are good candidates. Very small, tightly overlapped sprites
 often need hand-drawn key poses. If the action changes foreshortening or reveals
 hidden anatomy, draw that pose explicitly rather than forcing a rotated limb.
 
-Start with the requested camera and size. Create the *rest-pose* PNG at native
-resolution with transparent background. Reserve room for the full motion arc;
+Start with the requested camera and size. Draw **each part as its own transparent
+native-resolution PNG**: pelvis, torso, head, far/near upper arms, forearms,
+thighs and shins. All part PNGs use the same canvas dimensions and native
+coordinate system. Sketch and finish the head by itself first, then the torso,
+then each limb segment. Inspect every part alone at 1x and integer zoom before
+assembling it. Give each piece a complete silhouette, planned light/shadow
+clusters and a real hinge overlap; a recolored flattened sprite is not a
+piece-based rig. Reserve room for the full motion arc;
 `pixelai rig` cannot invent pixels cut off by the canvas. Inspect at 1x and an
 integer zoom. Do not place both arms on top of the torso in the source and
 expect `z` to separate them later: each source pixel has one owner. Use a pose
-with separated parts and inspect `--owner-map`; use `paint` polygons where
-nearest-bone binding gives a hand, face, weapon, or leg to the wrong bone.
+with separated parts. Set `rig.parts` to a mapping of every bone name to its
+part PNG path (relative to the rig JSON), then inspect `--owner-map`. This
+preserves pixels hidden behind other parts and avoids nearest-bone guessing.
+Use `paint` polygons only for the legacy single-PNG binding workflow.
+
+Before animation, render a neutral pose and inspect the assembled silhouette.
+Reject it if the head looks buried in the chest, a shoulder/hip has a visible
+gap, a hand or foot is misplaced, or the body no longer reads as the requested
+species. Correct the individual part or its pivot before drawing more frames.
+Next pose one bent elbow and one bent knee as a hinge test. If either joint
+stays straight, the character is not ready for a walk cycle. Only then author
+the full walk: alternate foot contact, bent swing knee, counter-swinging arms,
+weight shift, and a seamless last-to-first transition. Review all frames at 1x.
 
 ## Side-view humanoid construction
 
@@ -100,7 +118,8 @@ The parent bone must appear before each child.
 }
 ```
 
-The `axe` bone follows its `near_forearm` parent in the definition. Its `z`
+For independent layers, add a `parts` object beside `bones`, with one PNG path
+per bone, for example `"near_forearm": "parts/near_forearm.png"`. The `axe` bone follows its `near_forearm` parent in the definition. Its `z`
 is still lower than the near hand's `z`, so it appears behind that hand. Run:
 
 ```sh

@@ -196,6 +196,28 @@ class BoneRig:
         self._bound = True
         return self
 
+    def bind_parts(self, parts: dict[str, Canvas]) -> "BoneRig":
+        """Bind separately drawn, full-canvas PNG layers to named bones."""
+        expected = set(self._bone_index)
+        if set(parts) != expected:
+            raise ValueError(f"Rig parts must match bones; missing={sorted(expected - set(parts))}, unknown={sorted(set(parts) - expected)}")
+        size = (self.sprite.width, self.sprite.height)
+        if any((part.width, part.height) != size for part in parts.values()):
+            raise ValueError("Every rig part must match the source canvas dimensions")
+        self._parts = [parts[b.name] for b in self.bones]
+        self._owners = [-1] * (size[0] * size[1])
+        self._overlap = [False] * (size[0] * size[1])
+        composite = Canvas(*size)
+        for idx in sorted(range(len(self.bones)), key=lambda i: (self.bones[i].z, i)):
+            for pidx, color in enumerate(self._parts[idx].pixels):
+                if color[3]:
+                    self._overlap[pidx] = self._owners[pidx] >= 0
+                    self._owners[pidx] = idx
+                    composite.pixels[pidx] = color
+        self.sprite = composite
+        self._bound = True
+        return self
+
     def resolve_ik(
         self,
         pose: dict[str, Any],
@@ -541,10 +563,16 @@ def _cmd_rig(args) -> int:
             float(b.get("ey", b.get("end_y", b["y"]))),
             int(b.get("z", 0)),
         )
-    rig.bind(
-        joint=float(rig_data.get("joint", 2.0)),
-        paint=rig_data.get("paint"),
-    )
+    if "parts" in rig_data:
+        part_paths = rig_data["parts"]
+        if not isinstance(part_paths, dict) or not all(isinstance(path, str) for path in part_paths.values()):
+            raise ValueError("rig.parts must map every bone name to a PNG path")
+        rig.bind_parts({name: load_image_canvas(Path(args.rig).parent / path) for name, path in part_paths.items()})
+    else:
+        rig.bind(
+            joint=float(rig_data.get("joint", 2.0)),
+            paint=rig_data.get("paint"),
+        )
 
     poses: list[dict[str, Any]] = []
     if args.poses:
@@ -695,7 +723,7 @@ def register(sub) -> None:
         help="Inspect bone weight owner maps + legend or render posed PNG/GIF/sheet animations for a PNG sprite using a 2D bone rig JSON.",
     )
     p.add_argument("sprite", help="Path to the source PNG sprite.")
-    p.add_argument("--rig", required=True, help="Path to JSON rig definition (bones, joint, paint, optional pose or poses).")
+    p.add_argument("--rig", required=True, help="Path to JSON rig definition (bones, optional per-bone parts PNGs, joint, paint, pose or poses).")
     p.add_argument("--pose", default=None, help="Optional pose JSON string or path to pose JSON file.")
     p.add_argument("--poses", default=None, help="Optional JSON array of pose objects (string or file) for multi-frame GIF/sheet animation.")
     p.add_argument("-o", "--output", default=None, help="Optional output PNG or animated GIF path for posed frame(s).")
