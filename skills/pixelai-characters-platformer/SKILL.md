@@ -10,6 +10,7 @@ description: Generate side-view 2D platformer and metroidvania character or crea
 - **Render CLI:** `python -m pixelai render - -o player.png` (or `.gif --fps 10`, or `--sheet --columns 4 --godot player.tres`).
 
 ## Platformer Rules
+- **Custom articulated rigs:** For humanoids, held tools, or large action arcs, follow `../pixelai-articulated-rig/SKILL.md` for body segmentation, bone ownership, draw order and pose review. The `char_rig` preset below has its own fixed construction.
 - **Orientation:** Strictly side-profile (`"dir": "right"` or `"left"`). Usually export `right` only and mirror in-engine (`flip_h`), unless asymmetric gear requires both `left` and `right`.
 - **Ground Shadow:** Usually `"shadow": false` in platformers so jump/fall sprites do not carry floating shadows in mid-air.
 - **Silhouette Readability:** Keep head/legs/weapons separated on jump/fall/attack poses so action frames read cleanly at high speed.
