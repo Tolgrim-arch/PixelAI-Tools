@@ -100,6 +100,14 @@ def review(frames: list[Canvas], names: list[str], checks: dict | None) -> None:
 def guide() -> str:
     cfg = profile()
     lines = [
+        "Original 16/32/64 sprites: use the creation contract documented in docs/original-small-sprites.md.",
+        "Create a blank recipe; never copy sample/output geometry or deliver a recolor without an explicit request.",
+        "Strict creation requires fresh:true, style:lineless, auto_pad:false and creation:{subject,appearance,lighting,grounded}.",
+        "Appearance is solid, flat, ethereal or emissive. Lighting is none or directional. Flat/ethereal/emissive require none.",
+        "Strict creation accepts drawing primitives and rejects preset generators, imports, profiles and automatic post/FX.",
+        "16px: silhouette and one identifying cue. 32px: pose and material planes. 64px: large masses, medium clusters, sparse accents.",
+        "Inspect silhouette, then focal features, then finished pixels at 1x. A ghost does not automatically need solid-object shading or a ground shadow.",
+        "The following legacy craft profile is a separate workflow; do not combine it with strict creation:",
         "# PixelBot Craft",
         f'Activate with "style_profile": "{PROFILE_ID}".',
         f'Default palette: {cfg["palette_name"]}. An explicit palette overrides it.',
