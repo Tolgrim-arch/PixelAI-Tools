@@ -431,6 +431,7 @@ def format_op_guide(op_name: str) -> str:
 
 def build_json_schema() -> dict[str, Any]:
     """Build a JSON Schema (draft-07) for PixelAI-Tools declarative JSON specs."""
+    from pixelai.creation import SCHEMA as CREATION_SCHEMA
     op_names = sorted(OP_SPECS)
     post_names = sorted(POST_OP_SPECS)
     palette_names = sorted(list_palettes())
@@ -442,6 +443,7 @@ def build_json_schema() -> dict[str, Any]:
         "properties": {
             "width": {"type": "integer", "minimum": 1},
             "height": {"type": "integer", "minimum": 1},
+            "creation": CREATION_SCHEMA,
             "asset_id": {"type": "string", "minLength": 1},
             "runtime": {"type": "object", "properties": {"regions_from_structure": {"const": "footprints"}},
                         "dependentRequired": {"regions_from_structure": ["derive"]},

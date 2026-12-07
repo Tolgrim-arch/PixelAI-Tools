@@ -46,6 +46,7 @@ For item and character flags, follow the [pixel fault review workflow](docs/reco
 - Findings give a place to look and a way to verify a proposed edit. Use **Review Map** to locate edge, isolated-pixel and alpha flags without marking the artwork. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
 
 ## Fresh generation and acceptance
+- For every new individual 16x16, 32x32 or 64x64 sprite, follow [original small sprites](docs/original-small-sprites.md) and include its `creation` contract. Read this workflow before choosing presets or effects. Never copy sample/output JSON geometry or recolor a previous subject unless the user explicitly requests that asset's variation.
 - For a new asset, write a new spec with `"fresh": true`; validate and render with `--fresh`. Do not import an old PNG, inherit an old spec, or copy a rejected design into a new deliverable. Existing files are references only unless the user requests editing an accepted asset.
 - Use a new explicit seed for a requested variation and compare silhouettes, not just colors. Keep rejected work separate and never present it as a new result.
 - Render UI at its final native `w`/`h`; preserve corner and border pixel thickness. A small panel stretched across a large container is a failed result.
@@ -68,7 +69,7 @@ Discover commands from the installed binary before choosing flags: `pixelai comm
    ```
 
 ## Aesthetic Standard (Mandatory)
-- **Default (`style: "ext_outline"`):** **Lineless Interior + 1px External Outline**. Internal surfaces use pure color planes, specular bevels (`bevel: true`), eave/ground shadows, and recessed depth (`recessed: true`) with **zero internal dark outlines**, wrapped in a 1px external silhouette outline.
+- **Original small sprites:** use `style: "lineless"` and explicitly draw any needed contour. Select lighting by material and subject; bevels, highlights and ground shadows are never a general finishing recipe. Follow the creation contract above.
 - **Pure Lineless (`--lineless` or `"style": "lineless"`):** Zero internal or external outlines.
 - **Forbidden:** Never use dark internal outlines.
 

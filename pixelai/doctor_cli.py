@@ -114,6 +114,9 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
     planned: List[str] = []
 
     src_skill = root / "SKILL.md"
+    creation_doc = root / "docs" / "original-small-sprites.md"
+    if creation_doc.exists():
+        planned.append(str(dest / "docs" / creation_doc.name))
     if src_skill.exists():
         planned.append(str(dest / "SKILL.md"))
 
@@ -134,6 +137,9 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
 
     if not dry_run:
         dest.mkdir(parents=True, exist_ok=True)
+        if creation_doc.exists():
+            (dest / "docs").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(creation_doc, dest / "docs" / creation_doc.name)
         if src_skill.exists():
             shutil.copy2(src_skill, dest / "SKILL.md")
         if rig_skill.exists():

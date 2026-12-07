@@ -1029,6 +1029,8 @@ def resolve_spec_paths(spec: dict[str, Any], base_dir: Path) -> dict[str, Any]:
 
 def _check_fresh(spec: dict[str, Any]) -> None:
     """Reject external asset reuse throughout a fresh generation spec."""
+    from pixelai.creation import check_creation
+    check_creation(spec)
     if "fresh" in spec and not isinstance(spec["fresh"], bool):
         raise ValueError("fresh must be a boolean")
     def visit(value, path):
