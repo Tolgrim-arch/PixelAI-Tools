@@ -23,8 +23,10 @@ requiere un borrador en `--against`) se describen en la ayuda y en las guías.
 
 ## Errores y archivos
 
-Las respuestas correctas del catálogo se emiten como JSON en stdout. Una
-llamada con `--json` y argumentos inválidos devuelve un JSON en stderr con
+Las respuestas correctas del catálogo se emiten como JSON en stdout. El
+catálogo incluye el contrato de salida y los códigos de retorno para que el
+agente no tenga que inferirlos desde texto. Una llamada con `--json` y
+argumentos inválidos devuelve un JSON en stderr con
 `error_code: "invalid_arguments"` y código de salida **2**; por ejemplo,
 omitir `--output` en una vista previa. Los fallos de una operación que ya
 empezó conservan el contrato de ese comando. En particular, una comparación

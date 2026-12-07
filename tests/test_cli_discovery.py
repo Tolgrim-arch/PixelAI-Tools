@@ -13,6 +13,9 @@ def test_catalog_lists_live_commands_without_running_them(capsys, tmp_path, monk
     assert main(["commands", "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["schema_version"] == 1 and result["program"] == "pixelai"
+    assert result["contract"]["exit_codes"] == {
+        "success": 0, "execution_error": 1, "invalid_arguments": 2,
+    }
     names = {node["name"] for node in result["command"]["commands"]}
     assert {"commands", "guide", "render", "workflow", "tilecheck"} <= names
     assert not list(tmp_path.iterdir())
@@ -60,7 +63,9 @@ def test_json_parser_error_is_stderr_only_and_human_output_is_unchanged(capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     problem = json.loads(captured.err)
-    assert problem["error_code"] == "invalid_arguments" and "--output" in problem["error"]
+    assert problem["error_code"] == "invalid_arguments"
+    assert problem["exit_code"] == 2 and problem["error_type"] == "ArgumentError"
+    assert problem["message"] == problem["error"] and "--output" in problem["message"]
     with pytest.raises(SystemExit) as human:
         main([*args])
     assert human.value.code == 2
@@ -80,6 +85,17 @@ def test_unknown_catalog_path_reports_available_commands(capsys):
     assert not capture.out
     problem = json.loads(capture.err)
     assert problem["ok"] is False and "not-a-subcommand" in problem["error"] and "preview" in problem["error"]
+
+
+def test_runtime_json_error_has_stable_machine_readable_envelope(capsys, tmp_path):
+    assert main(["render", str(tmp_path / "missing.json"), "-o", str(tmp_path / "out.png"), "--json"]) == 1
+    problem = json.loads(capsys.readouterr().err)
+    assert problem["ok"] is False
+    assert problem["schema_version"] == 1
+    assert problem["error_code"] == "execution_error"
+    assert problem["exit_code"] == 1
+    assert problem["error_type"] in {"FileNotFoundError", "OSError"}
+    assert problem["message"] == problem["error"]
 
 
 def test_installed_agent_workflow():

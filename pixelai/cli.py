@@ -1262,7 +1262,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pixelai.cli_discovery import parse_args
+    from pixelai.cli_discovery import json_error, parse_args
 
     parser = build_parser()
     args = parse_args(parser, argv)
@@ -1270,7 +1270,13 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError) as exc:
         if getattr(args, "json", False):
-            print(json.dumps({"ok": False, "command": args.command, "error": str(exc)}), file=sys.stderr)
+            print(json.dumps(json_error(
+                error_code=getattr(exc, "error_code", "execution_error"),
+                command=getattr(args, "command", "pixelai"),
+                message=str(exc),
+                exit_code=1,
+                error_type=type(exc).__name__,
+            ), ensure_ascii=True), file=sys.stderr)
         else:
             print(f"pixelai {args.command}: {exc}", file=sys.stderr)
         return 1
