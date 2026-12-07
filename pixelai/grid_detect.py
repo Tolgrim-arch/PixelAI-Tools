@@ -693,7 +693,7 @@ def detect_grid(
             offset_x=0.0,
             offset_y=0.0,
             consensus="forced",
-            confidence="high",
+            confidence="manual",
             detectors={},
         )
 
