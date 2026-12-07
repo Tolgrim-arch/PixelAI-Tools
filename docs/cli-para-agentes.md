@@ -33,6 +33,31 @@ empezó conservan el contrato de ese comando. En particular, una comparación
 de contorno puede devolver un informe y una lámina aun cuando falle el
 control. No interpretes un PNG escrito como una aprobación.
 
+## Planes reproducibles
+
+Para encadenar operaciones, guarda una lista de argumentos en un archivo JSON.
+Cada paso se valida con el mismo parser que ejecuta PixelAI:
+
+```json
+{
+  "schema_version": 1,
+  "steps": [
+    {"id": "catalog", "args": ["commands", "--json"]},
+    {"id": "render", "args": ["render", "spec.json", "-o", "out.png", "--json"]}
+  ]
+}
+```
+
+Valida el plan sin invocar comandos ni crear archivos:
+
+```sh
+pixelai pipeline plan.json --dry-run --json
+```
+
+Después ejecútalo y revisa `steps[*].ok`, `steps[*].exit_code` y
+`steps[*].result`. El ejecutor se detiene en el primer fallo, salvo que se
+indique `--continue-on-error`.
+
 Usa un arreglo de argumentos en lugar de un comando de shell concatenado.
 Prueba el flujo real con una salida nueva:
 
