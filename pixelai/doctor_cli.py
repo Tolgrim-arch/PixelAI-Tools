@@ -117,6 +117,10 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
     if src_skill.exists():
         planned.append(str(dest / "SKILL.md"))
 
+    rig_skill = root / "skills" / "pixelai-articulated-rig" / "SKILL.md"
+    if rig_skill.exists():
+        planned.append(str(dest / "skills" / "pixelai-articulated-rig" / "SKILL.md"))
+
     roles_dir = root / ".agents" / "roles"
     if roles_dir.exists():
         for rf in sorted(roles_dir.glob("*.md")):
@@ -130,6 +134,10 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
         dest.mkdir(parents=True, exist_ok=True)
         if src_skill.exists():
             shutil.copy2(src_skill, dest / "SKILL.md")
+        if rig_skill.exists():
+            rig_dest = dest / "skills" / "pixelai-articulated-rig"
+            rig_dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rig_skill, rig_dest / "SKILL.md")
         if roles_dir.exists():
             (dest / "roles").mkdir(parents=True, exist_ok=True)
             for rf in sorted(roles_dir.glob("*.md")):

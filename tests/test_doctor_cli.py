@@ -30,6 +30,7 @@ class TestDoctorAndInstallCLI(unittest.TestCase):
             rc = main(["install", "codex", "--target", str(target), "--json"])
             self.assertEqual(rc, 0)
             self.assertTrue((target / "SKILL.md").exists())
+            self.assertTrue((target / "skills" / "pixelai-articulated-rig" / "SKILL.md").exists())
             self.assertTrue((target / "roles" / "pixel-critic.md").exists())
             self.assertTrue((target / "hooks" / "inspect_nudge.py").exists())
 
