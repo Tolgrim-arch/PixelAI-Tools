@@ -135,6 +135,29 @@ class TestNormalizeCli(unittest.TestCase):
             with Image.open(out) as trimmed_im:
                 self.assertEqual(trimmed_im.size, (12, 12))
 
+    def test_pixel_size_is_an_alias_for_manual_step(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            src = td / "source.png"
+            out = td / "native.png"
+            Image.new("RGBA", (12, 8), (255, 0, 0, 255)).save(src)
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "pixelai", "normalize",
+                    str(src), "--pixel-size", "2", "-o", str(out), "--json",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["step_x"], 2.0)
+            self.assertEqual(payload["step_y"], 2.0)
+            self.assertEqual(payload["cols"], 6)
+            self.assertEqual(payload["rows"], 4)
+            self.assertTrue(out.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

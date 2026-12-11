@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "asset_id": "goblin_salvaje",
+  "texture": "goblin-idle.png",
+  "frames": [
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle",
+      "id": "0",
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 580
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle",
+      "id": "1",
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 180
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle",
+      "id": "2",
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 230
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle",
+      "id": "3",
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 490
+    },
+    {
+      "pivot": [
+        12,
+        30
+      ],
+      "sort_origin": [
+        12,
+        30
+      ],
+      "ground_anchor": [
+        12,
+        30
+      ],
+      "view": "side_right",
+      "action": "idle",
+      "id": "4",
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ],
+      "duration_ms": 120
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "loop": true
+    }
+  },
+  "transitions": [],
+  "texture_sha256": "a64144def06621989f39b9650a424ac26d311725a91d296b2167a325900e5052"
+}

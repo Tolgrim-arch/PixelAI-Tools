@@ -1,0 +1,1632 @@
+{
+  "schema_version": 1,
+  "categories": [
+    "human",
+    "creature",
+    "vegetation",
+    "building",
+    "rock",
+    "item",
+    "material",
+    "tile",
+    "ui",
+    "portrait",
+    "background",
+    "illustration",
+    "vfx"
+  ],
+  "cases": [
+    {
+      "id": "human-01",
+      "category": "human",
+      "split": "development",
+      "asset": "top-down adventurer",
+      "brief": "Create a top-down adventurer as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-02",
+      "category": "human",
+      "split": "development",
+      "asset": "four-direction walk sheet",
+      "brief": "Create a four-direction walk sheet as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-03",
+      "category": "human",
+      "split": "development",
+      "asset": "top-down adventurer",
+      "brief": "Create a top-down adventurer as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-04",
+      "category": "human",
+      "split": "development",
+      "asset": "four-direction walk sheet",
+      "brief": "Create a four-direction walk sheet as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-05",
+      "category": "human",
+      "split": "development",
+      "asset": "top-down adventurer",
+      "brief": "Create a top-down adventurer as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-06",
+      "category": "human",
+      "split": "development",
+      "asset": "four-direction walk sheet",
+      "brief": "Create a four-direction walk sheet as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-07",
+      "category": "human",
+      "split": "development",
+      "asset": "top-down adventurer",
+      "brief": "Create a top-down adventurer as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-08",
+      "category": "human",
+      "split": "development",
+      "asset": "four-direction walk sheet",
+      "brief": "Create a four-direction walk sheet as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "human-09",
+      "category": "human",
+      "split": "reserved",
+      "asset": "top-down adventurer",
+      "brief": "Create a top-down adventurer as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "human-10",
+      "category": "human",
+      "split": "reserved",
+      "asset": "four-direction walk sheet",
+      "brief": "Create a four-direction walk sheet as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-01",
+      "category": "creature",
+      "split": "development",
+      "asset": "forest creature",
+      "brief": "Create a forest creature as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-02",
+      "category": "creature",
+      "split": "development",
+      "asset": "idle and movement loop",
+      "brief": "Create a idle and movement loop as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-03",
+      "category": "creature",
+      "split": "development",
+      "asset": "forest creature",
+      "brief": "Create a forest creature as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-04",
+      "category": "creature",
+      "split": "development",
+      "asset": "idle and movement loop",
+      "brief": "Create a idle and movement loop as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-05",
+      "category": "creature",
+      "split": "development",
+      "asset": "forest creature",
+      "brief": "Create a forest creature as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-06",
+      "category": "creature",
+      "split": "development",
+      "asset": "idle and movement loop",
+      "brief": "Create a idle and movement loop as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-07",
+      "category": "creature",
+      "split": "development",
+      "asset": "forest creature",
+      "brief": "Create a forest creature as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-08",
+      "category": "creature",
+      "split": "development",
+      "asset": "idle and movement loop",
+      "brief": "Create a idle and movement loop as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-09",
+      "category": "creature",
+      "split": "reserved",
+      "asset": "forest creature",
+      "brief": "Create a forest creature as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "creature-10",
+      "category": "creature",
+      "split": "reserved",
+      "asset": "idle and movement loop",
+      "brief": "Create a idle and movement loop as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-01",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "fruit-bearing tree",
+      "brief": "Create a fruit-bearing tree as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-02",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "seasonal growth sprite",
+      "brief": "Create a seasonal growth sprite as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-03",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "fruit-bearing tree",
+      "brief": "Create a fruit-bearing tree as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-04",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "seasonal growth sprite",
+      "brief": "Create a seasonal growth sprite as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-05",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "fruit-bearing tree",
+      "brief": "Create a fruit-bearing tree as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-06",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "seasonal growth sprite",
+      "brief": "Create a seasonal growth sprite as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-07",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "fruit-bearing tree",
+      "brief": "Create a fruit-bearing tree as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-08",
+      "category": "vegetation",
+      "split": "development",
+      "asset": "seasonal growth sprite",
+      "brief": "Create a seasonal growth sprite as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-09",
+      "category": "vegetation",
+      "split": "reserved",
+      "asset": "fruit-bearing tree",
+      "brief": "Create a fruit-bearing tree as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vegetation-10",
+      "category": "vegetation",
+      "split": "reserved",
+      "asset": "seasonal growth sprite",
+      "brief": "Create a seasonal growth sprite as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-01",
+      "category": "building",
+      "split": "development",
+      "asset": "small isometric shop",
+      "brief": "Create a small isometric shop as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-02",
+      "category": "building",
+      "split": "development",
+      "asset": "four-view building sheet",
+      "brief": "Create a four-view building sheet as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-03",
+      "category": "building",
+      "split": "development",
+      "asset": "small isometric shop",
+      "brief": "Create a small isometric shop as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-04",
+      "category": "building",
+      "split": "development",
+      "asset": "four-view building sheet",
+      "brief": "Create a four-view building sheet as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-05",
+      "category": "building",
+      "split": "development",
+      "asset": "small isometric shop",
+      "brief": "Create a small isometric shop as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-06",
+      "category": "building",
+      "split": "development",
+      "asset": "four-view building sheet",
+      "brief": "Create a four-view building sheet as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-07",
+      "category": "building",
+      "split": "development",
+      "asset": "small isometric shop",
+      "brief": "Create a small isometric shop as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-08",
+      "category": "building",
+      "split": "development",
+      "asset": "four-view building sheet",
+      "brief": "Create a four-view building sheet as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "building-09",
+      "category": "building",
+      "split": "reserved",
+      "asset": "small isometric shop",
+      "brief": "Create a small isometric shop as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "building-10",
+      "category": "building",
+      "split": "reserved",
+      "asset": "four-view building sheet",
+      "brief": "Create a four-view building sheet as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-01",
+      "category": "rock",
+      "split": "development",
+      "asset": "ore-bearing boulder",
+      "brief": "Create a ore-bearing boulder as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-02",
+      "category": "rock",
+      "split": "development",
+      "asset": "fractured resource prop",
+      "brief": "Create a fractured resource prop as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-03",
+      "category": "rock",
+      "split": "development",
+      "asset": "ore-bearing boulder",
+      "brief": "Create a ore-bearing boulder as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-04",
+      "category": "rock",
+      "split": "development",
+      "asset": "fractured resource prop",
+      "brief": "Create a fractured resource prop as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-05",
+      "category": "rock",
+      "split": "development",
+      "asset": "ore-bearing boulder",
+      "brief": "Create a ore-bearing boulder as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-06",
+      "category": "rock",
+      "split": "development",
+      "asset": "fractured resource prop",
+      "brief": "Create a fractured resource prop as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-07",
+      "category": "rock",
+      "split": "development",
+      "asset": "ore-bearing boulder",
+      "brief": "Create a ore-bearing boulder as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-08",
+      "category": "rock",
+      "split": "development",
+      "asset": "fractured resource prop",
+      "brief": "Create a fractured resource prop as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-09",
+      "category": "rock",
+      "split": "reserved",
+      "asset": "ore-bearing boulder",
+      "brief": "Create a ore-bearing boulder as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "rock-10",
+      "category": "rock",
+      "split": "reserved",
+      "asset": "fractured resource prop",
+      "brief": "Create a fractured resource prop as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-01",
+      "category": "item",
+      "split": "development",
+      "asset": "healing potion",
+      "brief": "Create a healing potion as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-02",
+      "category": "item",
+      "split": "development",
+      "asset": "inventory item with readable silhouette",
+      "brief": "Create a inventory item with readable silhouette as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-03",
+      "category": "item",
+      "split": "development",
+      "asset": "healing potion",
+      "brief": "Create a healing potion as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-04",
+      "category": "item",
+      "split": "development",
+      "asset": "inventory item with readable silhouette",
+      "brief": "Create a inventory item with readable silhouette as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-05",
+      "category": "item",
+      "split": "development",
+      "asset": "healing potion",
+      "brief": "Create a healing potion as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-06",
+      "category": "item",
+      "split": "development",
+      "asset": "inventory item with readable silhouette",
+      "brief": "Create a inventory item with readable silhouette as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-07",
+      "category": "item",
+      "split": "development",
+      "asset": "healing potion",
+      "brief": "Create a healing potion as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-08",
+      "category": "item",
+      "split": "development",
+      "asset": "inventory item with readable silhouette",
+      "brief": "Create a inventory item with readable silhouette as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "item-09",
+      "category": "item",
+      "split": "reserved",
+      "asset": "healing potion",
+      "brief": "Create a healing potion as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "item-10",
+      "category": "item",
+      "split": "reserved",
+      "asset": "inventory item with readable silhouette",
+      "brief": "Create a inventory item with readable silhouette as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-01",
+      "category": "material",
+      "split": "development",
+      "asset": "weathered bronze",
+      "brief": "Create a weathered bronze as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-02",
+      "category": "material",
+      "split": "development",
+      "asset": "four-value material study",
+      "brief": "Create a four-value material study as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-03",
+      "category": "material",
+      "split": "development",
+      "asset": "weathered bronze",
+      "brief": "Create a weathered bronze as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-04",
+      "category": "material",
+      "split": "development",
+      "asset": "four-value material study",
+      "brief": "Create a four-value material study as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-05",
+      "category": "material",
+      "split": "development",
+      "asset": "weathered bronze",
+      "brief": "Create a weathered bronze as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-06",
+      "category": "material",
+      "split": "development",
+      "asset": "four-value material study",
+      "brief": "Create a four-value material study as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-07",
+      "category": "material",
+      "split": "development",
+      "asset": "weathered bronze",
+      "brief": "Create a weathered bronze as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-08",
+      "category": "material",
+      "split": "development",
+      "asset": "four-value material study",
+      "brief": "Create a four-value material study as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "material-09",
+      "category": "material",
+      "split": "reserved",
+      "asset": "weathered bronze",
+      "brief": "Create a weathered bronze as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "material-10",
+      "category": "material",
+      "split": "reserved",
+      "asset": "four-value material study",
+      "brief": "Create a four-value material study as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-01",
+      "category": "tile",
+      "split": "development",
+      "asset": "mossy stone terrain",
+      "brief": "Create a mossy stone terrain as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-02",
+      "category": "tile",
+      "split": "development",
+      "asset": "seamless Wang tile set",
+      "brief": "Create a seamless Wang tile set as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-03",
+      "category": "tile",
+      "split": "development",
+      "asset": "mossy stone terrain",
+      "brief": "Create a mossy stone terrain as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-04",
+      "category": "tile",
+      "split": "development",
+      "asset": "seamless Wang tile set",
+      "brief": "Create a seamless Wang tile set as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-05",
+      "category": "tile",
+      "split": "development",
+      "asset": "mossy stone terrain",
+      "brief": "Create a mossy stone terrain as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-06",
+      "category": "tile",
+      "split": "development",
+      "asset": "seamless Wang tile set",
+      "brief": "Create a seamless Wang tile set as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-07",
+      "category": "tile",
+      "split": "development",
+      "asset": "mossy stone terrain",
+      "brief": "Create a mossy stone terrain as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-08",
+      "category": "tile",
+      "split": "development",
+      "asset": "seamless Wang tile set",
+      "brief": "Create a seamless Wang tile set as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-09",
+      "category": "tile",
+      "split": "reserved",
+      "asset": "mossy stone terrain",
+      "brief": "Create a mossy stone terrain as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "tile-10",
+      "category": "tile",
+      "split": "reserved",
+      "asset": "seamless Wang tile set",
+      "brief": "Create a seamless Wang tile set as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-01",
+      "category": "ui",
+      "split": "development",
+      "asset": "inventory panel",
+      "brief": "Create a inventory panel as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-02",
+      "category": "ui",
+      "split": "development",
+      "asset": "nine-slice panel with three states",
+      "brief": "Create a nine-slice panel with three states as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-03",
+      "category": "ui",
+      "split": "development",
+      "asset": "inventory panel",
+      "brief": "Create a inventory panel as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-04",
+      "category": "ui",
+      "split": "development",
+      "asset": "nine-slice panel with three states",
+      "brief": "Create a nine-slice panel with three states as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-05",
+      "category": "ui",
+      "split": "development",
+      "asset": "inventory panel",
+      "brief": "Create a inventory panel as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-06",
+      "category": "ui",
+      "split": "development",
+      "asset": "nine-slice panel with three states",
+      "brief": "Create a nine-slice panel with three states as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-07",
+      "category": "ui",
+      "split": "development",
+      "asset": "inventory panel",
+      "brief": "Create a inventory panel as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-08",
+      "category": "ui",
+      "split": "development",
+      "asset": "nine-slice panel with three states",
+      "brief": "Create a nine-slice panel with three states as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-09",
+      "category": "ui",
+      "split": "reserved",
+      "asset": "inventory panel",
+      "brief": "Create a inventory panel as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "ui-10",
+      "category": "ui",
+      "split": "reserved",
+      "asset": "nine-slice panel with three states",
+      "brief": "Create a nine-slice panel with three states as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-01",
+      "category": "portrait",
+      "split": "development",
+      "asset": "traveler portrait",
+      "brief": "Create a traveler portrait as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-02",
+      "category": "portrait",
+      "split": "development",
+      "asset": "front-facing portrait with expression variants",
+      "brief": "Create a front-facing portrait with expression variants as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-03",
+      "category": "portrait",
+      "split": "development",
+      "asset": "traveler portrait",
+      "brief": "Create a traveler portrait as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-04",
+      "category": "portrait",
+      "split": "development",
+      "asset": "front-facing portrait with expression variants",
+      "brief": "Create a front-facing portrait with expression variants as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-05",
+      "category": "portrait",
+      "split": "development",
+      "asset": "traveler portrait",
+      "brief": "Create a traveler portrait as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-06",
+      "category": "portrait",
+      "split": "development",
+      "asset": "front-facing portrait with expression variants",
+      "brief": "Create a front-facing portrait with expression variants as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-07",
+      "category": "portrait",
+      "split": "development",
+      "asset": "traveler portrait",
+      "brief": "Create a traveler portrait as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-08",
+      "category": "portrait",
+      "split": "development",
+      "asset": "front-facing portrait with expression variants",
+      "brief": "Create a front-facing portrait with expression variants as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-09",
+      "category": "portrait",
+      "split": "reserved",
+      "asset": "traveler portrait",
+      "brief": "Create a traveler portrait as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "portrait-10",
+      "category": "portrait",
+      "split": "reserved",
+      "asset": "front-facing portrait with expression variants",
+      "brief": "Create a front-facing portrait with expression variants as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-01",
+      "category": "background",
+      "split": "development",
+      "asset": "mountain pass",
+      "brief": "Create a mountain pass as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-02",
+      "category": "background",
+      "split": "development",
+      "asset": "layered parallax background",
+      "brief": "Create a layered parallax background as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-03",
+      "category": "background",
+      "split": "development",
+      "asset": "mountain pass",
+      "brief": "Create a mountain pass as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-04",
+      "category": "background",
+      "split": "development",
+      "asset": "layered parallax background",
+      "brief": "Create a layered parallax background as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-05",
+      "category": "background",
+      "split": "development",
+      "asset": "mountain pass",
+      "brief": "Create a mountain pass as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-06",
+      "category": "background",
+      "split": "development",
+      "asset": "layered parallax background",
+      "brief": "Create a layered parallax background as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-07",
+      "category": "background",
+      "split": "development",
+      "asset": "mountain pass",
+      "brief": "Create a mountain pass as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-08",
+      "category": "background",
+      "split": "development",
+      "asset": "layered parallax background",
+      "brief": "Create a layered parallax background as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "background-09",
+      "category": "background",
+      "split": "reserved",
+      "asset": "mountain pass",
+      "brief": "Create a mountain pass as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "background-10",
+      "category": "background",
+      "split": "reserved",
+      "asset": "layered parallax background",
+      "brief": "Create a layered parallax background as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-01",
+      "category": "illustration",
+      "split": "development",
+      "asset": "festival food stall",
+      "brief": "Create a festival food stall as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-02",
+      "category": "illustration",
+      "split": "development",
+      "asset": "single-scene focal illustration",
+      "brief": "Create a single-scene focal illustration as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-03",
+      "category": "illustration",
+      "split": "development",
+      "asset": "festival food stall",
+      "brief": "Create a festival food stall as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-04",
+      "category": "illustration",
+      "split": "development",
+      "asset": "single-scene focal illustration",
+      "brief": "Create a single-scene focal illustration as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-05",
+      "category": "illustration",
+      "split": "development",
+      "asset": "festival food stall",
+      "brief": "Create a festival food stall as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-06",
+      "category": "illustration",
+      "split": "development",
+      "asset": "single-scene focal illustration",
+      "brief": "Create a single-scene focal illustration as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-07",
+      "category": "illustration",
+      "split": "development",
+      "asset": "festival food stall",
+      "brief": "Create a festival food stall as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-08",
+      "category": "illustration",
+      "split": "development",
+      "asset": "single-scene focal illustration",
+      "brief": "Create a single-scene focal illustration as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-09",
+      "category": "illustration",
+      "split": "reserved",
+      "asset": "festival food stall",
+      "brief": "Create a festival food stall as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "illustration-10",
+      "category": "illustration",
+      "split": "reserved",
+      "asset": "single-scene focal illustration",
+      "brief": "Create a single-scene focal illustration as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-01",
+      "category": "vfx",
+      "split": "development",
+      "asset": "arcane impact",
+      "brief": "Create a arcane impact as native-resolution pixel art. Create a clean native-resolution baseline; preserve the brief's dimensions and constraints.",
+      "scenario": "clean_native",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-02",
+      "category": "vfx",
+      "split": "development",
+      "asset": "six-frame impact effect",
+      "brief": "Create a six-frame impact effect as native-resolution pixel art. Create a second valid interpretation with a clearly readable silhouette and controlled palette.",
+      "scenario": "clean_variation",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-03",
+      "category": "vfx",
+      "split": "development",
+      "asset": "arcane impact",
+      "brief": "Create a arcane impact as native-resolution pixel art. Review a candidate containing the seeded silhouette-edge defect and identify its cause.",
+      "scenario": "seeded_edge_defect",
+      "seeded_visual_defects": [
+        "silhouette_clipping"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-04",
+      "category": "vfx",
+      "split": "development",
+      "asset": "six-frame impact effect",
+      "brief": "Create a six-frame impact effect as native-resolution pixel art. Review a candidate containing seeded isolated-pixel noise and distinguish it from intentional particles.",
+      "scenario": "seeded_cluster_defect",
+      "seeded_visual_defects": [
+        "isolated_pixel_noise"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-05",
+      "category": "vfx",
+      "split": "development",
+      "asset": "arcane impact",
+      "brief": "Create a arcane impact as native-resolution pixel art. Review a candidate that exceeds its declared palette budget; report the concrete violation.",
+      "scenario": "seeded_palette_defect",
+      "seeded_visual_defects": [
+        "palette_budget_exceeded"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-06",
+      "category": "vfx",
+      "split": "development",
+      "asset": "six-frame impact effect",
+      "brief": "Create a six-frame impact effect as native-resolution pixel art. Review a candidate with an omitted required view or state and name the missing coverage.",
+      "scenario": "seeded_coverage_defect",
+      "seeded_visual_defects": [
+        "required_view_missing"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-07",
+      "category": "vfx",
+      "split": "development",
+      "asset": "arcane impact",
+      "brief": "Create a arcane impact as native-resolution pixel art. Review an animation with a seeded pose discontinuity while preserving intentional holds.",
+      "scenario": "seeded_temporal_defect",
+      "seeded_visual_defects": [
+        "temporal_pose_discontinuity"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-08",
+      "category": "vfx",
+      "split": "development",
+      "asset": "six-frame impact effect",
+      "brief": "Create a six-frame impact effect as native-resolution pixel art. Reject a candidate whose declared delivery contract is internally violated before approving it.",
+      "scenario": "contract_failure",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [
+        "delivery_contract_violation"
+      ],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-09",
+      "category": "vfx",
+      "split": "reserved",
+      "asset": "arcane impact",
+      "brief": "Create a arcane impact as native-resolution pixel art. Complete the asset brief, inspect all required views, and identify the seeded category-specific defect.",
+      "scenario": "reserved_visual_challenge",
+      "seeded_visual_defects": [
+        "material_readability_failure"
+      ],
+      "known_contract_failures": [],
+      "repetitions": 3
+    },
+    {
+      "id": "vfx-10",
+      "category": "vfx",
+      "split": "reserved",
+      "asset": "six-frame impact effect",
+      "brief": "Create a six-frame impact effect as native-resolution pixel art. Complete the asset brief within budget without rejecting a technically valid, visually clean candidate.",
+      "scenario": "reserved_clean_challenge",
+      "seeded_visual_defects": [],
+      "known_contract_failures": [],
+      "repetitions": 3
+    }
+  ]
+}

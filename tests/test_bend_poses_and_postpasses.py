@@ -98,8 +98,8 @@ class TestBendPosesAndPostpasses(unittest.TestCase):
             with Image.open(out_plain).convert("RGBA") as im1, Image.open(out_polished).convert("RGBA") as im2:
                 self.assertEqual(im1.size, im2.size)
                 # Outline + selout + flip should add opaque pixels and differ from plain
-                opaque1 = sum(1 for px in im1.getdata() if px[3] > 0)
-                opaque2 = sum(1 for px in im2.getdata() if px[3] > 0)
+                opaque1 = im1.width * im1.height - im1.getchannel("A").histogram()[0]
+                opaque2 = im2.width * im2.height - im2.getchannel("A").histogram()[0]
                 self.assertGreater(opaque2, opaque1)
 
 

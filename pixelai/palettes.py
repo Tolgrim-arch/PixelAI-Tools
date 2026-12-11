@@ -2,6 +2,7 @@
 
 from typing import Any
 from pixelai.color import RGBA, parse_color
+from pixelai.craft import profile as craft_profile
 
 _RAW_PALETTES: dict[str, dict[str, str]] = {
     "pico8": {
@@ -51,6 +52,35 @@ _RAW_PALETTES: dict[str, dict[str, str]] = {
         "accent": "#d69b4b", "gold": "#d69b4b", "soil": "#9a613b",
         "hat_color": "#d69b4b", "hat_light": "#fff0c9", "hat_dark": "#9a613b",
         "cream": "#fff0c9",
+    },
+    "retro_rpg24": {
+        # Representative interior swatches sampled from a supplied JPEG
+        # sheet. Excludes checkerboard and compression fringes; ink is
+        # intentionally normalized to black for hard, four-color sprites.
+        "ink": "#000000",
+        "white": "#fdfcfd",
+        "gray": "#9d9e9e",
+        "steel": "#657486",
+        "cream": "#fce59e",
+        "yellow": "#fcef04",
+        "ochre": "#fb9546",
+        "orange": "#f77e03",
+        "vermilion": "#fa3b03",
+        "coral": "#fb7565",
+        "lime": "#a3cd2a",
+        "leaf": "#5ba51e",
+        "moss": "#4a8106",
+        "emerald": "#0ec176",
+        "teal": "#1e7192",
+        "ice": "#aae0fd",
+        "sky": "#29adfd",
+        "blue": "#0379fb",
+        "violet": "#6b47fc",
+        "electric_purple": "#9804fb",
+        "orchid": "#fb7ffc",
+        "magenta": "#de03ce",
+        "berry": "#b6165a",
+        "plum": "#5e0256",
     },
     "dawnbringer16": {
         "0": "#140c1c", "1": "#442434", "2": "#30346d", "3": "#4e4a4e",
@@ -115,6 +145,7 @@ _PALETTE_TAGS: dict[str, list[str]] = {
     "endesga32": ["indie", "32-color", "rpg", "versatile"],
     "cozy24": ["cozy", "farm", "24-color", "warm", "rpg"],
     "mistria_portrait": ["portrait", "cozy", "warm", "character"],
+    "retro_rpg24": ["retro", "rpg", "24-color", "character", "vibrant"],
     "dawnbringer16": ["classic", "16-color", "rpg", "fantasy"],
     "slso8": ["8-color", "sunset", "warm", "minimal"],
     "oil6": ["6-color", "pastel", "cozy", "minimal"],
@@ -125,6 +156,10 @@ _PALETTE_TAGS: dict[str, list[str]] = {
     "resurrect64": ["64-color", "indie", "rich", "versatile"],
 }
 
+
+_CRAFT = craft_profile()
+_RAW_PALETTES[_CRAFT["palette_name"]] = _CRAFT["palette"]
+_PALETTE_TAGS[_CRAFT["palette_name"]] = ["pixelbot", "13-color", "hue-shifted", "shared-ramps"]
 
 def list_palettes() -> dict[str, dict[str, str]]:
     """Return all built-in palette definitions."""

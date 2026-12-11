@@ -26,10 +26,16 @@ class TestDoctorAndInstallCLI(unittest.TestCase):
             dry = install_agent_config("codex", target_override=str(target), dry_run=True)
             self.assertTrue(dry["ok"])
             self.assertFalse(target.exists())
+            standalone = target.parent / "pixelai-articulated-rig" / "SKILL.md"
+            self.assertIn(str(standalone), dry["files"])
+            self.assertFalse(standalone.exists())
 
             rc = main(["install", "codex", "--target", str(target), "--json"])
             self.assertEqual(rc, 0)
             self.assertTrue((target / "SKILL.md").exists())
+            self.assertTrue((target / "docs" / "original-small-sprites.md").exists())
+            self.assertTrue((target / "skills" / "pixelai-articulated-rig" / "SKILL.md").exists())
+            self.assertEqual(standalone.read_bytes(), (target / "skills" / "pixelai-articulated-rig" / "SKILL.md").read_bytes())
             self.assertTrue((target / "roles" / "pixel-critic.md").exists())
             self.assertTrue((target / "hooks" / "inspect_nudge.py").exists())
 

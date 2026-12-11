@@ -18,7 +18,7 @@ Decouples structural placement from color fidelity:
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from PIL import Image
 
@@ -34,8 +34,20 @@ def _median_int(values: list[int]) -> int:
     return (values[mid - 1] + values[mid]) // 2
 
 
+def _edge_strength(raw: bytes, first: int, second: int) -> float:
+    """Measure visible color and coverage changes across adjacent pixels."""
+    a = raw[first + 3] / 255.0
+    b = raw[second + 3] / 255.0
+    return (
+        0.299 * abs(raw[first] * a - raw[second] * b)
+        + 0.587 * abs(raw[first + 1] * a - raw[second + 1] * b)
+        + 0.114 * abs(raw[first + 2] * a - raw[second + 2] * b)
+        + 255.0 * abs(a - b)
+    )
+
+
 def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
-    """Compute 1D |d1| luminance gradient profile summed across the orthogonal axis.
+    """Compute visible color and alpha edge energy along one axis.
 
     For axis == 'x', returns length (w - 1) where index i is the boundary energy
     between column i and column i + 1 (cut position i + 1).
@@ -53,14 +65,9 @@ def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
         y_step = max(1, h // 256)
         for y in range(0, h, y_step):
             base = y * stride
-            a0 = raw[base + 3] / 255.0
-            prev = (0.299 * raw[base] + 0.587 * raw[base + 1] + 0.114 * raw[base + 2]) * a0
             for x in range(1, w):
                 i = base + x * 4
-                a = raw[i + 3] / 255.0
-                cur = (0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2]) * a
-                prof[x - 1] += abs(cur - prev)
-                prev = cur
+                prof[x - 1] += _edge_strength(raw, i - 4, i)
         return prof
 
     if h < 2:
@@ -68,15 +75,9 @@ def _axis_gradient_profile(rgba: Image.Image, axis: str) -> list[float]:
     prof = [0.0] * (h - 1)
     x_step = max(1, w // 256)
     for x in range(0, w, x_step):
-        i0 = x * 4
-        a0 = raw[i0 + 3] / 255.0
-        prev = (0.299 * raw[i0] + 0.587 * raw[i0 + 1] + 0.114 * raw[i0 + 2]) * a0
         for y in range(1, h):
             i = y * stride + x * 4
-            a = raw[i + 3] / 255.0
-            cur = (0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2]) * a
-            prof[y - 1] += abs(cur - prev)
-            prev = cur
+            prof[y - 1] += _edge_strength(raw, i - stride, i)
     return prof
 
 
@@ -105,9 +106,9 @@ def compute_snapped_cuts(
 ) -> list[int]:
     """Return n_cells + 1 cut positions snapped to local gradient maxima.
 
-    Each interior cut targets `offset + k * step` and snaps to the strongest
-    gradient boundary within `+/- step * snap_ratio`, while enforcing a minimum
-    cell width (`0.55 * step`) so slivers and tear lines cannot form.
+    Each interior cut searches near the expected lattice position, carrying
+    forward only shifts backed by a visible edge. This follows gradual drift
+    while enforcing a minimum cell width so slivers cannot form.
     """
     if n_cells <= 1 or step < 2.0 or not profile:
         return _uniform_cuts(step, offset, extent, n_cells)
@@ -125,9 +126,11 @@ def compute_snapped_cuts(
     first = offset % step
     base = first if first >= 0.5 * step else first + step
     prev = 0
+    drift = 0.0
 
     for k in range(1, n_cells):
-        target = int(round(base + (k - 1) * step))
+        nominal = base + (k - 1) * step
+        target = int(round(nominal + drift))
         remaining = n_cells - k
         lo = max(prev + min_gap, target - rad, 1)
         hi = min(extent - remaining, target + rad, extent - 1)
@@ -150,6 +153,7 @@ def compute_snapped_cuts(
 
         if best_val >= min_peak:
             cuts[k] = best_c
+            drift = best_c - nominal
         else:
             cuts[k] = max(lo, min(hi, target))
         prev = cuts[k]
@@ -198,8 +202,10 @@ def two_stage_reconstruct(
             - 'mode': center-weighted mean of winning-label pixels.
             - 'center': prefers the crisp center pixel on high-variance detail
               cells, falling back to median on flat cells.
+            - 'majority': selects the most frequent original color among pixels
+              in the winning structural region, weighted toward the cell center.
     """
-    if color_mode not in ("median", "mode", "center"):
+    if color_mode not in ("median", "mode", "center", "majority"):
         raise ValueError(f"Unsupported color_mode: {color_mode!r}")
 
     rgba = img.convert("RGBA")
@@ -324,6 +330,12 @@ def two_stage_reconstruct(
                 g_m = _median_int([c[1] for c in orig_samples])
                 b_m = _median_int([c[2] for c in orig_samples])
                 dst_px[gx, gy] = (r_m, g_m, b_m, 255)
+            elif color_mode == "majority":
+                color_weights: dict[tuple[int, int, int], float] = defaultdict(float)
+                for r, g, b, weight in orig_samples:
+                    color_weights[(r, g, b)] += weight
+                winner = max(color_weights, key=lambda color: (color_weights[color], color))
+                dst_px[gx, gy] = (*winner, 255)
             elif color_mode == "mode":
                 w_tot = sum(c[3] for c in orig_samples)
                 if w_tot > 0.0:
@@ -398,92 +410,90 @@ def render_grid_overlay(
     return rgb
 
 
+def flat_background_mask(
+    rgba: Image.Image,
+    *,
+    tolerance: float = 22.0,
+    conservative: bool = False,
+) -> tuple[tuple[int, int, int] | None, bytearray]:
+    """Find an outer flat color and its four-connected pixels on an RGBA image.
+
+    Conservative mode requires opaque agreement on every side, so a crop
+    through a shaded scene is less likely to be mistaken for a backdrop.
+    """
+    w, h = rgba.size
+    if w < 3 or h < 3 or tolerance <= 0.0:
+        return None, bytearray()
+
+    src_px = rgba.load()
+    sides = (
+        [(x, 0) for x in range(w)], [(x, h - 1) for x in range(w)],
+        [(0, y) for y in range(1, h - 1)], [(w - 1, y) for y in range(1, h - 1)],
+    )
+    border = [xy for side in sides for xy in side]
+    min_alpha = 255 if conservative else 128
+    samples = [src_px[xy][:3] for xy in border if src_px[xy][3] >= min_alpha]
+    if len(samples) < max(4, int(len(border) * .60)):
+        return None, bytearray()
+    r0, g0, b0 = bg = tuple(_median_int([c[i] for c in samples]) for i in range(3))
+
+    def matches(pixel, limit):
+        r, g, b, a = pixel
+        return a >= min_alpha and (r - r0)**2 + (g - g0)**2 + (b - b0)**2 <= limit
+
+    if conservative:
+        if any(3 * sum(matches(src_px[xy], 144) for xy in side) < 2 * len(side) for side in sides):
+            return None, bytearray()
+    elif sum((r - r0)**2 + (g - g0)**2 + (b - b0)**2 <= 144
+             for r, g, b in samples) < int(len(samples) * .60):
+        return None, bytearray()
+
+    tol_sq = tolerance * tolerance
+    mask = bytearray(w * h)
+    queue = deque()
+
+    def enqueue(x, y):
+        idx = y * w + x
+        if not mask[idx] and matches(src_px[x, y], tol_sq):
+            mask[idx] = 255
+            queue.append((x, y))
+
+    for x, y in border:
+        enqueue(x, y)
+    while queue:
+        x, y = queue.popleft()
+        if x:
+            enqueue(x - 1, y)
+        if x + 1 < w:
+            enqueue(x + 1, y)
+        if y:
+            enqueue(x, y - 1)
+        if y + 1 < h:
+            enqueue(x, y + 1)
+    return bg, mask
+
+
 def clean_flat_background(
     img: Image.Image,
     *,
     tolerance: float = 22.0,
     remove_bg: bool = False,
 ) -> tuple[Image.Image, tuple[int, int, int] | None, int]:
-    """Eliminate JPEG ringing and anti-aliasing halos on a flat solid background.
-
-    Detects whether the outer 1px border of ``img`` is dominated by a single
-    flat color. If so, flood-fills inward from the border across all pixels
-    within ``tolerance`` (RGB Euclidean distance) of that background color,
-    snapping every halo/ringing pixel to the exact clean background color
-    (or full transparency if ``remove_bg=True``) without touching interior
-    sprite shading.
-
-    Returns ``(cleaned_image, detected_bg_rgb_or_None, pixels_cleaned)``.
-    """
-    rgba = img.convert("RGBA")
-    w, h = rgba.size
-    if w < 3 or h < 3 or tolerance <= 0.0:
-        return rgba, None, 0
-
-    src_px = rgba.load()
-    border_coords: list[tuple[int, int]] = []
-    for x in range(w):
-        border_coords.append((x, 0))
-        border_coords.append((x, h - 1))
-    for y in range(1, h - 1):
-        border_coords.append((0, y))
-        border_coords.append((w - 1, y))
-
-    opaque_border: list[tuple[int, int, int]] = []
-    for bx, by in border_coords:
-        r, g, b, a = src_px[bx, by]
-        if a >= 128:
-            opaque_border.append((r, g, b))
-
-    if len(opaque_border) < max(4, int(len(border_coords) * 0.60)):
-        return rgba, None, 0
-
-    bg_r = _median_int([c[0] for c in opaque_border])
-    bg_g = _median_int([c[1] for c in opaque_border])
-    bg_b = _median_int([c[2] for c in opaque_border])
-    bg_rgb = (bg_r, bg_g, bg_b)
-
-    border_match = sum(
-        1 for r, g, b in opaque_border
-        if (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= 144
-    )
-    if border_match < int(len(opaque_border) * 0.60):
-        return rgba, None, 0
-
-    tol_sq = tolerance * tolerance
-    out = rgba.copy()
-    dst_px = out.load()
-    visited = bytearray(w * h)
-    queue: list[tuple[int, int]] = []
-
-    for bx, by in border_coords:
-        r, g, b, a = src_px[bx, by]
-        if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
-            idx = by * w + bx
-            if not visited[idx]:
-                visited[idx] = 1
-                queue.append((bx, by))
-
-    replacement = (0, 0, 0, 0) if remove_bg else (bg_r, bg_g, bg_b, 255)
-    cleaned = 0
-    head = 0
-    while head < len(queue):
-        cx, cy = queue[head]
-        head += 1
-        cur = dst_px[cx, cy]
-        if cur != replacement:
-            dst_px[cx, cy] = replacement
-            cleaned += 1
-        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-            if 0 <= nx < w and 0 <= ny < h:
-                nidx = ny * w + nx
-                if not visited[nidx]:
-                    r, g, b, a = src_px[nx, ny]
-                    if a >= 128 and (r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2 <= tol_sq:
-                        visited[nidx] = 1
-                        queue.append((nx, ny))
-
-    return out, bg_rgb, cleaned
+    """Snap outer background and its halos, or make them fully transparent."""
+    out = img.convert("RGBA")
+    bg, mask = flat_background_mask(out, tolerance=tolerance)
+    if bg is None:
+        return out, None, 0
+    replacement = (0, 0, 0, 0) if remove_bg else (*bg, 255)
+    px = out.load()
+    changed = 0
+    for i, hit in enumerate(mask):
+        if hit:
+            xy = (i % out.width, i // out.width)
+            if px[xy] != replacement:
+                px[xy] = replacement
+                changed += 1
+    return out, bg, changed
 
 
 def consolidate_near_colors(

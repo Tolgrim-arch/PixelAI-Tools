@@ -1,0 +1,185 @@
+{
+  "width": 16,
+  "height": 32,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "palette": {
+    "ink": "#252637",
+    "seam": "#29374D",
+    "denim": "#3D5677",
+    "denim_light": "#52728D",
+    "sole": "#3A3039",
+    "boot": "#694653",
+    "boot_top": "#9A6660",
+    "deep_teal": "#24525B",
+    "teal": "#367B78",
+    "teal_light": "#56A18B",
+    "teal_rim": "#79BE96",
+    "scarf_shadow": "#9D4F46",
+    "scarf": "#D47C55",
+    "scarf_lit": "#F2A66A",
+    "skin_shadow": "#A4594B",
+    "skin_mid": "#CB825E",
+    "skin": "#E9A879",
+    "skin_light": "#F7C593",
+    "hair_ink": "#53303B",
+    "hair": "#86433D",
+    "hair_light": "#B15B45",
+    "hair_glint": "#D27B50"
+  },
+  "craft": {
+    "max_colors": 22,
+    "lock_canvas_size": true
+  },
+  "asset_id": "jugador_senderista",
+  "runtime": {
+    "pivot": [
+      8,
+      31
+    ],
+    "ground_anchor": [
+      8,
+      31
+    ],
+    "sort_origin": [
+      8,
+      31
+    ],
+    "view": "down",
+    "action": "idle"
+  },
+  "layers": [
+    {
+      "name": "pantalon_y_botas",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 21,
+          "rows": [
+            "....innnnni.....",
+            "...inDddnddni...",
+            "...idDDdnddni...",
+            "....iDdnnddni...",
+            "....iDdi.iddi...",
+            "....iddi.idni...",
+            "....indisidni...",
+            "...isBBi.isBbi..",
+            "...isbbsiisbbi..",
+            "....ssss..ssss.."
+          ],
+          "colors": {
+            "B": "boot_top",
+            "D": "denim_light",
+            "b": "boot",
+            "d": "denim",
+            "i": "ink",
+            "n": "seam",
+            "s": "sole"
+          }
+        }
+      ],
+      "z": 0
+    },
+    {
+      "name": "chaqueta_y_manos",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 13,
+          "rows": [
+            "....iqqqqqqi....",
+            "...iTTqqqttqi...",
+            "..iTYYTqttTtqi..",
+            ".iqTTTTtttTTtqi.",
+            ".iqTttTttttttqi.",
+            ".iqTqTTtttqtqqi.",
+            ".iTvqTttttqvuqi.",
+            ".iVvqTtttqqvuki.",
+            "..ukiqttqqqiku..",
+            "....iqqttqqi...."
+          ],
+          "colors": {
+            "T": "teal_light",
+            "V": "skin_light",
+            "Y": "teal_rim",
+            "i": "ink",
+            "k": "skin_shadow",
+            "q": "deep_teal",
+            "t": "teal",
+            "u": "skin_mid",
+            "v": "skin"
+          }
+        }
+      ],
+      "z": 1
+    },
+    {
+      "name": "panuelo_y_bolsillo",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 14,
+          "rows": [
+            "......irRi......",
+            ".....rRaaRr.....",
+            "......raRrq.....",
+            ".......Rr.T.....",
+            ".......r..t....."
+          ],
+          "colors": {
+            "R": "scarf",
+            "T": "teal_light",
+            "a": "scarf_lit",
+            "i": "ink",
+            "q": "deep_teal",
+            "r": "scarf_shadow",
+            "t": "teal"
+          }
+        }
+      ],
+      "z": 2
+    },
+    {
+      "name": "cabeza_y_cabello",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 1,
+          "rows": [
+            "......hhhh......",
+            "....hhJJJJh.....",
+            "...hJZZJJjhh....",
+            "...hZZJJJjjhh...",
+            "..hJZJJJjjjjh...",
+            "..hJJJJjhhJjh...",
+            "..hjJJjhVVjjh...",
+            "..hjjjhVVVvjh...",
+            "..huJhVVvvvju...",
+            "..kvuVVVVvuvk...",
+            "..kuviVVivvuk...",
+            "...kuvvVuvvuk...",
+            "....kuvvvuvk....",
+            ".....kuuvuk.....",
+            "......kkuk......"
+          ],
+          "colors": {
+            "J": "hair_light",
+            "V": "skin_light",
+            "Z": "hair_glint",
+            "h": "hair_ink",
+            "i": "ink",
+            "j": "hair",
+            "k": "skin_shadow",
+            "u": "skin_mid",
+            "v": "skin"
+          }
+        }
+      ],
+      "z": 3
+    }
+  ]
+}

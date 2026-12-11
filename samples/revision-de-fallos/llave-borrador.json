@@ -1,0 +1,65 @@
+{
+  "width": 20,
+  "height": 16,
+  "fresh": true,
+  "style": "ext_outline",
+  "style_profile": "pixelbot_craft",
+  "craft": {
+    "lock_canvas_size": true
+  },
+  "palette": {
+    "ink": "#402820",
+    "gold": "#dba45a",
+    "shine": "#ffd887",
+    "shade": "#b97840"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "x": 2,
+      "y": 3,
+      "rows": [
+        "..gggg.........",
+        ".ghhhsg........",
+        "gg....ss.......",
+        "gg....ghhhhhhhh",
+        "gg....ggggggggg",
+        "gg....sssssssss",
+        ".g....gg..g...g",
+        ".gggggg...g...g",
+        "..............g"
+      ],
+      "colors": {
+        "g": "gold",
+        "h": "shine",
+        "s": "shade"
+      }
+    },
+    {
+      "op": "pixel",
+      "x": 14,
+      "y": 2,
+      "color": "shine",
+      "outline": false
+    },
+    {
+      "op": "pixel",
+      "x": 19,
+      "y": 4,
+      "color": "shade",
+      "outline": false
+    }
+  ],
+  "post": [
+    {
+      "op": "outline",
+      "color": "ink",
+      "auto_pad": false,
+      "exterior_only": false,
+      "clean_jaggies": false,
+      "selout": true,
+      "directional_selout": false,
+      "selout_amount": 0.78
+    }
+  ]
+}

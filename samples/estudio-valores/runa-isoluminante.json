@@ -1,0 +1,15 @@
+{
+  "width": 11,
+  "height": 12,
+  "style": "lineless",
+  "style_profile": "pixelbot_craft",
+  "craft": {"lock_canvas_size": true},
+  "palette": {"ink": "#8e533e", "glint": "#8e533e"},
+  "ops": [
+    {"op":"stroke","points":[[5,0],[9,4],[5,8],[1,4]],"color":"ink","closed":true,"stable":true},
+    {"op":"stroke","points":[[5,3],[5,11]],"color":"ink","stable":true},
+    {"op":"stroke","points":[[2,11],[5,9],[8,11]],"color":"ink","stable":true},
+    {"op":"stroke","points":[[3,2],[5,0],[7,2]],"color":"glint","stable":true},
+    {"op":"pixel","x":5,"y":3,"color":"glint"}
+  ]
+}

@@ -114,8 +114,17 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
     planned: List[str] = []
 
     src_skill = root / "SKILL.md"
+    creation_doc = root / "docs" / "original-small-sprites.md"
+    if creation_doc.exists():
+        planned.append(str(dest / "docs" / creation_doc.name))
     if src_skill.exists():
         planned.append(str(dest / "SKILL.md"))
+
+    rig_skill = root / "skills" / "pixelai-articulated-rig" / "SKILL.md"
+    if rig_skill.exists():
+        planned.append(str(dest / "skills" / "pixelai-articulated-rig" / "SKILL.md"))
+        if agent in ("claude", "codex", "gemini"):
+            planned.append(str(dest.parent / "pixelai-articulated-rig" / "SKILL.md"))
 
     roles_dir = root / ".agents" / "roles"
     if roles_dir.exists():
@@ -128,8 +137,19 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
 
     if not dry_run:
         dest.mkdir(parents=True, exist_ok=True)
+        if creation_doc.exists():
+            (dest / "docs").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(creation_doc, dest / "docs" / creation_doc.name)
         if src_skill.exists():
             shutil.copy2(src_skill, dest / "SKILL.md")
+        if rig_skill.exists():
+            rig_dest = dest / "skills" / "pixelai-articulated-rig"
+            rig_dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rig_skill, rig_dest / "SKILL.md")
+            if agent in ("claude", "codex", "gemini"):
+                standalone_dest = dest.parent / "pixelai-articulated-rig"
+                standalone_dest.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(rig_skill, standalone_dest / "SKILL.md")
         if roles_dir.exists():
             (dest / "roles").mkdir(parents=True, exist_ok=True)
             for rf in sorted(roles_dir.glob("*.md")):

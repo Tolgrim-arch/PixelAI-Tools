@@ -99,6 +99,7 @@ class TestGridDetect(unittest.TestCase):
         self.assertEqual(forced.cols, 20)
         self.assertEqual(forced.rows, 20)
         self.assertEqual(forced.consensus, "forced")
+        self.assertEqual(forced.confidence, "manual")
 
         fast = detect_grid(up, mode="fast")
         self.assertEqual(fast.cols, 20)

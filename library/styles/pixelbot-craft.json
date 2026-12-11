@@ -1,0 +1,93 @@
+{
+  "id": "pixelbot_craft",
+  "palette_name": "pixelbot13",
+  "palette": {
+    "ink": "#46233F",
+    "plum": "#6B2852",
+    "berry": "#9C305E",
+    "carmin": "#BF3D58",
+    "rojo": "#D55052",
+    "coral": "#EF7056",
+    "melocoton": "#FFA46D",
+    "crema": "#FBD59A",
+    "oliva": "#777A44",
+    "hoja": "#9CAE57",
+    "lima": "#C3CE72",
+    "madera": "#9A5547",
+    "tallo": "#C58354"
+  },
+  "ramps": {
+    "fruit": [
+      "ink",
+      "plum",
+      "berry",
+      "carmin",
+      "rojo",
+      "coral",
+      "melocoton",
+      "crema"
+    ],
+    "leaf": [
+      "ink",
+      "oliva",
+      "hoja",
+      "lima"
+    ],
+    "wood": [
+      "ink",
+      "madera",
+      "tallo",
+      "crema"
+    ]
+  },
+  "outline": {
+    "color": "#46233f",
+    "selout": true,
+    "directional_selout": true,
+    "selout_amount": 0.68,
+    "light_dir": [
+      -1,
+      -1
+    ],
+    "auto_pad": true,
+    "exterior_only": true
+  },
+  "checks": {
+    "max_colors": 24,
+    "pixel_perfect": true
+  },
+  "art_direction": [
+    "Always aim for pixel-perfect art: compose on the native grid; use whole-pixel positions and integer nearest-neighbor zoom. Never repair native art by scaling down a larger sprite.",
+    "Translate the brief into a visual hierarchy before drawing: name the focal feature, supporting shapes, mood, camera, and one distinctive silhouette cue. Allocate most contrast and detail to the focal feature; leave quieter regions so it reads immediately at native size.",
+    "Set a detail budget from the native canvas: use large clusters for the main masses, medium clusters for form and material, and only a few single-pixel accents. If a requested feature cannot fit legibly, simplify nearby forms or increase the native canvas instead of scattering noise.",
+    "Choose ramps for the subject and lighting instead of forcing every asset into the profile palette. Keep palette roles distinct (deep shadow, local shadow, base, light, accent); check value separation in grayscale and preserve hue shifts between shadow and light.",
+    "For characters and creatures, define pose, balance, head-to-body ratio, limb gaps, and gesture before facial decoration. For props, define the functional silhouette and material planes before highlights. For scenes, establish foreground, focal plane, and background value groups before texture.",
+    "Establish one light direction and design the silhouette, front/top/side planes and broad light and shadow clusters before adding detail.",
+    "Shape light and shadow as connected masses that follow the form, not concentric rings (pillow shading). Break parallel bands that merely track the outline.",
+    "For one-pixel lineart use stroke (keep intentional corners) or bezier with pixel_perfect: true; inspect at 1x before applying any global cleanup.",
+    "Use selective outlines: lighten the lit side, deepen the shade side with colored ink, and avoid pure black where a hue-shifted ink reads better.",
+    "Always transition naturally from lit outline to shadow outline: never make a strong or abrupt jump. Place a few opaque, palette-matched bridge tones along the perimeter where the form turns; keep the darkest ink on the shadow-facing edge. Never add a parallel band or blur the silhouette.",
+    "Use opaque intermediate pixels sparingly on the inner shadow boundary or at a meaningful curve. Do not blur the silhouette or trace every edge with AA.",
+    "Shift hue across value ramps, reuse compatible colors across materials, and remove isolated pixels that do not describe form, light or texture.",
+    "Dither only for deliberate optical mixing or material texture, not on smooth skin that needs to read cleanly; keep clear clusters as the default.",
+    "If ordered Bayer or checkerboard reads as noise, remove it or compare with sparse low-contrast dither_pairs at the transition. Avoid global texture overlays.",
+    "For a color-only idle or glint, keep the silhouette and anchors fixed; shift the color weight of a small cluster instead of stretching the sprite."
+  ],
+  "review_workflow": [
+    "Run pixelai validate on the editable recipe, then pixelai render at its intended native size.",
+    "Inspect the sprite at 1x first, on light and dark backgrounds if relevant. Compare alternatives at 1x before opening an integer-scale preview or pixel ruler.",
+    "Check the outline transition at 1x on both light and dark backgrounds. If the transition from lit to shadow reads as a harsh cutoff, revise the perimeter before delivery. When a pass should only recolor the contour, use pixelai workflow preview --against PREVIOUS --edge-only to check its scope.",
+    "If the surface looks noisy, use pixelai workflow preview --clusters. Review isolated and diagonal-only marks in context; keep purposeful glints and diagonal edges.",
+    "At native size, test the brief in one glance: can a viewer identify the subject, focal feature, pose or function, and intended mood without labels? If not, revise silhouette, value grouping, or composition before adding detail.",
+    "If a curve has an abrupt step, use pixelai workflow preview --steps SIDE X Y W H on one flank. Review the shape at 1x before adding bridge tones; keep intentional corners.",
+    "For one-pixel paths redrawn in reverse or closed from a different seam, opt into stable: true. Use workflow preview --against PREVIOUS --mark-changes to locate the exact changed pixels.",
+    "Check the silhouette and material at a glance. If detail does not read, fix the large shapes and contrast before adding more pixels.",
+    "For variants meant to swap in place, align dimensions, silhouette and anchors. Use pixelai diff when an adjustment is hard to see."
+  ],
+  "references": {
+    "Steak V2: asymmetric cut, light plane, bevel, shaded side and registered doneness variants": "samples/bistec/32-v2/README.md",
+    "Apple V5: restrained dither_pairs instead of noisy all-over dithering": "samples/manzana/NOTAS-V5.md",
+    "Steak outline: natural honey-to-shadow transition without a second band": "samples/bistec/estudio-borde/README.md",
+    "Rock study: group local texture at the same silhouette and palette": "samples/estudio-clusters/README.md"
+  }
+}

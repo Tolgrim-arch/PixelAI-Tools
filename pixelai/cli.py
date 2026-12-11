@@ -28,7 +28,7 @@ from pixelai.inspect_tool import (
     render_ruler,
 )
 from pixelai.palettes import list_palettes
-from pixelai.runner import resolve_spec_paths, run_frames, run_layers
+from pixelai.runner import resolve_spec_paths, run_frames, run_frames_with_spec, run_layers
 from pixelai.quality import assess_artifact, check_catalog_rejection, record_assessment, review_template
 from pixelai.schema import build_json_schema, format_op_guide, format_op_list
 
@@ -46,6 +46,8 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Default (Lineless Interior + External Outline): `pixelai render spec.json -o out.png`
 - Pure Lineless (0 outlines): `pixelai render spec.json -o out.png --lineless`
 - Animated GIF: `pixelai render spec.json -o anim.gif --fps 8`
+- Every multi-frame render runs animation QA. Before delivery use `pixelai render spec.json -o anim.gif --qa-strict --qa-sheet review.png` and inspect at 1x. Set animation_qa.profile to vfx for intentionally empty/flash/particle frames.
+- For an exported atlas or GIF use `pixelai animation-check <artifact> --strict --sheet review.png`; add `--rules` for author-declared contacts, grips and transitions.
 - Spritesheet + Metadata + Godot 4 `.tres`:
   `pixelai render spec.json -o sheet.png --sheet --columns 4 --meta sheet.json --godot sheet.tres`
 - Apply Reusable FX & Material Recolor to Any Finished PNG or Spec:
@@ -79,7 +81,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - `{"op": "polygon", "points": [[0,0], [8,4], [0,8]], "color": "roof", "filled": true}`
 - `{"op": "fill", "x": 4, "y": 4, "color": "water"}`
 - `{"op": "grid", "x": 0, "y": 0, "rows": ["..oo..", ".oggo."]}` (`.` and ` ` = transparent)
-- `{"op": "dither", "x": 0, "y": 0, "w": 8, "h": 8, "color_a": "grass", "color_b": "grass_d", "mode": "checker|bayer4", "ratio": 0.5}`
+- `{"op": "dither", "x": 0, "y": 0, "w": 8, "h": 8, "color_a": "grass", "color_b": "grass_d", "mode": "checker|bayer2x2|bayer4", "ratio": 0.5}`
 - `{"op": "band_gradient", "x": 0, "y": 0, "w": 32, "h": 16, "ramp": ["#263b4d", "#4c7c9e", "#9bd4e8"], "direction": "vertical|horizontal|diagonal|radial", "strip": 0.33}` (Flat color bands with 4x4 Bayer dithering strictly along band edges; also accepts `"hue_ramp": {"n": 5, "hue": 120}`)
 - `{"op": "solid", "primitives": [{"type": "capsule", "ax": 16, "ay": 10, "bx": 16, "by": 24, "ra": 5, "rb": 7}, {"type": "ellipse", "x": 16, "y": 8, "rx": 5, "ry": 4}], "ramp": [...], "k": 0.8, "inflate": 0, "dither_strip": 0}` (Smooth-min SDF metaball union with normal-mapped lighting)
 - `{"op": "flame", "x": 16, "ground": 30, "height": 22, "width": 7, "embers": 4}` / `{"op": "smoke", "x": 16, "ground": 28, "height": 32, "width": 2.5, "warp": 18}` (Deterministic FBM + warp organic effects; auto-animates across `frame_count`)
@@ -92,7 +94,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - `{"op": "building", "x": 12, "y": 14, "w": 104, "h": 98, "roof_style": "gable|pitched|barn", "wall_color": "cream", "roof_color": "roof", "timber_frame": true, "chimney": true, "smoke": true, "shadow_opacity": 0.22}` (Top-down 3/4 architecture; straight projected ground shadow, optional shadow_dx/shadow_dy; PNG preserves partial alpha.)
 - `{"op": "stamp", "def": "sub_sprite", "x": 4, "y": 4, "flip_x": false, "flip_y": false, "angle": 45, "pivot": [4, 4], "ramp_shift": 0, "remap": {"wood": "stone"}}`
 - `{"op": "load_png", "path": "base.png", "x": 0, "y": 0, "crop": [0, 0, 16, 16]}`
-- `{"op": "tilemap", "mode": "ortho|iso", "tile_w": 16, "tile_h": 16, "map": {"G": "grass_tile"}, "rows": ["GGG", "GGG"]}`
+- `{"op": "tilemap", "mode": "ortho|iso", "tile_w": 16, "tile_h": 16, "map": {"G": "grass_tile"}, "rows": ["GGG", "GGG"]}` (Ortho can use `"variants":{"G":["grass_sparse","grass_dense"]}` and `"variant_seed":7`; keep a shared 2px rim.)
 - `{"op": "autotile", "x": 0, "y": 0, "tile_size": 16, "inner": "water", "outer": "grass", "lip": "soil_d", "seed": 42}` (Generates 4x4 16-tile Wang bitmask atlas)
 - `{"op": "char_rig", "x": 0, "y": 0, "size": 16, "dir": "down|up|left|right|se|sw|ne|nw", "pose": "idle|walk|run|work|jump|fall|attack", "perspective": "topdown|platformer|iso", "shadow": true, "frame": 0, "hat": "wheat", "shirt": "roof", "pants": "water_d"}` (Supports native sizes 16, 32, 64, 128 and direction-coherent work/attack swings)
 - `{"op": "portrait_rig", "x": 0, "y": 0, "width": 64, "height": 80, "face_dir": "front|three_quarter_left|three_quarter_right", "gesture": "idle|wave|hip", "hair_style": "layered|spiky", "headband": false, "cheek_marks": 0, "eye_color": "#2b1b2b", "skin": "#f2c38f", "hair": "#6b3f35", "shirt": "#d9e5d2", "garment": "#704b3b"}` (Bust portrait with optional forehead protector and cheek markings, expressive gesture, ears, cheek planes, hair locks, clothing planes, and clean external silhouette)
@@ -158,7 +160,9 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     if args.fresh:
         spec["fresh"] = True
     spec.setdefault("style", "ext_outline")
-    frames, names = run_frames(spec)
+    frames, names, effective = run_frames_with_spec(spec)
+    from pixelai.animation_qa import render_settings
+    render_settings(effective)
     _enforce_fresh_catalog_gate(frames, spec)
     layers = run_layers(spec) if spec.get("layers") else []
     warnings = _diagnostics(frames, names) + _diagnostics(
@@ -168,12 +172,106 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build_workflow_preview(args: argparse.Namespace, output) -> dict:
+    from pixelai.animation_qa import render_settings
+    from pixelai.guided_review import pixel_review_workflow, preview_indices, report as guided_report
+    from pixelai.stroke_review import StrokeReview
+    from pixelai.workflow_preview import write_preview
+
+    def render_source(source, fresh=False):
+        spec = _read_spec(source)
+        if fresh:
+            spec["fresh"] = True
+        if "style_ref" not in spec:
+            spec.setdefault("style", "ext_outline")
+        stroke_review = StrokeReview(args.frame, option=args.stroke_option) if review_strokes else None
+        frames, names, effective = run_frames_with_spec(spec, stroke_review=stroke_review)
+        render_settings(effective)
+        _enforce_fresh_catalog_gate(frames, spec)
+        return frames, _diagnostics(frames, names), stroke_review, effective
+
+    if args.outline_check and not args.against:
+        raise ValueError("--outline-check requires --against with the approved silhouette")
+    if args.outline_check and args.edge_only:
+        raise ValueError("--outline-check adds a border; --edge-only recolors one. Choose one.")
+    if args.keep_open and not args.outline_check:
+        raise ValueError("--keep-open requires --outline-check")
+    if args.edge_only and not args.against:
+        raise ValueError("--edge-only requires --against to establish the original perimeter")
+    if args.mark_changes and not args.against:
+        raise ValueError("--mark-changes requires --against to compare pixels")
+    if args.stroke_option is not None and args.stroke_option < 1:
+        raise ValueError("--stroke-option expects a positive, 1-based option number")
+    if args.cue is not None and (args.profile not in ("item", "character") or not args.cue.strip()):
+        raise ValueError("--cue needs a nonempty cue and --profile item or character")
+    review_strokes = args.stroke_steps or args.stroke_option is not None
+    frames, warnings, current_strokes, effective = render_source(args.spec, args.fresh)
+    if args.against == "-":
+        raise ValueError("--against requires a file path, not stdin")
+    previous, previous_warnings, previous_strokes, _ = (
+        render_source(args.against) if args.against else (None, [], None, None)
+    )
+    stroke_reviews = {"Current": current_strokes, "Previous": previous_strokes} if review_strokes else None
+    indices = preview_indices(args.profile, args.frame, len(frames))
+    guidance = None
+    marks = {}
+    native_shape = args.profile in ("item", "character")
+    if args.profile:
+        from pixelai.workflow_preview import select_indices
+        indices = select_indices(frames, indices)
+        current_marks = {}
+        guidance = guided_report(args.profile, frames, indices, effective, cue=args.cue, marks=current_marks)
+        if native_shape:
+            marks["Current"] = current_marks
+            if previous is not None and len(previous) == len(frames):
+                previous_marks = {}
+                guided_report(args.profile, previous, indices, {}, marks=previous_marks)
+                marks["Previous"] = previous_marks
+    result = write_preview(frames, output, indices=indices, previous=previous,
+                           zoom=args.zoom, background=args.background, edge_only=args.edge_only,
+                           scene_path=args.scene, scene_position=args.at, ground_at=args.ground_at,
+                           clusters=args.clusters, steps=args.steps, mark_changes=args.mark_changes,
+                           values=args.values, stroke_reviews=stroke_reviews, stroke_option=args.stroke_option,
+                           reference_path=args.reference, native_shape=native_shape, guided_marks=marks,
+                           outline_check=args.outline_check, keep_open=args.keep_open)
+    result["warnings"] = warnings
+    result["previous_warnings"] = previous_warnings
+    if guidance is not None:
+        if native_shape:
+            guidance["workflow"] = pixel_review_workflow(result)
+        result["guided_review"] = guidance
+    return result
+
+
+def _cmd_workflow_preview(args: argparse.Namespace) -> int:
+    if args.bundle is None:
+        result = _build_workflow_preview(args, args.output)
+    else:
+        from pixelai.preview_bundle import publish_preview, stage_preview
+
+        with stage_preview(args.bundle) as (image, destination):
+            result = publish_preview(image, destination, _build_workflow_preview(args, image))
+    print(json.dumps(result))
+    if result.get("outline_check_passed") is False:
+        print("Outline check failed; inspect the protected pixels and the preview sheet.", file=sys.stderr)
+        return 1
+    if result.get("edge_only_passed") is False:
+        print("Edge-only check failed; inspect the comparison coordinates and preview sheet.", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
-    targets = [Path(value).resolve() for value in (args.output, args.meta, args.manifest, args.godot, args.ruler, args.contact_sheet) if value]
+    targets = [Path(value).resolve() for value in (args.output, args.meta, args.manifest, args.godot, args.ruler, args.contact_sheet, args.qa_sheet) if value]
     if len(targets) != len(set(targets)):
         raise ValueError("Render artifact paths must be distinct")
     if args.spec != "-" and Path(args.spec).resolve() in targets:
         raise ValueError("Render output cannot overwrite its source specification")
+    out_path = Path(args.output)
+    is_gif = out_path.suffix.lower() == ".gif"
+    if args.gif_scale is not None and not is_gif:
+        raise ValueError("--gif-scale requires a .gif output")
+    gif_scale = args.gif_scale or 1
     spec = _read_spec(args.spec)
     if args.fresh:
         spec["fresh"] = True
@@ -183,7 +281,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
         spec["style"] = "lineless"
     elif "style_ref" not in spec:
         spec.setdefault("style", "ext_outline")
-    frames, names = run_frames(spec)
+    frames, names, effective = run_frames_with_spec(spec)
     _enforce_fresh_catalog_gate(frames, spec)
     layers = run_layers(spec) if args.layers_dir else []
     warnings = _diagnostics(frames, names) + _diagnostics(
@@ -197,8 +295,6 @@ def _cmd_render(args: argparse.Namespace) -> int:
             print(message)
 
     artifacts = {}
-    out_path = Path(args.output)
-    is_gif = out_path.suffix.lower() == ".gif"
     fps = args.fps if args.fps is not None else int(spec.get("fps", 8))
     cols = args.columns if args.columns is not None else spec.get("columns")
 
@@ -220,9 +316,40 @@ def _cmd_render(args: argparse.Namespace) -> int:
         from pixelai.manifest import build_manifest
         manifest = build_manifest(spec, frames, out_path, args.manifest, cols, timings, clips)
 
+    from pixelai.animation_qa import clips_from_render, render_settings, report_for_clips
+    settings = render_settings(effective, override=args.animation_qa, strict=args.qa_strict,
+                               sheet=bool(args.qa_sheet))
+    analysis = None
+    if settings is not None and (len(frames) > 1 or args.qa_sheet or args.qa_strict):
+        profile, ignored, strict = settings
+        analyzed = clips_from_render(frames, timings, clips)
+        name = Path(args.spec).name if args.spec != "-" else "stdin"
+        analysis = report_for_clips(name, analyzed, profile=profile, ignore=ignored, strict=strict)
+        for issue in analysis["issues"][:10]:
+            print(f"[QA] {issue['severity'].upper()} {issue['clip']} [{issue['frame_index']}]: "
+                  f"{issue['code']} | {issue['message']}", file=sys.stderr)
+        if len(analysis["issues"]) > 10:
+            print("[QA] More findings available with --json or --qa-sheet.", file=sys.stderr)
+        if args.qa_sheet:
+            from pixelai.animation_review_sheet import write_sheet
+            proof = Path(args.qa_sheet).resolve()
+            if proof.suffix.lower() != ".png":
+                raise ValueError("--qa-sheet requires a .png path")
+            write_sheet(analysis, analyzed, proof)
+            artifacts["animation_qa_sheet"] = str(proof)
+        if strict and not analysis["gate_passed"]:
+            print("[QA] Animation export blocked by strict QA.", file=sys.stderr)
+            if args.json:
+                print(json.dumps({"artifacts": artifacts, "frame_count": len(frames),
+                                  "warnings": warnings, "animation_qa": analysis,
+                                  "exported": False}))
+            return 1
+
     if is_gif:
-        out = export_gif(frames, out_path, fps=fps, durations_ms=timings)
-        report(f"Rendered GIF ({len(frames)} frames @ {fps}fps, {frames[0].width}x{frames[0].height}) -> {out}")
+        out = export_gif(frames, out_path, fps=fps, durations_ms=timings, scale=gif_scale)
+        gif_width, gif_height = frames[0].width * gif_scale, frames[0].height * gif_scale
+        timing_label = "recipe timing" if spec.get("durations_ms") is not None else f"{fps}fps"
+        report(f"Rendered GIF ({len(frames)} frames @ {timing_label}, {gif_width}x{gif_height}) -> {out}")
     elif args.sheet or len(frames) > 1 or args.godot or args.meta:
         out = export_spritesheet(
             frames,
@@ -282,6 +409,10 @@ def _cmd_render(args: argparse.Namespace) -> int:
         "frame_count": len(frames),
         "warnings": warnings,
     }
+    if gif_scale > 1:
+        result["gif_preview"] = {"scale": gif_scale, "width": gif_width, "height": gif_height}
+    if analysis is not None:
+        result["animation_qa"] = analysis
     if any(frame.attachments for frame in frames):
         result["attachments"] = [frame.attachments for frame in frames]
     if args.ascii:
@@ -455,6 +586,10 @@ def _cmd_extract(args: argparse.Namespace) -> int:
 
 
 def _cmd_guide(args: argparse.Namespace) -> int:
+    if args.craft:
+        from pixelai.craft import guide
+        print(guide())
+        return 0
     if getattr(args, "style", None):
         from pixelai.style_profile import format_style_guide, load_style_profile
         print(format_style_guide(load_style_profile(args.style)))
@@ -686,7 +821,9 @@ def _cmd_fx(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    from pixelai.cli_discovery import AgentArgumentParser, register as register_cli_discovery
+
+    parser = AgentArgumentParser(
         prog="pixelai",
         description="CLI-only deterministic pixel art & animation generator for AI agents.",
     )
@@ -761,12 +898,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print ASCII luminance preview of the first frame to stdout.",
     )
+    render_p.add_argument("--gif-scale", type=int, choices=range(1, 9), metavar="1..8",
+                          help="Enlarge only the output GIF by an integer factor (nearest-neighbor). "
+                               "Recipe dimensions, attachment coordinates and QA stay native.")
     render_p.add_argument("--json", action="store_true", help="Return artifact paths, frame dimensions, and warnings as JSON.")
     render_p.add_argument("--ruler", default=None, help="Optional output PNG path for an upscaled coordinate-grid ruler overlay.")
     render_p.add_argument("--ruler-scale", type=int, default=4, help="Upscale factor for --ruler output (default: 4).")
     render_p.add_argument("--ruler-step", type=int, default=8, help="Coordinate grid step in native pixels for --ruler (default: 8).")
     render_p.add_argument("--contact-sheet", default=None, help="Optional output PNG path for a labeled multi-frame checkerboard contact sheet.")
     render_p.add_argument("--contact-scale", type=int, default=4, help="Upscale factor for --contact-sheet (default: 4).")
+    render_p.add_argument("--animation-qa", choices=("sprite", "vfx", "off"),
+                          help="Override automatic animation QA (default: sprite).")
+    render_p.add_argument("--qa-strict", action="store_true",
+                          help="Block export if animation QA finds an error or warning.")
+    render_p.add_argument("--qa-sheet", help="Optional PNG with animation QA findings and neighboring frames.")
     render_p.set_defaults(func=_cmd_render)
     render_p.add_argument("--fresh", action="store_true", help="Generate from scratch: reject extends and load_png, including nested definitions and frames.")
 
@@ -969,6 +1114,7 @@ def build_parser() -> argparse.ArgumentParser:
     guide_p.add_argument("--list", action="store_true", help="Print a compact, token-efficient index of all ops and palettes.")
     guide_p.add_argument("--op", default=None, help="Print focused documentation and JSON example for a single op or post op.")
     guide_p.add_argument("--style", default=None, help="Print an agent-ready style brief from a `.style.json` profile.")
+    guide_p.add_argument("--craft", action="store_true", help="Show PixelBot Craft art direction, pixel-perfect checks, and review workflow.")
     guide_p.set_defaults(func=_cmd_guide)
 
     style_p = sub.add_parser(
@@ -1063,8 +1209,10 @@ def build_parser() -> argparse.ArgumentParser:
         return 0
 
     structure_p.set_defaults(func=report_structure)
+    from pixelai.visual_check import register as register_visual_check
+    register_visual_check(sub)
     from pixelai.workflow import register
-    register(sub)
+    register(sub, preview=_cmd_workflow_preview)
     from pixelai.manifest import register as register_manifest
     register_manifest(sub)
     from pixelai.diversity import register as register_diversity
@@ -1105,21 +1253,34 @@ def build_parser() -> argparse.ArgumentParser:
     register_text(sub)
     from pixelai.ab_cli import register as register_ab
     register_ab(sub)
+    from pixelai.benchmark import register as register_benchmark
+    register_benchmark(sub)
+    from pixelai.pipeline_cli import register as register_pipeline
+    register_pipeline(sub)
     from pixelai.sdf_cli import register as register_sdf
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    register_cli_discovery(sub, parser)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    from pixelai.cli_discovery import json_error, parse_args
+
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parse_args(parser, argv)
     try:
         return args.func(args)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError) as exc:
         if getattr(args, "json", False):
-            print(json.dumps({"ok": False, "command": args.command, "error": str(exc)}), file=sys.stderr)
+            print(json.dumps(json_error(
+                error_code=getattr(exc, "error_code", "execution_error"),
+                command=getattr(args, "command", "pixelai"),
+                message=str(exc),
+                exit_code=1,
+                error_type=type(exc).__name__,
+            ), ensure_ascii=True), file=sys.stderr)
         else:
             print(f"pixelai {args.command}: {exc}", file=sys.stderr)
         return 1

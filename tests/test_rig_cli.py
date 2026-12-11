@@ -13,6 +13,25 @@ from pixelai import exporter
 
 
 class TestRigCli(unittest.TestCase):
+    def test_separate_parts_keep_hidden_pixels_and_pose_independently(self) -> None:
+        base = Canvas(24, 24)
+        body = Canvas(24, 24)
+        arm = Canvas(24, 24)
+        body.draw_rect(8, 7, 8, 12, (20, 100, 40, 255), filled=True)
+        arm.draw_rect(14, 10, 4, 9, (120, 180, 80, 255), filled=True)
+        rig = BoneRig(base)
+        rig.add_bone("body", None, 12, 17, 12, 9, z=0)
+        rig.add_bone("arm", "body", 15, 10, 16, 17, z=2)
+        rig.bind_parts({"body": body, "arm": arm})
+        self.assertEqual(rig._parts[0].get_pixel(14, 12), (20, 100, 40, 255))
+        self.assertEqual(rig._parts[1].get_pixel(14, 12), (120, 180, 80, 255))
+        neutral = Canvas(24, 24)
+        bent = Canvas(24, 24)
+        rig.draw(neutral)
+        rig.draw(bent, pose={"arm": 0.7})
+        self.assertEqual(neutral.get_pixel(14, 12), (120, 180, 80, 255))
+        self.assertNotEqual(neutral.pixels, bent.pixels)
+
     def test_bone_rig_legend_and_draw_bones(self) -> None:
         c = Canvas(24, 24)
         c.draw_rect(8, 8, 8, 12, (180, 120, 80, 255), filled=True)

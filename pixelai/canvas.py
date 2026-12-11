@@ -3,7 +3,8 @@
 from collections import deque
 import math
 import random
-from pixelai.color import RGBA, TRANSPARENT, bayer_threshold, brighten, darken, dither_band_index
+from pixelai.color import RGBA, TRANSPARENT, bayer2_threshold, bayer_threshold, brighten, darken, dither_band_index
+from pixelai.lineart import bezier_samples, line_points, stable_path, stroke_points, thin_corners
 
 
 class Canvas:
@@ -71,16 +72,18 @@ class Canvas:
             return TRANSPARENT
         return self.pixels[y * self.width + x]
 
+    def _can_write(self, idx, alpha, z):
+        if self.clip_to_opaque and (not self.pixels[idx][3] or idx in self.no_outline):
+            return False
+        return z is None or not alpha or not z < self.z_buffer[idx]
+
     def set_pixel(self, x: int, y: int, color: RGBA, z: float | None = None) -> None:
         if self.in_bounds(x, y):
             idx = y * self.width + x
-            if self.clip_to_opaque:
-                if self.pixels[idx][3] == 0 or idx in self.no_outline:
-                    return
             eff_z = z if z is not None else self.current_z
+            if not self._can_write(idx, color[3], eff_z):
+                return
             if eff_z is not None and color[3] > 0:
-                if eff_z < self.z_buffer[idx]:
-                    return
                 self.z_buffer[idx] = eff_z
             self.pixels[idx] = color
             if color[3] == 0:
@@ -106,28 +109,37 @@ class Canvas:
         r = (w - 1) / 2.0
         r2 = r * r + 0.25 if w > 1 else 0.0
         span = int(w // 2)
-        dx = abs(x1 - x0)
-        dy = -abs(y1 - y0)
-        sx = 1 if x0 < x1 else -1
-        sy = 1 if y0 < y1 else -1
-        err = dx + dy
-        while True:
+        for x, y in line_points(x0, y0, x1, y1):
             if w == 1:
-                self.set_pixel(x0, y0, color)
+                self.set_pixel(x, y, color)
             else:
                 for oy in range(-span, span + 1):
                     for ox in range(-span, span + 1):
                         if ox * ox + oy * oy <= r2:
-                            self.set_pixel(x0 + ox, y0 + oy, color)
-            if x0 == x1 and y0 == y1:
-                break
-            e2 = 2 * err
-            if e2 >= dy:
-                err += dy
-                x0 += sx
-            if e2 <= dx:
-                err += dx
-                y0 += sy
+                            self.set_pixel(x + ox, y + oy, color)
+
+    def draw_stroke(self, points, color, *, closed=False, keep=(), pixel_perfect=True, stable=False, observe=None):
+        """Draw a native one-pixel path, thinning only pixels in this new stroke."""
+        if stable:
+            points = stable_path(points, closed=closed)
+        trace = stroke_points(points, closed=closed)
+        def drawable(x, y):
+            return self.in_bounds(x, y) and self._can_write(y * self.width + x, color[3], self.current_z)
+
+        def connected(x, y):
+            # Keep the original corner guard stricter for unordered Z values.
+            return drawable(x, y) and (self.current_z is None or not color[3]
+                                       or self.current_z >= self.z_buffer[y * self.width + x])
+
+        if pixel_perfect:
+            trace = thin_corners(trace, closed=closed, keep=keep, drawable=connected)
+        visible = [] if observe is not None and color[3] else None
+        for x, y in trace:
+            if visible is not None:
+                visible.append((x, y) if drawable(x, y) else None)
+            self.set_pixel(x, y, color)
+        if observe is not None:
+            observe(visible or (), keep, closed, color)
 
     def draw_rect(
         self,
@@ -271,34 +283,24 @@ class Canvas:
                     self.set_pixel(px, py, color)
 
     def draw_bezier(
-        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1
+        self, points: list[tuple[int, int]], color: RGBA, thickness: int = 1, *, pixel_perfect: bool = False, stable: bool = False, observe=None
     ) -> None:
-        """Draw a quadratic or N-degree Bézier curve using de Casteljau subdivision."""
+        """Draw a Bézier curve using de Casteljau subdivision."""
         if len(points) < 2:
             return
-        total_dist = sum(
-            math.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1])
-            for i in range(len(points) - 1)
-        )
-        steps = max(8, int(total_dist * 2))
-        prev: tuple[int, int] | None = None
-
-        for step in range(steps + 1):
-            t = step / steps
-            work = [(float(p[0]), float(p[1])) for p in points]
-            while len(work) > 1:
-                work = [
-                    (
-                        work[i][0] * (1.0 - t) + work[i + 1][0] * t,
-                        work[i][1] * (1.0 - t) + work[i + 1][1] * t,
-                    )
-                    for i in range(len(work) - 1)
-                ]
-            px, py = int(round(work[0][0])), int(round(work[0][1]))
-            if prev is not None:
-                self.draw_line(prev[0], prev[1], px, py, color)
-                if thickness > 1:
-                    self.draw_circle(px, py, thickness // 2, color, filled=True)
+        if stable:
+            points = stable_path(points)
+        samples = bezier_samples(points, bounded=pixel_perfect or stable)
+        if pixel_perfect or stable:
+            if thickness != 1:
+                raise ValueError("Bezier pixel_perfect and stable paths require thickness 1")
+            self.draw_stroke(list(samples), color, pixel_perfect=pixel_perfect, observe=observe)
+            return
+        prev = next(samples)
+        for px, py in samples:
+            self.draw_line(*prev, px, py, color)
+            if thickness > 1:
+                self.draw_circle(px, py, thickness // 2, color, filled=True)
             prev = (px, py)
 
     def draw_polygon(
@@ -392,15 +394,17 @@ class Canvas:
         mode: str = "checker",
         ratio: float = 0.5,
     ) -> None:
-        """Fill a rectangle with a 2-color checkerboard or 4x4 Bayer ordered dither pattern."""
+        """Fill a rectangle with a checkerboard or a canvas-anchored Bayer pattern."""
         if w <= 0 or h <= 0:
             return
-        use_bayer = mode.lower() in ("bayer", "bayer4", "bayer_4x4")
+        modes = {"bayer": bayer_threshold, "bayer4": bayer_threshold, "bayer_4x4": bayer_threshold,
+                 "bayer2": bayer2_threshold, "bayer2x2": bayer2_threshold, "bayer_2x2": bayer2_threshold}
+        threshold = modes.get(mode.lower())
         t = max(0.0, min(1.0, float(ratio)))
         for py in range(y, y + h):
             for px in range(x, x + w):
-                if use_bayer:
-                    col = color_b if bayer_threshold(px, py) < t else color_a
+                if threshold is not None:
+                    col = color_b if threshold(px, py) < t else color_a
                 else:
                     col = color_a if (px + py) % 2 == 0 else color_b
                 self.set_pixel(px, py, col)
@@ -462,8 +466,20 @@ class Canvas:
         remap: dict[RGBA, RGBA] | None = None,
         angle: float = 0.0,
         pivot: tuple[float, float] | None = None,
+        *,
+        wrap: str | None = None,
     ) -> None:
-        """Stamp another Canvas at (x, y) with optional flip, remap, and pivot rotation."""
+        """Stamp another Canvas with optional flip, remap, rotation, or grid-axis wrapping."""
+        if wrap is not None:
+            if wrap not in ("x", "y", "xy"):
+                raise ValueError("stamp.wrap must be 'x', 'y', or 'xy'")
+            if abs(angle) >= 1e-6:
+                raise ValueError("stamp.wrap requires an unrotated stamp; rotate the motif in its definition")
+            if (("x" in wrap and other.width > self.width) or
+                    ("y" in wrap and other.height > self.height)):
+                raise ValueError("A wrapped stamp cannot exceed the canvas on a wrapped axis")
+        wrap_x = wrap in ("x", "xy")
+        wrap_y = wrap in ("y", "xy")
         if abs(angle) < 1e-6:
             prev_no, prev_sh = self.mark_no_outline, self.mark_shadow
             for sy in range(other.height):
@@ -478,7 +494,9 @@ class Canvas:
                     src_idx = src_y * other.width + src_x
                     self.mark_no_outline = prev_no or (src_idx in other.no_outline)
                     self.mark_shadow = prev_sh or (src_idx in other.shadow_pixels)
-                    self.set_pixel(x + sx, y + sy, c)
+                    dx = (x + sx) % self.width if wrap_x else x + sx
+                    dy = (y + sy) % self.height if wrap_y else y + sy
+                    self.set_pixel(dx, dy, c)
             self.mark_no_outline, self.mark_shadow = prev_no, prev_sh
             return
 

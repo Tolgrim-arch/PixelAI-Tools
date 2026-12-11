@@ -33,13 +33,22 @@ def prepare_packet(project, contract, construction, role):
         manifest = None
         with Image.open(image_path) as source:
             frames = [(str(index), frame.convert("RGBA")) for index, frame in enumerate(ImageSequence.Iterator(source))]
+    animation = None
+    if len(frames) > 1 and (manifest is not None or image_path.suffix.lower() == ".gif"):
+        from pixelai.animation_qa import clips_from_manifest, read_source, report_for_clips
+        clips = clips_from_manifest(manifest, texture) if manifest is not None else read_source(image_path)[0]
+        profile = "vfx" if contract.get("category") == "vfx" else "sprite"
+        animation = report_for_clips(image_path.name, clips, profile=profile)
     motion = {"status": "unavailable", "reason": "No construction source supplied"}
     if construction.get("source_path"):
         from pixelai.provenance import verify_construction
         motion = verify_construction(root, construction, contract.get("native_size"))["motion_diagnostics"]
     review_contract = {key: contract.get(key) for key in ("category", "native_size", "art_direction", "functional_requirements", "delivery")}
-    identity = hashlib.sha256(json.dumps({"protocol": 2, "role": role, "artifact": image_record,
-                                          "manifest": manifest, "contract": review_contract, "motion": motion}, sort_keys=True).encode()).hexdigest()
+    identity_fields = {"protocol": 2, "role": role, "artifact": image_record,
+                       "manifest": manifest, "contract": review_contract, "motion": motion}
+    if animation is not None:
+        identity_fields["animation_diagnostics"] = animation
+    identity = hashlib.sha256(json.dumps(identity_fields, sort_keys=True).encode()).hexdigest()
     directory = root / ".pixelai" / "review_frames" / identity
     if not directory.resolve().is_relative_to(root):
         raise ValueError("Review frame directory must remain inside the project")
@@ -78,5 +87,6 @@ def prepare_packet(project, contract, construction, role):
             "runtime_manifest": neutral_manifest if role == "context_review" else None,
             "animation_timing": timing if role == "context_review" else {},
             "motion_diagnostics": motion,
+            "animation_diagnostics": animation,
             "observation_status": "not_attested",
             "host_requirements": ["Use a context separate from the author and the other reviewer", "Inspect every native and zoomed frame", "Do not import author justifications or another review's scores"]}

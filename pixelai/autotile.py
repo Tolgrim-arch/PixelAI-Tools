@@ -4,6 +4,7 @@ import math
 import random
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, brighten as _brighten, darken as _darken
+from pixelai.shore_fragments import ShoreFragments, draw_fragments
 
 
 def draw_autotile_atlas(
@@ -15,6 +16,8 @@ def draw_autotile_atlas(
     outer_color: RGBA,
     lip_color: RGBA | None = None,
     seed: int = 42,
+    *,
+    shore_fragments: ShoreFragments | None = None,
 ) -> None:
     """Draw a 4x4 (16-tile) 4-corner Wang autotile atlas at (x, y) with seamless rounded corners.
 
@@ -26,6 +29,8 @@ def draw_autotile_atlas(
     """
     if tile_size < 4:
         raise ValueError(f"tile_size must be >= 4, got {tile_size}")
+    if shore_fragments is not None and tile_size < 8:
+        raise ValueError("autotile.shore_fragments needs tiles at least 8x8")
 
     lip = lip_color or _darken(outer_color, 0.72)
     outer_hl = _brighten(outer_color, 1.12)
@@ -107,3 +112,6 @@ def draw_autotile_atlas(
                         canvas.set_pixel(tx + px, ty + py + 1, inner_d)
                 elif side_outer:
                     canvas.set_pixel(tx + px, ty + py, inner_foam)
+
+        if shore_fragments is not None:
+            draw_fragments(canvas, tx, ty, grid_inner, inner_color, shore_fragments, seed + mask * 17 + 104729)
