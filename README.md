@@ -83,4 +83,3 @@ Integrated creature pack presets currently cover cow and chicken. Custom charact
 MIT — see [LICENSE](LICENSE).
 
 ---
-
