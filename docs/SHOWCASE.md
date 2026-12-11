@@ -12,17 +12,17 @@ Carve 4-view orthographic sheets (`TOP`, `SIDE`, `FRONT`, `BACK`) into horizonta
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="samples/showcase/stack_car_turntable.gif" width="180" alt="Rotating Car Sprite Stack" /><br />
+      <img src="../samples/showcase/stack_car_turntable.gif" width="180" alt="Rotating Car Sprite Stack" /><br />
       <b>360° Turntable GIF</b><br />
       <sub>Beveled visual-hull carve + directional lighting</sub>
     </td>
     <td align="center" width="33%">
-      <img src="samples/showcase/stack_car_16dir.png" width="220" alt="16-Direction Baked Spritesheet" /><br />
+      <img src="../samples/showcase/stack_car_16dir.png" width="220" alt="16-Direction Baked Spritesheet" /><br />
       <b>16-Direction Game Sheet</b><br />
       <sub>Engine-ready PNG + JSON metadata</sub>
     </td>
     <td align="center" width="33%">
-      <img src="samples/showcase/stack_house_turntable.gif" width="180" alt="Rotating House Sprite Stack" /><br />
+      <img src="../samples/showcase/stack_house_turntable.gif" width="180" alt="Rotating House Sprite Stack" /><br />
       <b>Isometric / Fake-3D Building</b><br />
       <sub>Auto-emissive windows & normal maps</sub>
     </td>
@@ -44,7 +44,7 @@ pixelai stack rig tank -o out/tank_rig --html out/tank_rig/viewer.html
 
 #### Discover commands programmatically
 
-`pixelai commands --json` lists the installed command groups; `pixelai commands workflow preview --json` describes arguments, choices and optional flags without running the command. See the [agent CLI guide](docs/cli-para-agentes.md) for the JSON contract and a reproducible preview.
+`pixelai commands --json` lists the installed command groups; `pixelai commands workflow preview --json` describes arguments, choices and optional flags without running the command. See the [agent CLI guide](cli-para-agentes.md) for the JSON contract and a reproducible preview.
 
 
 ### 2. Multi-Animation Creature & Character Packs
@@ -53,23 +53,23 @@ Generate complete 13-animation creature packs (walk 4-dir, peck/graze, sleep, em
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="cow_gifs/itch_showcase_banner.gif" width="380" alt="Cow Pack Showcase Banner" /><br />
+      <img src="../cow_gifs/itch_showcase_banner.gif" width="380" alt="Cow Pack Showcase Banner" /><br />
       <b>Complete Farm Cow Pack</b> (<code>pixelai pack</code>)
     </td>
     <td align="center" width="50%">
-      <img src="chicken_gifs/itch_showcase_banner.gif" width="380" alt="Chicken Pack Showcase Banner" /><br />
+      <img src="../chicken_gifs/itch_showcase_banner.gif" width="380" alt="Chicken Pack Showcase Banner" /><br />
       <b>Complete Farm Chicken Pack</b> (<code>pixelai pack</code>)
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="samples/farmer_walk.gif" width="120" alt="Farmer Walk" />
-      <img src="samples/farmer_chop_64.gif" width="120" alt="Farmer Chop" />
-      <img src="ronin_64x64.png" width="120" alt="Ronin 64x64" /><br />
+      <img src="../samples/farmer_walk.gif" width="120" alt="Farmer Walk" />
+      <img src="../samples/farmer_chop_64.gif" width="120" alt="Farmer Chop" />
+      <img src="../ronin_64x64.png" width="120" alt="Ronin 64x64" /><br />
       <sub><b>Characters & Action Cycles</b> (<code>farmer_walk</code>, <code>farmer_chop</code>, <code>ronin_64x64</code>)</sub>
     </td>
     <td align="center">
-      <img src="samples/farmer_4dir_sheet.png" width="240" alt="Farmer 4-Direction Sheet" /><br />
+      <img src="../samples/farmer_4dir_sheet.png" width="240" alt="Farmer 4-Direction Sheet" /><br />
       <sub><b>4-Direction Game Spritesheets</b></sub>
     </td>
   </tr>
@@ -81,21 +81,21 @@ Sprites laterales de **32×32**, ampliados a **4× sin suavizado**. Cada GIF se 
 
 | Animación | GIF independiente | Cuadros | Duración |
 | --- | :---: | ---: | ---: |
-| [Reposo](samples/goblin/animaciones/gifs/idle.gif) | ![Reposo del goblin](samples/goblin/animaciones/gifs/idle.gif) | 5 | 1,60 s |
-| [Reposo agresivo](samples/goblin/animaciones/gifs/idle_agresivo.gif) | ![Reposo agresivo del goblin](samples/goblin/animaciones/gifs/idle_agresivo.gif) | 6 | 0,98 s |
-| [Caminata](samples/goblin/animaciones/gifs/walk.gif) | ![Caminata del goblin](samples/goblin/animaciones/gifs/walk.gif) | 8 | 0,80 s |
-| [Carrera agachada](samples/goblin/animaciones/gifs/run_crouched.gif) | ![Carrera agachada del goblin](samples/goblin/animaciones/gifs/run_crouched.gif) | 8 | 0,52 s |
-| [Salto](samples/goblin/animaciones/gifs/jump.gif) | ![Salto del goblin](samples/goblin/animaciones/gifs/jump.gif) | 4 | 0,39 s |
-| [Caída](samples/goblin/animaciones/gifs/fall.gif) | ![Caída del goblin](samples/goblin/animaciones/gifs/fall.gif) | 3 | 0,30 s |
-| [Aterrizaje](samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](samples/goblin/animaciones/gifs/land.gif) | 4 | 0,39 s |
-| [Ataque con daga](samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](samples/goblin/animaciones/gifs/attack.gif) | 8 | 0,75 s |
-| [Reacción a un golpe](samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](samples/goblin/animaciones/gifs/hurt.gif) | 5 | 0,52 s |
-| [Muerte](samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
-| [Muerte por estallido](samples/goblin/animaciones/gifs/death_burst.gif) | ![Estallido de píxeles del goblin](samples/goblin/animaciones/gifs/death_burst.gif) | 9 | 1,32 s |
+| [Reposo](../samples/goblin/animaciones/gifs/idle.gif) | ![Reposo del goblin](../samples/goblin/animaciones/gifs/idle.gif) | 5 | 1,60 s |
+| [Reposo agresivo](../samples/goblin/animaciones/gifs/idle_agresivo.gif) | ![Reposo agresivo del goblin](../samples/goblin/animaciones/gifs/idle_agresivo.gif) | 6 | 0,98 s |
+| [Caminata](../samples/goblin/animaciones/gifs/walk.gif) | ![Caminata del goblin](../samples/goblin/animaciones/gifs/walk.gif) | 8 | 0,80 s |
+| [Carrera agachada](../samples/goblin/animaciones/gifs/run_crouched.gif) | ![Carrera agachada del goblin](../samples/goblin/animaciones/gifs/run_crouched.gif) | 8 | 0,52 s |
+| [Salto](../samples/goblin/animaciones/gifs/jump.gif) | ![Salto del goblin](../samples/goblin/animaciones/gifs/jump.gif) | 4 | 0,39 s |
+| [Caída](../samples/goblin/animaciones/gifs/fall.gif) | ![Caída del goblin](../samples/goblin/animaciones/gifs/fall.gif) | 3 | 0,30 s |
+| [Aterrizaje](../samples/goblin/animaciones/gifs/land.gif) | ![Aterrizaje del goblin](../samples/goblin/animaciones/gifs/land.gif) | 4 | 0,39 s |
+| [Ataque con daga](../samples/goblin/animaciones/gifs/attack.gif) | ![Ataque con daga del goblin](../samples/goblin/animaciones/gifs/attack.gif) | 8 | 0,75 s |
+| [Reacción a un golpe](../samples/goblin/animaciones/gifs/hurt.gif) | ![Reacción a un golpe del goblin](../samples/goblin/animaciones/gifs/hurt.gif) | 5 | 0,52 s |
+| [Muerte](../samples/goblin/animaciones/gifs/death.gif) | ![Muerte del goblin](../samples/goblin/animaciones/gifs/death.gif) | 7 | 1,24 s |
+| [Muerte por estallido](../samples/goblin/animaciones/gifs/death_burst.gif) | ![Estallido de píxeles del goblin](../samples/goblin/animaciones/gifs/death_burst.gif) | 9 | 1,32 s |
 
-[Hojas de sprites, recetas y manifiestos](samples/goblin/animaciones/README.md). Revisa los apoyos, los agarres y los empalmes con [`pixelai motion-check`](docs/motion-check.md). El [detector de fallos `pixelai animation-check`](docs/animation-check.md) añade revisión automática de cuadros y un informe visual. Todo render de varios cuadros ejecuta el detector; usa `--qa-strict --qa-sheet revision.png` antes de entregar.
+[Hojas de sprites, recetas y manifiestos](../samples/goblin/animaciones/README.md). Revisa los apoyos, los agarres y los empalmes con [`pixelai motion-check`](motion-check.md). El [detector de fallos `pixelai animation-check`](animation-check.md) añade revisión automática de cuadros y un informe visual. Todo render de varios cuadros ejecuta el detector; usa `--qa-strict --qa-sheet revision.png` antes de entregar.
 
-El estallido se puede reutilizar como `pixel_burst` en cualquier receta. Consulta `pixelai guide --op pixel_burst` o prueba el [cristal con una paleta propia](samples/pixel-burst/README.md).
+El estallido se puede reutilizar como `pixel_burst` en cualquier receta. Consulta `pixelai guide --op pixel_burst` o prueba el [cristal con una paleta propia](../samples/pixel-burst/README.md).
 
 ---
 
@@ -105,19 +105,19 @@ PixelAI-Tools enforces a modern pixel-art aesthetic: **Lineless Interior + 1px E
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="farmhouse_128x128.png" width="180" alt="Farmhouse 128x128" /><br />
+      <img src="../farmhouse_128x128.png" width="180" alt="Farmhouse 128x128" /><br />
       <sub><b>Farmhouse (128×128)</b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/cozy_barn_iso_v2.png" width="180" alt="Isometric Cozy Barn" /><br />
+      <img src="../samples/cozy_barn_iso_v2.png" width="180" alt="Isometric Cozy Barn" /><br />
       <sub><b>Isometric Barn</b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/castle_lineless_ext_outline.png" width="180" alt="Castle External Outline" /><br />
+      <img src="../samples/castle_lineless_ext_outline.png" width="180" alt="Castle External Outline" /><br />
       <sub><b>Default: <code>ext_outline</code></b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/castle_lineless.png" width="180" alt="Castle Pure Lineless" /><br />
+      <img src="../samples/castle_lineless.png" width="180" alt="Castle Pure Lineless" /><br />
       <sub><b>Optional: <code>--lineless</code></b></sub>
     </td>
   </tr>
@@ -131,19 +131,19 @@ Organic canopy shading, fruit trees, undergrowth sheets, and Wang-16 seamless te
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="oak_128_preview.png" width="170" alt="Oak Tree 128" /><br />
+      <img src="../oak_128_preview.png" width="170" alt="Oak Tree 128" /><br />
       <sub><b>Oak Tree</b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="fruit_128_preview.png" width="170" alt="Fruit Tree 128" /><br />
+      <img src="../fruit_128_preview.png" width="170" alt="Fruit Tree 128" /><br />
       <sub><b>Orchard Tree</b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="nature_sheet.png" width="190" alt="Nature Props Sheet" /><br />
+      <img src="../nature_sheet.png" width="190" alt="Nature Props Sheet" /><br />
       <sub><b>Nature Pack Sheet</b></sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/water_grass_autotile.png" width="170" alt="Water Grass Autotile" /><br />
+      <img src="../samples/water_grass_autotile.png" width="170" alt="Water Grass Autotile" /><br />
       <sub><b>Seamless Autotile</b></sub>
     </td>
   </tr>
@@ -157,37 +157,37 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="samples/showcase/vfx_gem.gif" width="140" alt="Faceted Gem" /><br />
+      <img src="../samples/showcase/vfx_gem.gif" width="140" alt="Faceted Gem" /><br />
       <sub><b>Faceted Gem</b> (<code>vfx gem</code>)</sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/showcase/vfx_hellfire.gif" width="140" alt="Hellfire VFX" /><br />
+      <img src="../samples/showcase/vfx_hellfire.gif" width="140" alt="Hellfire VFX" /><br />
       <sub><b>Hellfire</b> (<code>vfx hellfire</code>)</sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/demo_4_ik_bend.gif" width="140" alt="2D IK Bone Bend" /><br />
+      <img src="../samples/demo_4_ik_bend.gif" width="140" alt="2D IK Bone Bend" /><br />
       <sub><b>2D IK & Spine Bend</b> (<code>rig</code>/<code>bend</code>)</sub>
     </td>
     <td align="center" width="25%">
-      <img src="samples/demo_5_organic_fx.gif" width="140" alt="Organic FX" /><br />
+      <img src="../samples/demo_5_organic_fx.gif" width="140" alt="Organic FX" /><br />
       <sub><b>Organic FX</b> (<code>fx</code>)</sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="samples/demo_1_cleanup.png" width="140" alt="Cleanup Filter" /><br />
+      <img src="../samples/demo_1_cleanup.png" width="140" alt="Cleanup Filter" /><br />
       <sub><b>Orphan Cleanup</b></sub>
     </td>
     <td align="center">
-      <img src="samples/demo_2_dither.png" width="140" alt="Bayer Dither" /><br />
+      <img src="../samples/demo_2_dither.png" width="140" alt="Bayer Dither" /><br />
       <sub><b>Bayer Dithering</b></sub>
     </td>
     <td align="center">
-      <img src="samples/demo_3_rimlight.png" width="140" alt="Directional Rimlight" /><br />
+      <img src="../samples/demo_3_rimlight.png" width="140" alt="Directional Rimlight" /><br />
       <sub><b>Rim Lighting</b></sub>
     </td>
     <td align="center">
-      <img src="samples/demo_cli_diff.png" width="180" alt="Visual Diff QA" /><br />
+      <img src="../samples/demo_cli_diff.png" width="180" alt="Visual Diff QA" /><br />
       <sub><b>Pixel Diff QA</b> (<code>pixelai diff</code>)</sub>
     </td>
   </tr>
@@ -197,22 +197,22 @@ Generate animated VFX (`gem`, `hellfire`, `fire-breath`, `nova-smoke`, `beams`, 
 #### Caballero plateado: rig nativo 2D
 
 <p align="center">
-  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/ataque-4x.gif" width="128" height="128" alt="Caballero plateado atacando con espada" /></a>
-  <a href="samples/caballero-plateado/README.md"><img src="samples/caballero-plateado/carrera-4x.gif" width="128" height="128" alt="Caballero plateado corriendo" /></a><br />
+  <a href="../samples/caballero-plateado/README.md"><img src="../samples/caballero-plateado/ataque-4x.gif" width="128" height="128" alt="Caballero plateado atacando con espada" /></a>
+  <a href="../samples/caballero-plateado/README.md"><img src="../samples/caballero-plateado/carrera-4x.gif" width="128" height="128" alt="Caballero plateado corriendo" /></a><br />
   <sub><b>32×32 px · 17 huesos · 8 clips</b> · Ataque y carrera a 4× sin suavizado</sub>
 </p>
 
-PixelBot articula casco, extremidades, espada y escudo con `bone_rig`. La [demostración reproducible](samples/caballero-plateado/README.md) incluye el daño y la caída, el rig editable y los comandos para exportar el atlas de 51 fotogramas.
+PixelBot articula casco, extremidades, espada y escudo con `bone_rig`. La [demostración reproducible](../samples/caballero-plateado/README.md) incluye el daño y la caída, el rig editable y los comandos para exportar el atlas de 51 fotogramas.
 
 
 #### Cascada animada
 
 <p align="center">
-  <a href="samples/cascada/cascada.gif"><img src="samples/cascada/cascada-preview-4x.gif" width="128" height="144" alt="Cascada pixel art: el agua cae y la espuma se dispersa en una poza" /></a><br />
+  <a href="../samples/cascada/cascada.gif"><img src="../samples/cascada/cascada-preview-4x.gif" width="128" height="144" alt="Cascada pixel art: el agua cae y la espuma se dispersa en una poza" /></a><br />
   <sub><b>32×36 px · 8 cuadros · 720 ms por bucle</b> · Vista 4× sin suavizado</sub>
 </p>
 
-La roca queda fija mientras bajan los reflejos y se abre la espuma. [Receta editable](samples/cascada/cascada.json) · [Guía y comandos para reproducirla](samples/cascada/README.md).
+La roca queda fija mientras bajan los reflejos y se abre la espuma. [Receta editable](../samples/cascada/cascada.json) · [Guía y comandos para reproducirla](../samples/cascada/README.md).
 
 ---
 
@@ -222,31 +222,31 @@ Swap sprites across 14+ built-in palettes (`pixelai palette search|swap`), rende
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="samples/showcase/palettes_test.png" width="320" alt="Curated Palette Swaps" /><br />
+      <img src="../samples/showcase/palettes_test.png" width="320" alt="Curated Palette Swaps" /><br />
       <sub><b>Curated Palette Swaps</b> (<code>dungeon16</code>, <code>cyberpunk16</code>, <code>autumn16</code>, <code>slso8</code>)</sub>
     </td>
     <td align="center" width="50%">
-      <img src="samples/showcase/ab.png" width="220" alt="Blind A/B QA Sheet" /><br />
+      <img src="../samples/showcase/ab.png" width="220" alt="Blind A/B QA Sheet" /><br />
       <sub><b>Blind A/B QA</b> (<code>pixelai ab compare</code>)</sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="samples/showcase/text_cli.png" width="200" alt="Bitmap Text CLI" /><br />
+      <img src="../samples/showcase/text_cli.png" width="200" alt="Bitmap Text CLI" /><br />
       <sub><b>Bitmap Typography CLI</b> (<code>pixelai text</code>)</sub>
     </td>
     <td align="center">
-      <img src="samples/showcase/text_op.png" width="200" alt="Bitmap Text JSON Op" /><br />
+      <img src="../samples/showcase/text_op.png" width="200" alt="Bitmap Text JSON Op" /><br />
       <sub><b>In-Sprite UI Label</b> (<code>"op": "text"</code>)</sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="samples/showcase/inspect_onion_chicken.png" width="160" alt="Animation Onion-Skinning" /><br />
+      <img src="../samples/showcase/inspect_onion_chicken.png" width="160" alt="Animation Onion-Skinning" /><br />
       <sub><b>Onion-Skinning QA</b> (<code>pixelai inspect --onion</code>)</sub>
     </td>
     <td align="center">
-      <img src="samples/showcase/text_banner_measure.png" width="240" alt="Measured Bitmap Banner" /><br />
+      <img src="../samples/showcase/text_banner_measure.png" width="240" alt="Measured Bitmap Banner" /><br />
       <sub><b>Pre-Measured Banner</b> (<code>pixelai text --measure-only</code>)</sub>
     </td>
   </tr>
@@ -258,7 +258,7 @@ Swap sprites across 14+ built-in palettes (`pixelai palette search|swap`), rende
 Model complex organic creatures and props **once** in 3D Signed Distance Fields (`capsule`, `ellipsoid`, `box`, `smooth_union`, `mirror_x`, `paint`) with per-part sinusoidal `animate` blocks, then automatically render **4-, 8-, or 16-direction** animated spritesheets with 100% silhouette, volume, and lighting consistency.
 
 <p align="center">
-  <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="520" alt="8-Direction Simultaneously Animated 3D SDF Winged Dolphin" /><br />
+  <img src="../samples/showcase/sdf_dolphin_8dir_animated.gif" width="520" alt="8-Direction Simultaneously Animated 3D SDF Winged Dolphin" /><br />
   <sub><b>8-Direction Simultaneous Animation (8 dirs × 6 frames = 48 frames)</b> — <code>pixelai sdf specs/winged_dolphin_sdf.json --directions 8 --frames 6 --all-dirs</code></sub>
 </p>
 
@@ -346,7 +346,7 @@ appropriate. The profile does not modify the pixels to pass these checks.
 Build light and shadow as directional clusters, not rings. Lighten the
 lit outline, deepen the shaded side, and use opaque bridge pixels only where
 the interior shadow boundary or a curve needs them. Review at 1× first, then
-use integer nearest-neighbor zoom. The [approved steak V2](samples/bistec/32-v2/README.md)
+use integer nearest-neighbor zoom. The [approved steak V2](../samples/bistec/32-v2/README.md)
 shows these techniques across four aligned 32×32 variants. Composition,
 banding and material readability still require visual judgment.
 
@@ -363,19 +363,19 @@ Use `dither_pairs` for controlled two-pixel groups along a light/shadow boundary
 when a checkerboard reads as noise. Supply a bridge color and its allowed
 source colors. The filter rejects boundary pixels, overlapping pairs and
 bridge luminance outside the source range. See
-[the apple V5 recipe](samples/manzana/manzana-v5.json) and run
+[the apple V5 recipe](../samples/manzana/manzana-v5.json) and run
 `pixelai guide --op dither_pairs`.
 
 
 ### Review the art before exporting
 
-Use [the PixelBot creation workflow](docs/pixel-art-workflow.md) to compare a
+Use [the PixelBot creation workflow](pixel-art-workflow.md) to compare a
 recipe at native size, on light and dark backgrounds, and as a silhouette.
 `pixelai workflow preview` builds the review sheet without a managed project;
 `--against` compares a previous recipe and reports whether the occupied
 silhouette changed. It does not approve the art or replace the export checks.
 Use `--reference PNG` to see an inspiration image at native size on its own row;
-see the [woodland mushroom study](samples/hongos-del-bosque/README.md).
+see the [woodland mushroom study](../samples/hongos-del-bosque/README.md).
 
 ### Run Your First Commands
 ```bash
@@ -401,10 +401,10 @@ pixelai inspect farmhouse_128x128.png
 `PixelAI-Tools` is built from the ground up for autonomous AI coding agents (**Claude Code**, **OpenAI Codex**, **Google Antigravity / Gemini CLI**).
 
 - **Self-Documenting CLI:** Every command exposes `--help` and `--json` structured output so agents never need to guess flags or parse prose.
-- **Original small sprites:** The [creation workflow](docs/original-small-sprites.md) defines a strict `creation` contract for native 16x16, 32x32 and 64x64 art. It rejects preset subject generators, imports, inherited recipes and automatic effects, and gives agents resolution-specific construction and material decisions. This is an opt-in renderer contract and the required agent workflow for new individual sprites; it cannot detect manually pasted geometry or certify artistic quality.
+- **Original small sprites:** The [creation workflow](original-small-sprites.md) defines a strict `creation` contract for native 16x16, 32x32 and 64x64 art. It rejects preset subject generators, imports, inherited recipes and automatic effects, and gives agents resolution-specific construction and material decisions. This is an opt-in renderer contract and the required agent workflow for new individual sprites; it cannot detect manually pasted geometry or certify artistic quality.
 - **Built-in Agent Skills (`skills/`):** Dedicated domain skills cover core rendering, isometric/top-down buildings, characters, 2D articulated rigs (`skills/pixelai-articulated-rig/`), creatures, foliage, UI/HUD, tilesets, VFX, palettes, export QA, and volumetric sprite stacking (`skills/pixelai-sprite-stack/` with Godot 4, Unity, and Web Canvas 2D runtime recipes).
 - **Live Guide:** Agents can query `pixelai guide --op <name>` or `pixelai schema` at any time to write valid specs on the first try.
-- **Evaluation Benchmark:** `pixelai benchmark corpus --output benchmarks/corpus.json` exports 130 briefs across every managed category; `pixelai benchmark score` aggregates three-run results and reports gates by category. See [`benchmarks/README.md`](benchmarks/README.md). Targets are experimental until artifact evaluations are collected.
+- **Evaluation Benchmark:** `pixelai benchmark corpus --output benchmarks/corpus.json` exports 130 briefs across every managed category; `pixelai benchmark score` aggregates three-run results and reports gates by category. See [`benchmarks/README.md`](../benchmarks/README.md). Targets are experimental until artifact evaluations are collected.
 
 ---
 
@@ -442,4 +442,4 @@ Based on the codebase (`pixelai/`) and visual/QA results (`GENERATION_QUALITY.md
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../LICENSE).
