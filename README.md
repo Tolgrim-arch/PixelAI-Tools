@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="samples/showcase/pixelai-tools-banner.gif" width="100%" alt="PixelAI-Tools — rotating sprite-stacked car, flying winged dolphin, and rigged walking monster, with the GitHub icon" />
+
 # PixelAI-Tools
 
 **Deterministic, CLI-only Pixel Art, Animation & Volumetric Sprite-Stacking Studio built for AI Coding Agents**
