@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="samples/showcase/stack_car_turntable.gif" width="180" alt="Rotating pixel art car" />
-
-### PIXEL ART · ANIMATION · SPRITE STACKING
+<img src="samples/showcase/pixelai-tools-banner.gif" width="100%" alt="PixelAI-Tools — rotating sprite-stacked car, flying winged dolphin, and rigged walking monster, with the GitHub icon" />
 
 # PixelAI-Tools
 
