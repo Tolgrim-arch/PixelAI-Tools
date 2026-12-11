@@ -2,27 +2,41 @@
 
 # PixelAI-Tools
 
-**Deterministic, CLI-only Pixel Art, Animation & Volumetric Sprite-Stacking Studio built for AI Coding Agents**
+### Pixel art you can build, animate and inspect from the command line
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![100% CLI](https://img.shields.io/badge/Interface-100%25%20CLI-111827?style=for-the-badge&logo=gnubash&logoColor=white)](#cli-toolkit-overview)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
-[![AI Agent Ready](https://img.shields.io/badge/AI%20Agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-6366F1?style=for-the-badge)](#ai-agent-integration)
+**A deterministic Python toolkit for game developers and AI coding agents.** Create sprites, sprite sheets, isometric buildings, voxel sprite stacks, procedural VFX and animation from reproducible commands and JSON recipes.
 
-*Generate production-ready sprites, multi-animation creature packs, isometric buildings, procedural nature, VFX, 2D bone rigs, and rotating fake-3D voxel sprite stacks from a single prompt.*
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CLI](https://img.shields.io/badge/Interface-CLI-18181B?style=flat-square)](#quickstart) [![MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](LICENSE)
 
-<br />
-
-<table>
-  <tr>
-    <td align="center"><img src="samples/showcase/stack_car_turntable.gif" width="160" alt="3D Sprite-Stacked Car Turntable" /><br /><sub><b>Fake-3D Sprite Stack</b><br/><code>pixelai stack carve</code></sub></td>
-    <td align="center"><img src="samples/showcase/stack_house_turntable.gif" width="160" alt="3D Sprite-Stacked House Turntable" /><br /><sub><b>Volumetric Architecture</b><br/><code>pixelai stack ortho</code></sub></td>
-    <td align="center"><img src="samples/monster_walk_v2.gif" width="160" alt="Animated Monster Walk Cycle" /><br /><sub><b>Character & Monster Cycles</b><br/><code>pixelai render</code></sub></td>
-    <td align="center"><img src="samples/showcase/vfx_gem.gif" width="160" alt="Procedural Faceted Gem VFX" /><br /><sub><b>Procedural VFX & Gems</b><br/><code>pixelai vfx</code></sub></td>
-  </tr>
-</table>
+[**Explore the gallery**](#selected-work) · [**Get started**](#quickstart) · [**Browse commands**](#cli-toolkit-overview) · [**Use with AI agents**](#ai-agent-integration)
 
 </div>
+
+## Selected work
+
+| Volumetric sprite stack | Animated character | Isometric architecture |
+| :---: | :---: | :---: |
+| <img src="samples/showcase/stack_car_turntable.gif" width="210" alt="Rotating voxel sprite stack of a car" /> | <img src="samples/monster_walk_v2.gif" width="160" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="210" alt="Rotating isometric house sprite stack" /> |
+| `pixelai stack carve` | `pixelai render` | `pixelai stack ortho` |
+
+| Procedural VFX | Multi-direction animation | Seamless terrain |
+| :---: | :---: | :---: |
+| <img src="samples/showcase/vfx_gem.gif" width="150" alt="Animated faceted pixel art gem" /> | <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="250" alt="Eight-direction animated pixel art creature" /> | <img src="samples/water_grass_autotile.png" width="170" alt="Water and grass pixel art autotile" /> |
+| `pixelai vfx` | `pixelai sdf` | `pixelai tilecheck` |
+
+## Quickstart
+
+Requires **Python 3.11+**.
+
+```bash
+git clone https://github.com/Tolgrim-arch/PixelAI-Tools.git
+cd PixelAI-Tools
+python -m pip install -e .
+pixelai --help
+pixelai vfx gem -o gem.gif --frames 16 --scale 4
+```
+
+Explore the [CLI toolkit](#cli-toolkit-overview), [agent integration](#ai-agent-integration), and the complete gallery below.
 
 ---
 
