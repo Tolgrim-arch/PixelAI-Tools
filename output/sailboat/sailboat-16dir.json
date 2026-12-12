@@ -1,0 +1,32 @@
+{
+  "directions": 16,
+  "cols": 4,
+  "rows": 4,
+  "frame_width": 66,
+  "frame_height": 82,
+  "slice_width": 11,
+  "slice_depth": 22,
+  "slices": 20,
+  "squash": 0.55,
+  "spacing": 1.0,
+  "scale": 2,
+  "style": "ext_outline",
+  "angles_deg": [
+    0.0,
+    22.5,
+    45.0,
+    67.5,
+    90.0,
+    112.5,
+    135.0,
+    157.5,
+    180.0,
+    202.5,
+    225.0,
+    247.5,
+    270.0,
+    292.5,
+    315.0,
+    337.5
+  ]
+}

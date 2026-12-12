@@ -1,5 +1,20 @@
 # PixelBot desde un agente
 
+## Instalar las instrucciones del agente
+
+Comprueba primero el entorno y previsualiza qué instalar:
+
+```sh
+pixelai doctor --json
+pixelai install codex --dry-run --json
+pixelai install codex --json
+```
+
+Sustituye `codex` por `claude`, `gemini` o `cursor` según corresponda. La
+instalación incluye `SKILL.md`, las guías enlazadas, los playbooks
+especializados, los roles y el hook de inspección. Los wheels incluyen esos
+recursos, así que el comando también funciona fuera del checkout del proyecto.
+
 Un agente puede consultar la interfaz de la versión instalada antes de ejecutar
 comandos. El catálogo se genera desde el mismo parser que valida las llamadas:
 no es una lista de opciones mantenida por separado.

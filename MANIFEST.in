@@ -1,1 +1,5 @@
 recursive-include library *.json
+include SKILL.md
+recursive-include .agents *
+recursive-include docs *
+recursive-include skills *

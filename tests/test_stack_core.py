@@ -37,7 +37,7 @@ class TestStackCore(unittest.TestCase):
         self.assertIsNotNone(emissive.getbbox())
 
     def test_generate_ortho_and_extract_carve_roundtrip(self):
-        for preset in ("crate", "barrel", "car", "house", "tree", "pillar"):
+        for preset in ("crate", "barrel", "car", "house", "tree", "pillar", "sailboat"):
             sheet = generate_ortho_sheet(preset=preset, width=12, depth=14, height=10, scale=2)
             views = extract_four_views(sheet, bg_tol=28, dark_thresh=0, order="auto")
             self.assertGreater(views.top.width, 0)

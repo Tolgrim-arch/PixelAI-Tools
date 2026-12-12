@@ -1068,10 +1068,10 @@ def generate_ortho_sheet(
 ) -> Image.Image:
     """Generate a clean 1x4 orthographic model sheet (TOP, SIDE, FRONT, BACK).
 
-    Presets: crate, barrel, car, house, tree, pillar.
+    Presets: crate, barrel, car, house, tree, pillar, sailboat.
     """
     preset = preset.lower().strip()
-    valid = {"crate", "barrel", "car", "house", "tree", "pillar"}
+    valid = {"crate", "barrel", "car", "house", "tree", "pillar", "sailboat"}
     if preset not in valid:
         raise ValueError(f"Unknown ortho preset '{preset}'. Choose from: {', '.join(sorted(valid))}")
 
@@ -1129,6 +1129,54 @@ def generate_ortho_sheet(
         vol.fill_box(w - 4, d - 1, 2, w - 2, d, 4, headlight, emissive=True)
         vol.fill_box(2, 0, 2, 4, 1, 4, taillight, emissive=True)
         vol.fill_box(w - 4, 0, 2, w - 2, 1, 4, taillight, emissive=True)
+    elif preset == "sailboat":
+        cx = w // 2
+        hull_height = max(3, min(5, h // 4))
+        hull_colors = (
+            (75, 43, 48, 255),
+            (112, 55, 52, 255),
+            (164, 73, 57, 255),
+            (198, 102, 69, 255),
+            (221, 175, 112, 255),
+        )
+        for y in range(1, d - 1):
+            position = (y - 1) / max(1, d - 3)
+            beam = max(1, int(round(max(2, w * 0.32) * math.sin(math.pi * position) ** 0.55)))
+            for z in range(hull_height):
+                inset = 2 if z == 0 else 1 if z == 1 else 0
+                half = max(1, beam - inset)
+                x0 = max(0, cx - half)
+                x1 = min(w, cx + half + 1)
+                color = hull_colors[min(z, len(hull_colors) - 1)]
+                vol.fill_box(x0, y, z, x1, y + 1, z + 1, color)
+
+        mast_y = max(2, min(d - 3, int(round(d * 0.43))))
+        mast_top = h - 2
+        sail_bottom = max(hull_height + 1, mast_top - max(4, h // 2))
+        aft_y = max(1, mast_y - max(3, d // 3))
+        bow_y = min(d - 2, mast_y + max(3, d // 3))
+        sail_main = (240, 233, 203, 255)
+        sail_jib = (221, 230, 211, 255)
+        sail_accent = (180, 211, 205, 255)
+
+        for z in range(sail_bottom, mast_top + 1):
+            progress = (z - sail_bottom) / max(1, mast_top - sail_bottom)
+            main_start = int(round(aft_y + (mast_y - aft_y) * progress))
+            jib_end = int(round(bow_y - (bow_y - mast_y) * progress))
+            for x in range(max(0, cx - 1), min(w, cx + 1)):
+                for y in range(main_start, mast_y + 1):
+                    color = sail_accent if y == main_start and z < mast_top else sail_main
+                    vol.set(x, y, z, color)
+                for y in range(mast_y, jib_end + 1):
+                    color = sail_accent if y == jib_end and z < mast_top else sail_jib
+                    vol.set(x, y, z, color)
+
+        mast = (91, 61, 43, 255)
+        vol.fill_box(cx - 1, mast_y, hull_height, cx + 1, mast_y + 2, mast_top + 1, mast)
+        cockpit = (71, 74, 77, 255)
+        vol.fill_box(cx - 1, max(1, mast_y - 4), hull_height, cx + 2, mast_y - 1, hull_height + 1, cockpit)
+        if mast_top < h - 1:
+            vol.set(cx, mast_y, mast_top + 1, (226, 116, 59, 255))
     elif preset == "house":
         wall = (224, 212, 188, 255)
         roof = (176, 68, 56, 255)

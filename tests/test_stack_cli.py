@@ -9,6 +9,18 @@ from pixelai.cli import main
 
 
 class TestStackCLI(unittest.TestCase):
+    def test_sailboat_ortho_preset_is_available(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "sailboat_views.png")
+            rc = main([
+                "stack", "ortho", "sailboat", "-o", output,
+                "--width", "16", "--depth", "24", "--height", "20", "--scale", "2",
+            ])
+            self.assertEqual(rc, 0)
+            with Image.open(output) as sheet:
+                self.assertEqual(sheet.mode, "RGBA")
+                self.assertGreater(sheet.width, sheet.height)
+
     def test_ortho_carve_bake_view_end_to_end(self):
         with tempfile.TemporaryDirectory() as tmp:
             ortho_path = os.path.join(tmp, "car_views.png")

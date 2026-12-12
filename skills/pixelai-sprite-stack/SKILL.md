@@ -18,7 +18,8 @@ The input sheet must contain **4 orthographic views** (`TOP`, `SIDE`, `FRONT`, `
 - **SIDE:** front pointing LEFT (`--side-nose left`, or pass `--side-nose right` if facing right).
 - **FRONT & BACK:** matching height with SIDE and matching width with TOP.
 
-To bootstrap a clean 4-view sheet from a built-in preset (`crate`, `barrel`, `car`, `house`, `tree`, `pillar`):
+To bootstrap a clean 4-view sheet from a built-in preset (`crate`, `barrel`,
+`car`, `house`, `tree`, `pillar`, `sailboat`):
 ```bash
 pixelai stack ortho car -o car_views.png --width 16 --depth 22 --height 14 --scale 4
 ```

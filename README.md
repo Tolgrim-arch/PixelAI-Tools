@@ -10,16 +10,16 @@
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CLI](https://img.shields.io/badge/Interface-CLI-18181B?style=flat-square)](#quickstart) [![MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](LICENSE)
 
-[**Explore the gallery**](#selected-work) · [**Get started**](#quickstart) · [**Browse commands**](#explore-the-toolkit) · [**Use with AI agents**](#built-for-ai-coding-agents)
+[**Portfolio**](PORTFOLIO.md) · [**Get started**](#quickstart) · [**Browse commands**](#explore-the-toolkit) · [**Use with AI agents**](#built-for-ai-coding-agents)
 
 </div>
 
 ## Selected work
 
-| Volumetric sprite stack | Animated character | Isometric architecture |
-| :---: | :---: | :---: |
-| <img src="samples/showcase/stack_car_turntable.gif" width="210" alt="Rotating voxel sprite stack of a car" /> | <img src="samples/monster_walk_v2.gif" width="160" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="210" alt="Rotating isometric house sprite stack" /> |
-| `pixelai stack carve` | `pixelai render` | `pixelai stack ortho` |
+| Volumetric sprite stack | Sailboat sprite stack | Animated character | Isometric architecture |
+| :---: | :---: | :---: | :---: |
+| <img src="samples/showcase/stack_car_turntable.gif" width="160" alt="Rotating voxel sprite stack of a car" /> | <img src="output/sailboat/sailboat-spin.gif" width="150" alt="Pixel-art sailboat rotating through 16 directions" /> | <img src="samples/monster_walk_v2.gif" width="130" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="160" alt="Rotating isometric house sprite stack" /> |
+| `pixelai stack carve` | `pixelai stack ortho` → `carve` → `bake` | `pixelai render` | `pixelai stack ortho` |
 
 | Procedural VFX | Multi-direction animation | Seamless terrain |
 | :---: | :---: | :---: |
@@ -38,7 +38,7 @@ pixelai --help
 pixelai vfx gem -o gem.gif --frames 16 --scale 4
 ```
 
-Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-ai-coding-agents), and the complete gallery below.
+Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-ai-coding-agents), and [visual portfolio](PORTFOLIO.md).
 
 ## Why PixelAI-Tools?
 
@@ -50,7 +50,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 
 **Made for game workflows.** Export PNG sprite sheets, animated GIFs, metadata and preview assets from the same toolchain.
 
-> [Full command reference](docs/SHOWCASE.md#cli-toolkit-overview) · [Agent guide](docs/cli-para-agentes.md) · [Visual examples](docs/SHOWCASE.md#portfolio-showcase)
+> [Portfolio](PORTFOLIO.md) · [Full command reference](docs/SHOWCASE.md#cli-toolkit-overview) · [Agent guide](docs/cli-para-agentes.md)
 
 ## Explore the toolkit
 
@@ -68,6 +68,7 @@ Discover available commands with `pixelai commands --json`. Inspect arguments wi
 
 ## More to explore
 
+- [Visual portfolio](PORTFOLIO.md)
 - [Complete showcase and command reference](docs/SHOWCASE.md)
 - [Pixel art creation workflow](docs/pixel-art-workflow.md)
 - [Benchmarks](benchmarks/README.md)

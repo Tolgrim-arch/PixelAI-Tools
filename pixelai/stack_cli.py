@@ -304,7 +304,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "ortho",
         help="Generate a clean 4-view orthographic sheet (TOP, SIDE, FRONT, BACK) from a built-in preset.",
     )
-    p_ortho.add_argument("preset", choices=["crate", "barrel", "car", "house", "tree", "pillar"])
+    p_ortho.add_argument("preset", choices=["crate", "barrel", "car", "house", "tree", "pillar", "sailboat"])
     p_ortho.add_argument("-o", "--output", required=True, help="Output 4-view PNG path.")
     p_ortho.add_argument("--width", type=int, default=16, help="Native X width in voxels (default: 16).")
     p_ortho.add_argument("--depth", type=int, default=16, help="Native Y depth in voxels (default: 16).")

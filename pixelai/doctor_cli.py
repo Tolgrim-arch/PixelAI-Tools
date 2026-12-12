@@ -22,12 +22,23 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
+def _agent_assets_root() -> Path:
+    source_root = _repo_root()
+    if (source_root / "SKILL.md").is_file():
+        return source_root
+    packaged_root = Path(__file__).resolve().parent / "agent_assets"
+    if (packaged_root / "SKILL.md").is_file():
+        return packaged_root
+    return source_root
+
+
 def run_doctor() -> dict:
     """Verify Python, Pillow, CLI entry point, knowledge base, palettes, and agent assets."""
-    root = _repo_root()
+    root = _agent_assets_root()
     checks: List[dict] = []
 
-    py_ok = sys.version_info >= (3, 10)
+    py_version = (sys.version_info.major, sys.version_info.minor, sys.version_info.micro)
+    py_ok = py_version >= (3, 11, 0)
     checks.append({
         "name": "python",
         "ok": py_ok,
@@ -59,6 +70,22 @@ def run_doctor() -> dict:
         "name": "skill_doc",
         "ok": skill_file.exists(),
         "detail": str(skill_file) if skill_file.exists() else "SKILL.md not found",
+    })
+
+    docs_dir = root / "docs"
+    doc_files = list(docs_dir.glob("*.md")) if docs_dir.is_dir() else []
+    checks.append({
+        "name": "agent_docs",
+        "ok": bool(doc_files),
+        "detail": f"{len(doc_files)} guide documents" if doc_files else "agent docs not found",
+    })
+
+    skills_dir = root / "skills"
+    skill_files = sorted(skills_dir.glob("*/SKILL.md")) if skills_dir.is_dir() else []
+    checks.append({
+        "name": "specialized_skills",
+        "ok": bool(skill_files),
+        "detail": f"{len(skill_files)} specialized playbooks" if skill_files else "skill playbooks not found",
     })
 
     roles_dir = root / ".agents" / "roles"
@@ -109,47 +136,51 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
     if agent not in SUPPORTED_AGENTS:
         raise ValueError(f"Unsupported agent {agent!r}. Choose from: {', '.join(SUPPORTED_AGENTS)}")
 
-    root = _repo_root()
+    root = _agent_assets_root()
     dest = _agent_target_dir(agent, target_override)
     planned: List[str] = []
 
     src_skill = root / "SKILL.md"
-    creation_doc = root / "docs" / "original-small-sprites.md"
-    if creation_doc.exists():
-        planned.append(str(dest / "docs" / creation_doc.name))
-    if src_skill.exists():
-        planned.append(str(dest / "SKILL.md"))
-
-    rig_skill = root / "skills" / "pixelai-articulated-rig" / "SKILL.md"
-    if rig_skill.exists():
-        planned.append(str(dest / "skills" / "pixelai-articulated-rig" / "SKILL.md"))
-        if agent in ("claude", "codex", "gemini"):
-            planned.append(str(dest.parent / "pixelai-articulated-rig" / "SKILL.md"))
-
+    docs_dir = root / "docs"
+    skills_dir = root / "skills"
     roles_dir = root / ".agents" / "roles"
-    if roles_dir.exists():
-        for rf in sorted(roles_dir.glob("*.md")):
-            planned.append(str(dest / "roles" / rf.name))
-
     hook_src = root / ".agents" / "hooks" / "inspect_nudge.py"
-    if hook_src.exists():
-        planned.append(str(dest / "hooks" / "inspect_nudge.py"))
+    missing = [
+        path for path in (src_skill, docs_dir, skills_dir, roles_dir, hook_src)
+        if not path.exists()
+    ]
+    if missing:
+        raise FileNotFoundError(
+            "Required agent integration assets are missing: "
+            + ", ".join(str(path) for path in missing)
+        )
+
+    if src_skill.is_file():
+        planned.append(str(dest / "SKILL.md"))
+    for source, target in ((docs_dir, dest / "docs"), (skills_dir, dest / "skills")):
+        if source.is_dir():
+            planned.extend(
+                str(target / path.relative_to(source))
+                for path in sorted(source.rglob("*"))
+                if path.is_file()
+            )
+    if roles_dir.is_dir():
+        planned.extend(str(dest / "roles" / role.name) for role in sorted(roles_dir.glob("*.md")))
+    if hook_src.is_file():
+        planned.append(str(dest / "hooks" / hook_src.name))
+
+    rig_skill = skills_dir / "pixelai-articulated-rig" / "SKILL.md"
+    standalone_rig = agent in ("claude", "codex", "gemini") and rig_skill.is_file()
+    if standalone_rig:
+        planned.append(str(dest.parent / "pixelai-articulated-rig" / "SKILL.md"))
 
     if not dry_run:
         dest.mkdir(parents=True, exist_ok=True)
-        if creation_doc.exists():
-            (dest / "docs").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(creation_doc, dest / "docs" / creation_doc.name)
-        if src_skill.exists():
+        if src_skill.is_file():
             shutil.copy2(src_skill, dest / "SKILL.md")
-        if rig_skill.exists():
-            rig_dest = dest / "skills" / "pixelai-articulated-rig"
-            rig_dest.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(rig_skill, rig_dest / "SKILL.md")
-            if agent in ("claude", "codex", "gemini"):
-                standalone_dest = dest.parent / "pixelai-articulated-rig"
-                standalone_dest.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(rig_skill, standalone_dest / "SKILL.md")
+        for source, target in ((docs_dir, dest / "docs"), (skills_dir, dest / "skills")):
+            if source.is_dir():
+                shutil.copytree(source, target, dirs_exist_ok=True)
         if roles_dir.exists():
             (dest / "roles").mkdir(parents=True, exist_ok=True)
             for rf in sorted(roles_dir.glob("*.md")):
@@ -157,6 +188,10 @@ def install_agent_config(agent: str, target_override: str | None = None, dry_run
         if hook_src.exists():
             (dest / "hooks").mkdir(parents=True, exist_ok=True)
             shutil.copy2(hook_src, dest / "hooks" / "inspect_nudge.py")
+        if standalone_rig:
+            standalone_dest = dest.parent / "pixelai-articulated-rig"
+            standalone_dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rig_skill, standalone_dest / "SKILL.md")
 
     return {
         "ok": True,

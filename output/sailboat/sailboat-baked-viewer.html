@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sailboat 16-direction turntable</title>
+<style>
+  :root {
+    --bg: #14161f;
+    --panel: #1e2130;
+    --text: #e6eaf2;
+    --muted: #9aa4b8;
+    --accent: #63b3ed;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    padding: 12px 20px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #2c3147;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 16px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .stage {
+    background: #0e1017;
+    border: 1px solid #2c3147;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  .stage.dragover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.35);
+  }
+  canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: grab;
+  }
+  .hint {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid #2c3147;
+    border-radius: 10px;
+    padding: 16px;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+  }
+  label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  button {
+    background: #2b3148;
+    color: var(--text);
+    border: 1px solid #3c4463;
+    border-radius: 6px;
+    padding: 6px 9px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button:hover { background: #363e5c; }
+  button.primary { background: #2b6cb0; border-color: #4299e1; }
+  button.active { background: #3182ce; border-color: #63b3ed; }
+  select {
+    background: #141722;
+    color: var(--text);
+    border: 1px solid #3c4463;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <strong>Sailboat 16-direction turntable</strong>
+  <span id="metaInfo" style="color:var(--muted);font-size:12px;">11x22x20 slices · Drag to rotate · Shift+drag sun</span>
+</header>
+<main>
+  <div class="stage" id="dropZone">
+    <canvas id="view" width="440" height="440"></canvas>
+    <div class="hint" id="stageHint">Drop any horizontal slice-strip PNG here to inspect</div>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <button id="modeSpin" class="active">Turntable</button>
+      <button id="modeExplode">Exploded</button>
+      <button id="modeScan">Slice Scan</button>
+      <button id="modeWind">Wind</button>
+      <button id="modeShatter">Shatter</button>
+      <button id="modeDrive">Play (Drive)</button>
+      <button id="modeScene">Scene</button>
+    </div>
+    <div class="row" id="sceneTools" style="display:none;">
+      <button id="addPropBtn">+ Add Prop</button>
+      <button id="clearPropsBtn">Reset Scene</button>
+      <input id="propFile" type="file" accept="image/png" style="display:none;" />
+    </div>
+    <label>Angle (<span id="angVal">35</span>°)
+      <input id="ang" type="range" min="0" max="360" value="35" />
+    </label>
+    <label>Sun Azimuth (<span id="sunVal">45</span>°)
+      <input id="sun" type="range" min="0" max="360" value="45" />
+    </label>
+    <label>Pitch / Squash (<span id="sqVal">0.50</span>)
+      <input id="squash" type="range" min="0.2" max="1.0" step="0.05" value="0.5" />
+    </label>
+    <label>Slice Spacing (<span id="spVal">1.00</span>)
+      <input id="spacing" type="range" min="0.5" max="4.0" step="0.25" value="1.0" />
+    </label>
+    <label>Zoom (<span id="zmVal">4</span>x)
+      <input id="zoom" type="range" min="2" max="10" step="1" value="4" />
+    </label>
+    <label>Time of Day
+      <select id="tod">
+        <option value="day">Day</option>
+        <option value="sunset">Sunset</option>
+        <option value="night">Night (Emissive Glow)</option>
+      </select>
+    </label>
+    <label>Weather
+      <select id="weather">
+        <option value="none">Clear</option>
+        <option value="rain">Rain (Streaks &amp; Ripples)</option>
+        <option value="snow">Snow (normZ Accumulation)</option>
+      </select>
+    </label>
+    <label><input id="autoSpin" type="checkbox" checked /> Auto-rotate</label>
+    <label><input id="groundShadow" type="checkbox" checked /> Projected Ground Shadow</label>
+    <div class="row">
+      <button id="export16" class="primary">Export 16-Dir PNG</button>
+      <button id="recordWebm">Record 360° WebM</button>
+    </div>
+  </div>
+</main>
+<script>
+const META = {"sliceWidth": 11, "sliceDepth": 22, "sliceCount": 20, "hasNormals": true, "hasEmissive": true, "hasMaterials": false};
+const ALBEDO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAAWCAYAAACrKfJTAAADeUlEQVR4nO2czUtUURiH34mWLWqRBBFhhGiaOpnO+BGCBUVZGGlUMtEnImRRQUl/QGjbVkGLQGqjopRKQQia6Dg2jpo20yBFRJtgrLVCp8V0b6fTuecDmrlnvO+z8p77Q693fDzv+bjXBwwNBXuI9fVo8r2PPU9zxV9qZx/HFoTZhw0VdrZjNCrMDoXq7Wxjz5gwG3nSZmerLjwSZhHEbTbQB7RsvGMaWjbeMQ0tG++YhpaNd0xDy8Y7NpHe8DjpDY8bf51IZrCFc5KL1+4kF6/dSS5eu5NcvHYnuXJBOlX6IhOkLzKxbn4fhOnhkNylf2aS9M9MKsk5EJ0iA9EpFNkFtIUTlY7seVHpyJ4XlY7seVkvZnIvF9z6UzlbrZGtydPIanzfwdg0GYxNG3s/c42Nbl9ANmk4dPjPhNDrV65NsOSSdLUaP//5XIQAAJwor8LJKwc8JRySWWo1hH+x8JYAABwv3e8pOTM2hpOVk3ROVk5aDIXqiWq5aHJZiQDUacg5vDhLhhdnlT7PkaUYGVmKGfvZe6qHc7OMRMzjZXyeAAAcKSrL2t+Fp4RrDhba//n6wgnhTW6pTmd7p8Q53eztULv8Qn9zq7VNOXvz3FXl7I2z6tnrZy4rZztOX1LOXmu5CPcDm5Wyz9pD0KWR7VbMPm1rhe6gWvZ8fQl5ENwC27rfKMn5rfMAyev6N4vLAohr3Jv+oZzt1Mje1cmG1bN3wt+VszzZAADsRtGuEnqLl2xZACC9zUt1DAcAkL99k2oU8g4WKmdN3Oo1nwwTAICygqD02t4tp2f99u6Wz/otfZwhAADFuyql2finKAEAKMqvkGYTn9PjocKdfmk2+WWOAAAU7CiXZpe/LpB4alVp0sQavx0r2SfNWuO3o8Xy63UDT5WUiDnEU6vKWRXRLEwVzQKFQ/4bCQ2JvLYcYIHCIUISK+oS4YK3nIxNmsgewaFzskdwLBp7xnyq4zITx2+ZJJFag0RqTS27sqosUpM/4GvyBzx1LzMJ9nAG80GjdzlVWaMsxcmKahTIJVC4LJPUkKi5qg7FWGdoLwsAiJcG2Ce/RcsDbNkp2uLFlp2irVteKyeR3AEXvhEki9jCOb2/hNfu9P4SXrvT5Amv3WnyhNfu1Ith74aYzF89HCuX6CVCrFyilwixcolmMFm5RDOYrFwoG2I6vwCl/XKc4uhdfQAAAABJRU5ErkJggg==";
+const NORMAL_URI = "data:image/png;base64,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";
+const EMISSIVE_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAAWCAYAAACrKfJTAAAASUlEQVR4nO3K0Q1AMAAFwO6FrVDrNg0RS7DC67e77ysFAAAAAAAAAIBxbZ3e9PaBe25zfK89v3dd4vsc+QUAAAAAAAAAAAD4iw9ZJQ+G1ulq2wAAAABJRU5ErkJggg==";
+const MATERIAL_URI = "";
+
+const canvas = document.getElementById("view");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const img = new Image();
+const normImg = new Image();
+const emisImg = new Image();
+const matImg = new Image();
+
+let ready = false;
+let mode = "spin";
+let angle = 35;
+let sunDeg = 45;
+let dragging = false;
+let shiftDragging = false;
+let lastX = 0;
+let scanZ = 0;
+let tSec = 0;
+let shatterPhase = 0;
+
+let litCanvas = null;
+let litKey = "";
+let albedoData = null;
+let normalData = null;
+let materialData = null;
+
+const el = (id) => document.getElementById(id);
+
+function extractImageData(image) {
+  const c = document.createElement("canvas");
+  c.width = image.width;
+  c.height = image.height;
+  const cx = c.getContext("2d");
+  cx.drawImage(image, 0, 0);
+  return cx.getImageData(0, 0, c.width, c.height);
+}
+
+function refreshSourceBuffers() {
+  albedoData = extractImageData(img);
+  normalData = (META.hasNormals && normImg.complete && normImg.width === img.width) ? extractImageData(normImg) : null;
+  materialData = (META.hasMaterials && matImg.complete && matImg.width === img.width) ? extractImageData(matImg) : null;
+  litKey = "";
+}
+
+function getLitStrip(sunAngleDeg, tod, weather) {
+  if (!albedoData || (!normalData && weather !== "snow" && tod === "day")) return img;
+  const qSun = Math.round(sunAngleDeg / 10) * 10;
+  const key = `${qSun}_${tod}_${weather}_${albedoData.width}`;
+  if (litCanvas && litKey === key) return litCanvas;
+  litKey = key;
+  if (!litCanvas) litCanvas = document.createElement("canvas");
+  litCanvas.width = albedoData.width;
+  litCanvas.height = albedoData.height;
+  const lctx = litCanvas.getContext("2d");
+  const out = lctx.createImageData(albedoData.width, albedoData.height);
+  const src = albedoData.data;
+  const dst = out.data;
+  const nrm = normalData ? normalData.data : null;
+  const mat = materialData ? materialData.data : null;
+
+  const sRad = (qSun * Math.PI) / 180;
+  const lx = Math.cos(sRad) * 0.72;
+  const ly = Math.sin(sRad) * 0.72;
+  const lz = tod === "sunset" ? 0.35 : 0.68;
+  const ambient = tod === "night" ? 0.36 : (tod === "sunset" ? 0.52 : 0.64);
+  const tintR = tod === "sunset" ? 1.12 : (tod === "night" ? 0.78 : 1.0);
+  const tintG = tod === "sunset" ? 0.92 : (tod === "night" ? 0.85 : 1.0);
+  const tintB = tod === "sunset" ? 0.86 : (tod === "night" ? 1.15 : 1.0);
+
+  for (let i = 0; i < src.length; i += 4) {
+    const a = src[i + 3];
+    if (a === 0) continue;
+    let r = src[i];
+    let g = src[i + 1];
+    let b = src[i + 2];
+    let nz = 0.7;
+    let shade = 1.0;
+    let spec = 0.0;
+    if (nrm && nrm[i + 3] > 0) {
+      const nx = (nrm[i] / 255) * 2 - 1;
+      const ny = (nrm[i + 1] / 255) * 2 - 1;
+      nz = (nrm[i + 2] / 255) * 2 - 1;
+      const ndl = Math.max(0, nx * lx + ny * ly + nz * lz);
+      let rough = 0.7;
+      let metal = 0.0;
+      if (mat && mat[i + 3] > 0) {
+        rough = mat[i + 1] / 255;
+        metal = mat[i + 2] / 255;
+      }
+      shade = ambient + (1.0 - ambient) * ndl;
+      const hx = lx, hy = ly, hz = lz + 1.0;
+      const hlen = Math.hypot(hx, hy, hz) || 1;
+      const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hlen);
+      const shininess = 4 + (1 - rough) * 28;
+      spec = Math.pow(ndh, shininess) * (0.25 + 0.65 * (1 - rough)) * (1 + metal * 0.6);
+    }
+    if (weather === "snow" && nz > 0.62) {
+      const snowMix = Math.min(0.85, (nz - 0.62) * 2.2);
+      r = r * (1 - snowMix) + 242 * snowMix;
+      g = g * (1 - snowMix) + 247 * snowMix;
+      b = b * (1 - snowMix) + 255 * snowMix;
+    }
+    dst[i] = Math.min(255, Math.max(0, Math.round(r * shade * tintR + spec * 220)));
+    dst[i + 1] = Math.min(255, Math.max(0, Math.round(g * shade * tintG + spec * 220)));
+    dst[i + 2] = Math.min(255, Math.max(0, Math.round(b * shade * tintB + spec * 235)));
+    dst[i + 3] = a;
+  }
+  lctx.putImageData(out, 0, 0);
+  return litCanvas;
+}
+
+img.onload = () => {
+  ready = true;
+  refreshSourceBuffers();
+  requestAnimationFrame(tick);
+};
+normImg.onload = () => { if (ready) refreshSourceBuffers(); };
+matImg.onload = () => { if (ready) refreshSourceBuffers(); };
+
+img.src = ALBEDO_URI;
+if (NORMAL_URI) normImg.src = NORMAL_URI;
+if (EMISSIVE_URI) emisImg.src = EMISSIVE_URI;
+if (MATERIAL_URI) matImg.src = MATERIAL_URI;
+
+const modeButtons = ["modeSpin", "modeExplode", "modeScan", "modeWind", "modeShatter", "modeDrive", "modeScene"];
+const keysDown = new Set();
+const driveState = { x: 0, y: 0, speed: 0, heading: 35, dust: [] };
+const sceneProps = [];
+
+window.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+    keysDown.add(k);
+    if (mode === "drive") e.preventDefault();
+  }
+});
+window.addEventListener("keyup", (e) => { keysDown.delete(e.key.toLowerCase()); });
+
+function addScenePropFromFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const pImg = new Image();
+    pImg.onload = () => {
+      const pDepth = pImg.height;
+      const estSlices = Math.max(1, Math.round(pImg.width / Math.max(1, pDepth)));
+      const pWidth = Math.max(1, Math.floor(pImg.width / estSlices));
+      const idx = sceneProps.length;
+      const ox = ((idx % 3) - 1) * 90 + (idx > 2 ? 35 : 0);
+      const oy = (Math.floor(idx / 3) - 0.5) * 60;
+      sceneProps.push({ img: pImg, sw: pWidth, sd: pDepth, count: estSlices, x: ox, y: oy, angle: (idx * 55) % 360 });
+    };
+    pImg.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setMode(nextMode, activeId) {
+  mode = nextMode;
+  if (nextMode === "shatter") shatterPhase = 0;
+  if (nextMode === "drive") {
+    driveState.heading = angle;
+    el("autoSpin").checked = false;
+  }
+  el("sceneTools").style.display = nextMode === "scene" ? "flex" : "none";
+  el("stageHint").textContent =
+    nextMode === "drive"
+      ? "Use WASD or Arrow keys to drive · Drag to orbit"
+      : nextMode === "scene"
+      ? "Scene Diorama: click + Add Prop or drop PNGs to place Y-sorted props"
+      : "Drop any horizontal slice-strip PNG here to inspect";
+  modeButtons.forEach((id) => el(id).classList.toggle("active", id === activeId));
+}
+el("modeSpin").onclick = () => setMode("spin", "modeSpin");
+el("modeExplode").onclick = () => setMode("explode", "modeExplode");
+el("modeScan").onclick = () => setMode("scan", "modeScan");
+el("modeWind").onclick = () => setMode("wind", "modeWind");
+el("modeShatter").onclick = () => setMode("shatter", "modeShatter");
+el("modeDrive").onclick = () => setMode("drive", "modeDrive");
+el("modeScene").onclick = () => setMode("scene", "modeScene");
+el("addPropBtn").onclick = () => el("propFile").click();
+el("clearPropsBtn").onclick = () => { sceneProps.length = 0; };
+el("propFile").onchange = (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) addScenePropFromFile(f);
+  e.target.value = "";
+};
+el("ang").oninput = (e) => { angle = parseFloat(e.target.value); driveState.heading = angle; };
+el("sun").oninput = (e) => { sunDeg = parseFloat(e.target.value); };
+
+canvas.onpointerdown = (e) => { dragging = true; shiftDragging = e.shiftKey; lastX = e.clientX; };
+window.onpointerup = () => { dragging = false; shiftDragging = false; };
+window.onpointermove = (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  lastX = e.clientX;
+  if (shiftDragging) {
+    sunDeg = (sunDeg + dx * 0.9 + 360) % 360;
+    el("sun").value = Math.round(sunDeg);
+  } else {
+    angle = (angle + dx * 0.8 + 360) % 360;
+    el("ang").value = Math.round(angle);
+  }
+};
+
+const dropZone = el("dropZone");
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dropped = new Image();
+    dropped.onload = () => {
+      const guessed = Math.max(1, Math.round(dropped.width / Math.max(1, dropped.height)));
+      META.sliceCount = guessed;
+      META.sliceWidth = Math.max(1, Math.floor(dropped.width / guessed));
+      META.sliceDepth = dropped.height;
+      META.hasNormals = false;
+      META.hasEmissive = false;
+      META.hasMaterials = false;
+      img.src = reader.result;
+      el("metaInfo").textContent = `${META.sliceWidth}x${META.sliceDepth}x${META.sliceCount} slices (dropped)`;
+    };
+    dropped.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function drawWeather(targetCtx, w, h, weather, t) {
+  if (weather === "rain") {
+    targetCtx.strokeStyle = "rgba(155, 205, 255, 0.45)";
+    targetCtx.lineWidth = 1;
+    for (let i = 0; i < 42; i++) {
+      const rx = ((i * 73 + t * 240) % (w + 40)) - 20;
+      const ry = ((i * 97 + t * 480) % (h + 40)) - 20;
+      targetCtx.beginPath();
+      targetCtx.moveTo(rx, ry);
+      targetCtx.lineTo(rx - 4, ry + 12);
+      targetCtx.stroke();
+    }
+    const rippleR = ((t * 28) % 24) + 4;
+    targetCtx.strokeStyle = "rgba(155, 205, 255, 0.25)";
+    targetCtx.beginPath();
+    targetCtx.ellipse(w * 0.5, h * 0.72, rippleR * 1.8, rippleR * 0.6, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+  } else if (weather === "snow") {
+    targetCtx.fillStyle = "rgba(240, 248, 255, 0.85)";
+    for (let i = 0; i < 48; i++) {
+      const sx = ((i * 59 + Math.sin(t * 1.5 + i) * 18) % w + w) % w;
+      const sy = ((i * 83 + t * 55) % h);
+      targetCtx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+    }
+  }
+}
+
+function drawStackInstance(targetCtx, stripSrc, sw, sd, count, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, allowEmissive) {
+  const rad = (deg * Math.PI) / 180;
+  const limit = Math.min(count, maxZ);
+  if (showShadow) {
+    const sRad = (sunDeg * Math.PI) / 180;
+    const shX = cx - Math.cos(sRad) * 10;
+    const shY = cy + 6;
+    targetCtx.save();
+    targetCtx.fillStyle = tod === "night" ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.28)";
+    targetCtx.beginPath();
+    targetCtx.ellipse(shX, shY, sw * zoom * 0.48, sd * zoom * squash * 0.48, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }
+  for (let z = 0; z < limit; z++) {
+    let ox = 0;
+    let oy = 0;
+    if (mode === "wind") {
+      const ratio = z / Math.max(1, count - 1);
+      ox = Math.sin(tSec * 3.2 + z * 0.15) * ratio * ratio * zoom * 2.2;
+    } else if (mode === "shatter") {
+      const burst = Math.sin(Math.min(Math.PI, shatterPhase));
+      const hash = Math.sin(z * 12.9898) * 43758.5453;
+      const frac = hash - Math.floor(hash);
+      const dir = frac * Math.PI * 2;
+      ox = Math.cos(dir) * burst * zoom * 10;
+      oy = -Math.abs(Math.sin(dir)) * burst * zoom * 12;
+    }
+    targetCtx.save();
+    targetCtx.translate(Math.round(cx + ox), Math.round(cy + oy - z * spacing * zoom));
+    targetCtx.scale(zoom, zoom * squash);
+    targetCtx.rotate(rad);
+    targetCtx.drawImage(stripSrc, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    if (allowEmissive && tod === "night" && META.hasEmissive && emisImg.complete) {
+      targetCtx.globalCompositeOperation = "lighter";
+      targetCtx.drawImage(emisImg, z * sw, 0, sw, sd, -Math.floor(sw / 2), -Math.floor(sd / 2), sw, sd);
+    }
+    targetCtx.restore();
+  }
+}
+
+function renderToCanvas(targetCtx, w, h, deg, squash, spacing, zoom, tod, weather, maxZ, showShadow) {
+  targetCtx.imageSmoothingEnabled = false;
+  targetCtx.clearRect(0, 0, w, h);
+  if (tod === "night") {
+    targetCtx.fillStyle = "#080b14";
+    targetCtx.fillRect(0, 0, w, h);
+  } else if (tod === "sunset") {
+    targetCtx.fillStyle = "#241624";
+    targetCtx.fillRect(0, 0, w, h);
+  }
+  const sw = META.sliceWidth;
+  const sd = META.sliceDepth;
+  const cx = Math.floor(w / 2);
+  const cy = Math.floor(h * 0.66);
+  const stripSource = getLitStrip(sunDeg, tod, weather);
+
+  if (mode === "drive") {
+    const gridStep = Math.max(16, zoom * 8);
+    const ox = ((-driveState.x % gridStep) + gridStep) % gridStep;
+    const oy = ((-driveState.y * squash % (gridStep * squash)) + gridStep * squash) % (gridStep * squash);
+    targetCtx.save();
+    targetCtx.strokeStyle = tod === "night" ? "rgba(99,179,237,0.16)" : "rgba(255,255,255,0.09)";
+    targetCtx.lineWidth = 1;
+    for (let gx = ox; gx < w; gx += gridStep) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(Math.round(gx), 0);
+      targetCtx.lineTo(Math.round(gx), h);
+      targetCtx.stroke();
+    }
+    for (let gy = oy; gy < h; gy += Math.max(8, gridStep * squash)) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, Math.round(gy));
+      targetCtx.lineTo(w, Math.round(gy));
+      targetCtx.stroke();
+    }
+    for (const p of driveState.dust) {
+      targetCtx.fillStyle = `rgba(210, 218, 232, ${Math.max(0, p.life * 0.6)})`;
+      targetCtx.fillRect(Math.round(cx + (p.x - driveState.x)), Math.round(cy + (p.y - driveState.y) * squash), Math.max(2, zoom), Math.max(2, zoom));
+    }
+    targetCtx.restore();
+    drawStackInstance(targetCtx, stripSource, sw, sd, META.sliceCount, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, true);
+  } else if (mode === "scene") {
+    const items = [
+      { strip: stripSource, sw, sd, count: META.sliceCount, x: cx, y: cy, angle: deg, emissive: true },
+    ];
+    for (const p of sceneProps) {
+      items.push({ strip: p.img, sw: p.sw, sd: p.sd, count: p.count, x: cx + p.x, y: cy + p.y * squash, angle: (p.angle + deg * 0.25) % 360, emissive: false });
+    }
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {
+      drawStackInstance(targetCtx, it.strip, it.sw, it.sd, it.count, it.x, it.y, it.angle, squash, spacing, zoom, tod, it.count, showShadow, it.emissive);
+    }
+  } else {
+    drawStackInstance(targetCtx, stripSource, sw, sd, META.sliceCount, cx, cy, deg, squash, spacing, zoom, tod, maxZ, showShadow, true);
+  }
+  drawWeather(targetCtx, w, h, weather, tSec);
+}
+
+el("export16").onclick = () => {
+  const squash = parseFloat(el("squash").value);
+  const spacing = parseFloat(el("spacing").value);
+  const cell = 96;
+  const out = document.createElement("canvas");
+  out.width = cell * 4;
+  out.height = cell * 4;
+  const octx = out.getContext("2d");
+  octx.imageSmoothingEnabled = false;
+  for (let i = 0; i < 16; i++) {
+    const tmp = document.createElement("canvas");
+    tmp.width = cell;
+    tmp.height = cell;
+    renderToCanvas(tmp.getContext("2d"), cell, cell, i * 22.5, squash, spacing, 2, "day", "none", META.sliceCount, false);
+    octx.drawImage(tmp, (i % 4) * cell, Math.floor(i / 4) * cell);
+  }
+  const a = document.createElement("a");
+  a.download = "sprite_stack_16dir.png";
+  a.href = out.toDataURL("image/png");
+  a.click();
+};
+
+el("recordWebm").onclick = () => {
+  if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+    alert("WebM recording is not supported in this browser.");
+    return;
+  }
+  const btn = el("recordWebm");
+  btn.disabled = true;
+  btn.textContent = "Recording 360°...";
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.download = "sprite_stack_360.webm";
+    a.href = url;
+    a.click();
+    URL.revokeObjectURL(url);
+    btn.disabled = false;
+    btn.textContent = "Record 360° WebM";
+  };
+  recorder.start();
+  setTimeout(() => recorder.stop(), 4000);
+};
+
+function tick() {
+  if (ready) {
+    tSec += 0.016;
+    if (mode === "shatter") shatterPhase = (shatterPhase + 0.04) % (Math.PI * 1.4);
+    if (mode === "drive") {
+      const accel = (keysDown.has("w") || keysDown.has("arrowup") ? 0.28 : 0) - (keysDown.has("s") || keysDown.has("arrowdown") ? 0.22 : 0);
+      const steer = (keysDown.has("d") || keysDown.has("arrowright") ? 1 : 0) - (keysDown.has("a") || keysDown.has("arrowleft") ? 1 : 0);
+      driveState.speed = Math.max(-2.6, Math.min(4.2, (driveState.speed + accel) * 0.94));
+      if (Math.abs(driveState.speed) > 0.05) {
+        driveState.heading = (driveState.heading + steer * 2.6 * Math.sign(driveState.speed) + 360) % 360;
+      } else if (steer !== 0) {
+        driveState.heading = (driveState.heading + steer * 1.4 + 360) % 360;
+      }
+      const hRad = (driveState.heading * Math.PI) / 180;
+      driveState.x += -Math.sin(hRad) * driveState.speed;
+      driveState.y += Math.cos(hRad) * driveState.speed;
+      angle = driveState.heading;
+      el("ang").value = Math.round(angle);
+      if (Math.abs(driveState.speed) > 0.7 && Math.random() < 0.45) {
+        driveState.dust.push({ x: driveState.x + (Math.random() - 0.5) * 6, y: driveState.y + (Math.random() - 0.5) * 6, life: 1.0 });
+      }
+      for (let i = driveState.dust.length - 1; i >= 0; i--) {
+        driveState.dust[i].life -= 0.04;
+        if (driveState.dust[i].life <= 0) driveState.dust.splice(i, 1);
+      }
+    } else if (el("autoSpin").checked && !dragging) {
+      angle = (angle + 0.8) % 360;
+      el("ang").value = Math.round(angle);
+    }
+    const squash = parseFloat(el("squash").value);
+    const baseSpacing = parseFloat(el("spacing").value);
+    const spacing = mode === "explode" ? baseSpacing * 2.5 : baseSpacing;
+    const zoom = parseInt(el("zoom").value, 10);
+    const tod = el("tod").value;
+    const weather = el("weather").value;
+    const showShadow = el("groundShadow").checked;
+    el("angVal").textContent = Math.round(angle);
+    el("sunVal").textContent = Math.round(sunDeg);
+    el("sqVal").textContent = squash.toFixed(2);
+    el("spVal").textContent = spacing.toFixed(2);
+    el("zmVal").textContent = zoom;
+    let maxZ = META.sliceCount;
+    if (mode === "scan") {
+      scanZ = (scanZ + 0.15) % (META.sliceCount + 4);
+      maxZ = Math.max(1, Math.floor(scanZ));
+    }
+    renderToCanvas(ctx, canvas.width, canvas.height, angle, squash, spacing, zoom, tod, weather, maxZ, showShadow);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
