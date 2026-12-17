@@ -21,10 +21,10 @@
 | <img src="samples/showcase/stack_car_turntable.gif" width="160" alt="Rotating voxel sprite stack of a car" /> | <img src="output/sailboat/sailboat-spin.gif" width="150" alt="Pixel-art sailboat rotating through 16 directions" /> | <img src="samples/monster_walk_v2.gif" width="130" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="160" alt="Rotating isometric house sprite stack" /> |
 | `pixelai stack carve` | `pixelai stack ortho` → `carve` → `bake` | `pixelai render` | `pixelai stack ortho` |
 
-| Procedural VFX | Multi-direction animation | Seamless terrain |
-| :---: | :---: | :---: |
-| <img src="samples/showcase/vfx_gem.gif" width="150" alt="Animated faceted pixel art gem" /> | <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="250" alt="Eight-direction animated pixel art creature" /> | <img src="samples/water_grass_autotile.png" width="170" alt="Water and grass pixel art autotile" /> |
-| `pixelai vfx` | `pixelai sdf` | `pixelai tilecheck` |
+| Procedural VFX | Multi-direction animation | Seamless terrain | Red apple sprite stack |
+| :---: | :---: | :---: | :---: |
+| <img src="samples/showcase/vfx_gem.gif" width="150" alt="Animated faceted pixel art gem" /> | <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="250" alt="Eight-direction animated pixel art creature" /> | <img src="samples/water_grass_autotile.png" width="170" alt="Water and grass pixel art autotile" /> | <img src="samples/manzana-stack/giro.gif" width="120" alt="Red apple rotating 360 degrees with a palette-matched outline and Bayer-dithered shadows" /> |
+| `pixelai vfx` | `pixelai sdf` | `pixelai tilecheck` | [22-layer stack · 2×2 Bayer dithering](samples/manzana-stack) |
 
 ## Quickstart
 
