@@ -2,7 +2,7 @@
 
 [Featured work](README.md) · [Project README](../README.md)
 
-Browse **244 tracked visual files** by format and collection. Each link opens
+Browse **248 tracked visual files** by format and collection. Each link opens
 the file in its existing location. No assets are duplicated here. Untracked
 local renders are not included.
 
@@ -82,6 +82,10 @@ repository root. Use `--check` to verify that the catalog is up to date.
 
 - [cascada-preview-4x.gif](../samples/cascada/cascada-preview-4x.gif)
 - [cascada.gif](../samples/cascada/cascada.gif)
+
+### samples/cola-stack
+
+- [turntable.gif](../samples/cola-stack/turntable.gif)
 
 ### samples/goblin/animaciones
 
@@ -294,6 +298,12 @@ repository root. Use `--check` to verify that the catalog is up to date.
 - [cactus-preview.png](../samples/cactus/cactus-preview.png)
 - [cactus-v2.png](../samples/cactus/cactus-v2.png)
 - [cactus.png](../samples/cactus/cactus.png)
+
+### samples/cola-stack
+
+- [front.png](../samples/cola-stack/front.png)
+- [preview.png](../samples/cola-stack/preview.png)
+- [slices.png](../samples/cola-stack/slices.png)
 
 ### samples/goblin
 
