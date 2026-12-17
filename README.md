@@ -10,16 +10,22 @@
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CLI](https://img.shields.io/badge/Interface-CLI-18181B?style=flat-square)](#quickstart) [![MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](LICENSE)
 
-[**Portfolio**](PORTFOLIO.md) · [**Get started**](#quickstart) · [**Browse commands**](#explore-the-toolkit) · [**Use with AI agents**](#built-for-ai-coding-agents)
+[**Portfolio**](portfolio/) · [**Get started**](#quickstart) · [**Browse commands**](#explore-the-toolkit) · [**Use with AI agents**](#built-for-ai-coding-agents)
 
 </div>
 
 ## Selected work
 
-| Volumetric sprite stack | Sailboat sprite stack | Animated character | Isometric architecture |
-| :---: | :---: | :---: | :---: |
-| <img src="samples/showcase/stack_car_turntable.gif" width="160" alt="Rotating voxel sprite stack of a car" /> | <img src="output/sailboat/sailboat-spin.gif" width="150" alt="Pixel-art sailboat rotating through 16 directions" /> | <img src="samples/monster_walk_v2.gif" width="130" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="160" alt="Rotating isometric house sprite stack" /> |
-| `pixelai stack carve` | `pixelai stack ortho` → `carve` → `bake` | `pixelai render` | `pixelai stack ortho` |
+<p align="center">
+  <a href="samples/blue-gt-stack/assembly.gif"><img src="samples/blue-gt-stack/assembly.gif" width="360" alt="Cobalt GT #07 assembles from eight parts and rotates a full 360 degrees" /></a><br />
+  <strong>Cobalt GT #07</strong> · Exploded assembly and 360° sprite-stack turntable<br />
+  <a href="samples/blue-gt-stack/">Build recipe and 16-direction sheet</a>
+</p>
+
+| Sailboat sprite stack | Animated character | Isometric architecture |
+| :---: | :---: | :---: |
+| <img src="output/sailboat/sailboat-spin.gif" width="150" alt="Pixel-art sailboat completing a full turn" /> | <img src="samples/monster_walk_v2.gif" width="130" alt="Pixel art monster walk cycle" /> | <img src="samples/showcase/stack_house_turntable.gif" width="160" alt="Rotating isometric house sprite stack" /> |
+| `pixelai stack ortho` → `carve` → `bake` | `pixelai render` | `pixelai stack ortho` |
 
 | Procedural VFX | Multi-direction animation | Seamless terrain | Red apple sprite stack |
 | :---: | :---: | :---: | :---: |
@@ -38,7 +44,7 @@ pixelai --help
 pixelai vfx gem -o gem.gif --frames 16 --scale 4
 ```
 
-Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-ai-coding-agents), and [visual portfolio](PORTFOLIO.md).
+Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-ai-coding-agents), and [visual portfolio](portfolio/).
 
 ## Why PixelAI-Tools?
 
@@ -50,7 +56,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 
 **Made for game workflows.** Export PNG sprite sheets, animated GIFs, metadata and preview assets from the same toolchain.
 
-> [Portfolio](PORTFOLIO.md) · [Full command reference](docs/SHOWCASE.md#cli-toolkit-overview) · [Agent guide](docs/cli-para-agentes.md)
+> [Portfolio](portfolio/) · [Full command reference](docs/SHOWCASE.md#cli-toolkit-overview) · [Agent guide](docs/cli-para-agentes.md)
 
 ## Explore the toolkit
 
@@ -68,7 +74,8 @@ Discover available commands with `pixelai commands --json`. Inspect arguments wi
 
 ## More to explore
 
-- [Visual portfolio](PORTFOLIO.md)
+- [Visual portfolio](portfolio/)
+- [Complete asset catalog](portfolio/CATALOG.md)
 - [Complete showcase and command reference](docs/SHOWCASE.md)
 - [Pixel art creation workflow](docs/pixel-art-workflow.md)
 - [Benchmarks](benchmarks/README.md)
