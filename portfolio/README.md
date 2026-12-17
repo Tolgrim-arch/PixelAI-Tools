@@ -22,6 +22,13 @@ and visual effects generated with the project.
 | <a href="../samples/showcase/sdf_dolphin_8dir_animated.gif"><img src="../samples/showcase/sdf_dolphin_8dir_animated.gif" width="320" alt="Winged dolphin animated in eight directions" /></a> | <a href="../output/sailboat/sailboat-spin.gif"><img src="../output/sailboat/sailboat-spin.gif" width="200" alt="Pixel-art sailboat completing a full turn" /></a> |
 | [Source recipe](../specs/winged_dolphin_sdf.json) · [Rebuild command](../docs/SHOWCASE.md#7-3d-sdf-multi-direction--procedural-animation-pixelai-sdf) | [16-direction sheet](../output/sailboat/sailboat-16dir.png) · [Review sheet](../output/sailboat/sailboat-preview.png) |
 
+### Red potion
+
+<p align="center">
+  <a href="../samples/red-potion-stack/turntable.gif"><img src="../samples/red-potion-stack/turntable.gif" width="130" alt="A red potion in a clear glass flask rotating on a fixed baseline" /></a><br />
+  Clear glass, ruby liquid, and material-colored outlines · <a href="../samples/red-potion-stack/">Build recipe</a>
+</p>
+
 ## Sprite stacks and turntables
 
 | Rotating car stack | Isometric house stack |

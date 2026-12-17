@@ -2,7 +2,7 @@
 
 [Featured work](README.md) · [Project README](../README.md)
 
-Browse **249 tracked visual files** by format and collection. Each link opens
+Browse **250 tracked visual files** by format and collection. Each link opens
 the file in its existing location. No assets are duplicated here. Untracked
 local renders are not included.
 
@@ -118,6 +118,10 @@ repository root. Use `--check` to verify that the catalog is up to date.
 ### samples/pixel-burst
 
 - [cristal.gif](../samples/pixel-burst/cristal.gif)
+
+### samples/red-potion-stack
+
+- [turntable.gif](../samples/red-potion-stack/turntable.gif)
 
 ### samples/showcase
 
