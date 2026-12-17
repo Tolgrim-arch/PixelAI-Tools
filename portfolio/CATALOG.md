@@ -2,7 +2,7 @@
 
 [Featured work](README.md) · [Project README](../README.md)
 
-Browse **248 tracked visual files** by format and collection. Each link opens
+Browse **249 tracked visual files** by format and collection. Each link opens
 the file in its existing location. No assets are duplicated here. Untracked
 local renders are not included.
 
@@ -302,6 +302,7 @@ repository root. Use `--check` to verify that the catalog is up to date.
 ### samples/cola-stack
 
 - [front.png](../samples/cola-stack/front.png)
+- [lettering-review.png](../samples/cola-stack/lettering-review.png)
 - [preview.png](../samples/cola-stack/preview.png)
 - [slices.png](../samples/cola-stack/slices.png)
 

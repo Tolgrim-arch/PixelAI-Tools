@@ -1,5 +1,5 @@
 """Build a red cola can as a 44-slice PixelAI sprite stack."""
-from math import atan2, cos, pi, sin, sqrt
+from math import atan2, cos, pi, radians, sin, sqrt
 from pathlib import Path
 
 from PIL import Image
@@ -20,13 +20,27 @@ GLYPHS = (
     (".##.","#..#","#..#","####","#..#","#..#","#..#"),
 )
 LETTERS = [".".join(g[row] for g in GLYPHS) for row in range(7)]
+COMPACT_GLYPHS = (
+    (".##", "#..", "#..", "#..", "#..", "#..", ".##"),
+    (".#.", "#.#", "#.#", "#.#", "#.#", "#.#", ".#."),
+    ("#..", "#..", "#..", "#..", "#..", "#..", "###"),
+    (".#.", "#.#", "#.#", "###", "#.#", "#.#", "#.#"),
+)
+BADGE = ("#421c34", "#36182f")
+TYPE_INK = "#fff5e6"
+TIGHT_GLYPHS = (
+    (".##", "#..", "#..", "#..", ".##"),
+    (".#.", "#.#", "#.#", "#.#", ".#."),
+    ("#.", "#.", "#.", "#.", "##"),
+    (".#.", "#.#", "###", "#.#", "#.#"),
+)
 
 
 def rgba(color):
     return (*bytes.fromhex(color.removeprefix("#")), 255)
 
 
-def voxel(x, y, z):
+def voxel(x, y, z, *, lettering=True):
     r = sqrt(x*x + y*y)
     a = atan2(y, x)
     rmax = {0: 14, 1: 15, 2: 16, 3: 16, 4: 16.3,
@@ -66,11 +80,11 @@ def voxel(x, y, z):
         d2 = (.95*label_x)**2 + (label_z-21)**2
         if d2 <= 12**2:
             row, col = 24-label_z, x+9
-            if 0 <= row < len(LETTERS) and 0 <= col < len(LETTERS[row]) and LETTERS[row][col] == "#":
-                return "#fff5e6"
+            if lettering and 0 <= row < len(LETTERS) and 0 <= col < len(LETTERS[row]) and LETTERS[row][col] == "#":
+                return TYPE_INK
             if d2 >= 11.15**2:
                 return "#8f3046" if x < 1 and label_z >= 20 else "#601d36"
-            return "#421c34" if x < 0 else "#36182f"
+            return BADGE[x >= 0]
 
     t = max(0, min(6, round(2.6 + 2.15 * light)))
     if -0.18 < (a - 2.45) < .02 and 7 <= z <= 34:
@@ -107,19 +121,106 @@ def save_gif(frames):
             assert gif.convert("RGBA").resize((w,h), Image.Resampling.NEAREST).tobytes() == frame.tobytes()
 
 
-def main():
+def make_strip(*, lettering=True):
     canvas = Canvas(W*H, W)
     for z in range(H):
         for y in range(W):
             for x in range(W):
-                pigment = voxel(x-W//2, y-W//2, z)
+                pigment = voxel(x-W//2, y-W//2, z, lettering=lettering)
                 if pigment:
                     canvas.set_pixel(z*W+x, y, rgba(pigment))
-    export_png(canvas, OUT/"slices.png")
+    return canvas
 
+
+def glyph_pixels(glyphs):
+    left, groups = 0, []
+    for glyph in glyphs:
+        groups.append([(left+x,y) for y,row in enumerate(glyph)
+                       for x,dot in enumerate(row) if dot == "#"])
+        left += len(glyph[0])+1
+    return groups
+
+
+def hint_label(frame, angle, front_center):
+    """Place intact pixel glyphs on the rotating badge, not on the silhouette."""
+    mask_colors = set(map(rgba, BADGE))
+    mask = {(x,y) for y in range(frame.height) for x in range(frame.width)
+            if frame.getpixel((x,y)) in mask_colors}
+    rad = radians(angle)
+    cx, cy = front_center
+    cx += 16.6 * sin(rad)
+    cy += 16.6 * (cos(rad)-1) * SQUASH
+    wide = glyph_pixels(GLYPHS)
+    compact = glyph_pixels(COMPACT_GLYPHS)
+    tight = glyph_pixels(TIGHT_GLYPHS)
+
+    def place(groups, left, top):
+        return [[(left+x, top+y) for x,y in group] for group in groups]
+
+    # Fit a complete word near the projected center without dropping strokes.
+    # At oblique angles, use a hand-drawn 3-column font instead of resampling.
+    positions = sorted(((dx,dy) for dx in range(-4,5) for dy in range(-4,5)),
+                       key=lambda d: (d[0]**2+d[1]**2, abs(d[0])))
+    for groups, half_width, half_height in ((wide, 9, 3), (compact, 7, 3), (tight, 7, 2)):
+        if abs(angle) > 57:
+            break
+        for dx,dy in positions:
+            placed = place(groups, round(cx)-half_width+dx, round(cy)-half_height+dy)
+            if all(p in mask for group in placed for p in group):
+                result = frame.copy()
+                for group in placed:
+                    for p in group:
+                        result.putpixel(p, rgba(TYPE_INK))
+                return result
+
+    # Near the side, let the word go behind the curved edge. Do not leave
+    # stray single-pixel pieces of a letter.
+    result = frame.copy()
+    placed = place(tight, round(cx)-7, round(cy)-2)
+    for group in placed:
+        visible = [p for p in group if p in mask]
+        if len(visible) == len(group):
+            for p in visible:
+                result.putpixel(p, rgba(TYPE_INK))
+    return result
+
+
+def render_frames(original, clean):
+    def render(strip, degree):
+        return render_stack_angle(strip, H, degree, squash=SQUASH, outline_color=rgba(INK))
+    frames = [render(original, 0)]
+    front_ink = [(x,y) for y in range(frames[0].height) for x in range(frames[0].width)
+                 if frames[0].getpixel((x,y)) == rgba(TYPE_INK)]
+    center = tuple((min(values)+max(values))/2 for values in zip(*front_ink))
+    for i in range(1, 32):
+        angle = (i * 11.25 + 180) % 360 - 180
+        # Preserve the exact original alpha and all artwork outside the badge.
+        blank = render(clean, i * 11.25)
+        adjusted = hint_label(blank, angle, center)
+        assert blank.getchannel("A").tobytes() == adjusted.getchannel("A").tobytes()
+        frames.append(adjusted)
+    return frames
+
+
+def main():
+    export_png(make_strip(), OUT/"slices.png")
+
+    # Keep the on-disk asset printable with the standard stack renderer.
+    # The working decal-free strip is only used to bake the hinted animation.
+    clean = Image.new("RGBA", (W * H, W))
+    clean.putdata(make_strip(lettering=False).pixels)
     with Image.open(OUT/"slices.png") as strip:
-        frames = [render_stack_angle(strip, H, 360*i/32, squash=SQUASH,
-                                     outline_color=rgba(INK)) for i in range(32)]
+        frames = render_frames(strip, clean)
+        raw = [render_stack_angle(strip, H, i * 11.25, squash=SQUASH,
+                                  outline_color=rgba(INK)) for i in range(32)]
+    for i,(old,new) in enumerate(zip(raw, frames, strict=True)):
+        assert old.getchannel("A").tobytes() == new.getchannel("A").tobytes()
+        assert all(a == b or rgba(TYPE_INK) in (a,b)
+                   for a,b in zip(raw_pixels(old),raw_pixels(new),strict=True))
+        if min(i,32-i) <= 4:
+            counts = {sum(map(len,glyph_pixels(font)))
+                      for font in (GLYPHS,COMPACT_GLYPHS,TIGHT_GLYPHS)}
+            assert sum(p == rgba(TYPE_INK) for p in raw_pixels(new)) in counts
     rects = [f.getbbox() for f in frames]
     crop = (min(b[0] for b in rects)-2, min(b[1] for b in rects)-2,
             max(b[2] for b in rects)+2, max(b[3] for b in rects)+2)
@@ -137,6 +238,15 @@ def main():
         preview.paste(card.resize((w*3,h*3),Image.Resampling.NEAREST),pos)
         preview.paste(card,(pos[0]+w,pos[1]+h*3+8))
     preview.save(OUT/"preview.png")
+
+    angles = (28, 30, 0, 2, 4)
+    comparison = Image.new("RGBA", ((w+3)*len(angles)+3, (h+3)*2+3), "#3d485b")
+    for row, sequence in enumerate((raw, frames)):
+        for col, i in enumerate(angles):
+            frame = sequence[i].crop(crop) if row == 0 else sequence[i]
+            comparison.alpha_composite(frame, (3+col*(w+3), 3+row*(h+3)))
+    comparison.convert("RGB").resize((comparison.width*3, comparison.height*3),
+                                     Image.Resampling.NEAREST).save(OUT/"lettering-review.png")
 
 
 if __name__ == "__main__":
