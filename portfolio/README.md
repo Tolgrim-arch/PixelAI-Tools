@@ -29,6 +29,13 @@ and visual effects generated with the project.
   Clear glass, ruby liquid, and material-colored outlines · <a href="../samples/red-potion-stack/">Build recipe</a>
 </p>
 
+### Magenta crystal vein
+
+<p align="center">
+  <a href="../samples/magenta-crystal-vein/veta-magenta-capas-1x1.gif"><img src="../samples/magenta-crystal-vein/veta-magenta-capas-1x1.gif" width="300" alt="A natural magenta crystal vein assembles from 31 horizontal layers before rotating twice" /></a><br />
+  31-layer vertical assembly · Two full turns · <a href="../samples/magenta-crystal-vein/">Editable stack and build recipe</a>
+</p>
+
 ## Sprite stacks and turntables
 
 | Rotating car stack | Isometric house stack |

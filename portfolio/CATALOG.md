@@ -2,7 +2,7 @@
 
 [Featured work](README.md) · [Project README](../README.md)
 
-Browse **250 tracked visual files** by format and collection. Each link opens
+Browse **253 tracked visual files** by format and collection. Each link opens
 the file in its existing location. No assets are duplicated here. Untracked
 local renders are not included.
 
@@ -106,6 +106,11 @@ repository root. Use `--check` to verify that the catalog is up to date.
 - [land.gif](../samples/goblin/animaciones/gifs/land.gif)
 - [run_crouched.gif](../samples/goblin/animaciones/gifs/run_crouched.gif)
 - [walk.gif](../samples/goblin/animaciones/gifs/walk.gif)
+
+### samples/magenta-crystal-vein
+
+- [veta-magenta-360.gif](../samples/magenta-crystal-vein/veta-magenta-360.gif)
+- [veta-magenta-capas-1x1.gif](../samples/magenta-crystal-vein/veta-magenta-capas-1x1.gif)
 
 ### samples/manzana
 
@@ -377,6 +382,10 @@ repository root. Use `--check` to verify that the catalog is up to date.
 
 - [atlas.png](../samples/jugador-topdown/siluetas/manos-redondas/atlas.png)
 - [siluetas.png](../samples/jugador-topdown/siluetas/manos-redondas/siluetas.png)
+
+### samples/magenta-crystal-vein
+
+- [veta-magenta-capas.png](../samples/magenta-crystal-vein/veta-magenta-capas.png)
 
 ### samples/manzana
 
