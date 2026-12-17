@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 from typing import Any
-from PIL import Image, PngImagePlugin
+from PIL import GifImagePlugin, Image, PngImagePlugin
 from pixelai.canvas import Canvas
 from pixelai.animation_contract import durations_ms as validate_durations, clips_by_index
 
@@ -88,6 +88,22 @@ def export_gif(
         # change the quantizer's choice of colors for an otherwise identical GIF.
         p_frames = [f.resize((f.width * scale, f.height * scale), Image.Resampling.NEAREST)
                     for f in p_frames]
+    # A fully transparent frame after disposal=2 can make Pillow's delta
+    # encoder emit a second global header instead of an image record.
+    # Write full frames with local palettes when a deliberate empty beat exists.
+    if len(p_frames) > 1 and any(f.getbbox() is None for f in p_frames):
+        header, _ = GifImagePlugin.getheader(
+            p_frames[0], info={"loop": max(0, int(loop)), "background": 0}
+        )
+        with out_path.open("wb") as stream:
+            stream.writelines(header)
+            for index, (frame, duration) in enumerate(zip(p_frames, duration_ms)):
+                stream.writelines(GifImagePlugin.getdata(
+                    frame, duration=duration, transparency=0, disposal=2,
+                    include_color_table=index > 0,
+                ))
+            stream.write(b";")
+        return out_path
     p_frames[0].save(
         out_path,
         format="GIF",
