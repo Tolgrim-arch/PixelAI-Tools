@@ -1,8 +1,8 @@
-# AI-tools icon studies
+# AI-tools icons · 64 × 64
 
-Native square PNGs with transparent backgrounds and editable PixelAI recipes. The Capsule style uses a midnight-blue plate and a detached corner pixel across the family.
+Start with the three selected **64 × 64** icons below. All ten full-size designs are transparent PNGs with editable PixelAI recipes. The 16 × 16 and 32 × 32 drafts are kept separately in the archive.
 
-## Selected Capsule set
+## Selected icons · 64 × 64
 
 | Tool | Native icon (64 × 64) | Recipe |
 | --- | :---: | --- |
@@ -12,12 +12,23 @@ Native square PNGs with transparent backgrounds and editable PixelAI recipes. Th
 
 [Compare the three icons on light and dark backgrounds](previews/AI-tools-capsula-robot.png).
 
-## Design archive
+## Other 64 × 64 designs
 
-- [Initial PixelAI concepts](concepts/): isometric cube, terminal and layers at 16 × 16 and 32 × 32. [Preview](previews/PixelAI-Tools-propuestas-logo.png)
-- [Family studies](family-studies/): Capsule (`a-`) and Grid (`b-`) at 16 × 16 and 32 × 32. [Preview](previews/AI-tools-familia-propuestas.png)
-- [64 px Capsule study](capsule-studies/): original PixelAI cube before the switch to a flat sprite. [Preview](previews/AI-tools-capsula-64-comparativa.png)
-- [PixelAI variants](pixelai-variants/): a pixel-tile P, the first creature, a slime, a ghost, a fox, and the first robot. [Flat marks](previews/PixelAI-capsula-simbolos-planos.png) · [Sprite variants](previews/PixelAI-cuatro-sprites-capsula.png)
+| Design | PNG | Recipe |
+| --- | --- | --- |
+| Original cube | [PNG](64x64-variants/pixel-capsule-64.png) | [JSON](64x64-variants/pixel-capsule-64.json) |
+| Pixel mosaic P | [PNG](64x64-variants/pixelai-01.png) | [JSON](64x64-variants/pixelai-01.json) |
+| First flat creature | [PNG](64x64-variants/pixelai-02.png) | [JSON](64x64-variants/pixelai-02.json) |
+| Slime | [PNG](64x64-variants/pixelai-sprite-slime.png) | [JSON](64x64-variants/pixelai-sprite-slime.json) |
+| Ghost | [PNG](64x64-variants/pixelai-sprite-ghost.png) | [JSON](64x64-variants/pixelai-sprite-ghost.json) |
+| Fox | [PNG](64x64-variants/pixelai-sprite-fox.png) | [JSON](64x64-variants/pixelai-sprite-fox.json) |
+| First robot study | [PNG](64x64-variants/pixelai-sprite-robot.png) | [JSON](64x64-variants/pixelai-sprite-robot.json) |
+
+[Cube and the first full-size Capsule set](previews/AI-tools-capsula-64-comparativa.png) · [Flat marks](previews/PixelAI-capsula-simbolos-planos.png) · [Sprite variants](previews/PixelAI-cuatro-sprites-capsula.png)
+
+## Early drafts · 16 × 16 and 32 × 32
+
+These earlier concepts are not the current icons. See the [early draft archive](archive-16x16-and-32x32/), with the [original PixelAI concepts](archive-16x16-and-32x32/previews/PixelAI-Tools-propuestas-logo.png) and [early family styles](archive-16x16-and-32x32/previews/AI-tools-familia-propuestas.png).
 
 ## Rebuild
 
