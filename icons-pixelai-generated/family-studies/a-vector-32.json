@@ -1,0 +1,63 @@
+{
+  "width": 32,
+  "height": 32,
+  "style": "lineless",
+  "fresh": true,
+  "palette": {
+    "n": "#142440",
+    "f": "#7186AB",
+    "e": "#485F8E",
+    "q": "#ADD1F6",
+    "h": "#CEC0FF",
+    "l": "#856BCB",
+    "d": "#9273D9"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "rows": [
+        "................................",
+        "................................",
+        "....ffffffffffffffffffff..qqqq..",
+        "....ffffffffffffffffffff..qqqq..",
+        "..ffnnnnnnnnnnnnnnnnnnff..qqqq..",
+        "..ffnnnnnnnnnnnnnnnnnnff..qqqq..",
+        "..ffnnnnnnnnnnnnnnnnhhhhhh......",
+        "..ffnnnnnnnnnnnnnnnnhhhhhh......",
+        "..ffnnnnnnnnnnnnnnnnhhllhhffff..",
+        "..ffnnnnnnnnnnnnnnnnhhllhhffff..",
+        "..ffnnnnnnnnnnddddddhhhhhhnnff..",
+        "..ffnnnnnnnnnnddddddhhhhhhnnff..",
+        "..ffnnnnnnnnddddnnnnnnnnnnnnff..",
+        "..ffnnnnnnnnddddnnnnnnnnnnnnff..",
+        "..ffnnnnnnddddnnnnnnnnnnnnnnff..",
+        "..ffnnnnnnddddnnnnnnnnnnnnnnff..",
+        "..eennnnddddnnnnnnnnnnnnnnnnee..",
+        "..eennnnddddnnnnnnnnnnnnnnnnee..",
+        "..eennnnddnnnnnnnnnnnnnnnnnnee..",
+        "..eennnnddnnnnnnnnnnnnnnnnnnee..",
+        "..eennhhhhhhnnnnnnnnnnnnnnnnee..",
+        "..eennhhhhhhnnnnnnnnnnnnnnnnee..",
+        "..eennhhllhhnnnnnnnnnnnnnnnnee..",
+        "..eennhhllhhnnnnnnnnnnnnnnnnee..",
+        "..eennhhhhhhnnnnnnnnnnnnnnnnee..",
+        "..eennhhhhhhnnnnnnnnnnnnnnnnee..",
+        "..eennnnnnnnnnnnnnnnnnnnnnnnee..",
+        "..eennnnnnnnnnnnnnnnnnnnnnnnee..",
+        "....eeeeeeeeeeeeeeeeeeeeeeee....",
+        "....eeeeeeeeeeeeeeeeeeeeeeee....",
+        "................................",
+        "................................"
+      ],
+      "colors": {
+        "n": "n",
+        "f": "f",
+        "e": "e",
+        "q": "q",
+        "h": "h",
+        "l": "l",
+        "d": "d"
+      }
+    }
+  ]
+}

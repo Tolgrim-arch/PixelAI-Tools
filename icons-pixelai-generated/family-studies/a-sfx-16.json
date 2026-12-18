@@ -1,0 +1,47 @@
+{
+  "width": 16,
+  "height": 16,
+  "style": "lineless",
+  "fresh": true,
+  "palette": {
+    "n": "#142440",
+    "f": "#7186AB",
+    "e": "#485F8E",
+    "q": "#ADD1F6",
+    "h": "#FFD981",
+    "l": "#FFF1CC",
+    "d": "#826035"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "rows": [
+        "................",
+        "..ffffffffff.qq.",
+        ".fnnnnnnnnnf.qq.",
+        ".fnnnnnnnnnf....",
+        ".fnnnnnnnnnnfff.",
+        ".fnnnnlhnnnnnnf.",
+        ".fnnnnhhnnnlhnf.",
+        ".fnnnhhhhnnhhnf.",
+        ".enhhhnnhnhhhne.",
+        ".ennnnnnhnhnnne.",
+        ".ennnnnnhhhnnne.",
+        ".ennnnnnnlhnnne.",
+        ".ennnnnnnnnnnne.",
+        ".ennnnnnnnnnnne.",
+        "..eeeeeeeeeeee..",
+        "................"
+      ],
+      "colors": {
+        "n": "n",
+        "f": "f",
+        "e": "e",
+        "q": "q",
+        "h": "h",
+        "l": "l",
+        "d": "d"
+      }
+    }
+  ]
+}

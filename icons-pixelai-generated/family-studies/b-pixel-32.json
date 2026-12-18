@@ -1,0 +1,59 @@
+{
+  "width": 32,
+  "height": 32,
+  "style": "lineless",
+  "fresh": true,
+  "palette": {
+    "f": "#7188AB",
+    "q": "#7188AB",
+    "h": "#2DAA9B",
+    "l": "#527BCA",
+    "d": "#6A58B8"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "rows": [
+        "................................",
+        "................................",
+        "..ffffffff................qqqq..",
+        "..ffffffff................qqqq..",
+        "..ff......................qqqq..",
+        "..ff......................qqqq..",
+        "..ff..........hhhh..............",
+        "..ff..........hhhh..............",
+        "..ff......hhhhhhhhhhhh..........",
+        "..ff......hhhhhhhhhhhh..........",
+        "......hhhhhhhhhhhhhhhhhhhh......",
+        "......hhhhhhhhhhhhhhhhhhhh......",
+        "......llllhhhhhhhhhhhhdddd......",
+        "......llllhhhhhhhhhhhhdddd......",
+        "......llllllllhhhhdddddddd......",
+        "......llllllllhhhhdddddddd......",
+        "......lllllllllldddddddddd......",
+        "......lllllllllldddddddddd......",
+        "......lllllllllldddddddddd......",
+        "......lllllllllldddddddddd......",
+        "........lllllllldddddddd........",
+        "........lllllllldddddddd........",
+        "..ff........lllldddd........ff..",
+        "..ff........lllldddd........ff..",
+        "..ff............dd..........ff..",
+        "..ff............dd..........ff..",
+        "..ff........................ff..",
+        "..ff........................ff..",
+        "..ffffffff............ffffffff..",
+        "..ffffffff............ffffffff..",
+        "................................",
+        "................................"
+      ],
+      "colors": {
+        "f": "f",
+        "q": "q",
+        "h": "h",
+        "l": "l",
+        "d": "d"
+      }
+    }
+  ]
+}

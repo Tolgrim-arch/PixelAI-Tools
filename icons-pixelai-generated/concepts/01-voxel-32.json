@@ -1,0 +1,59 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "style": "lineless",
+  "palette": {
+    "T": "#86ECD8",
+    "L": "#4389DA",
+    "R": "#42469A",
+    "S": "#50B5C6",
+    "Q": "#A68AF7"
+  },
+  "ops": [
+    {
+      "op": "grid",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "..........................QQQQ..",
+        "..........................QQQQ..",
+        "..............TTTT........QQQQ..",
+        "..............TTTT........QQQQ..",
+        "..........TTTTTTTTTTTT..........",
+        "..........TTTTTTTTTTTT..........",
+        "......TTTTTTTTTTTTTTTTTTTT......",
+        "......TTTTTTTTTTTTTTTTTTTT......",
+        "..TTTTTTTTTTTTTTTTTTTTTTTTTTTT..",
+        "..TTTTTTTTTTTTTTTTTTTTTTTTTTTT..",
+        "..TTTTTTTTTTTTTTTTTTTTTTTTSSSS..",
+        "..TTTTTTTTTTTTTTTTTTTTTTTTSSSS..",
+        "..LLLLTTTTTTTTTTTTTTTTSSSSRRRR..",
+        "..LLLLTTTTTTTTTTTTTTTTSSSSRRRR..",
+        "..LLLLLLLLTTTTTTTTSSSSRRRRRRRR..",
+        "..LLLLLLLLTTTTTTTTSSSSRRRRRRRR..",
+        "..LLLLLLLLLLLLTTSSRRRRRRRRRRRR..",
+        "..LLLLLLLLLLLLTTSSRRRRRRRRRRRR..",
+        "..LLLLLLLLLLLLLLRRRRRRRRRRRRRR..",
+        "..LLLLLLLLLLLLLLRRRRRRRRRRRRRR..",
+        "..LLLLLLLLLLLLLLRRRRRRRRRRRRRR..",
+        "..LLLLLLLLLLLLLLRRRRRRRRRRRRRR..",
+        "......LLLLLLLLLLRRRRRRRRRR......",
+        "......LLLLLLLLLLRRRRRRRRRR......",
+        "..........LLLLLLRRRRRR..........",
+        "..........LLLLLLRRRRRR..........",
+        "..............LLRR..............",
+        "..............LLRR.............."
+      ],
+      "colors": {
+        "T": "T",
+        "L": "L",
+        "R": "R",
+        "S": "S",
+        "Q": "Q"
+      }
+    }
+  ]
+}
