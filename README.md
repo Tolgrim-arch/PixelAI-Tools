@@ -2,6 +2,8 @@
 
 <img src="samples/showcase/pixelai-tools-banner.gif" width="100%" alt="PixelAI-Tools — rotating sprite-stacked car, flying winged dolphin, and rigged walking monster, with the GitHub icon" />
 
+<img src="icons-pixelai-generated/selected/pixelai-robot-v2.png" width="64" height="64" alt="PixelAI-Tools robot icon" />
+
 # PixelAI-Tools
 
 ### Make game assets from reproducible commands
