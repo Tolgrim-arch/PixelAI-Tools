@@ -389,6 +389,22 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_view.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_view.set_defaults(func=_cmd_stack_view)
 
+    from pixelai.stack_motion import animate
+
+    motion = stack_sub.add_parser("animate", help="Create a rigged humanoid or replay an editable rig.json clip into PNG + GIF + JSON.")
+    source = motion.add_mutually_exclusive_group(required=True)
+    source.add_argument("--preset", choices=["humanoid"])
+    source.add_argument("--from-manifest", metavar="RIG.JSON")
+    motion.add_argument("-o", "--out-dir", required=True)
+    motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
+    motion.add_argument("--frames", type=int, default=8, help="Frames per cycle")
+    motion.add_argument("--fps", type=int, default=10)
+    motion.add_argument("--angle", type=float, default=35, help="First view in degrees")
+    motion.add_argument("--directions", type=int, default=1, help="One sheet row per view, GIF previews first row")
+    motion.add_argument("--scale", type=int, default=5, help="GIF zoom only")
+    motion.add_argument("--json", action="store_true")
+    motion.set_defaults(func=animate)
+
     # pixelai stack rig
     p_rig = stack_sub.add_parser(
         "rig",

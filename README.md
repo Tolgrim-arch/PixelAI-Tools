@@ -68,6 +68,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | --- | --- | --- |
 | Sprite rendering | `pixelai render` | PNGs, sprite sheets and GIFs from JSON recipes |
 | Animation | `pixelai rig`, `pixelai pack` | Character cycles and animation packs |
+| Rigged humanoid | [`pixelai stack animate --preset humanoid -o hero --directions 8`](docs/stack-motion.md) | Editable joints, walk and idle cycles, PNG atlas and GIF |
 | 3D inspired assets | `pixelai stack`, `pixelai sdf` | Rotating sprite stacks and multi-direction sheets |
 | Finishing | `pixelai vfx`, `pixelai palette` | Procedural effects and color variants |
 | Quality checks | `pixelai inspect`, `pixelai tilecheck` | Pixel diagnostics and tile seam checks |
