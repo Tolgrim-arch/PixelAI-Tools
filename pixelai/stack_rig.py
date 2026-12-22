@@ -269,6 +269,7 @@ def export_articulated_rig(
     html_path: Optional[str] = None,
     title: Optional[str] = None,
     decals: Optional[List[DecalSpec]] = None,
+    motion: Optional[dict] = None,
 ) -> Dict[str, object]:
     """Export a multi-part articulated rig directory (`rig.json` + slice strips + optional decals & HTML viewer)."""
     os.makedirs(out_dir, exist_ok=True)
@@ -280,6 +281,8 @@ def export_articulated_rig(
         "parts": [e.to_dict() for e in exported],
         "decals": exported_decals,
     }
+    if motion:
+        manifest.update(motion)
     rig_json_path = os.path.join(out_dir, "rig.json")
     with open(rig_json_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
@@ -327,6 +330,17 @@ def render_rig_angle_from_manifest(
         raise ValueError("Rig manifest contains no parts.")
 
     overrides = part_angles or {}
+    if "joints" in manifest:
+        from pixelai.stack_motion import project
+
+        size = canvas_size or tuple(manifest["frame_size"])
+        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size)
+        if style == "ext_outline":
+            frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR)
+        if scale > 1:
+            frame = frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST)
+        return frame
+
     max_w = max(int(p["width"]) for p in parts_meta)
     max_d = max(int(p["depth"]) for p in parts_meta)
     max_z = max(int(p.get("z_base", 0)) + int(p["slices"]) for p in parts_meta)
