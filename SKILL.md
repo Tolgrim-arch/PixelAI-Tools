@@ -5,6 +5,18 @@ description: Generate deterministic pixel art sprites, isometric buildings, 16-t
 
 # pixelai-tools Skill
 
+## Start here: one sprite from a request
+
+```sh
+pixelai new "red potion" -o potion/     # writes a spec; renders it if a generator fits
+pixelai check potion/spec.json          # validate, render and build review.png
+```
+
+`new` answers with `route: preset` (adjust the generator) or `route: draw` (add
+ops yourself). Open the review image and iterate with `check`. Full route and
+which rules apply to each: [agent quickstart](docs/agent-quickstart.md).
+The sections below are for animations, tiles, buildings and managed production.
+
 ## Managed autonomous production
 
 For a managed production request, initialize a project and follow
@@ -46,7 +58,7 @@ For item and character flags, follow the [pixel fault review workflow](docs/reco
 - Findings give a place to look and a way to verify a proposed edit. Use **Review Map** to locate edge, isolated-pixel and alpha flags without marking the artwork. Never infer recognition or approval from an empty findings list. Keep deliberate accents, and compare revisions at native size with `--against` and `--mark-changes`.
 
 ## Fresh generation and acceptance
-- For every new individual 16x16, 32x32 or 64x64 sprite, follow [original small sprites](docs/original-small-sprites.md) and include its `creation` contract. Read this workflow before choosing presets or effects. Never copy sample/output JSON geometry or recolor a previous subject unless the user explicitly requests that asset's variation.
+- For every new individual 16x16, 32x32 or 64x64 sprite that no built-in generator covers (`route: draw`), follow [original small sprites](docs/original-small-sprites.md) and include its `creation` contract. A subject a generator does cover uses the preset route, without that contract. Read this workflow before choosing presets or effects. Never copy sample/output JSON geometry or recolor a previous subject unless the user explicitly requests that asset's variation.
 - For a new asset, write a new spec with `"fresh": true`; validate and render with `--fresh`. Do not import an old PNG, inherit an old spec, or copy a rejected design into a new deliverable. Existing files are references only unless the user requests editing an accepted asset.
 - Use a new explicit seed for a requested variation and compare silhouettes, not just colors. Keep rejected work separate and never present it as a new result.
 - Render UI at its final native `w`/`h`; preserve corner and border pixel thickness. A small panel stretched across a large container is a failed result.

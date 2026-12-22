@@ -23,6 +23,10 @@ description: Core CLI router, shared palettes, and base pixel primitives (pixel,
 
 ## Prompt-to-asset workflow
 
+For a single sprite, start with `pixelai new "<description>" -o DIR` and iterate with
+`pixelai check DIR/spec.json` ([agent quickstart](../../docs/agent-quickstart.md)).
+The steps below add the detailed controls.
+
 New assets must start from a new spec with `"fresh": true` and use `validate --fresh` / `render --fresh`. This rejects `extends` and `load_png`, even inside definitions or frames. Never recycle discarded artwork. Existing asset reuse is reserved for user-requested edits of accepted work. Fresh mode cannot identify geometry copied by hand.
 
 Choose surface accents by material: `scatter.pattern` supports `rock`, `soil`, `leaves`, `bark`, `water`, `cloth`, plus `wood`, `grass`, `brick`, `cobble`, `shingle`. Use restrained color planes and `target_color` or `inside:true` to keep texture inside the surface. Seeds are deterministic; changing seed is a variation, not proof of a new design.

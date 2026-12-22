@@ -50,6 +50,12 @@ def _execute_ops(
         stroke_review.finish(frame_idx, canvas)
 
 
+def _filled(op, default):
+    """Agents often write ``fill: true``; accept it where ``filled`` is meant."""
+    alias = op.get("fill")
+    return op.get("filled", alias if isinstance(alias, bool) else default)
+
+
 def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, *, observe=None):
     for op in ops:
         kind = op["op"]
@@ -117,7 +123,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             canvas.draw_rect(
                 op["x"], op["y"], op["w"], op["h"],
                 parse_color(op["color"], palette),
-                filled=op.get("filled", True),
+                filled=_filled(op, True),
                 bevel=bool(op.get("bevel", False)),
                 recessed=bool(op.get("recessed", False)),
             )
@@ -125,7 +131,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             canvas.draw_circle(
                 op["cx"], op["cy"], op["r"],
                 parse_color(op["color"], palette),
-                filled=op.get("filled", False),
+                filled=_filled(op, False),
             )
         elif kind == "ellipse":
             canvas.draw_ellipse(
@@ -134,7 +140,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 int(op["rx"]),
                 int(op["ry"]),
                 parse_color(op["color"], palette),
-                filled=bool(op.get("filled", True)),
+                filled=bool(_filled(op, True)),
             )
         elif kind == "bezier":
             perfect, stable = op.get("pixel_perfect", False), op.get("stable", False)
@@ -176,7 +182,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             canvas.draw_polygon(
                 pts,
                 parse_color(op["color"], palette),
-                filled=op.get("filled", True),
+                filled=_filled(op, True),
             )
         elif kind == "fill":
             canvas.flood_fill(op["x"], op["y"], parse_color(op["color"], palette))

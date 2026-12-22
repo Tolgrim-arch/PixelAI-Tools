@@ -324,6 +324,8 @@ def lint_op_fields(op: dict[str, Any]) -> list[str]:
     if not spec or spec.get("flexible"):
         return []
     allowed = UNIVERSAL_OP_FIELDS | set(spec["required"]) | set(spec["optional"])
+    if "filled" in allowed and isinstance(op.get("fill"), bool):
+        allowed = allowed | {"fill"}
     warnings: list[str] = []
     for key in op:
         if key not in allowed:
