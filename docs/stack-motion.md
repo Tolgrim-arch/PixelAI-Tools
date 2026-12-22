@@ -32,3 +32,14 @@ Each array holds evenly spaced local angles in degrees. The final key interpolat
 The optional `joints` map enables hierarchical rendering. Each unique part name needs one world-space rest pivot [x, y, z]. X goes right, Y forward and Z up. The center of the lowest slice sits at [offset[0], offset[1], z_base]. The strip stores slices left to right from bottom to top. Pitch rotates around X, roll around Y and yaw around Z. The renderer applies local rotation before each ancestor and finally the camera. Give each part a parent name or null. For longer limbs enlarge frame_size and adjust ground_margin (twice the bottom clearance at default squash).
 
 Use stack animate for clip previews. The older HTML viewer only approximates hinges and does not play these tracks. Existing rigs without joints retain their original rendering and need pivots, frame_size, ground_margin and clips before they can run here.
+
+## Animate a light-skinned artist's mannequin
+
+```sh
+python -m pixelai stack animate --preset mannequin --clip idle --directions 8 --angle 30 --scale 6 -o mannequin
+python -m pixelai stack animate --from-manifest mannequin/rig.json --directions 8 --angle 30 --scale 6 -o mannequin/walk
+```
+
+The 52×72 figure has a separate pelvis, abdomen, spine, chest, neck and head. The 32-frame idle takes 3.2 seconds. Each knee bends slightly while the shoulders rise, the chest tilts and the head follows. The 12-frame walk turns the shoulders against the hips. The optional timing map supplies frames and fps per clip. Explicit CLI values override it. GIF delays use whole centiseconds.
+
+Edit the breath track to tune vertical displacement. For hinge_axis lift, track values and the existing default_deg, min_deg and max_deg fields use voxel units. All other tracks remain in degrees. The spine turns about Z, the torso pitches about X and the neck turns independently. Keep the ankle and knee tracks coordinated for planted feet. The optional snap_pivots list rounds each selected pivot's displacement to whole voxels. It does not solve inverse kinematics. The rounded_voxels flag fills neighboring pixel centers on curved limbs with opaque color.

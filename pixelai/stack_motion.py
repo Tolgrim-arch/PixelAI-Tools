@@ -18,7 +18,7 @@ def pose(data, clip, t):
             or not keys
             or not all(isinstance(v, (float, int)) and math.isfinite(v) for v in keys)
         ):
-            raise ValueError(f"{clip}.{name} needs a nonempty array of finite degrees")
+            raise ValueError(f"{clip}.{name} needs a nonempty array of finite values")
         u = (t % 1) * len(keys)
         i = int(u)
         result[name] = keys[i] + (keys[(i + 1) % len(keys)] - keys[i]) * (u - i)
@@ -46,6 +46,10 @@ def chains(data, angles):
                 raise ValueError(f"{current}: {value} outside joint limits")
             r = math.radians(value)
             axis = p["hinge_axis"]
+            if axis == "lift":
+                chain.append((axis, 1, value, data["joints"][current]))
+                current = p.get("parent")
+                continue
             if axis not in ("pitch", "yaw", "roll"):
                 raise ValueError(f"Unknown hinge axis {axis}")
             chain.append((axis, math.cos(r), math.sin(r), data["joints"][current]))
@@ -56,13 +60,28 @@ def chains(data, angles):
 
 def transform(chain, x, y, z):
     for axis, c, s, (a, b, h) in chain:
-        if axis == "pitch":
+        if axis == "lift":
+            z += s
+        elif axis == "pitch":
             y, z = b + c * (y - b) - s * (z - h), h + s * (y - b) + c * (z - h)
         elif axis == "roll":
             x, z = a + c * (x - a) - s * (z - h), h + s * (x - a) + c * (z - h)
         else:
             x, y = a + c * (x - a) + s * (y - b), b - s * (x - a) + c * (y - b)
     return x, y, z
+
+
+def footprint(x, y, rounded):
+    """Cover adjacent pixel centers on curved limbs without alpha blending."""
+    if not rounded:
+        yield math.floor(x), math.floor(y), 0
+        return
+    i, j = math.floor(x - 0.5), math.floor(y - 0.5)
+    for u in (i, i + 1):
+        for v in (j, j + 1):
+            r2 = (u + 0.5 - x) ** 2 + (v + 0.5 - y) ** 2
+            if r2 <= 0.68:
+                yield u, v, r2
 
 
 def project(data, base, angles, view, squash, spacing, size):
@@ -73,6 +92,14 @@ def project(data, base, angles, view, squash, spacing, size):
     c, s = math.cos(math.radians(view)), math.sin(math.radians(view))
     for p in data["parts"]:
         path = paths[p["name"]]
+        # Quantize ankle translation as a unit so tiny knee bends cannot
+        # make individual sole pixels flicker during a planted stance.
+        dx = dy = dz = 0
+        if p["name"] in data.get("snap_pivots", []):
+            pivot = data["joints"][p["name"]]
+            dx, dy, dz = (
+                round(a - b) - (a - b) for a, b in zip(transform(path, *pivot), pivot)
+            )
         with Image.open(os.path.join(base, p["slices_path"])) as src:
             strip = src.convert("RGBA")
         width = p["width"]
@@ -90,24 +117,28 @@ def project(data, base, angles, view, squash, spacing, size):
                     oy + j - (strip.height - 1) / 2,
                     p["z_base"] + i // width,
                 )
+                x, y, z = x + dx, y + dy, z + dz
                 forward = c * y - s * x
-                u = math.floor(w / 2 + c * x + s * y)
-                v = math.floor(
+                px = w / 2 + c * x + s * y
+                py = (
                     h
                     - 1
                     - data["ground_margin"] * squash
                     + forward * squash
                     - z * spacing
                 )
-                if not (1 <= u < w - 1 and 1 <= v < h - 1):
-                    raise ValueError(
-                        "Pose exceeds frame. Increase frame_size or ground_margin in rig.json"
-                    )
-                d = forward * spacing + z * squash
-                k = v * w + u
-                if d >= depth[k]:
-                    depth[k] = d
-                    frame.putpixel((u, v), color)
+                distance = forward * spacing + z * squash
+                for u, v, penalty in footprint(
+                    px, py, data.get("rounded_voxels", False)
+                ):
+                    if not (1 <= u < w - 1 and 1 <= v < h - 1):
+                        raise ValueError(
+                            "Pose exceeds frame. Increase frame_size or ground_margin in rig.json"
+                        )
+                    k = v * w + u
+                    if distance - penalty >= depth[k]:
+                        depth[k] = distance - penalty
+                        frame.putpixel((u, v), color)
     return frame
 
 
@@ -115,6 +146,7 @@ def animate(args):
     import json
     from pathlib import Path
     from pixelai.stack_humanoid import courier
+    from pixelai.stack_mannequin import mannequin
     from pixelai.stack_rig import (
         export_articulated_rig,
         load_rig_manifest,
@@ -122,26 +154,34 @@ def animate(args):
     )
 
     out = Path(args.out_dir)
-    if (
-        min(args.frames, args.directions, args.scale, args.fps) < 1
-        or args.fps > 50
-        or not math.isfinite(args.angle)
-    ):
-        raise SystemExit("Use positive counts, finite angle and 1–50 fps")
+    if args.directions < 1 or args.scale < 1 or not math.isfinite(args.angle):
+        raise SystemExit("Use positive directions and scale and a finite angle")
     path = args.from_manifest
     if args.preset:
         if (out / "rig.json").exists():
             raise SystemExit(
                 "Existing rig.json: use --from-manifest or a fresh output directory"
             )
-        parts, motion = courier()
+        parts, motion = mannequin() if args.preset == "mannequin" else courier()
         if args.clip not in motion["clips"]:
             raise SystemExit("Choose walk or idle for humanoid")
-        path = export_articulated_rig("humanoid", parts, str(out), motion=motion)[
+        path = export_articulated_rig(args.preset, parts, str(out), motion=motion)[
             "rig_json"
         ]
     try:
         data, _ = load_rig_manifest(path)
+        timing = data.get("timing", {}).get(args.clip, {})
+        if args.frames is None:
+            args.frames = timing.get("frames", 8)
+        if args.fps is None:
+            args.fps = timing.get("fps", 10)
+        if (
+            not isinstance(args.frames, int)
+            or not isinstance(args.fps, int)
+            or args.frames < 1
+            or not 1 <= args.fps <= 50
+        ):
+            raise ValueError("Use positive frames and 1–50 fps")
         poses = [pose(data, args.clip, i / args.frames) for i in range(args.frames)]
         for name, keys in data["clips"][args.clip].items():
             for value in keys:

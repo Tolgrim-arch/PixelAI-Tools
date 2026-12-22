@@ -61,3 +61,50 @@ class StackMotionTests(unittest.TestCase):
             self.assertNotEqual(original, (out / "sheet.png").read_bytes())
             with self.assertRaisesRegex(SystemExit, "Existing"):
                 main(args + ["--preset", "humanoid"])
+
+    def test_mannequin_breath_and_support(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main(
+                [
+                    "stack",
+                    "animate",
+                    "--preset",
+                    "mannequin",
+                    "--clip",
+                    "idle",
+                    "-o",
+                    tmp,
+                ]
+            )
+            root = Path(tmp)
+            data = json.loads((root / "rig.json").read_text())
+            meta = json.loads((root / "animation.json").read_text())
+            self.assertEqual((meta["frames"], meta["duration_ms"]), (32, 100))
+            low = chains(data, pose(data, "idle", 0))
+            high = chains(data, pose(data, "idle", 0.375))
+
+            def height(paths):
+                return transform(paths["head"], 0, 0, 41)[2]
+
+            self.assertGreater(height(high) - height(low), 1)
+            self.assertNotEqual(low["left_shin"], high["left_shin"])
+            with Image.open(root / "sheet.png") as sheet:
+                w, h = meta["frame_size"]
+                soles = {
+                    sheet.crop((i * w, h - 17, (i + 1) * w, h)).tobytes()
+                    for i in range(32)
+                }
+                self.assertEqual(len(soles), 1)
+            main(
+                [
+                    "stack",
+                    "animate",
+                    "--from-manifest",
+                    str(root / "rig.json"),
+                    "-o",
+                    tmp,
+                ]
+            )
+            self.assertEqual(
+                json.loads((root / "animation.json").read_text())["frames"], 12
+            )
