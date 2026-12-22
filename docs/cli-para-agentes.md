@@ -1,5 +1,17 @@
 # PixelBot desde un agente
 
+## Un sprite desde un pedido
+
+```sh
+pixelai new "poción roja" -o pocion/
+pixelai check pocion/spec.json
+```
+
+`new` escribe la receta y dice la ruta: `preset` (hay un generador) o `draw`
+(hay que dibujar). `check` valida, exporta y crea `review.png` para mirarlo.
+Detalle en [agent-quickstart.md](agent-quickstart.md). Todos los comandos
+aceptan `--json`.
+
 ## Instalar las instrucciones del agente
 
 Comprueba primero el entorno y previsualiza qué instalar:

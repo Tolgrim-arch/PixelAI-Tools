@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `pixelai new` and `pixelai check`: one route from a sprite request to a reviewable image.
+- Every command accepts `--json`.
+- Color errors suggest a fix; common color names work; `fill: true` is read as `filled`.
+- Guides no longer ask preset sprites for the `creation` contract.
+
 All notable changes to `pixelai-tools` are documented in this file.
 
 ## [0.8.0] - 2026-11-14

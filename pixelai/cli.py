@@ -40,6 +40,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - **Discarded:** Dark internal outlines (`edge`/`ridge`) are permanently disabled.
 
 ## CLI Usage
+- One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means add ops yourself.
 - New assets: `pixelai validate spec.json --fresh` then `pixelai render spec.json -o out.png --fresh --json`. Top-level `"fresh": true` also rejects external reuse in nested frames, layers, and definitions.
 - Never reuse rejected outputs. Use extends/load_png only for an explicitly requested edit of an accepted asset. A fresh spec cannot detect copied JSON geometry: design a new silhouette and inspect it.
 - Generate UI directly at final w/h; never stretch a small panel to fill a large container. Generate and inspect down/up/left/right for every top-down creature or human sheet.
@@ -138,6 +139,10 @@ def _read_spec(source: str) -> dict:
     if source == "-":
         return resolve_spec_paths(json.loads(sys.stdin.read().lstrip("\ufeff")), Path.cwd())
     path = Path(source).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Spec file not found: {source!r}. This command takes a JSON spec path (or '-' for stdin); "
+            "to start from a description run: pixelai new \"<description>\" -o <dir>")
     return resolve_spec_paths(json.loads(path.read_text(encoding="utf-8-sig")), path.parent)
 
 
@@ -821,7 +826,7 @@ def _cmd_fx(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from pixelai.cli_discovery import AgentArgumentParser, register as register_cli_discovery
+    from pixelai.cli_discovery import AgentArgumentParser, add_universal_json, register as register_cli_discovery
 
     parser = AgentArgumentParser(
         prog="pixelai",
@@ -1261,17 +1266,20 @@ def build_parser() -> argparse.ArgumentParser:
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    from pixelai.sprite_cli import register as register_sprite
+    register_sprite(sub)
     register_cli_discovery(sub, parser)
+    add_universal_json(parser)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pixelai.cli_discovery import json_error, parse_args
+    from pixelai.cli_discovery import json_error, parse_args, run_command
 
     parser = build_parser()
     args = parse_args(parser, argv)
     try:
-        return args.func(args)
+        return run_command(args)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError) as exc:
         if getattr(args, "json", False):
             print(json.dumps(json_error(

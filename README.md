@@ -74,7 +74,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 
 ## Built for AI coding agents
 
-Discover available commands with `pixelai commands --json`. Inspect arguments with `pixelai commands workflow preview --json`. The [agent CLI guide](docs/cli-para-agentes.md) documents structured output; [`skills/`](skills/) contains task-specific instructions.
+Ask for a sprite with `pixelai new "red potion" -o potion/` and iterate with `pixelai check potion/spec.json` ([agent quickstart](docs/agent-quickstart.md)). Discover available commands with `pixelai commands --json`. Inspect arguments with `pixelai commands workflow preview --json`. The [agent CLI guide](docs/cli-para-agentes.md) documents structured output; [`skills/`](skills/) contains task-specific instructions.
 
 ## More to explore
 

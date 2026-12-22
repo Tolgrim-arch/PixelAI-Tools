@@ -1,6 +1,8 @@
 """Read-only CLI discovery for agents, derived from the live argument parser."""
 import argparse
+from contextlib import redirect_stdout
 from contextvars import ContextVar
+import io
 import json
 import re
 import sys
@@ -172,3 +174,30 @@ def register(sub, root):
         return 0
 
     command.set_defaults(func=emit)
+
+
+def add_universal_json(parser):
+    """Give every runnable command ``--json`` so agents never have to guess which have it."""
+    for _, child, _, _ in _children(parser):
+        add_universal_json(child)
+    if parser.get_default("func") and "--json" not in parser._option_string_actions:
+        parser.add_argument("--json", action="store_true",
+                            help="Print a JSON result on stdout and JSON errors on stderr.")
+        parser.set_defaults(wrap_json=True)
+
+
+def run_command(args):
+    """Run a handler; wrap plain-text output when ``--json`` was added generically."""
+    if not (getattr(args, "wrap_json", False) and args.json):
+        return args.func(args)
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        code = args.func(args)
+    text = buffer.getvalue()
+    try:
+        json.loads(text)
+    except ValueError:
+        text = json.dumps({"ok": code == 0, "schema_version": 1, "command": args.command,
+                           "exit_code": code, "output": text}, ensure_ascii=True) + "\n"
+    sys.stdout.write(text)
+    return code

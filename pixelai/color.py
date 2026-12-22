@@ -1,5 +1,6 @@
 """Color parsing, hue-shifted shading, and palette resolution utilities."""
 
+import difflib
 from typing import Mapping
 
 RGBA = tuple[int, int, int, int]
@@ -9,6 +10,14 @@ TRANSPARENT: RGBA = (0, 0, 0, 0)
 def ground_shadow_color(color: RGBA) -> RGBA:
     """Keep ground shadows subtle while preserving an already lower alpha."""
     return (*color[:3], min(color[3], 64))
+
+
+# Fallbacks only: a palette key with the same name always wins.
+COMMON_COLORS = {
+    "white": "ffffff", "black": "000000", "red": "d13b3b", "green": "3e9b4f", "blue": "3b6fd1",
+    "yellow": "f2d14a", "orange": "e8843a", "purple": "7d4bb0", "pink": "e983b0", "brown": "8a5a3b",
+    "gray": "808080", "grey": "808080", "cyan": "4fd0d8",
+}
 
 
 def parse_color(
@@ -33,7 +42,12 @@ def parse_color(
     if lower in ("transparent", "none", ""):
         return TRANSPARENT
 
+    if lower in COMMON_COLORS:
+        lower = COMMON_COLORS[lower]
+
     hex_str = lower.lstrip("#")
+    if any(char not in "0123456789abcdef" for char in hex_str):
+        raise ValueError(_invalid_color(value, palette))
     if len(hex_str) == 6:
         r, g, b = int(hex_str[0:2], 16), int(hex_str[2:4], 16), int(hex_str[4:6], 16)
         return (r, g, b, 255)
@@ -46,7 +60,16 @@ def parse_color(
         )
         return (r, g, b, a)
 
-    raise ValueError(f"Invalid color value: {value!r}")
+    raise ValueError(_invalid_color(value, palette))
+
+
+def _invalid_color(value: str, palette: Mapping[str, RGBA] | None) -> str:
+    keys = [str(key) for key in (palette or {})]
+    close = difflib.get_close_matches(value.lower(), [*keys, *COMMON_COLORS], n=1, cutoff=0.6)
+    hint = f" Did you mean {close[0]!r}?" if close else ""
+    available = f" Palette keys: {', '.join(keys)}." if keys else ""
+    return (f"Invalid color value: {value!r}.{hint} Use #RRGGBB, 'transparent', "
+            f"a common name ({', '.join(COMMON_COLORS)}) or a palette key.{available}")
 
 
 def _shift_hue_toward(h: float, target_h: float, strength: float) -> float:

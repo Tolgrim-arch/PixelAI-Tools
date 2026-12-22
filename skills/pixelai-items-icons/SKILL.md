@@ -5,6 +5,10 @@ description: Generate pixel art RPG items, inventory icons, potions, swords, shi
 
 # pixelai-items-icons
 
+**Fastest start:** `pixelai new "health potion" -o potion/`, then `pixelai check potion/spec.json`.
+Generator specs do not take the `creation` contract; that is only for subjects drawn by hand
+(see [agent quickstart](../../docs/agent-quickstart.md)).
+
 ## Art direction checklist
 Use the following design choices to interpret the brief. Use sensible defaults for choices the user leaves open so a single prompt can produce a first asset. Ask one plain-language question only if a missing choice would make the result unusable.
 1. **Orientación:** ¿La quieres recta en **vertical** (ej. frasco o espada parada) o **inclinada en diagonal** a 45° (estilo clásico de inventario RPG)?
