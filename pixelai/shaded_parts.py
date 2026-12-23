@@ -12,9 +12,9 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.form_shading import FINISHES, FORMS, _NEAR, Mask, is_leafy, leafy_mask, leafy_ramp, paint, paint_textured, ramp_for, shade_mask
-from pixelai.textures import apply_texture, check_texture, roughen
-from pixelai.tone_ramp import LEVELS, LIGHTS
+from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, is_leafy, leafy_mask, leafy_ramp, paint, paint_textured, ramp_for, shade_mask
+from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
+from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
 
 GRID = 32.0
 SHAPES = {
@@ -133,6 +133,18 @@ def _fill(points, size) -> Mask:
     return mask - stray if len(stray) * 10 <= len(mask) else mask
 
 
+def _snap(points):
+    """Fit an upright ellipse to whole pixels: a half-pixel edge leaves a one-pixel nub at each end."""
+    out = []
+    for axis in (0, 1):
+        low, high = min(p[axis] for p in points), max(p[axis] for p in points)
+        start, end = math.floor(low + 0.5), math.floor(high + 0.5)
+        if high - low < 3 or end <= start:
+            start, end = low, high
+        out.append([start + (p[axis] - low) * (end - start) / (high - low) for p in points])
+    return list(zip(*out))
+
+
 def _stroke(points, widths, size) -> Mask:
     mask: Mask = set()
     thin = max(widths) <= 1.35
@@ -191,6 +203,8 @@ def check_parts(op: dict[str, Any]) -> None:
                 check_texture(part["texture"])
             except ValueError as error:
                 raise ValueError(f"{name}: {error}") from None
+        if not isinstance(part.get("detail", 0), (bool, int)):
+            raise ValueError(f"{name}: detail must be true or the smallest sprite size that shows the part, such as 48")
         for field in ("on", "of"):
             if field in part and part[field] not in known:
                 raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part")
@@ -200,12 +214,18 @@ def check_parts(op: dict[str, Any]) -> None:
             known.add(part["id"])
 
 
+def _least_size(part) -> int:
+    """Smallest sprite that shows a part: ``detail: true`` means 24px, a number names the size."""
+    detail = part.get("detail", 0)
+    return 24 if detail is True else int(detail)
+
+
 def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any]) -> None:
     check_parts(op)
     size = int(op.get("size", min(canvas.width, canvas.height)))
     if size < 8:
         raise ValueError("shaded_parts needs a size of at least 8")
-    parts = [part for part in op["parts"] if size >= 24 or not part.get("detail")]
+    parts = [part for part in op["parts"] if size >= _least_size(part)]
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
     colors = {**palette, **{key: parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
     masks: dict[str, Mask] = {}
@@ -223,6 +243,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             mask = set()
             for flip in ((False, True) if part.get("mirror") else (False,)):
                 placed = [frame((GRID - px if flip else px, py)) for px, py in points]
+                if part["shape"] == "ellipse" and float(op.get("angle", 0)) % 90 == 0:
+                    placed = _snap(placed)
                 mask |= (_stroke(placed, [w * frame.scale for w in _widths(part, len(placed))], size)
                          if part["shape"] == "stroke" else _fill(placed, size))
         if "below" in part:
@@ -238,6 +260,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         form = part.get("form", "round")
         axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
         surface = {"form": form, "axis": axis, "angle": float(op.get("angle", 0))}
+        whole = mask
         leafy = is_leafy(part.get("texture"), size)
         if leafy and mask and not part.get("cut"):
             leaves = leafy_mask(mask, size, part["texture"], form, axis, fray=0.0 if "on" in part else 0.8)
@@ -255,9 +278,10 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             canvas.warnings.append(f"part {part.get('id', index)!r} covers no pixels at size {size}")
             continue
         if part.get("cast", True):
-            below = {(px + k // 2, py + k) for px, py in mask for k in range(1, drop + 1)} - mask
+            # The notches of a ragged edge are in its shade too, or they would glow between the shingles.
+            below = ({(px + k // 2, py + k) for px, py in mask for k in range(1, drop + 1)} | whole) - mask
             for key in below & owner.keys():
-                level[key] = max(0, level[key] - 1)
+                level[key] = max(0, level[key] - (2 if key in whole else 1))
         base = parse_color(part["color"], colors)
         ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
         finish = part.get("finish", "satin")
@@ -265,6 +289,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             ramps[index] = leafy_ramp(base, op.get("light", "warm"))
         tones = leaves if leafy else shade_mask(mask, size, form, finish, axis)
         if part.get("texture") and not leafy:
+            if size >= MIN_SIZE:
+                ramps[index] = texture_ramp(base, op.get("light", "warm"))
             tones, marks[index] = apply_texture(tones, size, part["texture"], **surface)
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))
@@ -272,9 +298,18 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     if "grip" in op:
         gx, gy = frame(op["grip"])
         canvas.attachments.append({"type": "item", "grip": [x + math.floor(gx), y + math.floor(gy)]})
+
+    for index in marks:  # parts painted later cut blocks into new crumbs
+        seen = {key: marks[index][key] for key, one in owner.items() if one == index and marks[index]}
+        marks[index] = quiet(level, seen)
+    used: dict[RGBA, int] = {}
+    for key, index in owner.items():
+        tone = textured_tone(level[key], marks[index][key]) if marks.get(index) else level[key]
+        used[ramps[index][tone]] = used.get(ramps[index][tone], 0) + 1
+    same = shared_colors(used)
+    ramps = {index: tuple(same.get(color, color) for color in ramp) for index, ramp in ramps.items()}
     for (px, py), index in owner.items():
         if marks.get(index):
-            base = parse_color(parts[index]["color"], colors)
-            paint_textured(canvas, x + px, y + py, base, op.get("light", "warm"), level[px, py], marks[index][px, py])
+            paint_textured(canvas, x + px, y + py, ramps[index], level[px, py], marks[index][px, py])
         else:
             paint(canvas, x + px, y + py, ramps[index], level[px, py])

@@ -5,12 +5,14 @@
 - New shading engine for any subject (`form_shading.py`): tones follow the silhouette, the local color dominates, shadows are muted.
 - `shaded_parts` op: describe a character, creature, plant or object as parts and the engine lights it. `pixelai new` starts there when nothing else matches.
 - `form_shade` post op: lights a drawing made of flat colors with any other ops.
-- `texture` on parts and on `form_shade` colors: brick, stone, planks, shingles, weave, bark, scales, fur and leaves, with every block drawn as a small lit solid (dark joint, lit edge, own tone), wrapped around the form and lit from cool ink to warm highlights.
+- `texture` on parts and on `form_shade` colors: brick, stone, planks, shingles, weave, bark, scales, fur and leaves, drawn block by block, wrapped around the form and lit whole. Small sprites show only patches of the surface, and no lone pixels remain.
+- Look-alike colors in a `shaded_parts` sprite are merged, so a sprite keeps a short palette.
+- `detail` accepts the smallest size that shows a part.
+- 43 editable recipes and `pixelai items`, with house, tower, well, dragon, barrel, basket, bear and log at 32x32 and 64x64.
 - `greenery` op: grass and leaves drawn blade by blade (seamless tile, fade, hanging edge, island, bush, topiary ball, tuft), with `pixelai new "hierba"` and other plant words in English and Spanish.
 - `leaves` and the new `grass` texture use the same blades; `nature_rig` broadleaf trees, bushes and grass were redrawn with them.
 - `pixelai check` writes `tiled.png` for seamless greenery.
 - Ground shadows darken painted ground instead of replacing it.
-- 35 editable item recipes and `pixelai items`.
 - Neutral, warm and cool external outlines for every sprite (`"outline"`, `render --outline`), shared with sprite stacks.
 - `pixelai new` uses recipes instead of `item_rig` for items, and lists the request words it did not draw.
 - `pixelai new` and `pixelai check`: one route from a sprite request to a reviewable image.

@@ -177,10 +177,8 @@ def paint(canvas: Canvas, x: int, y: int, ramp: tuple[RGBA, ...], tone: int) -> 
         canvas.outline_sources[y * canvas.width + x] = (ramp[tone], ramp[1 if tone >= 2 else 0])
 
 
-def paint_textured(canvas: Canvas, x: int, y: int, base: RGBA, light: str, level: int, mark: tuple[int, int]) -> None:
-    """Paint one pixel of a surface: ``mark`` is its relief step and material variant."""
-    step, variant = mark
-    ramp = texture_ramp(base, light, variant)
+def paint_textured(canvas: Canvas, x: int, y: int, ramp: tuple[RGBA, ...], level: int, step: int) -> None:
+    """Paint one pixel of a surface: ``step`` is its relief, ``ramp`` a ``texture_ramp``."""
     color = ramp[textured_tone(level, step)]
     canvas.set_pixel(x, y, color)
     if canvas.in_bounds(x, y):
@@ -257,7 +255,7 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
         if rule.get("texture") and not leafy:
             tones, marks = apply_texture(tones, size, rule["texture"], form=shape)
             for (x, y), mark in marks.items():
-                paint_textured(out, x, y, color, light, tones[x, y], mark)
+                paint_textured(out, x, y, texture_ramp(color, light), tones[x, y], mark)
             if marks:
                 continue
         for (x, y), tone in tones.items():

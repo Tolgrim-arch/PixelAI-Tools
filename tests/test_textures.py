@@ -7,11 +7,13 @@ import pytest
 
 from pixelai.color import parse_color
 from pixelai.form_shading import shade_mask
+from pixelai.item_library import item_spec
 from pixelai.runner import run_frames
-from pixelai.textures import ALIASES, MIN_SIZE, LEAFY, TEXTURES, apply_texture, check_texture, roughen, textured_tone
-from pixelai.tone_ramp import TEXTURE_TONES, texture_ramp
+from pixelai.textures import ALIASES, LEAFY, MIN_SIZE, TEXTURES, _wrap, apply_texture, check_texture, roughen, textured_tone
+from pixelai.tone_ramp import TEXTURE_TONES, shared_colors, texture_ramp
 
 SAMPLES = sorted((Path(__file__).parent.parent / "samples" / "textures").glob("*.json"))
+AROUND = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
 
 def _box(size, dx=0, dy=0):
@@ -33,13 +35,19 @@ def _part(texture=None, size=32, **fields):
 
 @pytest.mark.parametrize("kind", sorted(TEXTURES))
 @pytest.mark.parametrize("size", (24, 32, 48, 64, 96))
-def test_blocks_have_joints_faces_and_lit_edges(kind, size):
+def test_a_surface_is_developed_but_keeps_quiet_areas(kind, size):
     light, relief = apply_texture(_round(size), size, kind)
     assert set(light) == set(relief) == _box(size)
-    steps = [step for step, _ in relief.values()]
-    joints = sum(step <= -2 for step in steps) / len(steps)
-    assert 0.03 < joints < 0.5  # developed, yet the material's own color still leads
-    assert any(step > 0 for step in steps)
+    marked = sum(step != 0 for step in relief.values()) / len(relief)
+    assert 0.02 < marked < 0.7
+    tones = {key: textured_tone(light[key], step) for key, step in relief.items()}
+    assert all(any(tones.get((x + dx, y + dy)) == tone for dx, dy in AROUND) for (x, y), tone in tones.items())
+
+
+def test_light_ends_at_the_joints_of_the_blocks():
+    light, _ = apply_texture(_round(64), 64, "stone")
+    plain = _round(64)
+    assert light != plain and set(light.values()) <= set(plain.values())
 
 
 @pytest.mark.parametrize("form", ("round", "cylinder", "bevel"))
@@ -51,25 +59,48 @@ def test_a_moved_part_keeps_its_texture(kind, form):
 
 
 def test_blocks_shrink_toward_the_rim_of_a_round_form():
-    box = [(x, y) for x in range(64) for y in range(64)]
-    disk = {(x, y): 2 for x, y in box if (x - 31.5) ** 2 + (y - 31.5) ** 2 < 30 ** 2}
-    _, relief = apply_texture(disk, 64, "stone")
-
-    def joints(near, far):
-        ring = [relief[x, y][0] <= -2 for x, y in relief if near <= ((x - 31.5) ** 2 + (y - 31.5) ** 2) ** 0.5 < far]
-        return sum(ring) / len(ring)
-    assert joints(24, 29) > 1.15 * joints(0, 14)
+    disk = {(x, y) for x in range(64) for y in range(64) if (x - 31.5) ** 2 + (y - 31.5) ** 2 < 30 ** 2}
+    place = _wrap(disk, "round", None, 0)
+    middle = place[33, 32][0] - place[32, 32][0]
+    rim = place[60, 32][0] - place[59, 32][0]
+    assert rim > 1.5 * middle
 
 
-def test_texture_stays_readable_in_light_and_in_shadow():
+def test_texture_tones_are_few_and_far_apart():
     for level in range(6):
-        assert textured_tone(level, -2) < textured_tone(level, 0) <= textured_tone(level, 1)
+        assert textured_tone(level, -1) < textured_tone(level, 0)
     for color in ("#8d8b93", "#b5523c", "#5a9c48", "#80583c"):
         for light in ("warm", "cool", "neutral"):
-            for variant in (0, 1):
-                ramp = texture_ramp(parse_color(color, {}), light, variant)
-                values = [54 * r + 183 * g + 19 * b for r, g, b, _ in ramp]
-                assert len(ramp) == TEXTURE_TONES and values == sorted(set(values))
+            ramp = texture_ramp(parse_color(color, {}), light)
+            values = [54 * r + 183 * g + 19 * b for r, g, b, _ in ramp]
+            assert len(ramp) == TEXTURE_TONES and values == sorted(set(values))
+
+
+def test_look_alike_colors_are_shared():
+    used = {(100, 60, 40, 255): 50, (102, 61, 41, 255): 3, (40, 60, 100, 255): 9}
+    assert shared_colors(used) == {(102, 61, 41, 255): (100, 60, 40, 255)}
+
+
+@pytest.mark.parametrize("size", (32, 64))
+@pytest.mark.parametrize("name", ("house", "tower", "well", "dragon", "barrel", "basket", "bear", "log"))
+def test_recipes_are_clean_at_the_sizes_games_use(name, size):
+    spec = item_spec(name, [], size)[0]
+    colors = {pixel for pixel in run_frames(spec)[0][0].pixels if pixel[3]}
+    frame = run_frames({**spec, "style": "lineless"})[0][0]  # border inks follow the local color, pixel by pixel
+    solid = {(i % size, i // size): pixel for i, pixel in enumerate(frame.pixels) if pixel[3]}
+    lone = [key for key, pixel in solid.items()
+            if not any(solid.get((key[0] + dx, key[1] + dy)) == pixel for dx, dy in AROUND)]
+    assert (frame.width, frame.height) == (size, size) and not frame.warnings
+    assert len(colors) <= 40 and len(lone) <= 0.04 * len(solid)
+
+
+@pytest.mark.parametrize("cy", (15, 15.25, 15.5, 15.75))
+def test_ellipses_have_no_nubs(cy):
+    frame = run_frames({"width": 32, "height": 32, "ops": [{"op": "shaded_parts", "parts": [
+        {"shape": "ellipse", "cx": 16, "cy": cy, "rx": 9, "ry": 3, "color": "#8d8b93", "form": "flat"}]}]})[0][0]
+    rows = [sum(frame.get_pixel(x, y)[3] > 0 for x in range(32)) for y in range(32)]
+    rows = [row for row in rows if row]
+    assert min(rows[0], rows[-1]) >= 6
 
 
 def test_a_contact_shadow_dims_blocks_without_erasing_them():
@@ -78,7 +109,7 @@ def test_a_contact_shadow_dims_blocks_without_erasing_them():
     lit, dim = (run_frames({"width": 48, "height": 48, "ops": [{"op": "shaded_parts", "parts": parts}]})[0][0]
                 for parts in ([wall], [wall, shade]))
     inside = [(x, y) for x in range(14, 30) for y in range(14, 30)]
-    assert len({dim.get_pixel(*key) for key in inside}) >= 5
+    assert len({dim.get_pixel(*key) for key in inside}) >= 3
     assert sum(sum(dim.get_pixel(*key)[:3]) for key in inside) < sum(sum(lit.get_pixel(*key)[:3]) for key in inside)
 
 
@@ -133,3 +164,16 @@ def test_form_shade_textures_one_color():
 def test_sample_subjects_render(path):
     frame = run_frames(json.loads(path.read_text(encoding="utf-8")))[0][0]
     assert not frame.warnings and {pixel[3] for pixel in frame.pixels} == {0, 255}
+
+
+def test_detail_names_the_smallest_size_that_shows_a_part():
+    dot = {"shape": "rect", "x": 15, "y": 15, "w": 2, "h": 2, "color": "#ffffff", "form": "flat", "detail": 48}
+    body = {"shape": "rect", "x": 4, "y": 4, "w": 24, "h": 24, "color": "#5a3040", "form": "flat"}
+
+    def shows(size):
+        frame = run_frames({"width": size, "height": size, "ops": [{"op": "shaded_parts", "parts": [body, dot]}]})[0][0]
+        return (255, 255, 255, 255) in frame.pixels
+    assert shows(48) and shows(64) and not shows(32)
+    dot["detail"] = "big"
+    with pytest.raises(ValueError, match="detail must be true or"):
+        shows(32)

@@ -42,9 +42,9 @@
 
 Describe shapes and flat colors; the engine places shadows, lights and the outline. The last two sprites are plain rectangles, circles and polygons with one `form_shade` step added. See [shading](docs/shading.md).
 
-<p align="center"><img src="samples/textures/sheet.png" width="720" alt="Cottage, tower, well, basket, tree, log, bear and dragon with stone, shingle, weave, leaf, bark, fur and scale textures" /></p>
+<p align="center"><img src="samples/textures/sheet.png" width="720" alt="House, tower, well, dragon, barrel, basket, bear and log at 32x32 and 64x64" /></p>
 
-Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Every block gets its own joint, lit edge and tone, follows the curve of the form and takes its light.
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 64`.
 
 ## Grass, bushes and trees
 

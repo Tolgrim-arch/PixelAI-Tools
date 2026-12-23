@@ -2,11 +2,11 @@
 
 Three separate steps, as a pixel artist works:
 
-1. Texture: decide which block owns each pixel, then give each block a dark
-   joint, a lit edge, a shaded edge and a tone of its own.
+1. Texture: decide which block owns each pixel. Blocks get a joint, a lit edge
+   and sometimes a tone of their own, but only in patches: small sprites
+   suggest a surface and leave the rest quiet.
 2. Texturing: wrap that layout around the form, so blocks shrink toward the rim.
-3. Both: the light of the form moves whole blocks, joints included, along one
-   long ramp from cool ink to warm highlight.
+3. Both: whole blocks take the light of the form, so tones end at joints.
 
 Everything is counted from the part's own center, so a part can move between
 frames without its texture crawling.
@@ -26,17 +26,15 @@ from pixelai.tone_ramp import TEXTURE_TONES
 
 # Block width and height, in pixels of a 32px sprite. They grow with the square root of the size.
 TEXTURES = {
-    "brick": (7, 3.6), "stone": (5.4, 4.4), "planks": (4, 14), "shingles": (4.8, 3.6), "weave": (4.9, 4.9),
+    "brick": (7, 3.6), "stone": (5.4, 4.4), "planks": (4, 30), "shingles": (5.6, 4.2), "weave": (4.9, 4.9),
     "scales": (5.6, 4), "bark": (3.4, 8), "fur": (3.2, 4),
 }
 LEAFY = ("leaves", "grass")  # drawn blade by blade in ``leafwork``, with their own ramp
 LAPPED = {"shingles", "scales", "fur"}  # rows that overlap the next one
-DEPTH = {"brick": 2, "stone": 3, "planks": 2, "shingles": 2, "weave": 2, "scales": 2, "bark": 3,
-         "fur": 2}  # tones that a joint sinks
-VARIANTS = {"brick": 0.25, "stone": 0.3, "planks": 0.2, "shingles": 0.2, "weave": 0.0, "scales": 0.0,
-            "bark": 0.2, "fur": 0.15}  # share of blocks in the second color of the material
-MOODS = {"brick": 0.2, "stone": 0.2, "planks": 0.2, "shingles": 0.16, "weave": 0.06,
-         "scales": 0.08, "bark": 0.2, "fur": 0.12}  # share of blocks one tone lighter, and one darker
+SHOWN = {"brick": 0.55, "stone": 0.6, "planks": 0.8, "shingles": 0.7, "weave": 0.9, "scales": 0.4, "bark": 0.65,
+         "fur": 0.3}  # share of blocks drawn in full at 32px
+MOODS = {"brick": 0.1, "stone": 0.1, "planks": 0.12, "shingles": 0.08, "weave": 0.0, "scales": 0.0, "bark": 0.1,
+         "fur": 0.0}  # share of blocks one tone lighter, and one darker
 _BULGE = 0.9
 ALIASES = {
     "bricks": "brick", "rock": "stone", "cobble": "stone", "masonry": "stone", "wood": "planks", "boards": "planks",
@@ -209,45 +207,72 @@ def _joints(owners, kind):
     return joints
 
 
-def _relief(owners, place, cell, kind, seed):
-    """Tone steps of each pixel inside its block, lit from the upper left like the form itself."""
-    out = {}
-    joints = _joints(owners, kind)
-    lively = MOODS[kind]
-    faces: dict = {}
+def _shown(owners, place, cell, size, kind, seed):
+    """Blocks that are drawn. The rest stay plain, in patches: small sprites suggest a surface, large ones show it."""
+    share = min(1.0, SHOWN[kind] * (size / 32) ** 0.6) if kind != "fur" else SHOWN[kind]
+    centers: dict = {}
     for key, mine in owners.items():
-        face, total = faces.get(mine, (0, 0))
-        faces[mine] = (face + (key not in joints), total + 1)
+        u, v = place[key]
+        total = centers.setdefault(mine, [0.0, 0.0, 0])
+        total[0] += u
+        total[1] += v
+        total[2] += 1
+    wide, high = cell[0] * 2.4, cell[1] * 2.0
+    rank = {mine: value_noise(u / n / wide + 11.3, v / n / high + 5.7, seed + 71) for mine, (u, v, n) in centers.items()}
+    order = sorted(rank, key=lambda mine: (rank[mine], mine))
+    return set(order[:math.ceil(share * len(order))])
+
+
+def _relief(levels, owners, place, cell, size, kind, seed):
+    """Tone steps of each pixel inside its block, lit from the upper left like the form itself."""
+    joints = _joints(owners, kind)
+    shown = _shown(owners, place, cell, size, kind, seed)
+    lively = MOODS[kind]
+    out = {}
     for (x, y), mine in owners.items():
         col, row = mine
-        calm = kind == "fur" and _hash(col, row, seed + 12) < 0.5  # rest areas keep a coat from turning to noise
-        if kind == "shingles" and (x, y) not in joints and owners.get((x + 1, y), mine)[0] != col and owners.get((x + 1, y), mine)[1] == row:
-            out[x, y] = -1  # the slit between two tiles of one course is shallower than the course's own shade
-            continue
+        level = levels[x, y]
+        drawn = mine in shown
         if (x, y) in joints:
-            # Blocks squeezed at the rim get shallow joints, or they would close into a dark smear.
-            face, total = faces[mine]
-            out[x, y] = 0 if calm else -1 if 3 * face < total else -1 if kind == "fur" and _hash(col, row, seed + 14) < 0.6 else -DEPTH[kind]
+            # Where three blocks meet the gap is deeper. Plain runs between those knots keep a wall calm.
+            meet = len({owners.get((x + dx, y + dy), mine) for dx in (0, 1, -1) for dy in (0, 1, -1)}) >= 3
+            step = -1 if drawn or meet and level <= 2 and kind != "fur" else 0
+            if kind == "fur" and level <= 1:
+                step = 0  # a coat goes quiet in shadow
+            if step and meet and level <= 3 and kind in ("stone", "bark", "brick", "planks"):
+                step = -2
+            out[x, y] = step
             continue
-        after = (x + 1, y) in joints or (x, y + 1) in joints
         before = (x - 1, y) in joints or (x, y - 1) in joints
+        after = (x + 1, y) in joints or (x, y + 1) in joints
         step = 0
-        if kind == "weave":  # a strand is round: lit on one side, dark on the other
+        if kind == "weave":  # bundles of two strands, level and upright by turns
             u, v = place[x, y]
-            run = v if (col + row) % 2 else u  # bundles of two strands, level and upright by turns
-            strand = run % (cell[0] / 2) / (cell[0] / 2)
-            step = 1 if strand < 0.4 else 0 if strand < 0.7 else -1
+            strand = (v if (col + row) % 2 else u) % (cell[0] / 2) / (cell[0] / 2)
+            step = 1 if strand < 0.4 and drawn else 0
         elif kind == "planks":
             u, v = place[x, y]
             grain = value_noise(u * 0.9 + col * 5.3, v * 0.16 + row * 3.1, seed + 21)
-            step = -1 if grain < 0.33 else 1 if before and not after or grain > 0.80 else 0
-        elif kind in LAPPED:
-            step = 1 if (owners.get((x, y + 1), mine) != mine or after) and not (kind == "fur" and (calm or _hash(col, row, seed + 15) < 0.5)) else 0
-        elif before != after:
-            step = 1 if before else -1
+            step = -1 if grain < 0.24 and drawn else 0
+        elif drawn and level >= 2 and (kind != "fur" or size >= 48 and _hash(col, row, seed + 15) < 0.3):  # only surfaces that face the lamp have edges to catch it
+            if kind in LAPPED:
+                step = int(owners.get((x, y + 1), mine) != mine or after) if level >= (2 if kind == "shingles" else 3) else 0
+            else:
+                step = int((x, y - 1) in joints and before and not after)
         mood = _hash(col, row, seed + 11)
-        out[x, y] = step + (1 if mood > 1 - lively else -1 if mood < lively else 0)
+        if step == 0:
+            step = 1 if mood > 1 - lively and level < 4 else -1 if mood < lively and level > 1 else 0
+        out[x, y] = step
     return out
+
+
+def _by_block(levels, owners):
+    """One light level per block, so tones end at joints instead of slicing through stones and scales."""
+    groups: dict = {}
+    for key, level in levels.items():
+        groups.setdefault(owners[key], []).append(level)
+    tone = {mine: sorted(group)[len(group) // 2] for mine, group in groups.items()}
+    return {key: tone[owners[key]] for key in levels}
 
 
 def _weathered(levels, owners, seed):
@@ -270,7 +295,7 @@ def roughen(mask, size, texture, *, form="round", axis=None, angle=0.0):
     """Let locks and shingles break the silhouette; a ruled edge is what makes a sprite look molded."""
     options = check_texture(texture)
     kind = options["kind"]
-    if size < MIN_SIZE or kind not in ("fur", "shingles") or len(mask) < 60:
+    if size < MIN_SIZE or kind not in ("fur", "shingles") or kind == "fur" and size < 48 or len(mask) < 60:
         return mask
     owners, _, _ = _layout(mask, size, options, form, axis, angle)
     gone = set()
@@ -308,7 +333,7 @@ def apply_texture(levels: dict, size: int, texture, *, form: str = "round", axis
     """Return ``(light, relief)`` for one shaded solid.
 
     ``light`` holds the tone levels of the form and ``relief`` the marks of the
-    surface: ``(steps, variant)`` per pixel, for ``textured_tone``. They stay
+    surface, in tone steps per pixel, for ``textured_tone``. They stay
     apart so a later contact shadow dims the light and leaves the blocks readable.
     """
     options = check_texture(texture)
@@ -318,11 +343,24 @@ def apply_texture(levels: dict, size: int, texture, *, form: str = "round", axis
     owners, place, cell = _layout(levels, size, options, form, axis, angle)
     if form in ("bevel", "flat"):
         levels = _weathered(levels, owners, seed)
-    relief = _relief(owners, place, cell, kind, seed)
-    share = VARIANTS[kind]
-    return levels, {key: (step, int(_hash(*owners[key], seed + 13) < share)) for key, step in relief.items()}
+    elif kind != "fur" or size >= 48:  # small coats have too few locks to turn a form one by one
+        levels = _by_block(levels, owners)
+    relief = _relief(levels, owners, place, cell, size, kind, seed)
+    return levels, quiet(levels, relief)
+
+
+def quiet(levels, relief):
+    """A mark needs company: a lone pixel reads as dirt, so it takes the tone most of its neighbors share."""
+    tones = {key: textured_tone(levels[key], step) for key, step in relief.items()}
+    for (x, y), tone in sorted(tones.items()):
+        near = [tones[x + dx, y + dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                if (dx or dy) and (x + dx, y + dy) in tones]
+        if near and tone not in near:
+            tones[x, y] = max(sorted(set(near)), key=near.count)
+            relief[x, y] = tones[x, y] - textured_tone(levels[x, y], 0)
+    return relief
 
 
 def textured_tone(level: int, step: int) -> int:
     """Index in ``texture_ramp``: joints sink less in deep shadow, where little light is left to lose."""
-    return max(0, min(TEXTURE_TONES - 1, level + 2 + step))
+    return max(0, min(TEXTURE_TONES - 1, level + 1 + step))

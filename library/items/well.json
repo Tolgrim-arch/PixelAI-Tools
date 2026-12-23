@@ -1,0 +1,23 @@
+{
+  "name": "well",
+  "aliases": ["well", "pozo"],
+  "color_key": "roof",
+  "material_key": "stone",
+  "angle": 0,
+  "colors": {"stone": "#8b90a8", "rim": "#aeb4c8", "water": "#2f5a86", "deep": "#26375c", "roof": "#c94f3a", "ridge": "#8f3440", "timber": "#9a5c36", "rope": "#e0c088", "pail": "#b06c3c", "iron": "#8d95ab"},
+  "parts": [
+    {"shape": "ellipse", "cx": 16, "cy": 19.5, "rx": 10.5, "ry": 2.8, "color": "rim", "form": "flat"},
+    {"shape": "ellipse", "cx": 16, "cy": 19.7, "rx": 8.5, "ry": 1.8, "color": "deep", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 6.5, "y": 9, "w": 2.2, "h": 11.5, "color": "timber", "form": "cylinder"},
+    {"shape": "rect", "x": 23.3, "y": 9, "w": 2.2, "h": 11.5, "color": "timber", "form": "cylinder"},
+    {"shape": "rect", "x": 6, "y": 11.5, "w": 20, "h": 1.6, "color": "timber", "form": "cylinder", "axis": [[6, 12.3], [26, 12.3]]},
+    {"shape": "rect", "x": 13.5, "y": 11.2, "w": 5, "h": 2.2, "color": "rope", "form": "cylinder", "axis": [[13.5, 12.3], [18.5, 12.3]]},
+    {"shape": "stroke", "points": [[16, 13], [16, 16]], "width": 1, "color": "rope", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[13.8, 15.5], [18.2, 15.5], [17.6, 20], [14.4, 20]], "color": "pail", "form": "cylinder", "axis": [[16, 15], [16, 20]], "texture": "planks"},
+    {"shape": "rect", "x": 13.8, "y": 16.2, "w": 4.4, "h": 0.8, "color": "iron", "form": "cylinder", "axis": [[16, 15], [16, 20]], "finish": "metal", "cast": false},
+    {"shape": "polygon", "points": [[5.5, 19.8], [8, 21.2], [12, 22], [16, 22.3], [20, 22], [24, 21.2], [26.5, 19.8], [26, 27.5], [22, 29], [16, 29.5], [10, 29], [6, 27.5]], "color": "stone", "form": "cylinder", "axis": [[16, 19], [16, 30]], "finish": "matte", "texture": "stone"},
+    {"shape": "polygon", "points": [[5, 19.5], [8, 21], [12, 21.8], [16, 22], [20, 21.8], [24, 21], [27, 19.5], [27, 21.3], [24, 22.8], [20, 23.6], [16, 23.8], [12, 23.6], [8, 22.8], [5, 21.3]], "color": "rim", "form": "cylinder", "axis": [[16, 19], [16, 24]], "finish": "matte"},
+    {"shape": "polygon", "points": [[9, 2.5], [23, 2.5], [29.5, 10.5], [2.5, 10.5]], "color": "roof", "finish": "matte", "texture": "shingles"},
+    {"shape": "rect", "x": 8.5, "y": 1.5, "w": 15, "h": 1.5, "color": "ridge", "form": "bevel"}
+  ]
+}

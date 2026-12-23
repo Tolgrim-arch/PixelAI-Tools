@@ -16,7 +16,7 @@ OUTLINE_RAMPS = {
 OUTLINE_MODES = ("classic", *OUTLINE_RAMPS)
 LIGHTS = ("warm", "cool", "neutral")
 LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
-TEXTURE_TONES = 9  # joint ink, two darks, shadow, base, three lights, glint
+TEXTURE_TONES = LEVELS + 1  # joint ink, then the tones of the material
 WARM_HUE, COOL_HUE = 85.0, 285.0
 
 
@@ -108,22 +108,36 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
 
 
 @lru_cache(maxsize=512)
-def texture_ramp(base: RGBA, light: str = "warm", variant: int = 0) -> tuple[RGBA, ...]:
-    """Nine tones for a surface with relief: wider than ``material_ramp``, with ink at one end for the joints.
+def texture_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
+    """Seven tones for a surface with relief: joint ink, then richer and wider steps than ``material_ramp``.
 
-    ``variant`` 1 is the same material a little aged: a turned hue with the same light.
+    Neighboring tones must read as different at native size, so the steps are
+    large, and shadows keep their color so a dark joint never looks like dirt.
     """
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
     level, chroma, hue = _to_oklch(base)
-    if variant:
-        hue, chroma = (hue + (-13 if 45 <= hue <= 250 else 13)) % 360, chroma * 0.8 + 0.012
     room = 1 - level
-    darks = ((0.42, 0.50, 40), (0.56, 0.62, 30), (0.71, 0.78, 20), (0.86, 0.92, 9))
-    lights = ((0.20, 1.0, 8), (0.40, 0.94, 15), (0.60, 0.78, 22), (0.80, 0.5, 28))
     return (
-        *(_tinted(level * k, chroma * c, hue, dark, turn) for k, c, turn in darks),
-        _from_oklch(level, chroma, hue) if variant else (*base[:3], 255),
-        *(_tinted(level + room * k, chroma * c, hue, lit, turn) for k, c, turn in lights),
+        *(_tinted(level * k, chroma * c, hue, dark, turn) for k, c, turn in ((0.47, 0.66, 36), (0.62, 0.8, 27), (0.80, 0.93, 14))),
+        (*base[:3], 255),
+        *(_tinted(level + room * k, chroma * c, hue, lit, turn) for k, c, turn in ((0.25, 1.0, 12), (0.50, 0.85, 20), (0.78, 0.5, 26))),
     )
+
+
+def shared_colors(used: dict[RGBA, int], reach: float = 0.035) -> dict[RGBA, RGBA]:
+    """Map rare colors to a common one the eye cannot tell apart, so neighboring materials share a short palette."""
+    spots = {}
+    for color in used:
+        light, chroma, hue = _to_oklch(color)
+        spots[color] = (light, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue)))
+    kept: list[RGBA] = []
+    same = {}
+    for color in sorted(used, key=lambda one: (-used[one], one)):
+        near = min(kept, key=lambda one: math.dist(spots[one], spots[color]), default=None)
+        if near is not None and math.dist(spots[near], spots[color]) < reach:
+            same[color] = near
+        else:
+            kept.append(color)
+    return same
