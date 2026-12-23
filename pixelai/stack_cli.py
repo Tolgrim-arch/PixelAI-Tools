@@ -393,7 +393,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 
     motion = stack_sub.add_parser("animate", help="Create a rigged humanoid or replay an editable rig.json clip into PNG + GIF + JSON.")
     source = motion.add_mutually_exclusive_group(required=True)
-    source.add_argument("--preset", choices=["mannequin", "humanoid"])
+    source.add_argument("--preset", choices=["compact", "mannequin", "humanoid"])
     source.add_argument("--from-manifest", metavar="RIG.JSON")
     motion.add_argument("-o", "--out-dir", required=True)
     motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
