@@ -1,0 +1,29 @@
+{
+  "name": "bear",
+  "aliases": ["bear", "oso", "osito"],
+  "color_key": "fur",
+  "material_key": "fur",
+  "angle": 0,
+  "colors": {"fur": "#a8663a", "inner": "#e8a878", "muzzle": "#f0cc94", "ink": "#2a1c28", "glint": "#fff8e8", "scarf": "#d8434a"},
+  "parts": [
+    {"shape": "ellipse", "cx": 7.5, "cy": 6.5, "rx": 4, "ry": 4, "color": "fur", "finish": "matte"},
+    {"shape": "ellipse", "cx": 24.5, "cy": 6.5, "rx": 4, "ry": 4, "color": "fur", "finish": "matte"},
+    {"shape": "ellipse", "cx": 7.5, "cy": 6.8, "rx": 2, "ry": 2, "color": "inner", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 24.5, "cy": 6.8, "rx": 2, "ry": 2, "color": "inner", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[6, 30], [5, 25], [9, 19], [23, 19], [27, 25], [26, 30]], "color": "fur", "smooth": true, "finish": "matte", "texture": "fur"},
+    {"shape": "ellipse", "cx": 16, "cy": 27, "rx": 5, "ry": 4.5, "color": "muzzle", "finish": "matte"},
+    {"shape": "stroke", "points": [[8.5, 22], [6.5, 27]], "width": [4, 4], "color": "fur", "finish": "matte"},
+    {"shape": "stroke", "points": [[23.5, 22], [25.5, 27]], "width": [4, 4], "color": "fur", "finish": "matte"},
+    {"shape": "polygon", "points": [[8, 20], [24, 20], [23, 23], [9, 23]], "color": "scarf", "finish": "matte"},
+    {"shape": "polygon", "points": [[19, 22], [22.5, 22], [23, 27], [19.5, 27]], "color": "scarf", "finish": "matte"},
+    {"shape": "ellipse", "cx": 16, "cy": 12.5, "rx": 11, "ry": 9.3, "color": "fur", "finish": "matte", "texture": {"kind": "fur", "seed": 2}},
+    {"shape": "ellipse", "cx": 16, "cy": 16.5, "rx": 5, "ry": 3.8, "color": "muzzle", "finish": "matte"},
+    {"shape": "rect", "x": 14, "y": 14, "w": 4, "h": 2, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 15, "y": 16, "w": 2, "h": 1, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 14, "y": 14, "w": 1, "h": 1, "color": "glint", "form": "flat", "cast": false, "detail": true},
+    {"shape": "rect", "x": 9, "y": 10, "w": 3, "h": 4, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 20, "y": 10, "w": 3, "h": 4, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 9, "y": 10, "w": 1, "h": 2, "color": "glint", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 20, "y": 10, "w": 1, "h": 2, "color": "glint", "form": "flat", "cast": false}
+  ]
+}
