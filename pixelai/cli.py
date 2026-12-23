@@ -43,6 +43,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 ## CLI Usage
 - Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
+- Grass, leaves, bushes, islands and trees: `pixelai new "hierba" -o grass/`, or the `greenery` op (`pixelai guide --op greenery`). Tiles are seamless; plants fill a 32x32 or 64x64 canvas.
 - Shade a drawing you made with other ops: draw flat colors only and add `{"op": "form_shade"}` to `post` (`pixelai guide --op form_shade`).
 - New assets: `pixelai validate spec.json --fresh` then `pixelai render spec.json -o out.png --fresh --json`. Top-level `"fresh": true` also rejects external reuse in nested frames, layers, and definitions.
 - Never reuse rejected outputs. Use extends/load_png only for an explicitly requested edit of an accepted asset. A fresh spec cannot detect copied JSON geometry: design a new silhouette and inspect it.

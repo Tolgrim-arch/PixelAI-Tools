@@ -103,20 +103,15 @@ def draw_growth_trunk(canvas, graph, bark):
             canvas.draw_polygon(polygon([a, b, inner_b, inner_a]), bark[3], filled=True)
 
 
-def crown_bands(graph, width, height, seed, sway=0):
-    from pixelai import leafstudy as leaves
+def crown_puffs(graph, width, height, seed, sway=0):
+    """One leafy mass (cx, cy, rx, ry) around every branch tip."""
     rng = random.Random(seed ^ 0xBB67AE85)
-    bands = {}
+    puffs = []
     for node in graph["nodes"]:
         if node["role"] != "tip":
             continue
         x, y = node["point"]
         radius = max(4, round(width * rng.uniform(.19, .23)))
         radius = min(radius, max(4, min(x-3, width-4-x, y-3)))
-        mass = leaves._disc_bands(x+sway, y, radius, leaves._L2,
-                                 (-.17, -.2, .88), (-.2, -.2, 1.0))
-        for point, tone in mass.items():
-            px, py = point
-            if 2 <= px < width-2 and 2 <= py < height-7:
-                bands[point] = min(bands.get(point, 3), tone)
-    return bands
+        puffs.append((x + sway + 0.5, y + 0.5, radius + 0.5, radius + 0.5))
+    return puffs

@@ -10,6 +10,8 @@ import unicodedata
 
 from PIL import Image
 
+from pixelai.greenery import ALIASES, SEAMLESS
+from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
@@ -102,6 +104,26 @@ def _outline_sheet(spec_path, path, zoom=6):
     return tones
 
 
+def _tiled_sheet(spec_path, sprite, path):
+    """Repeat a seamless tile 3 times each way it closes, so a seam cannot hide."""
+    from pixelai.cli import _read_spec
+
+    kinds = [op.get("kind", "") for op in _read_spec(str(spec_path)).get("ops", []) if op.get("op") == "greenery"]
+    path.unlink(missing_ok=True)
+    if len(kinds) != 1 or ALIASES.get(kinds[0], kinds[0]) not in SEAMLESS:
+        return False
+    with Image.open(sprite) as image:
+        tile = image.convert("RGBA")
+    rows = 3 if ALIASES.get(kinds[0], kinds[0]) == "tile" else 1
+    sheet = Image.new("RGBA", (tile.width * 3, tile.height * rows))
+    for row in range(rows):
+        for column in range(3):
+            sheet.paste(tile, (column * tile.width, row * tile.height))
+    zoom = max(1, 384 // sheet.width)
+    sheet.resize((sheet.width * zoom, sheet.height * zoom), Image.Resampling.NEAREST).save(path)
+    return True
+
+
 def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     """Validate, render and build the review sheet for one spec."""
     spec_path = Path(spec_path)
@@ -130,6 +152,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
         result["grip"] = grip
+    if not animated and _tiled_sheet(spec_path, sprite, directory / "tiled.png"):
+        result["tiled"] = str((directory / "tiled.png").resolve())
     if compare_outlines:
         path = directory / "outlines.png"
         result["outlines"] = {"image": str(path.resolve()), "columns": _outline_sheet(spec_path, path)}
@@ -147,7 +171,7 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
     items = names_by_word()
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    word = None if original else match_subject(description, {**PRESETS, **items})
+    word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
     skipped, ignored = None, []
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
@@ -156,6 +180,10 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
+    elif word in GREENERY_WORDS:
+        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+        spec, ignored = greenery_spec(word, words, size, palette=palette, outline=outline, light=light)
+        route = "greenery"
     elif word:
         spec, route = _preset_spec(word, size, palette), "preset"
         ignored = [w for w in _words(description) if w not in _ARTICLES | _JOINERS and w != word]
@@ -173,6 +201,13 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         result["check"] = check_sprite(spec_path)
         result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
                           f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
+    elif route == "greenery":
+        op = spec["ops"][0]
+        result["reason"] = f"{word!r} is grown by the {op['op']} op."
+        result["check"] = check_sprite(spec_path)
+        result["next"] = (f"Open check.review{' and check.tiled' if 'tiled' in result['check'] else ''}. Change ops[0] "
+                          f"(pixelai guide --op {op['op']}): color, and seed for another plant of the same kind. "
+                          f"Then run: pixelai check {spec_path}")
     elif route == "preset":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} has a built-in generator ({op['op']})."

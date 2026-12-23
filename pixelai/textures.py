@@ -1,4 +1,4 @@
-"""Developed surfaces: every stone, shingle, scale or leaf is a small lit solid.
+"""Developed surfaces: every stone, shingle or scale is a small lit solid.
 
 Three separate steps, as a pixel artist works:
 
@@ -27,18 +27,19 @@ from pixelai.tone_ramp import TEXTURE_TONES
 # Block width and height, in pixels of a 32px sprite. They grow with the square root of the size.
 TEXTURES = {
     "brick": (7, 3.6), "stone": (5.4, 4.4), "planks": (4, 30), "shingles": (5.6, 4.2), "weave": (4.9, 4.9),
-    "scales": (5.6, 4), "bark": (3.4, 8), "fur": (3.2, 4), "leaves": (4, 3),
+    "scales": (5.6, 4), "bark": (3.4, 8), "fur": (3.2, 4),
 }
-LAPPED = {"shingles", "scales", "fur", "leaves"}  # rows that overlap the next one
+LEAFY = ("leaves", "grass")  # drawn blade by blade in ``leafwork``, with their own ramp
+LAPPED = {"shingles", "scales", "fur"}  # rows that overlap the next one
 SHOWN = {"brick": 0.55, "stone": 0.6, "planks": 0.8, "shingles": 0.7, "weave": 0.9, "scales": 0.4, "bark": 0.65,
-         "fur": 0.3, "leaves": 0.5}  # share of blocks drawn in full at 32px
+         "fur": 0.3}  # share of blocks drawn in full at 32px
 MOODS = {"brick": 0.1, "stone": 0.1, "planks": 0.12, "shingles": 0.08, "weave": 0.0, "scales": 0.0, "bark": 0.1,
-         "fur": 0.0, "leaves": 0.0}  # share of blocks one tone lighter, and one darker
+         "fur": 0.0}  # share of blocks one tone lighter, and one darker
 _BULGE = 0.9
 ALIASES = {
     "bricks": "brick", "rock": "stone", "cobble": "stone", "masonry": "stone", "wood": "planks", "boards": "planks",
     "roof": "shingles", "tiles": "shingles", "wicker": "weave", "basket": "weave", "trunk": "bark", "hair": "fur",
-    "foliage": "leaves",
+    "foliage": "leaves", "ivy": "leaves", "lawn": "grass", "moss": "grass",
 }
 FIELDS = {"kind", "scale", "angle", "seed"}
 MIN_SIZE = 24  # smaller sprites have no room for joints between blocks
@@ -50,9 +51,9 @@ def check_texture(texture: Any) -> dict[str, Any]:
     options = dict(texture) if isinstance(texture, dict) else {"kind": texture}
     kind = options.get("kind")
     kind = options["kind"] = ALIASES.get(kind, kind) if isinstance(kind, str) else None
-    if kind not in TEXTURES:
+    if kind not in TEXTURES and kind not in LEAFY:
         got = texture.get("kind") if isinstance(texture, dict) else texture
-        raise ValueError(f"texture must be one of {', '.join(TEXTURES)}, not {got!r}")
+        raise ValueError(f"texture must be one of {', '.join((*TEXTURES, *LEAFY))}, not {got!r}")
     unknown = sorted(set(options) - FIELDS)
     if unknown:
         raise ValueError(f"texture has unknown field {', '.join(unknown)}; use {', '.join(sorted(FIELDS))}")
@@ -160,7 +161,7 @@ def _courses(cw, ch, seed, *, upright=False):
 
 
 def _lapped(cw, ch, seed, *, tip, ragged):
-    """Rows that hang over the next one: shingles, scales, fur and leaves. ``tip`` is the drop at the sides."""
+    """Rows that hang over the next one: shingles, scales and fur. ``tip`` is the drop at the sides."""
     def owner(u, v):
         row = math.floor(v / ch) - 3
         while True:
@@ -186,8 +187,8 @@ def _surface(kind, cw, ch, seed):
     if kind == "planks":
         return _courses(ch, cw, seed, upright=True)
     tip = {"shingles": lambda a: 0.4 * a ** 6, "scales": lambda a: 1 - math.sqrt(max(0.0, 1 - a * a)),
-           "fur": lambda a: 1.0 * a, "leaves": lambda a: 0.9 * a ** 1.5}[kind]
-    return _lapped(cw, ch, seed, tip=tip, ragged={"shingles": 0.0, "scales": 0.0, "fur": 1.0, "leaves": 0.9}[kind])
+           "fur": lambda a: 1.0 * a}[kind]
+    return _lapped(cw, ch, seed, tip=tip, ragged={"shingles": 0.0, "scales": 0.0, "fur": 1.0}[kind])
 
 
 # --- Relief: light every block from the upper left -------------------------------------------------
@@ -265,23 +266,6 @@ def _relief(levels, owners, place, cell, size, kind, seed):
     return out
 
 
-def _clumps(levels, place, size, scale, seed):
-    """Foliage gathers in masses, each with its own light and shade, before any leaf is drawn."""
-    wide = 11 * math.sqrt(size / 32) * scale
-    owner = _rubble(wide, wide * 0.8, seed + 31, boxy=2, jitter=0.8)
-    groups: dict = {}
-    for key, spot in place.items():
-        groups.setdefault(owner(*spot), []).append(key)
-    out = {}
-    for group in groups.values():
-        cx, cy = sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group)
-        reach = max(2.0, math.sqrt(len(group) / math.pi))
-        for x, y in group:
-            lean = ((cx - x) * 0.5 + (cy - y) * 0.866) / reach
-            out[x, y] = max(0, min(4, levels[x, y] + (1 if lean > 0.35 else -1 if lean < -0.45 else 0)))
-    return out
-
-
 def _by_block(levels, owners):
     """One light level per block, so tones end at joints instead of slicing through stones and scales."""
     groups: dict = {}
@@ -308,10 +292,10 @@ def _weathered(levels, owners, seed):
 
 
 def roughen(mask, size, texture, *, form="round", axis=None, angle=0.0):
-    """Let leaves, locks and shingles break the silhouette; a ruled edge is what makes a sprite look molded."""
+    """Let locks and shingles break the silhouette; a ruled edge is what makes a sprite look molded."""
     options = check_texture(texture)
     kind = options["kind"]
-    if size < MIN_SIZE or kind not in ("leaves", "fur", "shingles") or kind == "fur" and size < 48 or len(mask) < 60:
+    if size < MIN_SIZE or kind not in ("fur", "shingles") or kind == "fur" and size < 48 or len(mask) < 60:
         return mask
     owners, _, _ = _layout(mask, size, options, form, axis, angle)
     gone = set()
@@ -322,7 +306,7 @@ def roughen(mask, size, texture, *, form="round", axis=None, angle=0.0):
         if kind == "shingles":
             if (x, y + 1) not in mask and y >= floor - 1 and owners.get((x + 1, y), (col, row)) != (col, row):
                 gone.add((x, y))
-        elif _hash(col, row, int(options.get("seed", 0)) + 51) < (0.5 if kind == "leaves" else 0.35):
+        elif _hash(col, row, int(options.get("seed", 0)) + 51) < 0.35:
             gone.add((x, y))
     left = mask - gone
     return {(x, y) for x, y in left if sum((x + dx, y + dy) in left for dx, dy in _NEAR) >= 2}
@@ -357,9 +341,7 @@ def apply_texture(levels: dict, size: int, texture, *, form: str = "round", axis
         return levels, {}
     kind, seed = options["kind"], int(options.get("seed", 0))
     owners, place, cell = _layout(levels, size, options, form, axis, angle)
-    if kind == "leaves":
-        levels = _clumps(levels, place, size, options.get("scale", 1), seed)
-    elif form in ("bevel", "flat"):
+    if form in ("bevel", "flat"):
         levels = _weathered(levels, owners, seed)
     elif kind != "fur" or size >= 48:  # small coats have too few locks to turn a form one by one
         levels = _by_block(levels, owners)

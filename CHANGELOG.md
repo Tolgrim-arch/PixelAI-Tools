@@ -9,6 +9,10 @@
 - Look-alike colors in a `shaded_parts` sprite are merged, so a sprite keeps a short palette.
 - `detail` accepts the smallest size that shows a part.
 - 43 editable recipes and `pixelai items`, with house, tower, well, dragon, barrel, basket, bear and log at 32x32 and 64x64.
+- `greenery` op: grass and leaves drawn blade by blade (seamless tile, fade, hanging edge, island, bush, topiary ball, tuft), with `pixelai new "hierba"` and other plant words in English and Spanish.
+- `leaves` and the new `grass` texture use the same blades; `nature_rig` broadleaf trees, bushes and grass were redrawn with them.
+- `pixelai check` writes `tiled.png` for seamless greenery.
+- Ground shadows darken painted ground instead of replacing it.
 - Neutral, warm and cool external outlines for every sprite (`"outline"`, `render --outline`), shared with sprite stacks.
 - `pixelai new` uses recipes instead of `item_rig` for items, and lists the request words it did not draw.
 - `pixelai new` and `pixelai check`: one route from a sprite request to a reviewable image.
