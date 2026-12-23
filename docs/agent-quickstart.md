@@ -13,6 +13,7 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `route` | Meaning | What you do |
 | --- | --- | --- |
 | `item` | An editable inventory-item recipe matches, already rendered. | Open `check.review`. Edit `ops[0].colors` and `ops[0].parts` (`pixelai guide --op shaded_parts`). |
+| `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
 | `draw` | Nothing covers it. The spec has an empty `ops[0].parts`. | Describe the subject as parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 
@@ -34,7 +35,7 @@ again. A check that passes is not visual approval.
 
 ## Which rules apply
 
-| | `item`, `preset` and `draw` specs | `--original` spec |
+| | `item`, `greenery`, `preset` and `draw` specs | `--original` spec |
 | --- | --- | --- |
 | `style` | `ext_outline` | `lineless`; draw any contour yourself |
 | `creation` contract | not used | required, already written by `new` |

@@ -15,6 +15,10 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 2. **Qué necesitas:** ¿Un set completo de bordes para unir agua/tierra con pasto automáticamente, un par de suelos repetibles, o un mapa de ejemplo ya armado?
 3. **Terrenos y bordes:** ¿Qué materiales se conectan (ej. agua con pasto, camino de tierra sobre pasto, adoquín con musgo) y de qué tamaño son los cuadros del mapa (ej. 16x16 o 32x32)?
 
+## Grass ground
+`{"op": "greenery", "kind": "tile", "w": 32, "h": 32, "calm": 0.7}` is a seamless lawn; `"kind": "edge"` is turf that hangs over a dirt or
+stone tile, and `"kind": "fade"` runs from light to shade. `pixelai check` writes `tiled.png` to inspect the seams.
+
 ## `autotile` & `tilemap` Reference
 - **4x4 Wang Bitmask Atlas (16 tiles = `4*tile_size x 4*tile_size`):**
   `{"op": "autotile", "x": 0, "y": 0, "tile_size": 16, "inner": "water", "outer": "grass", "lip": "soil_d", "seed": 42}`

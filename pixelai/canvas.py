@@ -88,6 +88,11 @@ class Canvas:
                 return
             if eff_z is not None and color[3] > 0:
                 self.z_buffer[idx] = eff_z
+            under = self.pixels[idx]
+            if self.mark_shadow and 0 < color[3] < 255 and under[3] == 255:
+                # A shadow falls on painted ground: it darkens it and the ground stays what it was.
+                self.pixels[idx] = (*(round(u + (c - u) * color[3] / 255) for u, c in zip(under[:3], color)), 255)
+                return
             self.pixels[idx] = color
             if color[3] == 0:
                 self.no_outline.discard(idx)

@@ -44,7 +44,13 @@ Describe shapes and flat colors; the engine places shadows, lights and the outli
 
 <p align="center"><img src="samples/textures/sheet.png" width="720" alt="Cottage, tower, well, basket, tree, log, bear and dragon with stone, shingle, weave, leaf, bark, fur and scale textures" /></p>
 
-Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur or leaves. Every block gets its own joint, lit edge and tone, follows the curve of the form and takes its light.
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Every block gets its own joint, lit edge and tone, follows the curve of the form and takes its light.
+
+## Grass, bushes and trees
+
+<p align="center"><img src="samples/greenery/sheet.png" width="720" alt="Pixel art trees, bushes, a floating grass island, a seamless grass tile, hanging turf and a grass tuft" /></p>
+
+`pixelai new "grass" -o grass/` gives a seamless tile; `"arbusto rojo"`, `"grass island"` or `"pink tree"` give the plant. See [greenery](docs/greenery.md).
 
 ## Inventory items
 

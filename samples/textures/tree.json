@@ -14,7 +14,7 @@
       "light": "warm",
       "colors": {
         "bark": "#80583c",
-        "leaf": "#5a9c48"
+        "leaf": "#66bb3c"
       },
       "parts": [
         {"shape": "polygon", "points": [[13.5, 18], [18.5, 18], [19, 27], [23, 31], [9, 31], [13, 27]], "color": "bark", "form": "cylinder", "axis": [[16, 18], [16, 31]], "finish": "matte", "texture": "bark"},

@@ -19,6 +19,11 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 - **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
 - **Render CLI:** `python -m pixelai render - -o tree.png` (or `.gif --fps 6` when `"sway": true`).
 
+## Start with `greenery`
+For grass, bushes, hedges, islands and trees run `pixelai new "arbusto rojo" -o bush/` and adjust `color` and `seed` in the spec
+(`pixelai guide --op greenery`, [docs/greenery.md](../../docs/greenery.md)). Its leaves are drawn one by one and it fills a 32x32 or
+64x64 canvas. Use `nature_rig` below for rocks, flowers, crops, pines and trees with `growth` profiles.
+
 ## `nature_rig` Reference
 - `"op": "nature_rig"`
 - `"kind"`: `"tree" | "bush" | "rock" | "flower" | "crop"`

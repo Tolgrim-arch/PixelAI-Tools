@@ -10,7 +10,9 @@ import math
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.textures import apply_texture, check_texture, long_axis, textured_tone
+from pixelai.greenery import foliage_ramp
+from pixelai.leafwork import blade_for, clumps, light_by_share, masses, weave
+from pixelai.textures import LEAFY, MIN_SIZE, apply_texture, check_texture, long_axis, textured_tone
 from pixelai.tone_ramp import LEVELS, material_ramp, texture_ramp
 
 Mask = set  # of (x, y)
@@ -126,6 +128,44 @@ def shade_mask(mask: Mask, size: int, form: str = "round", finish: str = "satin"
     return levels
 
 
+def is_leafy(texture, size: int) -> bool:
+    """Leaves and grass are woven from whole blades instead of being marked on a lit form."""
+    return bool(texture) and size >= MIN_SIZE and check_texture(texture)["kind"] in LEAFY
+
+
+def leafy_mask(mask: Mask, size: int, texture, form: str = "round", axis=None, *, fray: float = 0.8):
+    """Tones and five-color ramp source for one leafy solid. The result may reach a pixel past ``mask``."""
+    options = check_texture(texture)
+    seed = int(options.get("seed", 0))
+    left, top = min(x for x, _ in mask), min(y for _, y in mask)
+    here = {(x - left, y - top) for x, y in mask}  # counted from its own corner, so it can move without crawling
+    values = (_round_values(here) if form == "round" else _across_values(here, axis and [(x - left, y - top) for x, y in axis])
+              if form in ("cylinder", "ridge") else _toward_light(here))
+    whole, local = light_by_share(values), masses(here, seed) if form == "round" else None
+
+    def light(x, y):
+        return max(0.8, 0.75 * whole(x, y) + 0.4 + 0.9 * local(x, y)) if local else whole(x, y)
+    inner = {(x, y) for x, y in here if all((x + dx, y + dy) in here for dx, dy in _NEAR)} if fray else here
+    # Leaves follow the size of what they cover: a small crown on a big canvas needs small leaves.
+    reach = min(max(x for x, _ in here), max(y for _, y in here)) + 1
+    blade = blade_for(options["kind"], min(size, round(1.15 * reach)), options.get("scale", 1))
+    if len(inner) < 2 * blade.width * blade.length:
+        inner = here
+    if blade.round:
+        tones = clumps(inner, light, blade, seed=seed, fray=fray, glow=local is not None)
+    else:
+        # Blades fall to both sides of a mound; on a wall or a ledge they are all combed one way.
+        middle = max(x for x, _ in here) / 2 + 0.5
+        flow = (lambda x, y: (x - middle) / (0.7 * middle)) if form == "round" else None
+        tones = weave(inner, light, blade, seed=seed, fray=fray, flow=flow)
+    return {(x + left, y + top): tone for (x, y), tone in tones.items()}
+
+
+def leafy_ramp(base: RGBA, light: str) -> tuple[RGBA, ...]:
+    ramp = foliage_ramp(base, light)
+    return (*ramp, ramp[-1])  # leaves have no glint: the top level repeats the sunlit tone
+
+
 def ramp_for(base: RGBA, light: str, finish: str) -> tuple[RGBA, ...]:
     return material_ramp(base, light, FINISHES[finish][0])
 
@@ -199,12 +239,22 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
         if len(mask) < min_area:
             continue
         how = rule.get("finish", finish)
-        ramp = ramp_for(color, light, how)
+        leafy = is_leafy(rule.get("texture"), size)
+        ramp = leafy_ramp(color, light) if leafy else ramp_for(color, light, how)
         shape = rule.get("form", form)
         if shape == "auto":
             shape = _natural_form(mask)
-        tones = shade_mask(mask, size, shape, how)
-        if rule.get("texture"):
+        if leafy:  # leaves may spill over empty canvas, never over a neighbor
+            tones = {key: tone for key, tone in leafy_mask(mask, size, rule["texture"], shape).items()
+                     if key in mask or canvas.in_bounds(*key) and not canvas.get_pixel(*key)[3]}
+            for x, y in mask - tones.keys():
+                if any((x + dx, y + dy) not in mask and canvas.get_pixel(x + dx, y + dy)[3] for dx, dy in _NEAR):
+                    tones[x, y] = 0  # the dark seam where leaves meet a trunk or a wall
+                else:
+                    out.pixels[y * out.width + x] = (0, 0, 0, 0)
+        else:
+            tones = shade_mask(mask, size, shape, how)
+        if rule.get("texture") and not leafy:
             tones, marks = apply_texture(tones, size, rule["texture"], form=shape)
             for (x, y), mark in marks.items():
                 paint_textured(out, x, y, color, light, tones[x, y], mark)
