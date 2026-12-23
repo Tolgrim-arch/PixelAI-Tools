@@ -249,18 +249,51 @@ def animate(args):
                 chains(data, {name: value})
         w, h = data["frame_size"]
         views = [args.angle + 360 * i / args.directions for i in range(args.directions)]
+        anchor = [w // 2, int(h - 1 - data["ground_margin"] * 0.5)]
+        if args.compact_detail and (
+            args.slot not in (16, 32, 64)
+            or views != [0]
+            or args.clip != "idle"
+            or data["name"] != "compact"
+        ):
+            raise ValueError(
+                "--compact-detail needs compact --clip idle --angle 0 --directions 1 --slot 16, 32 or 64"
+            )
+        if args.slot is not None and args.slot < 16:
+            raise ValueError("Use --slot 16 or larger")
+        frames = (
+            render_rig_angle_from_manifest(
+                path,
+                view,
+                angles,
+                outline=tone,
+                style="lineless" if args.slot else "ext_outline",
+            )
+            for view in views
+            for angles in poses
+        )
+        if args.slot:
+            from pixelai.stack_slot import fit
+
+            frames, anchor = fit(
+                list(frames),
+                anchor,
+                args.slot,
+                tone,
+                poses if args.compact_detail else None,
+            )
+            w = h = args.slot
         sheet = Image.new("RGBA", (w * args.frames, h * args.directions))
         preview = []
-        for row, view in enumerate(views):
-            for col, angles in enumerate(poses):
-                frame = render_rig_angle_from_manifest(path, view, angles, outline=tone)
-                sheet.paste(frame, (col * w, row * h))
-                if row == 0:
-                    preview.append(
-                        frame.resize(
-                            (w * args.scale, h * args.scale), Image.Resampling.NEAREST
-                        )
+        for index, frame in enumerate(frames):
+            row, col = divmod(index, args.frames)
+            sheet.paste(frame, (col * w, row * h))
+            if row == 0:
+                preview.append(
+                    frame.resize(
+                        (w * args.scale, h * args.scale), Image.Resampling.NEAREST
                     )
+                )
     except (
         ValueError,
         KeyError,
@@ -273,6 +306,10 @@ def animate(args):
     out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "sheet.png")
     duration = round(100 / args.fps) * 10
+    if args.slot:
+        from pixelai.stack_slot import indexed_preview
+
+        preview = indexed_preview(preview)
     preview[0].save(
         out / "preview.gif",
         save_all=True,
@@ -288,7 +325,7 @@ def animate(args):
         frames=args.frames,
         angles=views,
         frame_size=[w, h],
-        anchor=[w // 2, int(h - 1 - data["ground_margin"] * 0.5)],
+        anchor=anchor,
         duration_ms=duration,
         sheet="sheet.png",
         gif="preview.gif",

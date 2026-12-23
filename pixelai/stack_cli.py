@@ -417,6 +417,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     motion.add_argument("--fps", type=int, help="Playback rate (rig timing or 10)")
     motion.add_argument("--angle", type=float, default=35, help="First view in degrees")
     motion.add_argument("--directions", type=int, default=1, help="One sheet row per view, GIF previews first row")
+    motion.add_argument("--slot", type=int, help="Fit all poses and views in a shared square cell (minimum 16 px), then outline at 1x.")
+    motion.add_argument("--compact-detail", action="store_true", help="Use hand-pixelled detail for stock compact idle at angle 0 in 16, 32 or 64 px slots.")
     motion.add_argument("--scale", type=int, default=5, help="GIF zoom only")
     motion.add_argument("--json", action="store_true")
     motion.set_defaults(func=animate)

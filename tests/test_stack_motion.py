@@ -149,3 +149,86 @@ class StackMotionTests(unittest.TestCase):
                     self.assertEqual(pixels(0), 13)
                     self.assertEqual(pixels(2), 0)
                     self.assertGreater(pixels(1), 0)
+
+
+def test_square_idle_slots(tmp_path):
+    main(
+        [
+            "stack",
+            "animate",
+            "--preset",
+            "compact",
+            "-o",
+            str(tmp_path),
+            "--frames",
+            "1",
+        ]
+    )
+    for n in (16, 32, 64):
+        main(
+            [
+                "stack",
+                "animate",
+                "--from-manifest",
+                str(tmp_path / "rig.json"),
+                "--clip",
+                "idle",
+                "--angle",
+                "0",
+                "--outline",
+                "cool",
+                "--slot",
+                str(n),
+                "--compact-detail",
+                "--scale",
+                "1",
+                "--frames",
+                "8",
+                "-o",
+                str(tmp_path),
+            ]
+        )
+        with Image.open(tmp_path / "sheet.png") as sheet:
+            assert sheet.size == (8 * n, n)
+            tiles = [sheet.crop((i * n, 0, (i + 1) * n, n)) for i in range(8)]
+            assert len({t.tobytes() for t in tiles}) > 1
+            assert len({t.crop((0, n - 2, n, n)).tobytes() for t in tiles}) == 1
+            assert all(
+                (67, 62, 72, 255) in [c for _, c in t.getcolors()] for t in tiles
+            )
+        with Image.open(tmp_path / "preview.gif") as gif:
+            assert gif.size == (n, n)
+            from PIL import ImageSequence
+
+            decoded = []
+            for frame in ImageSequence.Iterator(gif):
+                decoded.extend(
+                    [frame.convert("RGBA").tobytes()] * (frame.info["duration"] // 100)
+                )
+            assert decoded == [tile.tobytes() for tile in tiles]
+
+
+def test_slot_shared_across_views(tmp_path):
+    main(
+        [
+            "stack",
+            "animate",
+            "--preset",
+            "humanoid",
+            "--frames",
+            "3",
+            "--directions",
+            "4",
+            "--slot",
+            "32",
+            "-o",
+            str(tmp_path),
+        ]
+    )
+    with Image.open(tmp_path / "sheet.png") as sheet:
+        assert sheet.size == (96, 128)
+        assert all(
+            sheet.crop((x, y, x + 32, y + 32)).getbbox()
+            for x in range(0, 96, 32)
+            for y in range(0, 128, 32)
+        )
