@@ -1,0 +1,15 @@
+{
+  "name": "arrow",
+  "aliases": ["arrow", "flecha"],
+  "color_key": "feather",
+  "material_key": "head",
+  "angle": 45,
+  "colors": {"head": "#a3adba", "shaft": "#94603a", "feather": "#c9463d"},
+  "grip": [16, 18],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 4], [16, 30]], "width": 1.8, "color": "shaft", "form": "cylinder", "finish": "satin"},
+    {"shape": "polygon", "points": [[16, -1], [21, 7.4], [16, 5.8], [11, 7.4]], "color": "head", "form": "ridge", "finish": "metal"},
+    {"shape": "polygon", "points": [[16.8, 21], [21, 24.4], [21, 32], [16.8, 28.6]], "color": "feather", "form": "flat", "finish": "satin", "mirror": true, "id": "f"},
+    {"shape": "polygon", "points": [[16.6, 20], [22, 22], [22, 34], [16.6, 32]], "tone": -1, "on": "f"}
+  ]
+}

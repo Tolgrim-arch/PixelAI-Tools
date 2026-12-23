@@ -6,6 +6,7 @@ import difflib
 from typing import Any
 
 from pixelai.palettes import list_palettes
+from pixelai.tone_ramp import OUTLINE_MODES
 
 UNIVERSAL_OP_FIELDS: frozenset[str] = frozenset({"op", "z", "inside", "clip", "outline", "shadow"})
 
@@ -188,6 +189,31 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "portrait_rig": {"summary": "Bust / Fields-of-Mistria style character portrait generator.", "required": [], "optional": ["x", "y", "width", "height", "style", "preset", "face_dir"], "flexible": True, "example": {"op": "portrait_rig", "width": 64, "height": 80, "face_dir": "front"}},
     "animal_rig": {"summary": "Cozy farm animal rig (chicken, cow, pig, sheep, duck, rabbit).", "required": [], "optional": ["x", "y", "species", "variant", "dir", "pose", "perspective", "frame", "emotes"], "flexible": True, "example": {"op": "animal_rig", "species": "chicken", "dir": "right", "pose": "walk"}},
     "item_rig": {"summary": "Parametric RPG item generator (potion, sword, shield, gem, lantern, etc.).", "required": [], "optional": ["x", "y", "kind", "size", "orientation", "state", "shine"], "flexible": True, "example": {"op": "item_rig", "kind": "potion", "size": 24}},
+    "shaded_parts": {
+        "summary": "Any subject from described parts (shape, color, form, finish); the engine adds warm/cool shading.",
+        "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "light", "colors", "grip"],
+        "example": {"op": "shaded_parts", "size": 32, "light": "warm", "colors": {"body": "#a9713f"}, "parts": [
+            {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "finish": "gloss"},
+            {"shape": "stroke", "points": [[16, 7], [12, 16], [16, 25]], "width": 1.2, "smooth": True, "tone": -1, "on": "ball"}]},
+        "notes": [
+            "Author on a 32x32 grid whatever the output size; parts are painted from back to front, then the item is",
+            "rotated by `angle` and fitted to the canvas (`fit: false` keeps the grid). Light comes from the upper left.",
+            "",
+            "Shapes: polygon `points` | ellipse `cx cy rx ry` | rect `x y w h` | stroke `points width` (width may be [start, end])",
+            "  | inset `of by` (a part's silhouette, shrunk by `by`). `smooth: true` curves points; `mirror: true` adds the copy about x=16.",
+            "form: round (any volume) | cylinder (handles, rods, bottles) | ridge (blades: one lit and one dark facet) | bevel (plates) | flat.",
+            "  `axis: [[x, y], [x, y]]` sets the direction of a cylinder or ridge; the long axis is the default.",
+            "finish: matte (cloth, bread) | satin (wood, leather) | gloss (glass, fruit) | metal.",
+            "color: a key of `colors`, a palette key or #RRGGBB. Use a mid tone: the engine builds shadows and lights around it.",
+            "",
+            "Detail: `tone` -2..2 instead of `color` darkens or lightens what is already painted (seams, folds, glints, gem facets).",
+            "`on: id` keeps a part inside an earlier part. `cut: true` makes a hole. `below: y` / `above: y` trims at a level (liquids).",
+            "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px. `grip: [x, y]` on the op reports the hand point.",
+            "Any subject works the same way: a character is a robe, head, hat and hands; a creature is a body, wings and eyes. "
+            "Worked specs: docs/shading.md.",
+            "Work: silhouette first with 2 or 3 big parts, check, then trims, then at most a few tone marks.",
+        ],
+    },
     "nature_rig": {"summary": "Trees, bushes, rocks, flowers, and 4-stage crops.", "required": [], "optional": ["x", "y", "kind", "variant", "stage", "sway", "ground_base"], "flexible": True, "example": {"op": "nature_rig", "kind": "tree", "variant": "oak"}},
     "ui_rig": {"summary": "Native-dimension pixel UI (panel, bar, button, heart, slot).", "required": [], "optional": ["x", "y", "kind", "theme", "state", "fill", "w", "h"], "flexible": True, "example": {"op": "ui_rig", "kind": "panel", "theme": "wood", "w": 64, "h": 32}},
     "emote": {"summary": "Floating pixel emote bubble (heart, angry, sweat, zzz, exclamation, sick).", "required": [], "optional": ["x", "y", "kind", "frame"], "flexible": True, "example": {"op": "emote", "x": 16, "y": 2, "kind": "heart"}},
@@ -299,7 +325,16 @@ POST_OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "dither_pairs", "pairs": [[21, 18], [19, 20]],
                     "color": "transition", "source_colors": ["rojo", "carmin", "berry"]},
     },
-    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir", "exterior_only"]},
+    "outline": {"required": ["color"], "optional": ["selout", "selout_amount", "auto_pad", "directional_selout", "clean_jaggies", "selout_lit", "selout_shade", "light_dir", "exterior_only", "tone"]},
+    "form_shade": {"required": [], "optional": ["light", "form", "finish", "min_area", "colors"],
+        "example": {"op": "form_shade", "light": "warm", "finish": "matte", "colors": {"stone": {"finish": "metal"}, "ink": {"form": "flat"}}},
+        "notes": [
+            "Lights a drawing made of flat colors with any ops: each connected area of one color becomes a solid with warm/cool tones.",
+            "Draw only silhouettes and flat areas; do not draw shadows or highlights yourself. Runs before the outline.",
+            "form and finish as in shaded_parts; the default form, auto, makes rectangles plates and the rest round. `colors` sets them per color; {\"form\": \"flat\"} keeps a color as drawn.",
+            "Give joined volumes (head and body, two rocks) slightly different colors so each one gets its own light.",
+            "Areas under min_area pixels (default 12), such as eyes, stay as drawn.",
+        ]},
     "recolor_material": {"required": ["material"], "optional": ["target_colors", "reflectance", "recolor_outline"]},
     "drop_shadow": {"required": [], "optional": ["dx", "dy", "color"]},
     "pad": {"required": [], "optional": ["size"]},
@@ -467,6 +502,7 @@ def build_json_schema() -> dict[str, Any]:
                 "ignore": {"type": "array", "items": {"type": "string"}},
             }},
             "outline_color": {"type": "string"},
+            "outline": {"type": "string", "enum": list(OUTLINE_MODES)},
             "auto_pad": {"type": "boolean"},
             "fresh": {"type": "boolean"},
             "material": {"type": "string"},

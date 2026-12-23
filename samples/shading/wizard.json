@@ -1,0 +1,39 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 32,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "robe": "#4a5fae",
+        "skin": "#dda27c",
+        "beard": "#d8d5cc",
+        "gold": "#d9a441",
+        "k": "#2a2230"
+      },
+      "parts": [
+        {"shape": "polygon", "points": [[10, 17], [22, 17], [26, 31], [6, 31]], "color": "robe", "finish": "matte", "id": "r"},
+        {"shape": "polygon", "points": [[9, 18], [5, 25], [8, 27], [12, 21]], "color": "robe", "finish": "matte"},
+        {"shape": "polygon", "points": [[23, 18], [27, 25], [24, 27], [20, 21]], "color": "robe", "finish": "matte"},
+        {"shape": "ellipse", "cx": 6.5, "cy": 26.5, "rx": 1.6, "ry": 1.6, "color": "skin"},
+        {"shape": "ellipse", "cx": 25.5, "cy": 26.5, "rx": 1.6, "ry": 1.6, "color": "skin"},
+        {"shape": "rect", "x": 9, "y": 24, "w": 14, "h": 2, "color": "gold", "form": "flat", "on": "r"},
+        {"shape": "ellipse", "cx": 16, "cy": 14, "rx": 6, "ry": 5.5, "color": "skin", "finish": "matte"},
+        {"shape": "polygon", "points": [[10, 15], [22, 15], [20, 22], [16, 26], [12, 22]], "color": "beard", "finish": "matte", "smooth": true},
+        {"shape": "rect", "x": 13, "y": 13, "w": 1, "h": 2, "color": "k", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 18, "y": 13, "w": 1, "h": 2, "color": "k", "form": "flat", "cast": false},
+        {"shape": "polygon", "points": [[16, 0], [19, 1], [23, 10], [9, 10], [13, 4]], "color": "robe", "finish": "matte"},
+        {"shape": "ellipse", "cx": 16, "cy": 10.5, "rx": 9.5, "ry": 2, "color": "robe", "finish": "matte"},
+        {"shape": "rect", "x": 10, "y": 8, "w": 12, "h": 1.6, "color": "gold", "form": "flat", "cast": false}
+      ]
+    }
+  ]
+}

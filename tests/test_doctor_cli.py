@@ -33,7 +33,7 @@ class TestDoctorAndInstallCLI(unittest.TestCase):
 
     def test_install_dry_run_and_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "codex-skill"
+            target = Path(tmp).resolve() / "codex-skill"
             dry = install_agent_config("codex", target_override=str(target), dry_run=True)
             self.assertTrue(dry["ok"])
             self.assertFalse(target.exists())

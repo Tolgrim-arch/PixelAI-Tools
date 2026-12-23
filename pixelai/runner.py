@@ -8,7 +8,10 @@ from pixelai.color import RGBA, TRANSPARENT, brighten, darken, hue_ramp, parse_c
 from pixelai.exporter import extract_spec_from_png
 from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
+from pixelai.shaded_parts import draw_shaded_parts
+from pixelai.form_shading import shade_flat_canvas
 from pixelai.palettes import resolve_palette
+from pixelai.tone_ramp import check_outline_mode
 from pixelai.schema import lint_op_fields, lint_post_fields
 from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
@@ -17,7 +20,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 
 _GENERATOR_OPS = frozenset({
     "assembly",
-    "animal_rig", "char_rig", "nature_rig", "item_rig",
+    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
 })
@@ -364,6 +367,8 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 frame_idx=frame_idx,
                 total_frames=total_frames,
             )
+        elif kind == "shaded_parts":
+            draw_shaded_parts(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "item_rig":
             items.draw_item_rig(
                 canvas,
@@ -825,6 +830,8 @@ def _resolve_post_ops(
         default_col = spec.get("outline_color", fallback_col)
         outline_op: dict[str, Any] = {"op": "outline", **profile_cfg,
                                      "color": spec.get("outline_color", profile_cfg.get("color", default_col))}
+        if "outline" in spec:
+            outline_op["tone"] = check_outline_mode(spec["outline"])
         if "auto_pad" in spec:
             outline_op["auto_pad"] = bool(spec["auto_pad"])
         # Insert before 'scale' so the outline stays 1px in art resolution
@@ -843,6 +850,8 @@ def _resolve_post_ops(
             if p.get("op") == "outline" and profile_cfg:
                 merged_p = {**profile_cfg, **p}
                 out_ops.append(merged_p)
+            elif p.get("op") == "outline" and "outline" in spec:
+                out_ops.append({"tone": check_outline_mode(spec["outline"]), **p})
             else:
                 out_ops.append(p)
 
@@ -895,7 +904,10 @@ def _apply_post(
                 selout_shade=selout_shade,
                 light_dir=light_dir,
                 exterior_only=bool(post.get("exterior_only", False)),
+                tone=str(post.get("tone", "classic")),
             )
+        elif kind == "form_shade":
+            canvas = shade_flat_canvas(canvas, palette, **{k: v for k, v in post.items() if k != "op"})
         elif kind == "dither_pairs":
             sources = post.get("source_colors")
             if not isinstance(sources, list):

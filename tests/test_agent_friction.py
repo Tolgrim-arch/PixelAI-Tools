@@ -6,13 +6,14 @@ import pytest
 
 from pixelai.cli import build_parser, main
 from pixelai.color import parse_color
-from pixelai.sprite_cli import match_preset
+from pixelai.item_library import names_by_word
+from pixelai.sprite_cli import PRESETS, match_subject
 
 # Ten requests used to measure friction; the second value is the expected route.
 REQUESTS = [
-    ("poción de vida roja", "preset"), ("espada de hierro", "preset"), ("cofre del tesoro", "preset"),
-    ("gallina blanca", "preset"), ("árbol de roble", "preset"), ("hongo rojo", "draw"),
-    ("zorro mago", "draw"), ("fantasma", "draw"), ("casco de caballero", "draw"),
+    ("poción de vida roja", "item"), ("espada de hierro", "item"), ("cofre del tesoro", "item"),
+    ("gallina blanca", "preset"), ("árbol de roble", "draw"), ("hongo rojo", "item"),
+    ("zorro mago", "draw"), ("fantasma", "draw"), ("casco de caballero", "item"),
     ("caballero con espada", "draw"),
 ]
 
@@ -39,13 +40,16 @@ def test_new_never_overwrites_a_spec(tmp_path, capsys):
 
 
 def test_fixed_size_generators_only_match_their_native_size(tmp_path, capsys):
-    _, result = _json(capsys, "new", "roca", "-o", str(tmp_path), "--size", "64")
+    _, result = _json(capsys, "new", "vaca", "-o", str(tmp_path), "--size", "64")
     assert result["route"] == "draw" and "32x32" in result["reason"]
 
 
 def test_preset_words_match_the_subject_not_an_accessory():
-    assert match_preset("a red potion") == "potion"
-    assert match_preset("caballero con espada") is None
+    known = {**PRESETS, **names_by_word()}
+    assert match_subject("a red potion", known) == "potion"
+    assert match_subject("caballero con espada", known) is None
+    assert match_subject("ruby ring", known) == "ring"
+    assert match_subject("anillo de rubí", known) == "anillo"
 
 
 def test_every_runnable_command_accepts_json():

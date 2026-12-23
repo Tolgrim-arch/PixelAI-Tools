@@ -1,0 +1,19 @@
+{
+  "name": "book",
+  "aliases": ["book", "libro", "tome", "tomo", "grimorio", "spellbook"],
+  "color_key": "cover",
+  "material_key": "cover",
+  "angle": 0,
+  "colors": {"cover": "#7b3f8c", "pages": "#ecdcb6", "trim": "#dfa23a"},
+  "parts": [
+    {"shape": "polygon", "points": [[6, 4], [23, 4], [26, 7], [26, 30], [9, 30], [6, 27]], "color": "cover", "form": "flat", "finish": "satin", "id": "back"},
+    {"shape": "polygon", "points": [[6, 4], [26, 7], [26, 30], [6, 30]], "tone": -1, "on": "back"},
+    {"shape": "polygon", "points": [[7.6, 26], [25, 26], [25, 28.6], [9.2, 28.6]], "color": "pages", "form": "flat", "finish": "matte", "id": "pg"},
+    {"shape": "stroke", "points": [[8, 27.6], [25, 27.6]], "width": 1, "tone": -1, "on": "pg"},
+    {"shape": "polygon", "points": [[6, 3], [24.6, 3], [24.6, 26], [6, 26]], "color": "cover", "form": "bevel", "finish": "satin", "id": "cover"},
+    {"shape": "polygon", "points": [[6, 3], [9, 3], [9, 26], [6, 26]], "tone": -1, "on": "cover"},
+    {"shape": "polygon", "points": [[24.6, 3], [24.6, 7.6], [20, 3]], "color": "trim", "form": "bevel", "finish": "metal"},
+    {"shape": "polygon", "points": [[24.6, 26], [24.6, 21.4], [20, 26]], "color": "trim", "form": "bevel", "finish": "metal"},
+    {"shape": "polygon", "points": [[17, 8.4], [21.4, 14.5], [17, 20.6], [12.6, 14.5]], "color": "trim", "form": "ridge", "finish": "metal", "axis": [[17, 8], [17, 21]]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "coin",
+  "aliases": ["coin", "moneda"],
+  "color_key": "metal",
+  "material_key": "metal",
+  "angle": 0,
+  "colors": {"metal": "#dfa23a"},
+  "parts": [
+    {"shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "metal", "form": "bevel", "finish": "metal", "id": "rim"},
+    {"shape": "inset", "of": "rim", "by": 2.6, "tone": -1},
+    {"shape": "inset", "of": "rim", "by": 3.8, "tone": 1},
+    {"shape": "polygon", "points": [[16, 9], [18, 14], [23, 16], [18, 18], [16, 23], [14, 18], [9, 16], [14, 14]], "color": "metal", "form": "ridge", "finish": "metal", "axis": [[9, 23], [23, 9]]}
+  ]
+}

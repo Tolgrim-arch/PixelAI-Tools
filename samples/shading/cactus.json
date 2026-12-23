@@ -1,0 +1,33 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 32,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "g": "#5b9a4f",
+        "pot": "#bd6a43",
+        "fl": "#e0567d",
+        "dirt": "#5d4033"
+      },
+      "parts": [
+        {"shape": "stroke", "points": [[8, 20], [5, 19], [5, 12]], "width": 4, "color": "g", "smooth": true, "finish": "matte"},
+        {"shape": "stroke", "points": [[23, 17], [27, 16], [27, 9]], "width": 4, "color": "g", "smooth": true, "finish": "matte"},
+        {"shape": "polygon", "points": [[10, 24], [10, 8], [13, 4], [19, 4], [22, 8], [22, 24]], "color": "g", "smooth": true, "form": "cylinder", "axis": [[16, 4], [16, 24]], "finish": "matte", "id": "c"},
+        {"shape": "stroke", "points": [[13, 8], [13, 22]], "width": 1, "tone": -1, "on": "c"},
+        {"shape": "stroke", "points": [[18, 7], [18, 22]], "width": 1, "tone": -1, "on": "c"},
+        {"shape": "ellipse", "cx": 16, "cy": 4, "rx": 3, "ry": 2.2, "color": "fl", "finish": "matte"},
+        {"shape": "polygon", "points": [[8, 24], [24, 24], [22, 31], [10, 31]], "color": "pot", "form": "cylinder", "axis": [[16, 22], [16, 31]], "finish": "matte"},
+        {"shape": "rect", "x": 7, "y": 22, "w": 18, "h": 3, "color": "pot", "form": "cylinder", "axis": [[16, 22], [16, 31]], "finish": "matte"}
+      ]
+    }
+  ]
+}

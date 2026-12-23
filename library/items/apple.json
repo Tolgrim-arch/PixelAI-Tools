@@ -1,0 +1,14 @@
+{
+  "name": "apple",
+  "aliases": ["apple", "manzana"],
+  "color_key": "skin",
+  "material_key": "skin",
+  "angle": 0,
+  "colors": {"skin": "#cf3b3b", "leaf": "#5a9c48", "stem": "#6e422c"},
+  "parts": [
+    {"shape": "stroke", "points": [[16, 9], [17, 4], [19, 1.6]], "width": 2, "color": "stem", "form": "flat", "finish": "satin", "smooth": true},
+    {"shape": "polygon", "points": [[16, 8.4], [20, 6], [25.6, 7.4], [28.4, 13.6], [27, 21.6], [22, 28.6], [18.4, 29.6], [16, 28.6], [13.6, 29.6], [10, 28.6], [5, 21.6], [3.6, 13.6], [6.4, 7.4], [12, 6]], "color": "skin", "form": "round", "finish": "gloss", "id": "a", "smooth": true},
+    {"shape": "ellipse", "cx": 16, "cy": 8.4, "rx": 3.4, "ry": 1.3, "tone": -1, "on": "a"},
+    {"shape": "polygon", "points": [[17.6, 5.4], [21, 1.8], [27, 1.4], [25, 5.4], [21, 7]], "color": "leaf", "form": "ridge", "finish": "satin", "axis": [[17.6, 5.4], [27, 1.4]]}
+  ]
+}

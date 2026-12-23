@@ -13,6 +13,7 @@ from pixelai.color import (
     luminance,
     parse_color,
 )
+from pixelai.tone_ramp import check_outline_mode, outline_ink
 
 
 def _copy_meta(src: Canvas, dst: Canvas) -> None:
@@ -116,6 +117,11 @@ def outside_background(canvas: Canvas, *, include_shadows: bool = True) -> set[t
     return outside
 
 
+def _border_source(canvas: Canvas, x: int, y: int, color: RGBA) -> RGBA:
+    painted, source = canvas.outline_sources.get(y * canvas.width + x, (None, color))
+    return source if painted == color else color
+
+
 def outline(
     canvas: Canvas,
     color: RGBA,
@@ -128,6 +134,7 @@ def outline(
     selout_shade: RGBA | None = None,
     light_dir: tuple[int, int] = (-1, -1),
     exterior_only: bool = False,
+    tone: str = "classic",
 ) -> Canvas:
     """Add a 1px outline (flat, selective, or light-directional) around opaque pixels."""
     if canvas.touches_border():
@@ -139,6 +146,7 @@ def outline(
                 "1px outline was clipped at the edge (use larger canvas, y>=1, or auto_pad=true)."
             )
 
+    check_outline_mode(tone)
     outside = outside_background(canvas) if exterior_only else None
     out = canvas.copy()
     out.mark_no_outline = False
@@ -166,7 +174,9 @@ def outline(
             ]
             if not neighbors:
                 continue
-            if selout_lit is not None and selout_shade is not None:
+            if tone != "classic":
+                out.set_pixel(x, y, outline_ink([_border_source(canvas, x + dx, y + dy, c) for dx, dy, c in neighbors], tone))
+            elif selout_lit is not None and selout_shade is not None:
                 # Two-tone directional selective outline: pixels on the light-facing
                 # side of the sprite (neighbor is in -light_dir) receive selout_lit.
                 facing = sum((-dx) * ldx + (-dy) * ldy for dx, dy, _ in neighbors)

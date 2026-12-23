@@ -1,0 +1,19 @@
+{
+  "name": "mushroom",
+  "aliases": ["mushroom", "hongo", "seta", "champinon"],
+  "color_key": "cap",
+  "material_key": "cap",
+  "angle": 0,
+  "colors": {"cap": "#cf4038", "stem": "#ecd9b8", "spot": "#fbf0dc"},
+  "parts": [
+    {"shape": "polygon", "points": [[12, 17], [20, 17], [20.4, 24], [23, 29], [16, 31], [9, 29], [11.6, 24]], "color": "stem", "form": "cylinder", "finish": "matte", "axis": [[16, 17], [16, 31]]},
+    {"shape": "polygon", "points": [[2, 18], [4, 10], [10, 4], [16, 2.6], [22, 4], [28, 10], [30, 18], [24, 20.6], [16, 21.4], [8, 20.6]], "color": "cap", "form": "round", "finish": "gloss", "id": "cap", "smooth": false},
+    {"shape": "ellipse", "cx": 11, "cy": 9.6, "rx": 2.7, "ry": 2.3, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
+    {"shape": "ellipse", "cx": 20.6, "cy": 8, "rx": 2, "ry": 1.8, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
+    {"shape": "ellipse", "cx": 18, "cy": 15, "rx": 2.6, "ry": 2.2, "color": "spot", "form": "flat", "finish": "satin", "cast": false, "id": "s1"},
+    {"shape": "ellipse", "cx": 25.4, "cy": 15.4, "rx": 1.7, "ry": 1.9, "color": "spot", "form": "flat", "finish": "satin", "cast": false, "id": "s2"},
+    {"shape": "ellipse", "cx": 7, "cy": 16, "rx": 1.7, "ry": 1.5, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
+    {"shape": "ellipse", "cx": 18, "cy": 15, "rx": 3, "ry": 3, "tone": -1, "on": "s1"},
+    {"shape": "ellipse", "cx": 25.4, "cy": 15.4, "rx": 3, "ry": 3, "tone": -1, "on": "s2"}
+  ]
+}

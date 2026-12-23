@@ -7,8 +7,9 @@ pixelai new "poción roja" -o pocion/
 pixelai check pocion/spec.json
 ```
 
-`new` escribe la receta y dice la ruta: `preset` (hay un generador) o `draw`
-(hay que dibujar). `check` valida, exporta y crea `review.png` para mirarlo.
+`new` escribe la receta y dice la ruta: `item` (ítem de inventario editable por
+partes), `preset` (hay un generador) o `draw` (describes el sujeto por partes y
+el motor lo sombrea; ver [shading.md](shading.md)). `check` valida, exporta y crea `review.png` para mirarlo.
 Detalle en [agent-quickstart.md](agent-quickstart.md). Todos los comandos
 aceptan `--json`.
 

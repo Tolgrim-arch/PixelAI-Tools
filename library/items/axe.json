@@ -1,0 +1,18 @@
+{
+  "name": "axe",
+  "aliases": ["axe", "hacha"],
+  "color_key": "head",
+  "material_key": "head",
+  "angle": 45,
+  "colors": {"head": "#a3adba", "handle": "#94603a", "band": "#dfa23a"},
+  "grip": [16, 26],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 1], [16, 31]], "width": 3, "color": "handle", "form": "cylinder", "finish": "satin"},
+    {"shape": "polygon", "points": [[15, 5], [20, 5], [23, 8], [23, 11], [20, 14], [15, 14]], "color": "head", "form": "bevel", "finish": "metal"},
+    {"shape": "polygon", "points": [[16, 5], [11, 4.4], [4, -1], [1, 5], [0.4, 10], [1.6, 15], [5, 20], [11, 14.6], [16, 14]], "color": "head", "form": "flat", "finish": "metal", "id": "head"},
+    {"shape": "polygon", "points": [[16, 5], [11, 4.4], [7.6, 7], [7.6, 12.6], [11, 14.6], [16, 14]], "tone": -1, "on": "head"},
+    {"shape": "polygon", "points": [[4, -1], [1, 5], [0.4, 10], [1.6, 15], [5, 20], [5.6, 17.4], [3.8, 13.6], [3.2, 9.6], [3.8, 5], [5.8, 0.6]], "tone": 1, "on": "head"},
+    {"shape": "polygon", "points": [[4, -1], [0, 4], [0, 9], [3.2, 9.6], [3.8, 5], [5.8, 0.6]], "tone": 1, "on": "head"},
+    {"shape": "stroke", "points": [[16, 5], [16, 14]], "width": 3.4, "color": "band", "form": "cylinder", "finish": "metal"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "key",
+  "aliases": ["key", "llave"],
+  "color_key": "metal",
+  "material_key": "metal",
+  "angle": 45,
+  "colors": {"metal": "#dfa23a"},
+  "parts": [
+    {"shape": "ellipse", "cx": 16, "cy": 6, "rx": 6.4, "ry": 6.4, "color": "metal", "form": "round", "finish": "metal", "id": "bow"},
+    {"shape": "ellipse", "cx": 16, "cy": 6, "rx": 3.2, "ry": 3.2, "cut": true},
+    {"shape": "rect", "x": 16.4, "y": 23, "w": 6, "h": 2.8, "color": "metal", "form": "bevel", "finish": "metal"},
+    {"shape": "rect", "x": 16.4, "y": 28, "w": 5, "h": 2.8, "color": "metal", "form": "bevel", "finish": "metal"},
+    {"shape": "stroke", "points": [[16, 12], [16, 31]], "width": 3, "color": "metal", "form": "cylinder", "finish": "metal"},
+    {"shape": "stroke", "points": [[13.6, 13.6], [18.4, 13.6]], "width": 2, "color": "metal", "form": "bevel", "finish": "metal"}
+  ]
+}

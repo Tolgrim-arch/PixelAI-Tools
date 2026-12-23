@@ -1,0 +1,19 @@
+{
+  "name": "chest",
+  "aliases": ["chest", "cofre", "baul"],
+  "color_key": "wood",
+  "material_key": "wood",
+  "angle": 0,
+  "colors": {"wood": "#9b5f38", "metal": "#dfa23a", "dark": "#40303a"},
+  "parts": [
+    {"shape": "rect", "x": 3, "y": 14, "w": 26, "h": 14, "color": "wood", "form": "bevel", "finish": "satin", "id": "box"},
+    {"shape": "stroke", "points": [[3, 19], [29, 19]], "width": 1, "tone": -1, "on": "box"},
+    {"shape": "stroke", "points": [[3, 23.4], [29, 23.4]], "width": 1, "tone": -1, "on": "box"},
+    {"shape": "polygon", "points": [[3, 14], [3, 9], [5.6, 5.4], [9, 4], [23, 4], [26.4, 5.4], [29, 9], [29, 14]], "color": "wood", "form": "cylinder", "finish": "satin", "axis": [[3, 14], [29, 14]], "id": "lid"},
+    {"shape": "stroke", "points": [[2.6, 14.4], [29.4, 14.4]], "width": 2.2, "color": "metal", "form": "bevel", "finish": "metal"},
+    {"shape": "polygon", "points": [[6, 4.8], [9, 4], [9, 28], [6, 28]], "color": "metal", "form": "cylinder", "finish": "metal", "axis": [[7.5, 4], [7.5, 28]]},
+    {"shape": "polygon", "points": [[23, 4], [26, 4.8], [26, 28], [23, 28]], "color": "metal", "form": "cylinder", "finish": "metal", "axis": [[24.5, 4], [24.5, 28]]},
+    {"shape": "polygon", "points": [[13, 11.6], [19, 11.6], [19, 17.6], [16, 19.8], [13, 17.6]], "color": "metal", "form": "round", "finish": "metal"},
+    {"shape": "stroke", "points": [[16, 14.4], [16, 16.8]], "width": 1.2, "color": "dark", "form": "flat", "finish": "satin"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "pickaxe",
+  "aliases": ["pickaxe"],
+  "color_key": "head",
+  "material_key": "head",
+  "angle": 45,
+  "colors": {"head": "#a3adba", "handle": "#94603a"},
+  "grip": [16, 26],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 3], [16, 33]], "width": 3, "color": "handle", "form": "cylinder", "finish": "satin"},
+    {"shape": "polygon", "points": [[16, 1.5], [23, 3], [29, 8], [31, 13], [26.5, 9.6], [20, 7.6], [12, 7.6], [5.5, 9.6], [1, 13], [3, 8], [9, 3]], "color": "head", "form": "bevel", "finish": "metal", "id": "head"},
+    {"shape": "polygon", "points": [[16, 1.5], [9, 3], [3, 8], [1, 13], [6, 8], [11, 5.2], [16, 4.4]], "tone": 1, "on": "head"},
+    {"shape": "polygon", "points": [[18, 4.8], [24, 5.6], [31, 13], [26, 9.6], [20, 7.6], [17, 7.6]], "tone": -1, "on": "head"},
+    {"shape": "rect", "x": 13.2, "y": 1, "w": 5.6, "h": 8, "color": "head", "form": "bevel", "finish": "metal"}
+  ]
+}

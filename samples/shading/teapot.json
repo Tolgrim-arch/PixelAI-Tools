@@ -1,0 +1,29 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 32,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "c": "#4b8f98",
+        "g": "#d8a848"
+      },
+      "parts": [
+        {"shape": "stroke", "points": [[24, 14], [30, 13], [30, 21], [23, 24]], "width": 2.4, "color": "c", "smooth": true, "finish": "gloss"},
+        {"shape": "polygon", "points": [[8, 17], [1, 10], [3, 9], [10, 14], [11, 22]], "color": "c", "finish": "gloss"},
+        {"shape": "ellipse", "cx": 16, "cy": 20, "rx": 9.5, "ry": 8.5, "color": "c", "finish": "gloss", "id": "b"},
+        {"shape": "ellipse", "cx": 16, "cy": 12, "rx": 6, "ry": 2.6, "color": "c", "finish": "gloss"},
+        {"shape": "ellipse", "cx": 16, "cy": 8.5, "rx": 1.8, "ry": 1.8, "color": "g", "finish": "metal"},
+        {"shape": "rect", "x": 8, "y": 19, "w": 16, "h": 2, "color": "g", "form": "cylinder", "axis": [[16, 10], [16, 30]], "on": "b", "finish": "metal"}
+      ]
+    }
+  ]
+}

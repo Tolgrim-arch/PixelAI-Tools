@@ -1,0 +1,30 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 32,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "b": "#5fae4b",
+        "k": "#1f2430",
+        "w": "#f4f1e0"
+      },
+      "parts": [
+        {"shape": "polygon", "points": [[4, 27], [3, 20], [7, 12], [16, 6], [25, 12], [29, 20], [28, 27], [22, 29], [10, 29]], "color": "b", "smooth": true, "finish": "gloss", "id": "b"},
+        {"shape": "ellipse", "cx": 12, "cy": 19, "rx": 2, "ry": 2.6, "color": "k", "form": "flat", "cast": false},
+        {"shape": "ellipse", "cx": 21, "cy": 19, "rx": 2, "ry": 2.6, "color": "k", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 11, "y": 17, "w": 1, "h": 1, "color": "w", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 20, "y": 17, "w": 1, "h": 1, "color": "w", "form": "flat", "cast": false},
+        {"shape": "stroke", "points": [[14, 24], [16.5, 25], [19, 24]], "width": 1, "color": "k", "form": "flat", "cast": false}
+      ]
+    }
+  ]
+}

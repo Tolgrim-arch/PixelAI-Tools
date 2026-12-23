@@ -1,0 +1,18 @@
+{
+  "name": "bag",
+  "aliases": ["bag", "bolsa", "saco", "pouch", "sack", "mochila"],
+  "color_key": "cloth",
+  "material_key": "cloth",
+  "angle": 0,
+  "colors": {"cloth": "#b07a48", "rope": "#e2c48f", "coin": "#dfa23a"},
+  "parts": [
+    {"shape": "polygon", "points": [[10, 3], [13, 5], [16, 2.6], [19, 5], [22, 3], [20.4, 9], [11.6, 9]], "color": "cloth", "form": "bevel", "finish": "matte"},
+    {"shape": "polygon", "points": [[12, 9], [20, 9], [25.6, 16], [27.6, 23.6], [24, 29.4], [16, 30.6], [8, 29.4], [4.4, 23.6], [6.4, 16]], "color": "cloth", "form": "round", "finish": "matte", "smooth": false, "id": "bag"},
+    {"shape": "stroke", "points": [[13, 11], [11, 16], [10.6, 20]], "width": 1.2, "tone": -1, "on": "bag", "smooth": true},
+    {"shape": "stroke", "points": [[19, 11], [21, 15], [21.4, 18]], "width": 1.2, "tone": -1, "on": "bag", "smooth": true},
+    {"shape": "stroke", "points": [[10.8, 9.4], [21.2, 9.4]], "width": 2.4, "color": "rope", "form": "bevel", "finish": "satin"},
+    {"shape": "stroke", "points": [[20, 10], [22.6, 14]], "width": 1.6, "color": "rope", "form": "flat", "finish": "satin"},
+    {"shape": "ellipse", "cx": 16, "cy": 22, "rx": 4.2, "ry": 4.2, "color": "coin", "form": "bevel", "finish": "metal", "id": "c"},
+    {"shape": "inset", "of": "c", "by": 1.4, "tone": -1, "detail": true}
+  ]
+}
