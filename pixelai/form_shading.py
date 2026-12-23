@@ -10,6 +10,7 @@ import math
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
+from pixelai.textures import apply_texture, check_texture
 from pixelai.tone_ramp import LEVELS, material_ramp
 
 Mask = set  # of (x, y)
@@ -186,13 +187,15 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
 
     Each connected area of one color becomes a solid. Areas under ``min_area``
     (eyes, buttons, lettering) stay as drawn. ``colors`` overrides form and
-    finish per color, or keeps one flat with ``{"form": "flat"}``. The form
+    finish per color, adds a ``texture``, or keeps one flat with ``{"form": "flat"}``. The form
     ``auto`` makes rectangular areas plates and every other area round.
     """
     rules = {parse_color(key, palette): rule for key, rule in (colors or {}).items()}
     for rule in ({"form": form, "finish": finish}, *rules.values()):
         shape = rule.get("form", form)
         check_material("round" if shape == "auto" else shape, rule.get("finish", finish))
+        if "texture" in rule:
+            check_texture(rule["texture"])
     out = canvas.copy()
     out.mark_no_outline = out.mark_shadow = out.clip_to_opaque = False
     size = min(canvas.width, canvas.height)
@@ -205,7 +208,10 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
         shape = rule.get("form", form)
         if shape == "auto":
             shape = _natural_form(mask)
-        for (x, y), tone in shade_mask(mask, size, shape, how).items():
+        tones = shade_mask(mask, size, shape, how)
+        if rule.get("texture"):
+            tones = apply_texture(tones, size, rule["texture"], plate=shape == "bevel")
+        for (x, y), tone in tones.items():
             paint(out, x, y, ramp, tone)
     return out
 

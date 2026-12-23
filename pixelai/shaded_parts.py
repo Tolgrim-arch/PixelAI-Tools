@@ -13,6 +13,7 @@ from typing import Any
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
 from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, paint, ramp_for, shade_mask
+from pixelai.textures import apply_texture, check_texture
 from pixelai.tone_ramp import LEVELS, LIGHTS
 
 GRID = 32.0
@@ -22,7 +23,7 @@ SHAPES = {
 }
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
-    "axis", "below", "above", "detail", "note", *(field for fields in SHAPES.values() for field in fields),
+    "axis", "below", "above", "detail", "note", "texture", *(field for fields in SHAPES.values() for field in fields),
 }
 
 
@@ -185,6 +186,11 @@ def check_parts(op: dict[str, Any]) -> None:
             raise ValueError(f"{name}: finish must be one of {', '.join(FINISHES)}")
         if not part.get("cut") and "tone" not in part and "color" not in part:
             raise ValueError(f"{name}: needs a color, a tone (-2..2) or cut:true")
+        if "texture" in part:
+            try:
+                check_texture(part["texture"])
+            except ValueError as error:
+                raise ValueError(f"{name}: {error}") from None
         for field in ("on", "of"):
             if field in part and part[field] not in known:
                 raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part")
@@ -246,7 +252,11 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
         axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
         finish = part.get("finish", "satin")
-        level.update(shade_mask(mask, size, part.get("form", "round"), finish, axis))
+        form = part.get("form", "round")
+        tones = shade_mask(mask, size, form, finish, axis)
+        if part.get("texture"):
+            tones = apply_texture(tones, size, part["texture"], angle=float(op.get("angle", 0)), plate=form == "bevel")
+        level.update(tones)
         owner.update(dict.fromkeys(mask, index))
 
     if "grip" in op:

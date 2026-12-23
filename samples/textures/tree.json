@@ -1,0 +1,25 @@
+{
+  "width": 64,
+  "height": 64,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 64,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "bark": "#80583c",
+        "leaf": "#5a9c48"
+      },
+      "parts": [
+        {"shape": "polygon", "points": [[13.5, 18], [18.5, 18], [19, 27], [23, 31], [9, 31], [13, 27]], "color": "bark", "form": "cylinder", "axis": [[16, 18], [16, 31]], "finish": "matte", "texture": "bark"},
+        {"shape": "polygon", "points": [[3, 14], [5, 8], [10, 5], [13, 2], [19, 2], [23, 5], [28, 8], [29, 15], [26, 20], [20, 22], [15, 21], [10, 22], [5, 19]], "color": "leaf", "smooth": true, "finish": "matte", "texture": "leaves"}
+      ]
+    }
+  ]
+}
