@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw, ImageSequence
 
 from pixelai import stack_coast as coast
+from pixelai.stack_tires import trail
 from pixelai.stack_perfect import PixelPass, MODES
 from pixelai.stack_render import render_stack_angle
 from pixelai.stack_rig import render_rig_angle_from_manifest
@@ -269,6 +270,8 @@ def render(args):
             placements.append((y, x, obj, sprite))
             r = obj.shadow
             d.ellipse((x - r, y - r // 3, x + r, y + r // 3), (19, 28, 53, 95))
+        if args.tire_smoke:
+            trail(d, route, phase, args.frames * ms / 1000, args.rear_axle)
         for y, x, obj, sprite in sorted(placements, key=lambda item: item[0]):
             u, v = x - obj.pivot[0], y - obj.pivot[1]
             box = sprite.getbbox()
@@ -280,6 +283,15 @@ def render(args):
             ):
                 clipped += 1
             scene.paste(sprite, (u, v), sprite)
+            if args.tire_smoke and obj is main:
+                trail(
+                    d,
+                    route,
+                    phase,
+                    args.frames * ms / 1000,
+                    args.rear_axle,
+                    foreground=True,
+                )
             if args.grid:
                 d.line((x - 3, y, x + 3, y), "#ff2088")
                 d.line((x, y - 3, x, y + 3), "#ff2088")
@@ -389,6 +401,19 @@ def register(sub, parser):
         action="store_true",
         help="Track the first actor in a 192x116 viewport",
     )
+    p.add_argument(
+        "--tire-smoke",
+        action="store_true",
+        help="Emit smoke and road grit from the primary vehicle's rear tires.",
+    )
+    p.add_argument(
+        "--rear-axle",
+        type=int,
+        nargs=2,
+        default=(13, 11),
+        metavar=("SETBACK", "HALF_TRACK"),
+        help="Rear axle offset behind the pivot and half its width in native pixels (13 11 for Cobalt GT).",
+    )
     p.add_argument("--frames", type=int, default=160)
     p.add_argument("--fps", type=int, default=20)
     p.add_argument("--scale", type=int, default=2)
@@ -404,6 +429,8 @@ def run(args):
         and 1 <= args.views <= 360
     ):
         raise ValueError("Use scale 1–5, fps 1–50, frames 1–600 and views 1–360")
+    if min(args.rear_axle) < 0:
+        raise ValueError("Use non-negative rear axle distances")
     if args.row_angles and not args.cell:
         raise ValueError("Use --row-angles with --cell W H")
     if args.slices is not None and args.slices < 1:

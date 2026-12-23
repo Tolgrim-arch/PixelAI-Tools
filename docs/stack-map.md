@@ -32,3 +32,14 @@ pixelai stack map samples/farmer_4dir_sheet.png --cell 64 64 --row-angles 0 180 
 - `--pixel-perfect auto` is the default for new projections. Use `off` to compare. Pre-rendered inputs retain their supplied poses. The final GIF uses one shared palette and can quantize colors.
 - `--frames 160 --fps 20` produces an eight-second lap. GIF delays round to 10 ms. Each animation repeats a whole number of cycles to close the loop. Speed is set by lap duration, so adjust the frame count if footsteps slide. This is a scripted preview with no collision or driving simulation.
 - Use `--json` for canvas dimensions, requested ticks, total duration, actor metadata and the number of placements clipped at the world bounds. A guest outside the follow camera is still inside the world. GIF encoders can merge repeated frames.
+
+## Tire smoke and road grit
+
+```sh
+pixelai stack map samples/blue-gt-stack --follow --scale 3 --tire-smoke -o chase.gif
+pixelai stack map samples/blue-gt-stack --guest @compact --tire-smoke -o lap.gif
+```
+
+Use `--tire-smoke` for the primary vehicle. Two emitters follow its rear axle. Dust spreads and fades along the road, with denser smoke in bends and small particles thrown outward. The trail wraps across the first frame and stays off on the stationary route. It leaves the source sprites unchanged.
+
+For a different vehicle set `--rear-axle SETBACK HALF_TRACK` in native map pixels before camera enlargement. Measure backward from the ground anchor to the rear axle, then sideways from the centerline to one tire. The default `13 11` fits the Cobalt GT.
