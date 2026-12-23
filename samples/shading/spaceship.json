@@ -1,0 +1,34 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "shaded_parts",
+      "size": 32,
+      "angle": 0,
+      "light": "warm",
+      "colors": {
+        "hull": "#c6ccd6",
+        "red": "#cf4a3f",
+        "glass": "#4fa3cf",
+        "fire": "#f2a13a",
+        "core": "#fbe7a0"
+      },
+      "parts": [
+        {"shape": "polygon", "points": [[12, 26], [20, 26], [16, 32]], "color": "fire", "form": "flat", "cast": false},
+        {"shape": "polygon", "points": [[14, 26], [18, 26], [16, 30]], "color": "core", "form": "flat", "cast": false},
+        {"shape": "polygon", "points": [[10, 15], [3, 24], [4, 28], [11, 25]], "color": "red"},
+        {"shape": "polygon", "points": [[22, 15], [29, 24], [28, 28], [21, 25]], "color": "red"},
+        {"shape": "polygon", "points": [[16, 1], [21, 8], [22, 18], [20, 26], [12, 26], [10, 18], [11, 8]], "color": "hull", "smooth": true, "form": "cylinder", "axis": [[16, 1], [16, 26]], "finish": "metal", "id": "h"},
+        {"shape": "polygon", "points": [[16, 0], [21, 8], [11, 8]], "color": "red", "on": "h", "form": "cylinder", "axis": [[16, 0], [16, 8]]},
+        {"shape": "ellipse", "cx": 16, "cy": 14, "rx": 3.2, "ry": 3.2, "color": "glass", "finish": "gloss"},
+        {"shape": "stroke", "points": [[10, 21], [22, 21]], "width": 1, "tone": -1, "on": "h"}
+      ]
+    }
+  ]
+}

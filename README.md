@@ -36,11 +36,17 @@
 | <img src="samples/showcase/vfx_gem.gif" width="150" alt="Animated faceted pixel art gem" /> | <img src="samples/showcase/sdf_dolphin_8dir_animated.gif" width="250" alt="Eight-direction animated pixel art creature" /> | <img src="samples/water_grass_autotile.png" width="170" alt="Water and grass pixel art autotile" /> | <img src="samples/manzana-stack/giro.gif" width="120" alt="Red apple rotating 360 degrees with a palette-matched outline and Bayer-dithered shadows" /> |
 | `pixelai vfx` | `pixelai sdf` | `pixelai tilecheck` | [22-layer stack · 2×2 Bayer dithering](samples/manzana-stack) |
 
+## Shading for any subject
+
+<p align="center"><img src="samples/shading/sheet.png" width="720" alt="Slime, wizard, cactus, rocket, owl, teapot, house and frog shaded by the same engine" /></p>
+
+Describe shapes and flat colors; the engine places shadows, lights and the outline. The last two sprites are plain rectangles, circles and polygons with one `form_shade` step added. See [shading](docs/shading.md).
+
 ## Inventory items
 
 <p align="center"><img src="samples/items/warm-light.png" width="720" alt="Thirty-five pixel art inventory items with warm light, cool shadows and local-color outlines" /></p>
 
-`pixelai new "iron sword" -o sword/` starts from an editable recipe; `--item` starts any other object from described parts. Choose `--outline neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
+`pixelai new "iron sword" -o sword/` starts from an editable recipe. Choose `--outline neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
 ## Quickstart
 

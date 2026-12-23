@@ -117,6 +117,11 @@ def outside_background(canvas: Canvas, *, include_shadows: bool = True) -> set[t
     return outside
 
 
+def _border_source(canvas: Canvas, x: int, y: int, color: RGBA) -> RGBA:
+    painted, source = canvas.outline_sources.get(y * canvas.width + x, (None, color))
+    return source if painted == color else color
+
+
 def outline(
     canvas: Canvas,
     color: RGBA,
@@ -170,7 +175,7 @@ def outline(
             if not neighbors:
                 continue
             if tone != "classic":
-                out.set_pixel(x, y, outline_ink([n[2] for n in neighbors], tone))
+                out.set_pixel(x, y, outline_ink([_border_source(canvas, x + dx, y + dy, c) for dx, dy, c in neighbors], tone))
             elif selout_lit is not None and selout_shade is not None:
                 # Two-tone directional selective outline: pixels on the light-facing
                 # side of the sprite (neighbor is in -light_dir) receive selout_lit.

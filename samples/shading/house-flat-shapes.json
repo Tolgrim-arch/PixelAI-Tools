@@ -1,0 +1,75 @@
+{
+ "width": 32,
+ "height": 32,
+ "style": "ext_outline",
+ "outline": "neutral",
+ "palette": "cozy24",
+ "ops": [
+  {
+   "op": "rect",
+   "x": 6,
+   "y": 15,
+   "w": 20,
+   "h": 14,
+   "color": "#c9a27a",
+   "fill": true
+  },
+  {
+   "op": "polygon",
+   "points": [
+    [
+     2,
+     16
+    ],
+    [
+     16,
+     3
+    ],
+    [
+     29,
+     16
+    ]
+   ],
+   "color": "#b0503f",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 13,
+   "y": 20,
+   "w": 6,
+   "h": 9,
+   "color": "#6b4630",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 8,
+   "y": 19,
+   "w": 4,
+   "h": 4,
+   "color": "#f4d67a",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 20,
+   "y": 19,
+   "w": 4,
+   "h": 4,
+   "color": "#f4d67a",
+   "fill": true
+  }
+ ],
+ "post": [
+  {
+   "op": "form_shade",
+   "finish": "matte",
+   "colors": {
+    "#f4d67a": {
+     "form": "flat"
+    }
+   }
+  }
+ ]
+}

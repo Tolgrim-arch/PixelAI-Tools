@@ -95,11 +95,12 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
     level, chroma, hue = _to_oklch(base)
     room = 1 - level
+    # Shadows lose color as they lose light; saturated darks look like ink stains.
     return (
-        _tinted(level * (1 - 0.44 * contrast), chroma * 0.86, hue, dark, 34),
-        _tinted(level * (1 - 0.22 * contrast), chroma * 0.98, hue, dark, 18),
+        _tinted(level * (1 - 0.40 * contrast), chroma * 0.56, hue, dark, 24),
+        _tinted(level * (1 - 0.20 * contrast), chroma * 0.78, hue, dark, 12),
         (*base[:3], 255),
-        _tinted(level + room * 0.36 * contrast, chroma * 0.96, hue, lit, 12),
-        _tinted(level + room * min(0.9, 0.66 * contrast), chroma * 0.72, hue, lit, 22),
-        _tinted(max(0.96, level), min(chroma, 0.03), hue, lit, 30),
+        _tinted(level + room * 0.24 * contrast, chroma * 0.92, hue, lit, 10),
+        _tinted(level + room * min(0.85, 0.52 * contrast), chroma * 0.72, hue, lit, 20),
+        _tinted(max(0.95, level), min(chroma, 0.03), hue, lit, 30),
     )

@@ -12,7 +12,7 @@ from pixelai.sprite_cli import PRESETS, match_subject
 # Ten requests used to measure friction; the second value is the expected route.
 REQUESTS = [
     ("poción de vida roja", "item"), ("espada de hierro", "item"), ("cofre del tesoro", "item"),
-    ("gallina blanca", "preset"), ("árbol de roble", "preset"), ("hongo rojo", "item"),
+    ("gallina blanca", "preset"), ("árbol de roble", "draw"), ("hongo rojo", "item"),
     ("zorro mago", "draw"), ("fantasma", "draw"), ("casco de caballero", "item"),
     ("caballero con espada", "draw"),
 ]
@@ -40,7 +40,7 @@ def test_new_never_overwrites_a_spec(tmp_path, capsys):
 
 
 def test_fixed_size_generators_only_match_their_native_size(tmp_path, capsys):
-    _, result = _json(capsys, "new", "roca", "-o", str(tmp_path), "--size", "64")
+    _, result = _json(capsys, "new", "vaca", "-o", str(tmp_path), "--size", "64")
     assert result["route"] == "draw" and "32x32" in result["reason"]
 
 

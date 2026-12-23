@@ -1,17 +1,18 @@
-"""Inventory items: shading, borders, recipes and the CLI around them."""
+"""Shading of described parts: tones, borders, recipes and the CLI around them."""
 import json
 
 import pytest
 
 from pixelai.cli import main
 from pixelai.color import luminance
+from pixelai.form_shading import ramp_for
 from pixelai.item_library import item_spec, names_by_word, recipes
 from pixelai.runner import run_frames
 from pixelai.tone_ramp import OUTLINE_RAMPS, material_ramp
 
 
 def _render(op, size=32, **spec):
-    frames, _ = run_frames({"width": size, "height": size, "ops": [{"op": "item_parts", "size": size, **op}], **spec})
+    frames, _ = run_frames({"width": size, "height": size, "ops": [{"op": "shaded_parts", "size": size, **op}], **spec})
     return frames[0]
 
 
@@ -60,7 +61,8 @@ def test_outline_is_external_and_follows_the_touching_color(tone):
     op = {"parts": [{**BALL, "form": "flat", "color": "#808080"}]}
     plain = _render(op, style="lineless")
     lined = _render(op, style="ext_outline", outline=tone)
-    ink = tuple(round(128 * factor) for factor in OUTLINE_RAMPS[tone]) + (255,)
+    shadow = ramp_for((128, 128, 128, 255), "warm", "satin")[1]
+    ink = tuple(round(value * factor) for value, factor in zip(shadow, OUTLINE_RAMPS[tone])) + (255,)
     for before, after in zip(plain.pixels, lined.pixels):
         assert after == before if before[3] else after in ((0, 0, 0, 0), ink)
     assert ink in lined.pixels
@@ -103,7 +105,7 @@ def test_cli_item_flow(tmp_path, capsys):
     assert spec["outline"] == "cool" and spec["ops"][0]["light"] == "cool" and len(result["check"]["grip"]) == 2
     assert main(["check", result["spec"], "--compare-outlines"]) == 0
     assert (tmp_path / "a" / "outlines.png").is_file()
-    assert main(["new", "gear", "-o", str(tmp_path / "b"), "--item"]) == 0
+    assert main(["new", "gear", "-o", str(tmp_path / "b")]) == 0
     capsys.readouterr()
     assert main(["items", "-o", str(tmp_path / "items.png")]) == 0
     assert (tmp_path / "items.png").is_file() and len(json.loads(capsys.readouterr().out)["items"]) >= 30
@@ -111,7 +113,7 @@ def test_cli_item_flow(tmp_path, capsys):
 
 def test_render_outline_flag_overrides_the_spec(tmp_path):
     source = tmp_path / "spec.json"
-    source.write_text(json.dumps({"width": 32, "height": 32, "ops": [{"op": "item_parts", "parts": [BALL]}]}), encoding="utf-8")
+    source.write_text(json.dumps({"width": 32, "height": 32, "ops": [{"op": "shaded_parts", "parts": [BALL]}]}), encoding="utf-8")
     assert main(["render", str(source), "-o", str(tmp_path / "a.png"), "--outline", "warm"]) == 0
     assert main(["render", str(source), "-o", str(tmp_path / "b.png"), "--outline", "cool"]) == 0
     assert (tmp_path / "a.png").read_bytes() != (tmp_path / "b.png").read_bytes()

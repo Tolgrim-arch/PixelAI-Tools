@@ -10,7 +10,7 @@ import unicodedata
 
 from PIL import Image
 
-from pixelai.item_library import blank_item_spec, format_spec, item_spec, names_by_word, recipes
+from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
@@ -19,9 +19,6 @@ PRESETS = {
     **{word: {"op": "animal_rig", "species": species} for species, words in {
         "chicken": "chicken gallina pollo", "cow": "cow vaca", "pig": "pig cerdo",
         "sheep": "sheep oveja", "duck": "duck pato", "rabbit": "rabbit conejo",
-    }.items() for word in words.split()},
-    **{word: {"op": "nature_rig", "kind": kind} for kind, words in {
-        "tree": "tree arbol", "bush": "bush arbusto", "rock": "rock roca", "flower": "flower flor",
     }.items() for word in words.split()},
 }
 
@@ -140,50 +137,42 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
 
 
 def new_sprite(description, output_dir, size=32, palette="cozy24", original=False, *,
-               item=False, outline="neutral", light="warm", angle=None):
+               outline="neutral", light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
-    if item and original:
-        raise ValueError("Choose --item (described parts) or --original (hand-placed pixels), not both")
     directory = Path(output_dir)
     spec_path = directory / "spec.json"
     if spec_path.exists():
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
     items = names_by_word()
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    word = None if original or item else match_subject(description, {**PRESETS, **items})
+    word = None if original else match_subject(description, {**PRESETS, **items})
     skipped, ignored = None, []
-    # Animal and nature generators draw at one native size; other sizes clip or shrink them.
+    # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word = word, None
     if word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
-    elif item:
-        spec, route = blank_item_spec(size, **look), "item"
     elif word:
         spec, route = _preset_spec(word, size, palette), "preset"
         ignored = [w for w in _words(description) if w not in _ARTICLES | _JOINERS and w != word]
-    else:
+    elif original:
         spec, route = _original_spec(description, size, palette), "draw"
+    else:
+        spec, route = blank_spec(size, **look), "draw"
     directory.mkdir(parents=True, exist_ok=True)
     spec_path.write_text(format_spec(spec), encoding="utf-8")
     colors = {name: "#%02x%02x%02x" % rgba[:3] for name, rgba in resolve_palette(palette).items()}
     result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()),
               "route": route, "palette": colors}
     if route == "item":
-        if word:
-            result["reason"] = f"{word!r} has an editable item recipe ({items[word]})."
-            result["check"] = check_sprite(spec_path)
-            result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
-                              f"change the design (pixelai guide --op item_parts), then run: pixelai check {spec_path}")
-        else:
-            result["reason"] = "Blank item: describe it as parts and the engine shades it."
-            result["recipes"] = sorted(recipes())
-            result["next"] = ("Read pixelai guide --op item_parts, add 3 to 8 parts to ops[0].parts from back to front, "
-                              f"then run: pixelai check {spec_path}")
+        result["reason"] = f"{word!r} has an editable recipe ({items[word]})."
+        result["check"] = check_sprite(spec_path)
+        result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
+                          f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
     elif route == "preset":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} has a built-in generator ({op['op']})."
@@ -194,10 +183,13 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
     else:
         result["reason"] = (f"The {skipped!r} generator only fits a 32x32 canvas, so draw it." if skipped
                             else "No recipe or generator names this subject, so draw it.")
-        result["next"] = ("If it is an object for an inventory, run new again with --item: you describe parts and "
-                          "the engine shades them. Otherwise add ops to the spec, silhouette first (pixel, line, rect, circle, ellipse, polygon, "
-                          "grid; pixelai guide --op NAME), then run: "
-                          f"pixelai check {spec_path}")
+        if original:
+            result["next"] = ("Add ops to the spec, silhouette first (pixel, line, rect, circle, ellipse, polygon, "
+                              f"grid; pixelai guide --op NAME), then run: pixelai check {spec_path}")
+        else:
+            result["next"] = ("Read pixelai guide --op shaded_parts. Describe the subject as parts in ops[0].parts, from "
+                              "back to front and big shapes first; the engine lights, colors and outlines them. "
+                              f"Then run: pixelai check {spec_path}")
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result
@@ -223,9 +215,9 @@ def items_sheet(path, size=32, outline="neutral", light="warm", columns=8):
 
 def _add_look(parser):
     parser.add_argument("--outline", choices=OUTLINE_MODES, default="neutral",
-                        help="Item border: neutral, warm or cool follow local color; classic is dark ink (default: neutral).")
+                        help="Border: neutral, warm or cool follow local color; classic is dark ink (default: neutral).")
     parser.add_argument("--light", choices=LIGHTS, default="warm",
-                        help="Item light: warm light gives cool shadows, cool light gives warm shadows (default: warm).")
+                        help="Light: warm light gives cool shadows, cool light gives warm shadows (default: warm).")
 
 
 def register(sub):
@@ -234,16 +226,14 @@ def register(sub):
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
     new.add_argument("--size", type=int, choices=(16, 32, 64), default=32, help="Native canvas size (default: 32).")
     new.add_argument("--palette", choices=list_palettes(), default="cozy24")
-    new.add_argument("--original", action="store_true", help="Draw from scratch even if a generator matches.")
-    new.add_argument("--item", action="store_true",
-                     help="Start a blank inventory item: you describe parts, the engine shades and outlines them.")
-    new.add_argument("--angle", type=float, default=None, help="Item rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
+    new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
+    new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
     _add_look(new)
     new.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_new(args: argparse.Namespace) -> int:
         print(json.dumps(new_sprite(args.description, args.output, args.size, args.palette, args.original,
-                                    item=args.item, outline=args.outline, light=args.light, angle=args.angle)))
+                                    outline=args.outline, light=args.light, angle=args.angle)))
         return 0
 
     new.set_defaults(func=run_new)

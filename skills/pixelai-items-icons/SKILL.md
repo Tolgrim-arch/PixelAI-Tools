@@ -13,7 +13,7 @@ tones and draws the external outline; you decide the design.
 ```sh
 pixelai items                                  # recipes and the words that select them
 pixelai new "iron sword" -o sword/             # editable recipe, already rendered
-pixelai new "war drum" -o drum/ --item         # blank item for anything else
+pixelai new "war drum" -o drum/                # no recipe: describe it as parts
 ```
 
 | Option | Values | Use |
@@ -31,7 +31,7 @@ asking the user technical questions.
 ## 2. Edit parts
 
 `ops[0].colors` recolors. `ops[0].parts` holds the design, one part per line,
-from back to front. Full field list: `pixelai guide --op item_parts`.
+from back to front. Full field list: `pixelai guide --op shaded_parts`.
 
 ```json
 {"id": "body", "shape": "ellipse", "cx": 16, "cy": 21, "rx": 9, "ry": 10, "color": "wood", "form": "round", "finish": "gloss"}

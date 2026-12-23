@@ -65,15 +65,15 @@ def item_spec(name, words, size, *, palette="cozy24", outline="neutral", light="
         if word:
             recipe["colors"][recipe[key]] = table[word]
             used.add(word)
-    op = {"op": "item_parts", "size": size, "angle": recipe["angle"] if angle is None else angle,
+    op = {"op": "shaded_parts", "size": size, "angle": recipe["angle"] if angle is None else angle,
           "light": light, "colors": recipe["colors"], "parts": recipe["parts"]}
     if "grip" in recipe:
         op["grip"] = recipe["grip"]
     return _spec(op, size, palette, outline), [w for w in words if w not in used | subject]
 
 
-def blank_item_spec(size, *, palette="cozy24", outline="neutral", light="warm", angle=None):
-    op = {"op": "item_parts", "size": size, "angle": angle or 0, "light": light,
+def blank_spec(size, *, palette="cozy24", outline="neutral", light="warm", angle=None):
+    op = {"op": "shaded_parts", "size": size, "angle": angle or 0, "light": light,
           "colors": {"main": "#a9713f"}, "parts": []}
     return _spec(op, size, palette, outline)
 

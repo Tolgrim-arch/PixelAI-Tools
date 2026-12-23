@@ -28,6 +28,8 @@ class Canvas:
         self.clipped_pixels: int = 0
         self.warnings: list[str] = []
         self.attachments: list[dict] = []
+        # pixel index -> (painted color, color the adaptive border should darken)
+        self.outline_sources: dict[int, tuple[RGBA, RGBA]] = {}
 
     def copy(self) -> "Canvas":
         out = Canvas(self.width, self.height)
@@ -45,6 +47,7 @@ class Canvas:
         out.warnings = self.warnings.copy()
         from copy import deepcopy
         out.attachments = deepcopy(self.attachments)
+        out.outline_sources = dict(self.outline_sources)
         return out
 
     def in_bounds(self, x: int, y: int) -> bool:

@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Inventory items: new `item_parts` op shades described parts with warm/cool ramps. 35 editable recipes, `pixelai items`, `pixelai new --item`.
+- New shading engine for any subject (`form_shading.py`): tones follow the silhouette, the local color dominates, shadows are muted.
+- `shaded_parts` op: describe a character, creature, plant or object as parts and the engine lights it. `pixelai new` starts there when nothing else matches.
+- `form_shade` post op: lights a drawing made of flat colors with any other ops.
+- 35 editable item recipes and `pixelai items`.
 - Neutral, warm and cool external outlines for every sprite (`"outline"`, `render --outline`), shared with sprite stacks.
 - `pixelai new` uses recipes instead of `item_rig` for items, and lists the request words it did not draw.
 - `pixelai new` and `pixelai check`: one route from a sprite request to a reviewable image.

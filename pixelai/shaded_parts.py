@@ -1,4 +1,4 @@
-"""Shade inventory items from described parts instead of hand-placed pixels.
+"""Build any subject from described parts instead of hand-placed pixels.
 
 An author gives each part a shape, a color, a form and a finish. This module
 rasterizes the shapes at native size, lights the forms from the upper left and
@@ -12,28 +12,18 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.tone_ramp import LEVELS, LIGHTS, material_ramp
+from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, paint, ramp_for, shade_mask
+from pixelai.tone_ramp import LEVELS, LIGHTS
 
 GRID = 32.0
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"),
 }
-FORMS = ("round", "cylinder", "ridge", "bevel", "flat")
-# finish: ramp contrast, tone thresholds (shadow, base, light, highlight, glint), light bounced into the shadow edge
-FINISHES = {
-    "matte": (0.88, (-0.05, 0.38, 0.86, 2.0, 2.0), False),
-    "satin": (1.0, (0.02, 0.40, 0.80, 0.972, 2.0), False),
-    "gloss": (1.05, (0.06, 0.42, 0.78, 0.94, 0.988), True),
-    "metal": (1.18, (0.12, 0.46, 0.74, 0.90, 0.985), True),
-}
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
     "axis", "below", "above", "detail", "note", *(field for fields in SHAPES.values() for field in fields),
 }
-_LIGHT = tuple(v / math.sqrt(0.55 ** 2 + 0.62 ** 2 + 0.60 ** 2) for v in (-0.55, -0.62, 0.60))
-_NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
-Mask = set  # of (x, y)
 
 
 def _spline(points, closed, steps=8):
@@ -98,6 +88,12 @@ class _Frame:
         self.scale = (size - 2 * margin) / max(max(xs) - min(xs), max(ys) - min(ys), 1e-6)
         self.dx = size / 2 - self.scale * (min(xs) + max(xs)) / 2
         self.dy = size / 2 - self.scale * (min(ys) + max(ys)) / 2
+        native = size / GRID
+        if angle % 90 == 0 and 1 <= native <= self.scale <= 1.1 * native:
+            # Already fills the canvas: keep the authored pixels exact, so eyes and rivets stay regular.
+            self.scale = native
+            self.dx = round(size / 2 - native * (min(xs) + max(xs)) / 2)
+            self.dy = round(size / 2 - native * (min(ys) + max(ys)) / 2)
 
     def _spin(self, x, y):
         c, s, half = math.cos(self.angle), math.sin(self.angle), GRID / 2
@@ -128,6 +124,8 @@ def _fill(points, size) -> Mask:
                 key = (x, sub // rows)
                 cover[key] = cover.get(key, 0.0) + max(0.0, min(right, x + 1) - max(left, x)) / rows
     mask = {key for key, amount in cover.items() if amount >= 0.499}
+    if not mask and cover:  # an eye glint that straddles pixels still deserves one
+        return {max(sorted(cover), key=cover.get)}
     # A pixel hanging by a corner turns into a detached dot once the item is outlined.
     # Thin diagonal parts are made of such pixels, so only stray ones go.
     stray = {(x, y) for x, y in mask if not any((x + dx, y + dy) in mask for dx, dy in _NEAR)}
@@ -162,105 +160,11 @@ def _erode(mask: Mask, steps: int) -> Mask:
     return mask
 
 
-def _axis(part, mask, frame):
-    """Center and unit direction: authored, or the long axis of the silhouette."""
-    if part.get("axis"):
-        a, b = (frame(p) for p in part["axis"])
-        length = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
-        return a, ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
-    n = len(mask)
-    cx, cy = sum(x for x, _ in mask) / n + 0.5, sum(y for _, y in mask) / n + 0.5
-    xx = sum((x + 0.5 - cx) ** 2 for x, _ in mask)
-    yy = sum((y + 0.5 - cy) ** 2 for _, y in mask)
-    xy = sum((x + 0.5 - cx) * (y + 0.5 - cy) for x, y in mask)
-    turn = 0.5 * math.atan2(2 * xy, xx - yy)
-    return (cx, cy), (math.cos(turn), math.sin(turn))
-
-
-def _lambert(nx, ny):
-    flat = math.hypot(nx, ny)
-    if flat > 0.999:
-        nx, ny, flat = nx / flat * 0.999, ny / flat * 0.999, 0.999
-    return nx * _LIGHT[0] + ny * _LIGHT[1] + math.sqrt(1 - flat * flat) * _LIGHT[2]
-
-
-def _round_values(mask):
-    """Inflate the silhouette like a balloon so any outline gets one smooth volume."""
-    height = dict.fromkeys(mask, 0.0)
-    cells = sorted(mask)
-    for _ in range(max(30, int(3 * math.sqrt(len(mask))))):
-        for x, y in cells:
-            old = height[x, y]
-            height[x, y] = old + 1.7 * ((sum(height.get((x + dx, y + dy), 0.0) for dx, dy in _NEAR) + 1) / 4 - old)
-    dome = {key: math.sqrt(max(0.0, h)) for key, h in height.items()}
-    peak = max(dome.values())
-    values = {}
-    for x, y in mask:
-        gx = (dome.get((x + 1, y), 0.0) - dome.get((x - 1, y), 0.0)) / 2
-        gy = (dome.get((x, y + 1), 0.0) - dome.get((x, y - 1), 0.0)) / 2
-        steep = math.hypot(gx, gy)
-        # Height sets how far the surface has turned; the gradient sets which way.
-        turned = math.sqrt(max(0.0, 1 - (dome[x, y] / peak) ** 2))
-        values[x, y] = _lambert(-gx / steep * turned, -gy / steep * turned) if steep > 1e-6 else _lambert(0, 0)
-    return values
-
-
-def _values(form, part, mask, frame):
-    if form == "round":
-        return _round_values(mask)
-    (cx, cy), (ux, uy) = _axis(part, mask, frame)
-    if ux * _LIGHT[1] - uy * _LIGHT[0] < 0:
-        ux, uy = -ux, -uy
-    across = {(x, y): (x + 0.5 - cx) * -uy + (y + 0.5 - cy) * ux for x, y in mask}
-    if form == "ridge":
-        return {key: (0.89 if side > 0.01 else 0.45) for key, side in across.items()}
-    along: dict[int, list[float]] = {}
-    for (x, y), side in across.items():
-        along.setdefault(round((x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy), []).append(side)
-    values = {}
-    for (x, y), side in across.items():
-        row = along[round((x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy)]
-        low, high = min(row) - 0.5, max(row) + 0.5
-        t = 2 * (side - low) / (high - low) - 1
-        values[x, y] = _lambert(-uy * t, ux * t)
-    return values
-
-
-def _levels(part, mask, frame):
-    form, finish = part.get("form", "round"), part.get("finish", "satin")
-    if form in ("flat", "bevel"):
-        levels = dict.fromkeys(mask, 2)
-        if form == "bevel":
-            width = max(1, round(frame.size / 40))
-            for x, y in mask:
-                lit = any((x - k, y) not in mask or (x, y - k) not in mask for k in range(1, width + 1))
-                dark = any((x + k, y) not in mask or (x, y + k) not in mask for k in range(1, width + 1))
-                if lit != dark:
-                    levels[x, y] = 3 if lit else 1
-        return levels
-    _, limits, bounce = FINISHES[finish]
-    values = _values(form, part, mask, frame)
-    levels = {key: sum(value >= limit for limit in limits) for key, value in values.items()}
-    if bounce and form != "ridge" and frame.size >= 24:
-        levels.update({key: 1 for key, value in values.items() if value < -0.34})
-    if len(mask) < 40:  # a glint on a small knob outshines the whole item
-        levels = {key: min(4, level) for key, level in levels.items()}
-    if frame.size < 24:
-        levels = {key: max(1, min(4, level)) for key, level in levels.items()}
-    # A lone tone reads as noise at 1x: give it its neighbors' tone.
-    for _ in range(2):
-        for (x, y), level in list(levels.items()):
-            near = [levels[x + dx, y + dy] for dx, dy in _NEAR if (x + dx, y + dy) in levels]
-            if len(near) >= 2 and level not in near:
-                levels[x, y] = sorted(near)[len(near) // 2]
-    return levels
-
-
 def check_parts(op: dict[str, Any]) -> None:
     """Reject unusable parts with a message that names the part and the fix."""
     parts = op.get("parts")
     if not isinstance(parts, list):
-        raise ValueError("item_parts requires a 'parts' list")
+        raise ValueError("shaded_parts requires a 'parts' list")
     if op.get("light", "warm") not in LIGHTS:
         raise ValueError(f"light must be one of {', '.join(LIGHTS)}")
     known: set[str] = set()
@@ -290,11 +194,11 @@ def check_parts(op: dict[str, Any]) -> None:
             known.add(part["id"])
 
 
-def draw_item_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any]) -> None:
+def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any]) -> None:
     check_parts(op)
     size = int(op.get("size", min(canvas.width, canvas.height)))
     if size < 8:
-        raise ValueError("item_parts needs a size of at least 8")
+        raise ValueError("shaded_parts needs a size of at least 8")
     parts = [part for part in op["parts"] if size >= 24 or not part.get("detail")]
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
     colors = {**palette, **{key: parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
@@ -332,19 +236,21 @@ def draw_item_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op
                 level.pop(key, None)
             continue
         if not mask:
-            canvas.warnings.append(f"item part {part.get('id', index)!r} covers no pixels at size {size}")
+            canvas.warnings.append(f"part {part.get('id', index)!r} covers no pixels at size {size}")
             continue
         if part.get("cast", True):
-            below = {(px + k, py + k) for px, py in mask for k in range(1, drop + 1)} - mask
+            below = {(px + k // 2, py + k) for px, py in mask for k in range(1, drop + 1)} - mask
             for key in below & owner.keys():
                 level[key] = max(0, level[key] - 1)
         base = parse_color(part["color"], colors)
-        ramps[index] = material_ramp(base, op.get("light", "warm"), FINISHES[part.get("finish", "satin")][0])
-        level.update(_levels(part, mask, frame))
+        ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
+        axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
+        finish = part.get("finish", "satin")
+        level.update(shade_mask(mask, size, part.get("form", "round"), finish, axis))
         owner.update(dict.fromkeys(mask, index))
 
     if "grip" in op:
         gx, gy = frame(op["grip"])
         canvas.attachments.append({"type": "item", "grip": [x + math.floor(gx), y + math.floor(gy)]})
     for (px, py), index in owner.items():
-        canvas.set_pixel(x + px, y + py, ramps[index][level[px, py]])
+        paint(canvas, x + px, y + py, ramps[index], level[px, py])
