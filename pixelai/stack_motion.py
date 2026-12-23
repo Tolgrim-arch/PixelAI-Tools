@@ -84,7 +84,9 @@ def footprint(x, y, rounded):
                 yield u, v, r2
 
 
-def project(data, base, angles, view, squash, spacing, size):
+def project(
+    data, base, angles, view, squash, spacing, size, *, face=None, deferred=None
+):
     paths = chains(data, angles)
     w, h = size
     frame = Image.new("RGBA", size)
@@ -143,7 +145,21 @@ def project(data, base, angles, view, squash, spacing, size):
                         frame.putpixel((u, v), color)
                         if mark:
                             visible[k] = p["name"] == mark["part"]
-    if mark:
+    if mark and face is not None:
+        from pixelai.stack_face import draw
+
+        path = paths[mark["part"]]
+        x, y, z = mark["center"]
+        cx, cy, _ = transform(path, x, y, z)
+        fx, fy, _ = transform(path, x, y + 1, z)
+        lateral = c * (fx - cx) + s * (fy - cy)
+        front = c * (fy - cy) - s * (fx - cx)
+        layer = (Image.frombytes("L", size, bytes(visible)), front, lateral, face)
+        if deferred is None:
+            draw(frame, *layer)
+        else:
+            deferred.append(layer)
+    elif mark:
         _smile(
             mark,
             paths,
@@ -209,6 +225,8 @@ def animate(args):
         render_rig_angle_from_manifest,
     )
 
+    from pixelai.stack_face import configure
+
     out = Path(args.out_dir)
     if args.directions < 1 or args.scale < 1 or not math.isfinite(args.angle):
         raise SystemExit("Use positive directions and scale and a finite angle")
@@ -225,11 +243,19 @@ def animate(args):
         }[args.preset]()
         if args.clip not in motion["clips"]:
             raise SystemExit("Choose walk or idle for humanoid")
+        try:
+            face = configure(motion, args)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        if face:
+            motion["face_mark"]["anime"] = face
         path = export_articulated_rig(args.preset, parts, str(out), motion=motion)[
             "rig_json"
         ]
     try:
         data, _ = load_rig_manifest(path)
+        face = configure(data, args)
+        deferred = [] if args.slot and face else None
         tone = args.outline or data.get("outline", "classic")
         timing = data.get("timing", {}).get(args.clip, {})
         if args.frames is None:
@@ -267,10 +293,21 @@ def animate(args):
                 view,
                 angles,
                 outline=tone,
+                face=(
+                    dict(
+                        face,
+                        closed=face["blink"]
+                        and col == int(0.72 * args.frames)
+                        and args.frames > 1,
+                    )
+                    if face
+                    else False
+                ),
+                deferred=deferred,
                 style="lineless" if args.slot else "ext_outline",
             )
             for view in views
-            for angles in poses
+            for col, angles in enumerate(poses)
         )
         if args.slot:
             from pixelai.stack_slot import fit
@@ -281,6 +318,7 @@ def animate(args):
                 args.slot,
                 tone,
                 poses if args.compact_detail else None,
+                deferred,
             )
             w = h = args.slot
         sheet = Image.new("RGBA", (w * args.frames, h * args.directions))
@@ -306,7 +344,7 @@ def animate(args):
     out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "sheet.png")
     duration = round(100 / args.fps) * 10
-    if args.slot:
+    if args.slot or face:
         from pixelai.stack_slot import indexed_preview
 
         preview = indexed_preview(preview)
@@ -330,6 +368,8 @@ def animate(args):
         sheet="sheet.png",
         gif="preview.gif",
     )
+    if face:
+        info["anime"] = face
     if args.outline or "outline" in data:
         info["outline"] = tone
     (out / "animation.json").write_text(json.dumps(info, indent=2), encoding="utf8")

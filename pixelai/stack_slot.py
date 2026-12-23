@@ -4,7 +4,7 @@ from PIL import Image
 from pixelai.stack_render import _apply_external_outline
 
 
-def fit(frames, anchor, size, tone, poses):
+def fit(frames, anchor, size, tone, poses, deferred=None):
     boxes = [im.getbbox() for im in frames if im.getbbox()]
     if not boxes:
         raise ValueError("Cannot fit empty animation")
@@ -24,7 +24,21 @@ def fit(frames, anchor, size, tone, poses):
         reduced = crop.resize((width, height), Image.Resampling.NEAREST)
         out = Image.new("RGBA", (size, size))
         out.paste(reduced, (left, base))
-        if poses:
+        if deferred:
+            from pixelai.stack_face import draw
+
+            mask, front, lateral, face = deferred[index]
+            visible = Image.new("L", out.size)
+            visible.paste(
+                mask.crop((x - radius, top, x + radius, bottom)).resize(
+                    (width, height), Image.Resampling.NEAREST
+                ),
+                (left, base),
+            )
+            if size == 16 and poses:
+                out = miniature(poses[index], visible)
+            draw(out, visible, front, lateral, face)
+        elif poses:
             if size == 16:
                 out = miniature(poses[index])
             else:
@@ -33,7 +47,7 @@ def fit(frames, anchor, size, tone, poses):
     return result, [size // 2, round(base + (y - top) * height / span)]
 
 
-def miniature(pose):
+def miniature(pose, visible=None):
     """One-pixel breathing extremes for the stock compact rig at 16px."""
     from PIL import ImageColor
 
@@ -52,13 +66,27 @@ def miniature(pose):
 
     lift = int(pose["breath"] >= 0.75)
     turn = int(pose["neck"] > 2)
-    for y, line in enumerate(
-        ("55444", "5554432", "5044402", "5444432", "4304032", "23032"), 2 - lift
-    ):
+    head = ("55444", "5554432", "5044402", "5444432", "4304032", "23032")
+    if visible is not None:
+        visible.paste(0, (0, 0, 16, 16))
+        head = (
+            "555443",
+            "55544432",
+            "55544432",
+            "55444432",
+            "54444332",
+            "54444332",
+            "443332",
+        )
+    for y, line in enumerate(head, 2 - lift):
         if turn:
             line = "." + line
         row(y, line)
-    row(8 - lift, "454432")
+        if visible is not None:
+            for x in range(16):
+                visible.putpixel((x, y), out.getpixel((x, y))[3])
+    if visible is None:
+        row(8 - lift, "454432")
     row(9 - lift, "45444332" if pose["breath"] < 1.2 else "45444432")
     row(10 - lift, "4.4432.2")
     if lift:

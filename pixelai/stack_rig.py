@@ -323,6 +323,8 @@ def render_rig_angle_from_manifest(
     style: str = "ext_outline",
     canvas_size: Optional[Tuple[int, int]] = None,
     outline: Optional[str] = None,
+    face=None,
+    deferred=None,
 ) -> Image.Image:
     """Render all parts of a rig.json into one shared depth-buffered 1x pass before tracing a single outer 1px outline."""
     manifest, base_dir = load_rig_manifest(manifest_path)
@@ -336,7 +338,9 @@ def render_rig_angle_from_manifest(
         from pixelai.stack_motion import project
 
         size = canvas_size or tuple(manifest["frame_size"])
-        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size)
+        if face is None:
+            face=manifest.get("face_mark",{}).get("anime")
+        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size, face=face or None,deferred=deferred)
         if style == "ext_outline":
             frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
         if scale > 1:
