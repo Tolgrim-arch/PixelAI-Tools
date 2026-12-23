@@ -64,6 +64,15 @@ pixelai stack animate --from-manifest hero/rig.json --clip idle --angle 0 --expr
 pixelai stack animate --from-manifest hero/rig.json --clip idle --angle 0 --directions 8 --outline cool -o views
 ```
 
-The frontal open eyes each have a two-column, three-row iris and a separate upper lid. The renderer draws them on visible head pixels after fitting the slot. A turn can hide the far eye. For the stock front idle use --compact-detail at 16, 32 or 64. The 16px version uses a broader head and a simplified mouth. For rotations and other motions omit --compact-detail and use the native frame or a 64px slot.
+The frontal iris scales with the shorter cell dimension before GIF enlargement. The upper lid occupies a separate row. At 64×64 the two middle pixels of each iris are black, forming a centered vertical pupil.
+
+| Cell size | Iris width × height | Pupil |
+| --- | --- | --- |
+| 16×16 | 1×1 | Integrated into the iris |
+| 32×32 | 1×2 | Dark upper pixel |
+| Native 48×64 | 2×3 | Shaded iris |
+| 64×64 | 3×4 | Black 1×2 |
+
+The renderer draws the eyes on visible head pixels after fitting the slot. A turn can hide the far eye. For the stock front idle use --compact-detail at 16, 32 or 64. The 16px version uses a broader head and a simplified mouth. For rotations and other motions omit --compact-detail and use the native frame or a 64px slot.
 
 New rigs store the settings under face_mark.anime. Choose neutral (default, with the whites toward the outer corners), smile, serious, surprised or happy (closed eyes). The iris accepts six hexadecimal RGB digits. The optional blink closes the eyes for one frame near 72% of each cycle. Use --no-blink when replaying a short loop. CLI overrides on replay leave the source rig unchanged. Use --face classic to restore the dot eyes. Raw head strips remain blank.
