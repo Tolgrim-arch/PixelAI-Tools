@@ -412,6 +412,11 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     source.add_argument("--from-manifest", metavar="RIG.JSON")
     motion.add_argument("-o", "--out-dir", required=True)
     motion.add_argument("--outline", choices=OUTLINE_MODES, help="Override rig outline for this export. Neutral, warm and cool follow local colors.")
+    from pixelai.stack_face import EXPRESSIONS
+    motion.add_argument("--face", choices=["classic","anime"], help="Face style for the compact mannequin.")
+    motion.add_argument("--iris", help="Anime iris color as six hex digits (default 238aff).")
+    motion.add_argument("--expression", choices=EXPRESSIONS, help="Anime expression.")
+    motion.add_argument("--blink", action=argparse.BooleanOptionalAction, default=None, help="Blink once per clip cycle.")
     motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
     motion.add_argument("--frames", type=int, help="Frames per cycle (rig timing or 8)")
     motion.add_argument("--fps", type=int, help="Playback rate (rig timing or 10)")
