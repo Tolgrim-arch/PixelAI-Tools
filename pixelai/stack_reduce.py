@@ -6,7 +6,6 @@ from statistics import mean
 from PIL import Image
 
 from pixelai.stack_compact import PORCELAIN
-from pixelai.stack_render import _apply_external_outline
 from pixelai.stack_face import draw
 
 
@@ -150,7 +149,7 @@ def align_transitions(parts, head, period):
                 beats.add(k)
 
 
-def reduce_cycle(layers, width, period, head, deferred, size, tone, x0, bottom, scale):
+def reduce_cycle(layers, width, period, head, deferred, size, x0, bottom, scale):
     frames = []
     for start in range(0, len(layers), period):
         cycle = layers[start : start + period]
@@ -201,7 +200,7 @@ def reduce_cycle(layers, width, period, head, deferred, size, tone, x0, bottom, 
             shade(frame, owners, depth, parts, index)
             face = deferred[start + index][3]
             draw(frame, visible, front, lateral, face)
-            frames.append(_apply_external_outline(frame, tone=tone))
+            frames.append(frame)
     return frames
 
 

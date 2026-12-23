@@ -1,20 +1,19 @@
 """Fit a complete motion to one grid before tracing the native outline."""
 
 from PIL import Image
-from pixelai.stack_render import _apply_external_outline
 
 
 def fit(
     frames,
     anchor,
     size,
-    tone,
     poses,
     deferred=None,
     *,
     layers=None,
     period=None,
     head=None,
+    perfect=None,
 ):
     boxes = [im.getbbox() for im in frames if im.getbbox()]
     if not boxes:
@@ -45,7 +44,6 @@ def fit(
             head,
             deferred,
             size,
-            tone,
             x,
             bottom,
             scale,
@@ -55,7 +53,11 @@ def fit(
     result = []
     for index, im in enumerate(frames):
         crop = im.crop((x - radius, top, x + radius, bottom))
-        reduced = crop.resize((width, height), Image.Resampling.NEAREST)
+        reduced = (
+            perfect.resize(crop, (width, height))
+            if perfect
+            else crop.resize((width, height), Image.Resampling.NEAREST)
+        )
         out = Image.new("RGBA", (size, size))
         out.paste(reduced, (left, base))
         if deferred:
@@ -77,7 +79,7 @@ def fit(
                 out = miniature(poses[index])
             else:
                 restore_smile(out, im, top, base, height / span)
-        result.append(_apply_external_outline(out, tone=tone))
+        result.append(out)
     return result, [size // 2, round(base + (y - top) * height / span)]
 
 

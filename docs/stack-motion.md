@@ -88,3 +88,27 @@ The first row of sheet.png should match the same front view exported alone. Insp
 For compact anime idle slots from 24 to 39 pixels, the renderer collects each part's visible surface before other parts cover it. It aligns small movements, integrates coverage across the cycle and moves the resulting part silhouettes in whole pixels with a common lift for the shoulders, neck and head. The porcelain palette uses screen-space light and contact shadows. Small head turns keep the same eye layout within a view. The blink remains a separate timed event.
 
 This intentionally holds some poses over several ticks. For repainted parts, large changes to the rig, or to retain subpixel motion sampled frame by frame, set the top-level `idle_sampling` field in rig.json to `"raw"`. Other clips, large swings and other slot sizes retain per-frame projection.
+
+## Pixel-perfect projection repair
+
+Use `--pixel-perfect auto` on `stack animate`, `stack bake`, `stack rig` or `stack carve` for new raster exports. Omit the flag to reproduce a legacy export. The pass works in native pixels before external ink and preview zoom. Raw slice strips, rig data, maps and interactive HTML remain unchanged. For carve and rig, request a rendered output such as `--bake` or `--gif`.
+
+```sh
+pixelai stack animate --preset compact --face anime --clip walk --slot 32 --directions 8 --outline cool --pixel-perfect auto --json -o walk32
+pixelai stack rig tank -o tank --bake tank.png --directions 8 --pixel-perfect auto --json
+pixelai stack bake tank/hull_slices.png --slices 10 -o check.png --pixel-perfect diagnose --meta check.json
+```
+
+| Mode | Behavior |
+| --- | --- |
+| off (default) | Keep the existing renderer, including any preset-specific idle stabilization. |
+| diagnose | Count suspected defects on the original render. Preserve the exported pixels. |
+| conservative | Recover strongly covered pixels missed during resizing and transient enclosed gaps. |
+| auto | Also recover thin strokes, close voxel-backed seams and suppress brief silhouette spikes, dents and low-contrast shade flashes. |
+| strict | Also close persistent pinholes with a dominant neighboring color, repair single-pixel defects along straight and 45° edges and remove transient isolated pixels. Inspect openings, sparks and narrow tips. |
+
+The resize pass samples opaque source colors and skips inputs with fractional alpha. A half-covered sample adjacent to solid pixels is ambiguous and reserved for strict mode. The joint projector checks nearby voxel centers for gaps on square-voxel rigs. A rendered image alone cannot establish the intent behind a missing pixel. A persistent isolated mark is reported by diagnose and strict and retained.
+
+Only `animate` treats poses as a time series. Each direction has its own circular window of at least four frames. The immediately adjacent poses must agree, with support from at least one further pose. The filter checks neighboring motion and avoids smoothing high-contrast color changes such as blinks. Direction sheets and rotating turntables use spatial checks only. This pass cannot fix incorrect joint transforms, redraw lost facial features or guarantee smooth outlines at every angle.
+
+Read `pixel_perfect` in animation.json, bake metadata, or the rig/carve JSON result. Without `--json` the CLI also prints the report on stderr. Counts aggregate all requested projections including previews. `candidates` counts inspected matches and `edits` counts accepted operations, including on intermediate slices that may be occluded later. Diagnose includes ambiguous cases and can differ from auto after earlier repairs. Compare a full loop at native size and integer zoom, particularly one-pixel accents, feet, eyes and openings. Use conservative or off if a deliberate detail changes.

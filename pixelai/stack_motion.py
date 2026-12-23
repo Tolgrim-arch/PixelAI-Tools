@@ -96,12 +96,14 @@ def project(
     face=None,
     deferred=None,
     layers=None,
+    projection=None,
 ):
     paths = chains(data, angles)
     w, h = size
     frame = Image.new("RGBA", size)
     mark = data.get("face_mark")
     visible = bytearray(w * h) if mark else None
+    samples = {}
     depth = [-math.inf] * (w * h)
     c, s = math.cos(math.radians(view)), math.sin(math.radians(view))
     for p in data["parts"]:
@@ -145,6 +147,16 @@ def project(
                     - z * spacing
                 )
                 distance = forward * spacing + z * squash
+                if projection and not data.get("rounded_voxels"):
+                    for u, v, penalty in footprint(px, py, True):
+                        if 1 <= u < w - 1 and 1 <= v < h - 1:
+                            score = distance - penalty
+                            if (u, v) not in samples or samples[u, v][0] <= score:
+                                samples[u, v] = (
+                                    score,
+                                    color,
+                                    bool(mark and p["name"] == mark["part"]),
+                                )
                 for u, v, penalty in footprint(
                     px, py, data.get("rounded_voxels", False)
                 ):
@@ -162,6 +174,8 @@ def project(
                         frame.putpixel((u, v), color)
                         if mark:
                             visible[k] = p["name"] == mark["part"]
+    if samples:
+        projection.close_seams(frame, samples, visible)
     if mark and face is not None:
         from pixelai.stack_face import draw
 
@@ -245,6 +259,10 @@ def animate(args):
     from pixelai.stack_face import configure
     from pixelai.stack_reduce import supports_idle
 
+    from pixelai.stack_perfect import start
+    from pixelai.stack_render import _apply_external_outline
+
+    perfect = start(args)
     out = Path(args.out_dir)
     if args.directions < 1 or args.scale < 1 or not math.isfinite(args.angle):
         raise SystemExit("Use positive directions and scale and a finite angle")
@@ -312,7 +330,8 @@ def animate(args):
                 path,
                 view,
                 angles,
-                outline=tone,
+                perfect=perfect,
+                defer_cleanup=True,
                 layers=layers[row * len(poses) + col] if stable else None,
                 face=(
                     dict(
@@ -325,7 +344,7 @@ def animate(args):
                     else False
                 ),
                 deferred=deferred,
-                style="lineless" if args.slot else "ext_outline",
+                style="lineless",
             )
             for row, view in enumerate(views)
             for col, angles in enumerate(poses)
@@ -337,17 +356,25 @@ def animate(args):
                 list(frames),
                 anchor,
                 args.slot,
-                tone,
                 poses if args.compact_detail else None,
                 deferred,
                 layers=layers,
+                perfect=perfect,
                 period=len(poses),
                 head=data.get("face_mark", {}).get("part"),
             )
             w = h = args.slot
+        if perfect:
+            raw = list(frames)
+            frames = (
+                frame
+                for offset in range(0, len(raw), args.frames)
+                for frame in perfect.cycle(raw[offset : offset + args.frames])
+            )
         sheet = Image.new("RGBA", (w * args.frames, h * args.directions))
         preview = []
         for index, frame in enumerate(frames):
+            frame = _apply_external_outline(frame, tone=tone)
             row, col = divmod(index, args.frames)
             sheet.paste(frame, (col * w, row * h))
             if row == 0:
@@ -392,6 +419,8 @@ def animate(args):
         sheet="sheet.png",
         gif="preview.gif",
     )
+    if perfect:
+        perfect.finish(info, args)
     if face:
         info["anime"] = face
     if args.outline or "outline" in data:
