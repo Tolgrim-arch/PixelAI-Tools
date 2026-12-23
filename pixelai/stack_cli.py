@@ -10,6 +10,7 @@ from typing import Optional
 
 from PIL import Image
 
+from pixelai import stack_perfect
 from pixelai.stack_core import (
     carve_views_to_voxels,
     detect_thin_runs,
@@ -68,6 +69,7 @@ def _cmd_stack_ortho(args: argparse.Namespace) -> int:
 
 
 def _cmd_stack_carve(args: argparse.Namespace) -> int:
+    perfect = stack_perfect.start(args)
     img = Image.open(args.input)
     views = extract_four_views(
         img,
@@ -118,7 +120,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
     style = "lineless" if args.lineless else "ext_outline"
 
     if args.preview:
-        check = render_check_sheet(views, strip, slice_count=vol.height, style=style, outline=args.outline)
+        check = render_check_sheet(views, strip, slice_count=vol.height, style=style, outline=args.outline, perfect=perfect)
         _ensure_parent(args.preview)
         check.save(args.preview)
 
@@ -145,6 +147,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
             scale=args.scale,
             style=style,
             outline=args.outline,
+            perfect=perfect,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
         )
@@ -164,6 +167,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
             scale=max(2, args.scale),
             style=style,
             outline=args.outline,
+            perfect=perfect,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
         )
@@ -185,6 +189,8 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
         "bake_meta": bake_meta,
         "gif": args.gif,
     }
+    if perfect:
+        perfect.finish(result, args)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
@@ -195,6 +201,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
 
 
 def _cmd_stack_bake(args: argparse.Namespace) -> int:
+    perfect = stack_perfect.start(args)
     strip = Image.open(args.input).convert("RGBA")
     normal_strip = Image.open(args.normals).convert("RGBA") if args.normals else None
     emissive_strip = Image.open(args.emissive).convert("RGBA") if args.emissive else None
@@ -212,6 +219,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
         scale=args.scale,
         style=style,
         outline=args.outline,
+        perfect=perfect,
         normal_strip=normal_strip,
         emissive_strip=emissive_strip,
         material_strip=material_strip,
@@ -219,11 +227,6 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
     )
     _ensure_parent(args.output)
     sheet.save(args.output)
-
-    if args.meta:
-        _ensure_parent(args.meta)
-        with open(args.meta, "w", encoding="utf-8") as fh:
-            json.dump(meta, fh, indent=2)
 
     if args.gif:
         _ensure_parent(args.gif)
@@ -238,6 +241,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
             scale=max(2, args.scale),
             style=style,
             outline=args.outline,
+            perfect=perfect,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
             material_strip=material_strip,
@@ -256,6 +260,13 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
         _ensure_parent(args.html)
         with open(args.html, "w", encoding="utf-8") as fh:
             fh.write(html)
+
+    if perfect:
+        perfect.finish(meta, args)
+    if args.meta:
+        _ensure_parent(args.meta)
+        with open(args.meta, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh, indent=2)
 
     if args.json:
         print(json.dumps({"ok": True, "output": args.output, "meta": meta}, indent=2))
@@ -291,6 +302,7 @@ def _cmd_stack_view(args: argparse.Namespace) -> int:
 
 
 def _outline_options(parser: argparse.ArgumentParser, *, rig: bool = False) -> None:
+    stack_perfect.options(parser)
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--outline", choices=OUTLINE_MODES, default=None if rig else "classic",
@@ -411,6 +423,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     source.add_argument("--preset", choices=["compact", "mannequin", "humanoid"])
     source.add_argument("--from-manifest", metavar="RIG.JSON")
     motion.add_argument("-o", "--out-dir", required=True)
+    stack_perfect.options(motion)
     motion.add_argument("--outline", choices=OUTLINE_MODES, help="Override rig outline for this export. Neutral, warm and cool follow local colors.")
     from pixelai.stack_face import EXPRESSIONS
     motion.add_argument("--face", choices=["classic","anime"], help="Face style for the compact mannequin.")
@@ -495,6 +508,7 @@ def _cmd_stack_qa(args: argparse.Namespace) -> int:
 
 
 def _cmd_stack_rig(args: argparse.Namespace) -> int:
+    perfect = stack_perfect.start(args)
     if args.from_manifest:
         rig_json_path = args.from_manifest
         result: dict = {"ok": True, "rig_json": rig_json_path, "html": args.html}
@@ -527,6 +541,7 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
             scale=args.scale,
             style=style,
             outline=args.outline,
+            perfect=perfect,
         )
         _ensure_parent(args.bake)
         sheet.save(args.bake)
@@ -544,11 +559,14 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
             scale=max(1, args.scale),
             style=style,
             outline=args.outline,
+            perfect=perfect,
             animate_hinges=args.animate_hinges,
         )
         result["gif"] = args.gif
         result["gif_meta"] = gif_info
 
+    if perfect:
+        perfect.finish(result, args)
     if args.json:
         print(json.dumps(result, indent=2))
     else:

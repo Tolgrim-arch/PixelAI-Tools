@@ -326,6 +326,8 @@ def render_rig_angle_from_manifest(
     face=None,
     deferred=None,
     layers=None,
+    perfect=None,
+    defer_cleanup=False,
 ) -> Image.Image:
     """Render all parts of a rig.json into one shared depth-buffered 1x pass before tracing a single outer 1px outline."""
     manifest, base_dir = load_rig_manifest(manifest_path)
@@ -341,7 +343,12 @@ def render_rig_angle_from_manifest(
         size = canvas_size or tuple(manifest["frame_size"])
         if face is None:
             face=manifest.get("face_mark",{}).get("anime")
-        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size, face=face or None,deferred=deferred,layers=layers)
+        frame = project(
+            manifest, base_dir, overrides, angle_deg, squash, spacing, size,
+            face=face or None, deferred=deferred, layers=layers, projection=perfect,
+        )
+        if perfect and not defer_cleanup:
+            frame = perfect.frame(frame)
         if style == "ext_outline":
             frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
         if scale > 1:
@@ -390,7 +397,8 @@ def render_rig_angle_from_manifest(
         rot = sl.rotate(part_yaw, resample=Image.Resampling.NEAREST, expand=True)
         rw, rh = rot.size
         sq_h = max(1, int(round(rh * max(0.15, squash))))
-        squashed = rot.resize((rw, sq_h), Image.Resampling.NEAREST)
+        squashed = (perfect.resize(rot, (rw, sq_h)) if perfect else
+                    rot.resize((rw, sq_h), Image.Resampling.NEAREST))
         paste_x = int(round(base_cx - rw * 0.5 + off_x))
         paste_y = int(round(base_cy - sq_h * 0.5 - world_z * spacing + off_y))
         px = squashed.load()
@@ -416,6 +424,8 @@ def render_rig_angle_from_manifest(
     frame = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
     frame.putdata(color_buf)
 
+    if perfect and not defer_cleanup:
+        frame = perfect.frame(frame)
     if style == "ext_outline":
         frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
 
@@ -434,6 +444,7 @@ def bake_rig_directions_sheet(
     scale: int = 1,
     style: str = "ext_outline",
     outline: Optional[str] = None,
+    perfect=None,
 ) -> Tuple[Image.Image, Dict[str, Any]]:
     """Bake a multi-directional spritesheet PNG from a rig.json manifest using shared depth buffering."""
     n = max(1, int(directions))
@@ -455,6 +466,7 @@ def bake_rig_directions_sheet(
             scale=scale,
             style=style,
             outline=outline,
+            perfect=perfect,
             canvas_size=base_size,
         )
         if base_size is None:
@@ -499,6 +511,7 @@ def render_rig_turntable_gif(
     style: str = "ext_outline",
     animate_hinges: bool = False,
     outline: Optional[str] = None,
+    perfect=None,
 ) -> Dict[str, Any]:
     """Render a 360-degree depth-buffered turntable GIF from a rig.json manifest."""
     n = max(4, int(frames))
@@ -527,6 +540,7 @@ def render_rig_turntable_gif(
             scale=scale,
             style=style,
             outline=outline,
+            perfect=perfect,
             canvas_size=base_size,
         )
         if base_size is None:

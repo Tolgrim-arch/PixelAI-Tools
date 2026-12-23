@@ -89,6 +89,7 @@ def render_stack_angle(
     ambient: float = 0.55,
     canvas_size: Optional[Tuple[int, int]] = None,
     outline: str = "classic",
+    perfect=None,
 ) -> Image.Image:
     """Render a slice strip at a specific yaw angle (degrees) using nearest-neighbor stacking."""
     slices = _split_strip(strip, slice_count)
@@ -176,12 +177,15 @@ def render_stack_angle(
         rot = sl.rotate(angle_deg, resample=Image.Resampling.NEAREST, expand=True)
         rw, rh = rot.size
         sq_h = max(1, int(round(rh * max(0.15, squash))))
-        squashed = rot.resize((rw, sq_h), Image.Resampling.NEAREST)
+        squashed = (perfect.resize(rot, (rw, sq_h)) if perfect else
+                    rot.resize((rw, sq_h), Image.Resampling.NEAREST))
 
         paste_x = int(round(base_cx - rw * 0.5))
         paste_y = int(round(base_cy - sq_h * 0.5 - z * spacing))
         frame.alpha_composite(squashed, (paste_x, paste_y))
 
+    if perfect:
+        frame = perfect.frame(frame)
     if style == "ext_outline":
         frame = _apply_external_outline(frame, outline_color=outline_color, tone=outline)
 
@@ -205,6 +209,7 @@ def bake_directions_sheet(
     material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
     outline: str = "classic",
+    perfect=None,
 ) -> Tuple[Image.Image, Dict[str, Any]]:
     """Bake a multi-directional spritesheet PNG (e.g. 16 angles) and metadata dict."""
     n = max(1, int(directions))
@@ -230,6 +235,7 @@ def bake_directions_sheet(
                 scale=scale,
                 style=style,
                 outline=outline,
+                perfect=perfect,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
                 material_strip=material_strip,
@@ -280,6 +286,7 @@ def render_turntable_gif(
     material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
     outline: str = "classic",
+    perfect=None,
 ) -> Dict[str, Any]:
     """Render and save a 360-degree animated GIF turntable."""
     n = max(4, int(frames))
@@ -300,6 +307,7 @@ def render_turntable_gif(
                 scale=scale,
                 style=style,
                 outline=outline,
+                perfect=perfect,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
                 material_strip=material_strip,
@@ -334,6 +342,7 @@ def render_check_sheet(
     spacing: float = 1.0,
     style: str = "ext_outline",
     outline: str = "classic",
+    perfect=None,
 ) -> Image.Image:
     """Render a diagnostic QA contact sheet: 4 views + 8-angle 360° sweep + exploded view."""
     sweep_frames = [
@@ -346,6 +355,7 @@ def render_check_sheet(
             scale=2,
             style=style,
             outline=outline,
+            perfect=perfect,
         )
         for i in range(8)
     ]
@@ -358,6 +368,7 @@ def render_check_sheet(
         scale=2,
         style=style,
         outline=outline,
+        perfect=perfect,
     )
 
     cell_w = max(f.width for f in sweep_frames) + 12
@@ -411,6 +422,7 @@ def render_check_sheet(
         scale=1,
         style=style,
         outline=outline,
+        perfect=perfect,
     )
     tile_w = max(native_1x.width + 12, 44)
     tile_h = max(native_1x.height + 12, 44)
