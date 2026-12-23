@@ -87,6 +87,19 @@ def draw(image, mask, front, lateral, face):
         eye = center + side * spread - (side == 1)
         if front < 0.87:
             eye = round(mid - 0.5 + lateral * (width * 0.38) + side * spread * front)
+        if small and not tiny:
+            # Reserve an uninked temple. Quantize yaw symmetrically so that
+            # the two profiles never differ by a clipped column of iris.
+            facing = 1 if lateral > 0 else -1
+            if front >= 0.87:
+                eye = mid - 2 if side < 0 else mid + 1
+            elif front > 0.38:
+                along = 1 if side == facing else 4
+                eye = right - 1 - along if facing > 0 else left + along
+            else:
+                if side == facing:
+                    continue
+                eye = right - 2 if facing > 0 else left + 1
         # Keep the near eye intact at oblique angles. Occlude the far eye
         # when the face turns beyond the curved side of the head.
         if (
@@ -97,7 +110,9 @@ def draw(image, mask, front, lateral, face):
             continue
         # Narrow the whites first when the far eye turns away.
         far = front < 0.87 and side * lateral > 0
-        length = iris_width + (1 if small or far else 2)
+        length = (
+            1 if small and not tiny and far else iris_width + (1 if small or far else 2)
+        )
         if face.get("closed") or expression == "happy":
             for i in range(length):
                 arc = int(expression == "happy" and i in (0, length - 1) and length > 2)

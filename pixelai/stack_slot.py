@@ -4,7 +4,18 @@ from PIL import Image
 from pixelai.stack_render import _apply_external_outline
 
 
-def fit(frames, anchor, size, tone, poses, deferred=None):
+def fit(
+    frames,
+    anchor,
+    size,
+    tone,
+    poses,
+    deferred=None,
+    *,
+    layers=None,
+    period=None,
+    head=None,
+):
     boxes = [im.getbbox() for im in frames if im.getbbox()]
     if not boxes:
         raise ValueError("Cannot fit empty animation")
@@ -12,12 +23,35 @@ def fit(frames, anchor, size, tone, poses, deferred=None):
     radius = max(max(x - l, r - x) for l, t, r, b in boxes)
     top = min(b[1] for b in boxes)
     bottom = max(b[3] for b in boxes)
+    if layers:
+        # The most elevated crown and closest toe can occur in other views.
+        # Keep the same two-pixel headroom and four-pixel ground allowance
+        # even when exporting only one of the compact idle directions.
+        top = min(top, 3)
+        bottom = max(bottom, y + 4)
     span = bottom - top
     scale = (size - 2) / max(radius * 2, span)
     width = max(1, round(2 * radius * scale))
     height = max(1, round(span * scale))
     left = (size - width) // 2
     base = size - 1 - height
+    if layers:
+        from pixelai.stack_reduce import reduce_cycle
+
+        reduced = reduce_cycle(
+            layers,
+            frames[0].width,
+            period,
+            head,
+            deferred,
+            size,
+            tone,
+            x,
+            bottom,
+            scale,
+        )
+        if reduced:
+            return reduced, [size // 2, round(size - 1 + (y - bottom) * scale)]
     result = []
     for index, im in enumerate(frames):
         crop = im.crop((x - radius, top, x + radius, bottom))

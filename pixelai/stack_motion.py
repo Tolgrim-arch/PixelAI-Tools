@@ -85,7 +85,17 @@ def footprint(x, y, rounded):
 
 
 def project(
-    data, base, angles, view, squash, spacing, size, *, face=None, deferred=None
+    data,
+    base,
+    angles,
+    view,
+    squash,
+    spacing,
+    size,
+    *,
+    face=None,
+    deferred=None,
+    layers=None,
 ):
     paths = chains(data, angles)
     w, h = size
@@ -96,6 +106,9 @@ def project(
     c, s = math.cos(math.radians(view)), math.sin(math.radians(view))
     for p in data["parts"]:
         path = paths[p["name"]]
+        if layers is not None:
+            surface = {}
+            layers[p["name"]] = surface
         # Quantize ankle translation as a unit so tiny knee bends cannot
         # make individual sole pixels flicker during a planted stance.
         dx = dy = dz = 0
@@ -140,6 +153,10 @@ def project(
                             "Pose exceeds frame. Increase frame_size or ground_margin in rig.json"
                         )
                     k = v * w + u
+                    if layers is not None and (
+                        k not in surface or distance - penalty >= surface[k][0]
+                    ):
+                        surface[k] = (distance - penalty, color)
                     if distance - penalty >= depth[k]:
                         depth[k] = distance - penalty
                         frame.putpixel((u, v), color)
@@ -226,6 +243,7 @@ def animate(args):
     )
 
     from pixelai.stack_face import configure
+    from pixelai.stack_reduce import supports_idle
 
     out = Path(args.out_dir)
     if args.directions < 1 or args.scale < 1 or not math.isfinite(args.angle):
@@ -287,12 +305,15 @@ def animate(args):
             )
         if args.slot is not None and args.slot < 16:
             raise ValueError("Use --slot 16 or larger")
+        stable = face and supports_idle(data, args.slot, args.clip, poses)
+        layers = [{} for _ in range(len(views) * len(poses))] if stable else None
         frames = (
             render_rig_angle_from_manifest(
                 path,
                 view,
                 angles,
                 outline=tone,
+                layers=layers[row * len(poses) + col] if stable else None,
                 face=(
                     dict(
                         face,
@@ -306,7 +327,7 @@ def animate(args):
                 deferred=deferred,
                 style="lineless" if args.slot else "ext_outline",
             )
-            for view in views
+            for row, view in enumerate(views)
             for col, angles in enumerate(poses)
         )
         if args.slot:
@@ -319,6 +340,9 @@ def animate(args):
                 tone,
                 poses if args.compact_detail else None,
                 deferred,
+                layers=layers,
+                period=len(poses),
+                head=data.get("face_mark", {}).get("part"),
             )
             w = h = args.slot
         sheet = Image.new("RGBA", (w * args.frames, h * args.directions))
