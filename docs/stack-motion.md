@@ -45,3 +45,13 @@ python -m pixelai stack animate --from-manifest mannequin/rig.json --directions 
 The 52×72 figure has a separate pelvis, abdomen, spine, chest, neck and head. The 32-frame idle takes 3.2 seconds. Each knee bends slightly while the shoulders rise, the chest tilts and the head follows. The 12-frame walk turns the shoulders against the hips. The optional timing map supplies frames and fps per clip. Explicit CLI values override it. GIF delays use whole centiseconds.
 
 Edit the breath track to tune vertical displacement. For hinge_axis lift, track values and the existing default_deg, min_deg and max_deg fields use voxel units. All other tracks remain in degrees. The spine turns about Z, the torso pitches about X and the neck turns independently. Keep the ankle and knee tracks coordinated for planted feet. The optional snap_pivots list rounds each selected pivot's displacement to whole voxels. It does not solve inverse kinematics. The rounded_voxels flag fills neighboring pixel centers on curved limbs with opaque color.
+
+## Fit an animation in a square game slot
+
+Use `--slot N` (minimum 16) to fit the union of all poses and directions before applying a one-pixel outline. The anchor in animation.json is shared across that export. Use `--scale 1` for a native GIF. The PNG always uses native cells.
+
+For the stock compact mannequin only, use this frontal idle recipe with 16, 32 or 64. The optional detail mode uses a hand-drawn miniature driven by the breath and neck tracks at 16. At 32 and 64 it redraws the original smile after resizing. Omit this flag for custom art, other angles or other actions.
+
+```sh
+pixelai stack animate --preset compact --clip idle --angle 0 --slot 32 --compact-detail --outline cool --scale 1 -o idle32
+```
