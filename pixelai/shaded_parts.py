@@ -12,8 +12,8 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, paint, ramp_for, shade_mask
-from pixelai.textures import apply_texture, check_texture
+from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, paint, paint_textured, ramp_for, shade_mask
+from pixelai.textures import apply_texture, check_texture, roughen
 from pixelai.tone_ramp import LEVELS, LIGHTS
 
 GRID = 32.0
@@ -212,6 +212,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     owner: dict[tuple[int, int], int] = {}
     level: dict[tuple[int, int], int] = {}
     ramps: dict[int, tuple[RGBA, ...]] = {}
+    marks: dict[int, dict] = {}
     drop = max(1, round(size / 40))
 
     for index, part in enumerate(parts):
@@ -234,6 +235,11 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             for key in mask & owner.keys():
                 level[key] = max(0, min(LEVELS - 1, level[key] + int(part["tone"])))
             continue
+        form = part.get("form", "round")
+        axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
+        surface = {"form": form, "axis": axis, "angle": float(op.get("angle", 0))}
+        if part.get("texture") and mask:
+            mask = roughen(mask, size, part["texture"], **surface)
         if part.get("id"):
             masks[part["id"]] = mask
         if part.get("cut"):
@@ -250,12 +256,10 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
                 level[key] = max(0, level[key] - 1)
         base = parse_color(part["color"], colors)
         ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
-        axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
         finish = part.get("finish", "satin")
-        form = part.get("form", "round")
         tones = shade_mask(mask, size, form, finish, axis)
         if part.get("texture"):
-            tones = apply_texture(tones, size, part["texture"], angle=float(op.get("angle", 0)), plate=form == "bevel")
+            tones, marks[index] = apply_texture(tones, size, part["texture"], **surface)
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))
 
@@ -263,4 +267,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         gx, gy = frame(op["grip"])
         canvas.attachments.append({"type": "item", "grip": [x + math.floor(gx), y + math.floor(gy)]})
     for (px, py), index in owner.items():
-        paint(canvas, x + px, y + py, ramps[index], level[px, py])
+        if marks.get(index):
+            base = parse_color(parts[index]["color"], colors)
+            paint_textured(canvas, x + px, y + py, base, op.get("light", "warm"), level[px, py], marks[index][px, py])
+        else:
+            paint(canvas, x + px, y + py, ramps[index], level[px, py])

@@ -16,6 +16,7 @@ OUTLINE_RAMPS = {
 OUTLINE_MODES = ("classic", *OUTLINE_RAMPS)
 LIGHTS = ("warm", "cool", "neutral")
 LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
+TEXTURE_TONES = 9  # joint ink, two darks, shadow, base, three lights, glint
 WARM_HUE, COOL_HUE = 85.0, 285.0
 
 
@@ -103,4 +104,26 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
         _tinted(level + room * 0.24 * contrast, chroma * 0.92, hue, lit, 10),
         _tinted(level + room * min(0.85, 0.52 * contrast), chroma * 0.72, hue, lit, 20),
         _tinted(max(0.95, level), min(chroma, 0.03), hue, lit, 30),
+    )
+
+
+@lru_cache(maxsize=512)
+def texture_ramp(base: RGBA, light: str = "warm", variant: int = 0) -> tuple[RGBA, ...]:
+    """Nine tones for a surface with relief: wider than ``material_ramp``, with ink at one end for the joints.
+
+    ``variant`` 1 is the same material a little aged: a turned hue with the same light.
+    """
+    if light not in LIGHTS:
+        raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
+    lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
+    level, chroma, hue = _to_oklch(base)
+    if variant:
+        hue, chroma = (hue + (-13 if 45 <= hue <= 250 else 13)) % 360, chroma * 0.8 + 0.012
+    room = 1 - level
+    darks = ((0.42, 0.50, 40), (0.56, 0.62, 30), (0.71, 0.78, 20), (0.86, 0.92, 9))
+    lights = ((0.20, 1.0, 8), (0.40, 0.94, 15), (0.60, 0.78, 22), (0.80, 0.5, 28))
+    return (
+        *(_tinted(level * k, chroma * c, hue, dark, turn) for k, c, turn in darks),
+        _from_oklch(level, chroma, hue) if variant else (*base[:3], 255),
+        *(_tinted(level + room * k, chroma * c, hue, lit, turn) for k, c, turn in lights),
     )

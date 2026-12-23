@@ -18,7 +18,7 @@
         "moss": "#6a9a48"
       },
       "parts": [
-        {"shape": "rect", "x": 3, "y": 10, "w": 25, "h": 12, "color": "bark", "form": "cylinder", "axis": [[3, 16], [28, 16]], "finish": "matte", "texture": {"kind": "bark", "angle": -90}},
+        {"shape": "rect", "x": 3, "y": 10, "w": 25, "h": 12, "color": "bark", "form": "cylinder", "axis": [[3, 16], [28, 16]], "finish": "matte", "texture": "bark"},
         {"shape": "ellipse", "cx": 28, "cy": 16, "rx": 3, "ry": 6, "color": "cut", "form": "flat"},
         {"shape": "ellipse", "cx": 28, "cy": 16, "rx": 1.6, "ry": 3.6, "tone": -1},
         {"shape": "ellipse", "cx": 28, "cy": 16, "rx": 0.8, "ry": 2.2, "tone": 1}

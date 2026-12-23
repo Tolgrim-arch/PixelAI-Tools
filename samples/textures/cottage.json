@@ -17,15 +17,22 @@
         "roof": "#b5523c",
         "door": "#7a4c30",
         "glass": "#f4d67a",
-        "chim": "#8d8b93"
+        "chim": "#8d8b93",
+        "frame": "#5d3a28"
       },
       "parts": [
         {"shape": "rect", "x": 21.5, "y": 3, "w": 4, "h": 9, "color": "chim", "form": "bevel", "texture": "brick"},
         {"shape": "rect", "x": 6, "y": 15, "w": 20, "h": 14, "color": "wall", "form": "bevel", "texture": "stone"},
         {"shape": "polygon", "points": [[16, 3], [30.5, 17], [1.5, 17]], "color": "roof", "finish": "matte", "texture": "shingles"},
         {"shape": "rect", "x": 13, "y": 20, "w": 6, "h": 9, "color": "door", "form": "bevel", "texture": "planks"},
+        {"shape": "rect", "x": 7.5, "y": 19.5, "w": 4, "h": 5, "color": "frame", "form": "bevel"},
         {"shape": "rect", "x": 8, "y": 20, "w": 3, "h": 4, "color": "glass", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 9.25, "y": 20, "w": 0.5, "h": 4, "color": "frame", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 8, "y": 21.75, "w": 3, "h": 0.5, "color": "frame", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 20.5, "y": 19.5, "w": 4, "h": 5, "color": "frame", "form": "bevel"},
         {"shape": "rect", "x": 21, "y": 20, "w": 3, "h": 4, "color": "glass", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 22.25, "y": 20, "w": 0.5, "h": 4, "color": "frame", "form": "flat", "cast": false},
+        {"shape": "rect", "x": 21, "y": 21.75, "w": 3, "h": 0.5, "color": "frame", "form": "flat", "cast": false},
         {"shape": "rect", "x": 17.2, "y": 24, "w": 0.8, "h": 0.8, "color": "glass", "form": "flat", "cast": false}
       ]
     }

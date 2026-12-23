@@ -69,6 +69,8 @@ Add `"texture"` to a part, or to a color in `form_shade`:
 
 ![Textured subjects](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/textures/sheet.png)
 
+![Every texture on a round, bevel and cylinder form](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/textures/materials.png)
+
 | `texture` | Use it for | Best `form` |
 | --- | --- | --- |
 | `brick`, `stone` | Walls, towers, wells, chimneys | `bevel` when flat, `cylinder` when round |
@@ -81,8 +83,11 @@ Add `"texture"` to a part, or to a color in `form_shade`:
 | `leaves` | Tree crowns, bushes, hedges | `round` with `matte` |
 
 - To tune one, use `{"kind": "stone", "scale": 1.5, "angle": 0, "seed": 3}`. `scale` (0.5 to 4) sizes the blocks and `seed` gives another layout.
-- `planks` and `bark` run upright. Use `"angle": 90` for level boards or a fallen log.
-- Texture only the one or two largest parts. Faces, trims and small props read better plain.
+- On a `cylinder` the texture follows the axis, so a fallen log needs no angle. On other forms `planks` and `bark` run upright: use `"angle": 90` for level boards.
+- Blocks shrink toward the rim of `round` and `cylinder` parts. Choose the form that matches the volume: `cylinder` for a round tower, `bevel` for a flat wall.
+- Texture every large part made of one of these materials. A plain stone wall or coat looks like plastic. Keep faces, trims and small props plain, so the eye can rest.
+- `shingles`, `fur` and `leaves` also break the edge of the silhouette.
+- Each textured part uses up to nine tones, plus nine of a second shade for some of its blocks.
 - Under 24px the texture is ignored, because it would only add noise.
 - Complete specs: `samples/textures/`.
 
