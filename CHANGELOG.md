@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Inventory items: new `item_parts` op shades described parts with warm/cool ramps. 35 editable recipes, `pixelai items`, `pixelai new --item`.
+- Neutral, warm and cool external outlines for every sprite (`"outline"`, `render --outline`), shared with sprite stacks.
+- `pixelai new` uses recipes instead of `item_rig` for items, and lists the request words it did not draw.
 - `pixelai new` and `pixelai check`: one route from a sprite request to a reviewable image.
 - Every command accepts `--json`.
 - Color errors suggest a fix; common color names work; `fill: true` is read as `filled`.

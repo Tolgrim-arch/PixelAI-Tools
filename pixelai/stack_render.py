@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from PIL import Image, ImageDraw
 
 from pixelai.stack_core import ExtractedViews, RGBA, _clamp_u8
+from pixelai.tone_ramp import OUTLINE_MODES, check_outline_mode, outline_ink  # noqa: F401 (modes re-exported)
 
 DEFAULT_OUTLINE_COLOR: RGBA = (24, 18, 28, 255)
 
@@ -34,15 +35,6 @@ def _split_strip(strip: Image.Image, slice_count: int) -> List[Image.Image]:
     return [rgba.crop((i * sw, 0, (i + 1) * sw, h)) for i in range(slice_count)]
 
 
-# RGB multipliers preserve local shading. Warm and cool have similar luma.
-_OUTLINE_RAMPS = {
-    "neutral": (0.59, 0.59, 0.59),
-    "warm": (0.61, 0.46, 0.40),
-    "cool": (0.39, 0.49, 0.64),
-}
-OUTLINE_MODES = ("classic", *_OUTLINE_RAMPS)
-
-
 def _apply_external_outline(
     img: Image.Image, outline_color: RGBA = DEFAULT_OUTLINE_COLOR, *, tone: str = "classic"
 ) -> Image.Image:
@@ -52,30 +44,17 @@ def _apply_external_outline(
     out = src.copy()
     px = src.load()
     opx = out.load()
-    if tone not in OUTLINE_MODES:
-        raise ValueError(f"Unknown outline {tone!r}. Choose from {OUTLINE_MODES}")
-    ramp = _OUTLINE_RAMPS.get(tone)
-    inks = {}
+    check_outline_mode(tone)
 
     for y in range(h):
         for x in range(w):
             if px[x, y][3] >= 128:
                 continue
             # Use the darkest touching surface at seams, independent of scan order.
-            best = None
-            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
-                if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] >= 128:
-                    if ramp is None:
-                        opx[x, y] = outline_color
-                        break
-                    r, g, b, _ = px[nx, ny]
-                    candidate = (54 * r + 183 * g + 19 * b, r, g, b)
-                    if best is None or candidate < best:
-                        best = candidate
-            if best is not None:
-                if best not in inks:
-                    inks[best] = tuple(round(v * f) for v, f in zip(best[1:], ramp)) + (255,)
-                opx[x, y] = inks[best]
+            touching = [px[nx, ny] for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] >= 128]
+            if touching:
+                opx[x, y] = outline_color if tone == "classic" else outline_ink(touching, tone)
     return out
 
 

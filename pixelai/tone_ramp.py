@@ -1,0 +1,105 @@
+"""Warm/cool material ramps and the adaptive outline inks shared by every renderer."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+import math
+
+from pixelai.color import RGBA
+
+# RGB multipliers preserve local shading. Warm and cool have similar luma.
+OUTLINE_RAMPS = {
+    "neutral": (0.59, 0.59, 0.59),
+    "warm": (0.61, 0.46, 0.40),
+    "cool": (0.39, 0.49, 0.64),
+}
+OUTLINE_MODES = ("classic", *OUTLINE_RAMPS)
+LIGHTS = ("warm", "cool", "neutral")
+LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
+WARM_HUE, COOL_HUE = 85.0, 285.0
+
+
+def check_outline_mode(tone: str) -> str:
+    if tone not in OUTLINE_MODES:
+        raise ValueError(f"Unknown outline {tone!r}. Choose from {OUTLINE_MODES}")
+    return tone
+
+
+def outline_ink(touching: list[RGBA], tone: str) -> RGBA:
+    """Darken the darkest touching surface, so the border follows local color."""
+    r, g, b = min((54 * c[0] + 183 * c[1] + 19 * c[2], *c[:3]) for c in touching)[1:]
+    return (*(round(v * f) for v, f in zip((r, g, b), OUTLINE_RAMPS[tone])), 255)
+
+
+def _to_oklch(color: RGBA) -> tuple[float, float, float]:
+    r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+               for v in (c / 255 for c in color[:3]))
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360)
+
+
+def _linear_rgb(light: float, chroma: float, hue: float) -> tuple[float, float, float]:
+    a, b = chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
+    l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (light - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def _from_oklch(light: float, chroma: float, hue: float) -> RGBA:
+    light = max(0.0, min(1.0, light))
+    rgb = _linear_rgb(light, chroma, hue)
+    while chroma > 0.002 and not all(-0.0005 <= v <= 1.0005 for v in rgb):
+        chroma *= 0.94  # leave the gamut by losing color, never by changing hue
+        rgb = _linear_rgb(light, chroma, hue)
+    out = []
+    for v in rgb:
+        v = max(0.0, min(1.0, v))
+        out.append(round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))
+    return (*out, 255)
+
+
+def _turn(hue: float, target: float, degrees: float) -> float:
+    """Rotate toward a warm or cool target along the path painters use."""
+    diff = (target - hue + 180) % 360 - 180
+    if target == COOL_HUE and 45 <= hue <= 115:
+        diff = -120  # gold darkens through orange and red, not through green
+    return (hue + max(-degrees, min(degrees, diff))) % 360
+
+
+def _tinted(light: float, chroma: float, hue: float, target: float | None, degrees: float) -> RGBA:
+    if target is None:
+        return _from_oklch(light, chroma, hue)
+    # Grays have no hue to rotate, and gold or blue rotate alike under both lights:
+    # blend in a little of the light's own color as well.
+    gray = max(0.4, 1 - chroma / 0.06)
+    turned = _turn(hue, target, degrees)
+    tint = 0.0016 * degrees * gray
+    a = chroma * math.cos(math.radians(turned)) + tint * math.cos(math.radians(target))
+    b = chroma * math.sin(math.radians(turned)) + tint * math.sin(math.radians(target))
+    return _from_oklch(light, math.hypot(a, b), math.degrees(math.atan2(b, a)))
+
+
+@lru_cache(maxsize=512)
+def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tuple[RGBA, ...]:
+    """Six tones around ``base``. A warm light gives cool shadows, and the reverse."""
+    if light not in LIGHTS:
+        raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
+    lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
+    level, chroma, hue = _to_oklch(base)
+    room = 1 - level
+    return (
+        _tinted(level * (1 - 0.44 * contrast), chroma * 0.86, hue, dark, 34),
+        _tinted(level * (1 - 0.22 * contrast), chroma * 0.98, hue, dark, 18),
+        (*base[:3], 255),
+        _tinted(level + room * 0.36 * contrast, chroma * 0.96, hue, lit, 12),
+        _tinted(level + room * min(0.9, 0.66 * contrast), chroma * 0.72, hue, lit, 22),
+        _tinted(max(0.96, level), min(chroma, 0.03), hue, lit, 30),
+    )

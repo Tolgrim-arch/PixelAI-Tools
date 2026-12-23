@@ -1,0 +1,17 @@
+{
+  "name": "sword",
+  "aliases": ["sword", "espada"],
+  "color_key": "blade",
+  "material_key": "blade",
+  "angle": 45,
+  "colors": {"blade": "#a3adba", "guard": "#dfa23a", "grip": "#9a5b38"},
+  "grip": [16, 25.5],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 22], [16, 29]], "width": 2.6, "color": "grip", "form": "cylinder", "finish": "satin"},
+    {"shape": "stroke", "points": [[14.5, 24.2], [17.5, 24.8]], "width": 1, "tone": -1},
+    {"shape": "stroke", "points": [[14.5, 26.8], [17.5, 27.4]], "width": 1, "tone": -1},
+    {"shape": "polygon", "points": [[16, -6], [18.7, 1], [18.7, 21], [13.3, 21], [13.3, 1]], "color": "blade", "form": "ridge", "finish": "metal", "id": "blade"},
+    {"shape": "polygon", "points": [[9, 20], [11, 19], [21, 19], [23, 20], [22.4, 22.6], [20, 22], [12, 22], [9.6, 22.6]], "color": "guard", "form": "round", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 30, "rx": 2.4, "ry": 2.4, "color": "guard", "form": "round", "finish": "metal"}
+  ]
+}

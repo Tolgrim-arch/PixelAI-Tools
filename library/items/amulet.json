@@ -1,0 +1,14 @@
+{
+  "name": "amulet",
+  "aliases": ["amulet", "necklace", "pendant", "amuleto", "collar", "colgante", "medallon"],
+  "color_key": "stone",
+  "material_key": "chain",
+  "angle": 0,
+  "colors": {"chain": "#dfa23a", "stone": "#35a37c"},
+  "parts": [
+    {"shape": "stroke", "points": [[16, 19], [7, 13], [5, 6], [9, 1.5]], "width": 1.7, "color": "chain", "form": "round", "finish": "metal", "smooth": true, "mirror": true},
+    {"shape": "stroke", "points": [[9, 1.5], [16, 0], [23, 1.5]], "width": 1.7, "color": "chain", "form": "round", "finish": "metal", "smooth": true},
+    {"shape": "ellipse", "cx": 16, "cy": 22.6, "rx": 7, "ry": 7, "color": "chain", "form": "round", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 22.6, "rx": 4.4, "ry": 4.4, "color": "stone", "form": "round", "finish": "gloss"}
+  ]
+}

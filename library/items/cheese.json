@@ -1,0 +1,17 @@
+{
+  "name": "cheese",
+  "aliases": ["cheese", "queso"],
+  "color_key": "cheese",
+  "material_key": "cheese",
+  "angle": 0,
+  "colors": {"cheese": "#f0bd45"},
+  "parts": [
+    {"shape": "polygon", "points": [[3, 17], [22, 6], [29, 13], [29, 15], [3, 19]], "color": "cheese", "form": "flat", "finish": "satin", "id": "top"},
+    {"shape": "polygon", "points": [[3, 17], [22, 6], [29, 14], [3, 18.6]], "tone": 1, "on": "top"},
+    {"shape": "polygon", "points": [[3, 17.4], [29, 14], [29, 24], [3, 28]], "color": "cheese", "form": "bevel", "finish": "satin", "id": "side"},
+    {"shape": "ellipse", "cx": 10, "cy": 22.4, "rx": 2.6, "ry": 2.4, "tone": -2, "on": "side"},
+    {"shape": "ellipse", "cx": 19, "cy": 20, "rx": 2, "ry": 1.8, "tone": -2, "on": "side"},
+    {"shape": "ellipse", "cx": 24.6, "cy": 23, "rx": 2, "ry": 2, "tone": -2, "on": "side"},
+    {"shape": "ellipse", "cx": 21, "cy": 11, "rx": 2.2, "ry": 1.2, "tone": -2, "on": "top"}
+  ]
+}

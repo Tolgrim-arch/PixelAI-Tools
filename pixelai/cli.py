@@ -30,6 +30,7 @@ from pixelai.inspect_tool import (
 from pixelai.palettes import list_palettes
 from pixelai.runner import resolve_spec_paths, run_frames, run_frames_with_spec, run_layers
 from pixelai.quality import assess_artifact, check_catalog_rejection, record_assessment, review_template
+from pixelai.tone_ramp import OUTLINE_MODES
 from pixelai.schema import build_json_schema, format_op_guide, format_op_list
 
 AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
@@ -40,6 +41,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - **Discarded:** Dark internal outlines (`edge`/`ridge`) are permanently disabled.
 
 ## CLI Usage
+- Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes; `--item` starts a blank one from described parts (`pixelai guide --op item_parts`). `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means add ops yourself.
 - New assets: `pixelai validate spec.json --fresh` then `pixelai render spec.json -o out.png --fresh --json`. Top-level `"fresh": true` also rejects external reuse in nested frames, layers, and definitions.
 - Never reuse rejected outputs. Use extends/load_png only for an explicitly requested edit of an accepted asset. A fresh spec cannot detect copied JSON geometry: design a new silhouette and inspect it.
@@ -282,6 +284,10 @@ def _cmd_render(args: argparse.Namespace) -> int:
         spec["fresh"] = True
     if getattr(args, "style", None):
         spec["style_ref"] = args.style
+    if args.lineless and args.outline:
+        raise ValueError("--lineless removes the border; --outline draws one. Choose one.")
+    if args.outline:
+        spec.update(outline=args.outline, style="ext_outline")
     if args.lineless:
         spec["style"] = "lineless"
     elif "style_ref" not in spec:
@@ -898,6 +904,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Render in Pure Lineless mode (no internal or external outlines).",
     )
+    render_p.add_argument("--outline", choices=OUTLINE_MODES,
+                          help="External 1px border: neutral, warm or cool darken the touching color; classic uses one ink.")
     render_p.add_argument(
         "--ascii",
         action="store_true",

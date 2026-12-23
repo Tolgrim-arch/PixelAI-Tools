@@ -1,0 +1,15 @@
+{
+  "name": "bow",
+  "aliases": ["bow", "arco"],
+  "color_key": "wood",
+  "material_key": "wood",
+  "angle": 45,
+  "colors": {"wood": "#94603a", "string": "#d9d3c4", "grip": "#7a3f3a"},
+  "grip": [21.4, 16],
+  "parts": [
+    {"shape": "stroke", "points": [[10, 1], [10, 31]], "width": 0.9, "color": "string", "form": "flat", "finish": "satin"},
+    {"shape": "stroke", "points": [[9.4, 0], [12.4, 0.8], [18, 5], [21.2, 10.4], [22, 16]], "width": [2, 3.4], "color": "wood", "form": "round", "finish": "satin", "smooth": true},
+    {"shape": "stroke", "points": [[9.4, 32], [12.4, 31.2], [18, 27], [21.2, 21.6], [22, 16]], "width": [2, 3.4], "color": "wood", "form": "round", "finish": "satin", "smooth": true},
+    {"shape": "stroke", "points": [[22, 13], [22, 19]], "width": 3.8, "color": "grip", "form": "cylinder", "finish": "satin"}
+  ]
+}

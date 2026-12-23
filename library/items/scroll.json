@@ -1,0 +1,19 @@
+{
+  "name": "scroll",
+  "aliases": ["scroll", "pergamino"],
+  "color_key": "paper",
+  "material_key": "paper",
+  "angle": 0,
+  "colors": {"paper": "#e2c48f", "seal": "#b8343c", "rod": "#94603a"},
+  "parts": [
+    {"shape": "polygon", "points": [[8, 5], [24, 5], [24, 27], [8, 27]], "color": "paper", "form": "flat", "finish": "matte", "id": "paper"},
+    {"shape": "stroke", "points": [[11, 11.6], [21, 11.6]], "width": 1.2, "tone": -1, "on": "paper"},
+    {"shape": "stroke", "points": [[11, 15.2], [20, 15.2]], "width": 1.2, "tone": -1, "on": "paper"},
+    {"shape": "stroke", "points": [[11, 18.8], [17, 18.8]], "width": 1.2, "tone": -1, "on": "paper"},
+    {"shape": "stroke", "points": [[4, 5.4], [28, 5.4]], "width": 2, "color": "rod", "form": "cylinder", "finish": "satin"},
+    {"shape": "stroke", "points": [[4, 26.6], [28, 26.6]], "width": 2, "color": "rod", "form": "cylinder", "finish": "satin"},
+    {"shape": "stroke", "points": [[7, 5.4], [25, 5.4]], "width": 5, "color": "paper", "form": "cylinder", "finish": "matte"},
+    {"shape": "stroke", "points": [[7, 26.6], [25, 26.6]], "width": 5, "color": "paper", "form": "cylinder", "finish": "matte", "cast": false},
+    {"shape": "ellipse", "cx": 20.4, "cy": 20.6, "rx": 2.9, "ry": 2.9, "color": "seal", "form": "round", "finish": "satin", "cast": false}
+  ]
+}

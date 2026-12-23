@@ -1,0 +1,14 @@
+{
+  "name": "shield",
+  "aliases": ["shield", "escudo"],
+  "color_key": "field",
+  "material_key": "field",
+  "angle": 0,
+  "colors": {"rim": "#a3adba", "field": "#3767a8", "emblem": "#dfa23a"},
+  "grip": [16, 16],
+  "parts": [
+    {"shape": "polygon", "points": [[16, 2], [27, 4.5], [27, 15], [24, 22.5], [16, 30], [8, 22.5], [5, 15], [5, 4.5]], "color": "rim", "form": "bevel", "finish": "metal", "id": "rim"},
+    {"shape": "inset", "of": "rim", "by": 2.6, "color": "field", "form": "round", "finish": "satin", "id": "field"},
+    {"shape": "polygon", "points": [[16, 8], [18.2, 13], [22.6, 13.8], [18.6, 16.6], [16, 24], [13.4, 16.6], [9.4, 13.8], [13.8, 13]], "color": "emblem", "form": "ridge", "finish": "metal", "axis": [[16, 8], [16, 24]]}
+  ]
+}

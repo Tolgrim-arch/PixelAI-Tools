@@ -1,0 +1,16 @@
+{
+  "name": "dagger",
+  "aliases": ["dagger", "daga", "punal", "cuchillo", "knife"],
+  "color_key": "blade",
+  "material_key": "blade",
+  "angle": 45,
+  "colors": {"blade": "#a3adba", "guard": "#dfa23a", "grip": "#5d4a6b"},
+  "grip": [16, 23.5],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 20], [16, 27]], "width": 3, "color": "grip", "form": "cylinder", "finish": "satin"},
+    {"shape": "stroke", "points": [[14, 23], [18, 24]], "width": 1, "tone": -1},
+    {"shape": "polygon", "points": [[16, -1], [19.4, 8], [19, 18], [13, 18], [12.6, 8]], "color": "blade", "form": "ridge", "finish": "metal", "id": "blade"},
+    {"shape": "polygon", "points": [[10, 18], [22, 18], [23, 20.4], [9, 20.4]], "color": "guard", "form": "round", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 28, "rx": 2.3, "ry": 2.3, "color": "guard", "form": "round", "finish": "metal"}
+  ]
+}

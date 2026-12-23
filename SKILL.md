@@ -12,9 +12,11 @@ pixelai new "red potion" -o potion/     # writes a spec; renders it if a generat
 pixelai check potion/spec.json          # validate, render and build review.png
 ```
 
-`new` answers with `route: preset` (adjust the generator) or `route: draw` (add
+`new` answers with `route: item` (edit the parts), `route: preset` (adjust the generator) or `route: draw` (add
 ops yourself). Open the review image and iterate with `check`. Full route and
 which rules apply to each: [agent quickstart](docs/agent-quickstart.md).
+For inventory items, `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the
+look, and `--item` starts any object without a recipe ([items skill](skills/pixelai-items-icons/SKILL.md)).
 The sections below are for animations, tiles, buildings and managed production.
 
 ## Managed autonomous production

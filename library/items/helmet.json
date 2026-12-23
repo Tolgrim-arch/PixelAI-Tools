@@ -1,0 +1,15 @@
+{
+  "name": "helmet",
+  "aliases": ["helmet", "casco", "yelmo"],
+  "color_key": "plume",
+  "material_key": "steel",
+  "angle": 0,
+  "colors": {"steel": "#a3adba", "trim": "#dfa23a", "dark": "#33303f", "plume": "#c33d3d"},
+  "parts": [
+    {"shape": "stroke", "points": [[16, 7], [19, 1.5], [25, 2], [28.6, 8], [28, 14]], "width": [3, 4.6], "color": "plume", "form": "round", "finish": "satin", "smooth": true},
+    {"shape": "polygon", "points": [[16, 4], [21.6, 5.6], [25.4, 10.4], [26, 17], [26, 30], [19, 31], [18.4, 26], [13.6, 26], [13, 31], [6, 30], [6, 17], [6.6, 10.4], [10.4, 5.6]], "color": "steel", "form": "round", "finish": "metal", "id": "helm"},
+    {"shape": "polygon", "points": [[8.6, 16], [23.4, 16], [23, 20.4], [18.4, 21], [18.4, 31], [13.6, 31], [13.6, 21], [9, 20.4]], "color": "dark", "form": "flat", "finish": "matte", "cast": false, "id": "visor"},
+    {"shape": "stroke", "points": [[6.6, 14.4], [25.4, 14.4]], "width": 2, "color": "trim", "form": "bevel", "finish": "metal"},
+    {"shape": "polygon", "points": [[14.6, 3.6], [17.4, 3.6], [17.4, 20], [16, 23], [14.6, 20]], "color": "trim", "form": "cylinder", "finish": "metal", "axis": [[16, 4], [16, 18]]}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "hammer",
+  "aliases": ["hammer", "martillo", "mazo", "mace"],
+  "color_key": "head",
+  "material_key": "head",
+  "angle": 45,
+  "colors": {"head": "#77808f", "handle": "#94603a", "band": "#dfa23a"},
+  "grip": [16, 27],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 6], [16, 33]], "width": 3.2, "color": "handle", "form": "cylinder", "finish": "satin"},
+    {"shape": "polygon", "points": [[6, 2], [26, 2], [28, 4], [28, 11], [26, 13], [6, 13], [4, 11], [4, 4]], "color": "head", "form": "bevel", "finish": "metal", "id": "head"},
+    {"shape": "polygon", "points": [[6, 2], [26, 2], [27.5, 4.8], [4.5, 4.8]], "tone": 1, "on": "head"},
+    {"shape": "polygon", "points": [[4, 10.4], [28, 10.4], [26, 13], [6, 13]], "tone": -1, "on": "head"},
+    {"shape": "rect", "x": 8.4, "y": 2, "w": 2.6, "h": 11, "color": "band", "form": "bevel", "finish": "metal"},
+    {"shape": "rect", "x": 21, "y": 2, "w": 2.6, "h": 11, "color": "band", "form": "bevel", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 33, "rx": 2.4, "ry": 2, "color": "band", "form": "round", "finish": "metal"}
+  ]
+}
