@@ -29,6 +29,6 @@ Set the top-level outline field in rig.json to neutral, warm, cool or classic fo
 
 ## Anime face options
 
-![Smile, serious, surprised and happy](expressions.png)
+![Neutral, smile, serious, surprised and happy](expressions.png)
 
 Use [the face workflow](../../docs/stack-motion.md#anime-eyes-for-the-compact-mannequin) to set the iris, expression and blink on the rig.

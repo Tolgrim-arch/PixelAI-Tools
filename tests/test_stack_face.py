@@ -87,3 +87,33 @@ def test_view_occlusion_and_override(tmp_path):
     assert rig.read_bytes() == original
     with pytest.raises(SystemExit):
         main(args + ["--from-manifest", str(rig), "--iris", "wrong"])
+
+
+def test_neutral_gaze_has_outer_whites_and_inner_irises(tmp_path):
+    main(
+        [
+            "stack",
+            "animate",
+            "--preset",
+            "compact",
+            "--face",
+            "anime",
+            "--angle",
+            "0",
+            "--frames",
+            "1",
+            "-o",
+            str(tmp_path),
+        ]
+    )
+    with Image.open(tmp_path / "sheet.png") as sheet:
+        eyes = pixels(sheet, BLUE)
+        xs = sorted({x for x, y in eyes})
+        y = min(y for x, y in eyes)
+        white = (255, 255, 255, 255)
+        for x, side in [(xs[0], -1), (xs[-1], 1)]:
+            for step in (1, 2):
+                assert sheet.getpixel((x + side * step, y + 1)) == white
+                assert sheet.getpixel((x + side * step, y - 1)) == INK
+        for x in range(xs[1] + 1, xs[2]):
+            assert sheet.getpixel((x, y + 1)) not in BLUE | {white, INK}

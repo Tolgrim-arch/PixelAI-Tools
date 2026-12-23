@@ -3,7 +3,7 @@
 import re
 from PIL import ImageColor
 
-EXPRESSIONS = ("smile", "serious", "surprised", "happy")
+EXPRESSIONS = ("neutral", "smile", "serious", "surprised", "happy")
 
 
 def configure(data, args):
@@ -23,7 +23,7 @@ def configure(data, args):
     iris = args.iris or face.get("iris", "#238aff")
     if not re.fullmatch("#?[0-9a-fA-F]{6}", iris):
         raise ValueError("Use six hexadecimal digits for --iris")
-    expression = args.expression or face.get("expression", "smile")
+    expression = args.expression or face.get("expression", "neutral")
     if expression not in EXPRESSIONS:
         raise ValueError("Unknown anime expression")
     blink = args.blink if args.blink is not None else face.get("blink", False)
@@ -44,7 +44,7 @@ def draw(image, mask, front, lateral, face):
         center = max(left + 3, min(right - 3, center))
     row = top + height // 2 - 1
     if height <= 10:
-        row = top + 1 + (height >= 9)
+        row = top + 2 + (height >= 9)
     lid = (43, 32, 57, 255)
     white = (255, 255, 255, 255)
     iris = ImageColor.getrgb(face["iris"])
@@ -73,29 +73,35 @@ def draw(image, mask, front, lateral, face):
         ):
             continue
         columns = [eye, eye + side]
-        closed = face.get("closed") or expression == "happy"
-        if closed:
-            for i in ((0, 1, 2) if small else (-1, 0, 1, 2)):
-                dot(
-                    eye + i * side,
-                    row
-                    + 2
-                    + (i in ((0, 2) if small else (-1, 2)) and expression == "happy"),
-                    lid,
-                )
+        # Work from the nose outwards. The two inner columns are the iris.
+        # The remaining columns are the whites, shaded under the upper lid.
+        length = 3 if small or (front < 0.87 and side * lateral > 0) else 4
+        if face.get("closed") or expression == "happy":
+            for i in range(length):
+                arc = int(expression == "happy" and i in (0, length - 1))
+                dot(eye + i * side, row + 2 + arc, lid)
             continue
-        for i in ((0, 1, 2) if small else (-1, 0, 1, 2)):
-            dy = -int(expression == "serious" and i == 2)
-            dot(eye + i * side, row + dy, lid)
-            if dy:
-                dot(eye + i * side, row, lid)
-        for j in range(1, 4):
-            if not small:
-                dot(eye - side, row + j, white)
-            dot(eye + side * 2, row + j, lid if j == 1 else white)
-        for j, pair in enumerate(((light, dark), (color, dark), (light, color)), 1):
+        for i in range(length):
+            dot(eye + i * side, row, lid)
+        if expression == "serious":
+            dot(eye + side, row - 1, lid)
+            dot(eye + 2 * side, row - 1, lid)
+        if not small and length == 4 and expression in ("smile", "serious"):
+            dot(eye + 3 * side, row - 1, (81, 58, 83, 255))
+            dot(eye + 4 * side, row, lid)
+        for i in range(2, length):
+            dot(
+                eye + i * side,
+                row + 1,
+                (149, 131, 151, 255) if i == 2 else (82, 64, 83, 255),
+            )
+            dot(eye + i * side, row + 2, white)
+            dot(eye + i * side, row + 3, white)
+        for j, pair in enumerate(((dark, dark), (color, color), (color, light)), 1):
             for x, ink in zip(columns, pair):
                 dot(x, row + j, ink)
+    if expression == "neutral":
+        return
     if front < 0.32:
         return
     if height <= 7:
