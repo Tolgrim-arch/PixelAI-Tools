@@ -127,7 +127,11 @@ def _fill(points, size) -> Mask:
             for x in range(max(0, int(left)), min(size, int(math.ceil(right)))):
                 key = (x, sub // rows)
                 cover[key] = cover.get(key, 0.0) + max(0.0, min(right, x + 1) - max(left, x)) / rows
-    return {key for key, amount in cover.items() if amount >= 0.499}
+    mask = {key for key, amount in cover.items() if amount >= 0.499}
+    # A pixel hanging by a corner turns into a detached dot once the item is outlined.
+    # Thin diagonal parts are made of such pixels, so only stray ones go.
+    stray = {(x, y) for x, y in mask if not any((x + dx, y + dy) in mask for dx, dy in _NEAR)}
+    return mask - stray if len(stray) * 10 <= len(mask) else mask
 
 
 def _stroke(points, widths, size) -> Mask:

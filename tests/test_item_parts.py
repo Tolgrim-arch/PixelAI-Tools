@@ -28,6 +28,12 @@ def test_every_recipe_renders_clean_at_every_size(name, size):
     assert 5 <= len(colors) <= 40
 
 
+def test_a_rotated_blade_tip_stays_attached():
+    frame = run_frames({**item_spec("sword", [], 32)[0], "style": "lineless"})[0][0]
+    filled = {(k % 32, k // 32) for k, pixel in enumerate(frame.pixels) if pixel[3]}
+    assert all(any((x + dx, y + dy) in filled for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) for x, y in filled)
+
+
 def test_recipe_words_are_unique():
     assert len(names_by_word()) == sum(len(recipe["aliases"]) for recipe in recipes().values())
 
