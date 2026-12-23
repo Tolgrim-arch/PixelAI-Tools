@@ -26,3 +26,9 @@ python -m pixelai stack animate --from-manifest compact/rig.json --outline cool 
 ```
 
 Set the top-level outline field in rig.json to neutral, warm, cool or classic for a persistent preference. Older manifests without this field retain classic ink. The CLI override applies to one export and leaves the source rig untouched.
+
+## Anime face options
+
+![Smile, serious, surprised and happy](expressions.png)
+
+Use [the face workflow](../../docs/stack-motion.md#anime-eyes-for-the-compact-mannequin) to set the iris, expression and blink on the rig.

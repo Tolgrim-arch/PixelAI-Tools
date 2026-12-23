@@ -55,3 +55,15 @@ For the stock compact mannequin only, use this frontal idle recipe with 16, 32 o
 ```sh
 pixelai stack animate --preset compact --clip idle --angle 0 --slot 32 --compact-detail --outline cool --scale 1 -o idle32
 ```
+
+## Anime eyes for the compact mannequin
+
+```sh
+pixelai stack animate --preset compact --clip idle --angle 0 --face anime --iris 238aff --blink --outline cool --slot 64 --compact-detail --scale 1 -o hero
+pixelai stack animate --from-manifest hero/rig.json --clip idle --angle 0 --expression serious --iris 9460ed --no-blink --outline cool --slot 32 --compact-detail --scale 1 -o serious
+pixelai stack animate --from-manifest hero/rig.json --clip idle --angle 0 --directions 8 --outline cool -o views
+```
+
+The frontal open eyes each have a two-column, three-row iris and a separate upper lid. The renderer draws them on visible head pixels after fitting the slot. A turn can hide the far eye. For the stock front idle use --compact-detail at 16, 32 or 64. The 16px version uses a broader head and a simplified mouth. For rotations and other motions omit --compact-detail and use the native frame or a 64px slot.
+
+New rigs store the settings under face_mark.anime. Choose smile, serious, surprised or happy (closed eyes). The iris accepts six hexadecimal RGB digits. The optional blink closes the eyes for one frame near 72% of each cycle. Use --no-blink when replaying a short loop. CLI overrides on replay leave the source rig unchanged. Use --face classic to restore the dot eyes. Raw head strips remain blank.
