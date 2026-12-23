@@ -5,13 +5,15 @@ from pixelai.stack_core import VoxelVolume
 from pixelai.stack_mannequin import movement
 from pixelai.stack_rig import RigPartSpec
 
+PORCELAIN = [
+    ImageColor.getcolor("#" + v, "RGBA")
+    for v in ("797789", "a39faf", "c5bfca", "e1dbdc", "f5f0ed", "fffdfa")
+]
+
 
 def compact():
     parts, joints = [], {}
-    palette = [
-        ImageColor.getcolor("#" + v, "RGBA")
-        for v in ("797789", "a39faf", "c5bfca", "e1dbdc", "f5f0ed", "fffdfa")
-    ]
+    palette = PORCELAIN
 
     def add(name, parent, x, z, pivot, radii, axis="pitch", depth=0, lean=0, ratio=1):
         v = VoxelVolume(19, 17, len(radii))

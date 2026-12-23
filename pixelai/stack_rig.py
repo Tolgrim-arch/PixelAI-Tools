@@ -325,6 +325,7 @@ def render_rig_angle_from_manifest(
     outline: Optional[str] = None,
     face=None,
     deferred=None,
+    layers=None,
 ) -> Image.Image:
     """Render all parts of a rig.json into one shared depth-buffered 1x pass before tracing a single outer 1px outline."""
     manifest, base_dir = load_rig_manifest(manifest_path)
@@ -340,7 +341,7 @@ def render_rig_angle_from_manifest(
         size = canvas_size or tuple(manifest["frame_size"])
         if face is None:
             face=manifest.get("face_mark",{}).get("anime")
-        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size, face=face or None,deferred=deferred)
+        frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size, face=face or None,deferred=deferred,layers=layers)
         if style == "ext_outline":
             frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
         if scale > 1:

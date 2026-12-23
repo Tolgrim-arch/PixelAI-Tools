@@ -76,3 +76,15 @@ The frontal iris scales with the shorter cell dimension before GIF enlargement. 
 The renderer draws the eyes on visible head pixels after fitting the slot. A turn can hide the far eye. For the stock front idle use --compact-detail at 16, 32 or 64. The 16px version uses a broader head and a simplified mouth. For rotations and other motions omit --compact-detail and use the native frame or a 64px slot.
 
 New rigs store the settings under face_mark.anime. Choose neutral (default, with the whites toward the outer corners), smile, serious, surprised or happy (closed eyes). The iris accepts six hexadecimal RGB digits. The optional blink closes the eyes for one frame near 72% of each cycle. Use --no-blink when replaying a short loop. CLI overrides on replay leave the source rig unchanged. Use --face classic to restore the dot eyes. Raw head strips remain blank.
+
+## Stable eight-way compact idle
+
+```sh
+pixelai stack animate --preset compact --clip idle --face anime --blink --slot 32 --angle 0 --directions 8 --outline cool --scale 1 -o idle32
+```
+
+The first row of sheet.png should match the same front view exported alone. Inspect all eight rows over a full loop. Check both profiles for one intact iris, both front diagonals for two, and the rear views for none. Check the soles, arm gaps and crown across adjacent frames and at the loop seam.
+
+For compact anime idle slots from 24 to 39 pixels, the renderer collects each part's visible surface before other parts cover it. It aligns small movements, integrates coverage across the cycle and moves the resulting part silhouettes in whole pixels with a common lift for the shoulders, neck and head. The porcelain palette uses screen-space light and contact shadows. Small head turns keep the same eye layout within a view. The blink remains a separate timed event.
+
+This intentionally holds some poses over several ticks. For repainted parts, large changes to the rig, or to retain subpixel motion sampled frame by frame, set the top-level `idle_sampling` field in rig.json to `"raw"`. Other clips, large swings and other slot sizes retain per-frame projection.
