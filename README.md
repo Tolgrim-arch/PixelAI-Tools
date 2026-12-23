@@ -21,6 +21,21 @@
 ## Selected work
 
 <p align="center">
+  <a href="samples/blue-gt-stack/chase.gif"><img src="samples/blue-gt-stack/chase.gif" width="576" alt="A chase camera follows the blue Cobalt GT around a coastal circuit as smoke trails from both rear tires" /></a><br />
+  <strong>Cobalt GT #07 on the coastal circuit</strong> · 64 driving angles, a follow camera and tire smoke<br />
+  <a href="docs/stack-map.md">Test your own sprites on this map</a>
+</p>
+
+<details>
+<summary>Render this lap with PixelAI-Tools</summary>
+
+```sh
+pixelai stack map samples/blue-gt-stack --follow --scale 3 --tire-smoke -o chase.gif
+```
+
+</details>
+
+<p align="center">
   <a href="samples/blue-gt-stack/assembly.gif"><img src="samples/blue-gt-stack/assembly.gif" width="360" alt="Cobalt GT #07 assembles from eight parts and rotates a full 360 degrees" /></a><br />
   <strong>Cobalt GT #07</strong> · Exploded assembly and 360° sprite-stack turntable<br />
   <a href="samples/blue-gt-stack/">Build recipe and 16-direction sheet</a>
