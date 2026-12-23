@@ -108,3 +108,44 @@ class StackMotionTests(unittest.TestCase):
             self.assertEqual(
                 json.loads((root / "animation.json").read_text())["frames"], 12
             )
+
+    def test_compact_face_follows_view(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main(
+                [
+                    "stack",
+                    "animate",
+                    "--preset",
+                    "compact",
+                    "--clip",
+                    "idle",
+                    "--angle",
+                    "0",
+                    "--directions",
+                    "4",
+                    "--frames",
+                    "4",
+                    "-o",
+                    tmp,
+                ]
+            )
+            root = Path(tmp)
+            rig = json.loads((root / "rig.json").read_text())
+            ink = tuple(rig["face_mark"]["color"])
+            with Image.open(root / "sheet.png") as sheet:
+                self.assertEqual(sheet.size, (192, 256))
+                for col in range(4):
+
+                    def pixels(row):
+                        tile = sheet.crop(
+                            (48 * col, 64 * row, 48 * (col + 1), 64 * (row + 1))
+                        )
+                        return sum(
+                            tile.getpixel((x, y)) == ink
+                            for x in range(48)
+                            for y in range(64)
+                        )
+
+                    self.assertEqual(pixels(0), 13)
+                    self.assertEqual(pixels(2), 0)
+                    self.assertGreater(pixels(1), 0)

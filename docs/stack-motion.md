@@ -1,5 +1,7 @@
 # Animate a sprite stack
 
+For a shorter, smiling figure with eight-view exports, use the [compact mannequin](../samples/stack-compact/).
+
 Run these from the repository root with Pillow installed.
 
 ```sh

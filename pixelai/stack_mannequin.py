@@ -99,20 +99,6 @@ def mannequin():
     )
     head.set(4, 8, 3, ramp[5])
     head.set(4, 8, 2, ramp[1])
-    idle = {
-        "spine": [-2, -2, -1, 0, 2, 2, 1, 0],
-        "breath": [0, 0.25, 1, 1.35, 1.2, 0.6, 0.15, 0],
-        "torso": [-4, -3, 0, 2, 1, -1, -3, -4],
-        "neck": [-5, -5, -3, 2, 7, 8, 3, -3],
-        "head": [-3, -4, -3, 0, 2, 1, -1, -2],
-    }
-    walk = {
-        "spine": [9, 6, 0, -6, -9, -6, 0, 6],
-        "breath": [-0.6, -1.2, -0.4, 0] * 2,
-        "torso": [-5, -8, -6, -4] * 2,
-        "neck": [-6, -4, 0, 4, 6, 4, 0, -4],
-        "head": [4, 5, 7, 6] * 2,
-    }
     for side, sign in (("left", 1), ("right", -1)):
         arm, fore, thigh, shin, foot = [
             side + "_" + n for n in ("arm", "forearm", "thigh", "shin", "foot")
@@ -163,6 +149,30 @@ def mannequin():
         )
         limb(foot, shin, sign * 3, 0, 2, [(2, 4), (2, 4), (1.6, 2.5)], depth=1.5)
 
+    return parts, movement(joints)
+
+
+def movement(joints):
+    """Shared articulated cycles for mannequins with matching joint names."""
+    idle = {
+        "spine": [-2, -2, -1, 0, 2, 2, 1, 0],
+        "breath": [0, 0.25, 1, 1.35, 1.2, 0.6, 0.15, 0],
+        "torso": [-4, -3, 0, 2, 1, -1, -3, -4],
+        "neck": [-5, -5, -3, 2, 7, 8, 3, -3],
+        "head": [-3, -4, -3, 0, 2, 1, -1, -2],
+    }
+    walk = {
+        "spine": [9, 6, 0, -6, -9, -6, 0, 6],
+        "breath": [-0.6, -1.2, -0.4, 0] * 2,
+        "torso": [-5, -8, -6, -4] * 2,
+        "neck": [-6, -4, 0, 4, 6, 4, 0, -4],
+        "head": [4, 5, 7, 6] * 2,
+    }
+    for side, sign in (("left", 1), ("right", -1)):
+        arm, fore, thigh, shin, foot = [
+            side + "_" + n for n in ("arm", "forearm", "thigh", "shin", "foot")
+        ]
+
         def phase(keys):
             return keys if sign == 1 else keys[4:] + keys[:4]
 
@@ -176,7 +186,7 @@ def mannequin():
         walk[foot] = phase([-8, -1, 6, 17, 20, 15, 18, 10])
         walk[arm] = phase([-26, -18, -5, 11, 21, 14, -4, -19])
         walk[fore] = phase([9, 12, 18, 24, 30, 24, 16, 10])
-    return parts, dict(
+    return dict(
         joints=joints,
         rounded_voxels=True,
         snap_pivots=["left_foot", "right_foot"],

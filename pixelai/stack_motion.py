@@ -88,6 +88,8 @@ def project(data, base, angles, view, squash, spacing, size):
     paths = chains(data, angles)
     w, h = size
     frame = Image.new("RGBA", size)
+    mark = data.get("face_mark")
+    visible = bytearray(w * h) if mark else None
     depth = [-math.inf] * (w * h)
     c, s = math.cos(math.radians(view)), math.sin(math.radians(view))
     for p in data["parts"]:
@@ -139,7 +141,60 @@ def project(data, base, angles, view, squash, spacing, size):
                     if distance - penalty >= depth[k]:
                         depth[k] = distance - penalty
                         frame.putpixel((u, v), color)
+                        if mark:
+                            visible[k] = p["name"] == mark["part"]
+    if mark:
+        _smile(
+            mark,
+            paths,
+            frame,
+            visible,
+            c,
+            s,
+            h - 1 - data["ground_margin"] * squash,
+            squash,
+            spacing,
+        )
     return frame
+
+
+def _smile(mark, paths, frame, visible, c, s, ground, squash, spacing):
+    """Place a pixel-snapped smile only on visible pixels of the moving head."""
+    w, h = frame.size
+    face_path = paths[mark["part"]]
+    x, y, z = mark["center"]
+    cx, cy, cz = transform(face_path, x, y, z)
+    fx, fy, fz = transform(face_path, x, y + 1, z)
+    lateral = c * (fx - cx) + s * (fy - cy)
+    front = c * (fy - cy) - s * (fx - cx)
+    base_x = w / 2 + c * cx + s * cy
+    base_y = ground + (c * cy - s * cx) * squash - cz * spacing
+    radius = mark["radius"]
+    color = tuple(mark["color"])
+
+    def dot(x, y):
+        if 0 <= x < w and 0 <= y < h and visible[y * w + x]:
+            frame.putpixel((x, y), color)
+
+    # Snap feature clusters together to prevent splitting during pitch.
+    mid = round(base_x + (radius - 1) * lateral - 0.5)
+    row = round(base_y + radius * (front * squash - 0.4 * (fz - cz) * spacing) - 4)
+    for side in (-1, 1):
+        if front - side * lateral * 0.43 < 0.03:
+            continue
+        eye = (
+            mid + side * 3
+            if front > 0.86
+            else round(base_x + (radius - 0.65) * lateral + side * 3 * front - 0.5)
+        )
+        for j in (0, 1):
+            dot(eye, row + j)
+            if front > 0.58:
+                dot(eye - side, row + j)
+    if front > 0.23:
+        half = max(1, round(front * 2))
+        for i in range(-half, half + 1):
+            dot(mid + i, row + 5 - int(abs(i) == half))
 
 
 def animate(args):
@@ -147,6 +202,7 @@ def animate(args):
     from pathlib import Path
     from pixelai.stack_humanoid import courier
     from pixelai.stack_mannequin import mannequin
+    from pixelai.stack_compact import compact
     from pixelai.stack_rig import (
         export_articulated_rig,
         load_rig_manifest,
@@ -162,7 +218,11 @@ def animate(args):
             raise SystemExit(
                 "Existing rig.json: use --from-manifest or a fresh output directory"
             )
-        parts, motion = mannequin() if args.preset == "mannequin" else courier()
+        parts, motion = {
+            "compact": compact,
+            "mannequin": mannequin,
+            "humanoid": courier,
+        }[args.preset]()
         if args.clip not in motion["clips"]:
             raise SystemExit("Choose walk or idle for humanoid")
         path = export_articulated_rig(args.preset, parts, str(out), motion=motion)[
