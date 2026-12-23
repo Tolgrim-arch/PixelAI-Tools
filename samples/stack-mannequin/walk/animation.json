@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "rig_json": "../rig.json",
+  "clip": "walk",
+  "frames": 12,
+  "angles": [
+    30.0,
+    75.0,
+    120.0,
+    165.0,
+    210.0,
+    255.0,
+    300.0,
+    345.0
+  ],
+  "frame_size": [
+    52,
+    72
+  ],
+  "anchor": [
+    26,
+    56
+  ],
+  "duration_ms": 60,
+  "sheet": "sheet.png",
+  "gif": "preview.gif"
+}
