@@ -10,6 +10,21 @@ Use `pixelai stack` whenever the user asks for:
 - Multi-directional spritesheets (8, 16, or 32 angles) ready for game engines or commercial asset packs (e.g., itch.io).
 - A voxel slice strip PNG + normal map + emissive mask + interactive HTML5 turntable viewer.
 
+## Choosing a one-pixel outline for any stack
+
+Use `--outline neutral` for local shading, `--outline warm` for a warmer edge, or `--outline cool` for cooler shadows. Each samples the darkest touching surface after projection and before integer zoom. Inspect the silhouette at 1× on light and dark backgrounds. Use `classic` for fixed dark ink. Choose one tone or use `--lineless` alone on carve, bake or rig.
+
+```sh
+pixelai stack ortho car -o views.png --width 16 --depth 24 --height 12 --scale 2
+pixelai stack carve views.png -o layers.png --slices 12 --dark-thresh 0 --outline warm --preview check.png --bake warm.png
+pixelai stack bake layers.png --slices 12 --outline cool -o cool.png --gif cool.gif --meta cool.json
+pixelai stack rig chest -o chest --outline neutral --bake chest.png
+pixelai stack rig --from-manifest chest/rig.json --outline warm --gif chest-warm.gif
+pixelai stack animate --preset compact -o hero --outline cool
+```
+
+These options affect rendered PNGs, diagnostic rotations and GIFs. Raw strips, material maps and the separate HTML viewers stay unchanged. Pass the tone again when baking a raw strip. New rigs created with `stack rig` save the choice in rig.json. Overrides on existing rigs and animation exports apply to that export only. Without a choice the renderer uses the manifest setting or falls back to classic.
+
 ## End-to-End Agent Workflow
 
 ### 1. Obtain or Generate a 4-View Orthographic Sheet
