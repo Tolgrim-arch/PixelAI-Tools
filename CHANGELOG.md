@@ -5,6 +5,7 @@
 - New shading engine for any subject (`form_shading.py`): tones follow the silhouette, the local color dominates, shadows are muted.
 - `shaded_parts` op: describe a character, creature, plant or object as parts and the engine lights it. `pixelai new` starts there when nothing else matches.
 - `form_shade` post op: lights a drawing made of flat colors with any other ops.
+- `texture` on parts and on `form_shade` colors: brick, stone, planks, shingles, weave, bark, scales, fur and leaves, drawn with the tones of the shaded form.
 - 35 editable item recipes and `pixelai items`.
 - Neutral, warm and cool external outlines for every sprite (`"outline"`, `render --outline`), shared with sprite stacks.
 - `pixelai new` uses recipes instead of `item_rig` for items, and lists the request words it did not draw.

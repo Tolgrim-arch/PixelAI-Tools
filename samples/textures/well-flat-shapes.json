@@ -1,0 +1,93 @@
+{
+ "width": 48,
+ "height": 48,
+ "fresh": true,
+ "palette": "cozy24",
+ "style": "ext_outline",
+ "outline": "neutral",
+ "auto_pad": false,
+ "ops": [
+  {
+   "op": "rect",
+   "x": 10,
+   "y": 14,
+   "w": 3,
+   "h": 16,
+   "color": "#8a5c3a",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 35,
+   "y": 14,
+   "w": 3,
+   "h": 16,
+   "color": "#8a5c3a",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 13,
+   "y": 18,
+   "w": 22,
+   "h": 12,
+   "color": "#33404f",
+   "fill": true
+  },
+  {
+   "op": "polygon",
+   "points": [
+    [
+     4,
+     16
+    ],
+    [
+     24,
+     2
+    ],
+    [
+     43,
+     16
+    ]
+   ],
+   "color": "#b0503f",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 7,
+   "y": 29,
+   "w": 34,
+   "h": 16,
+   "color": "#8d8b93",
+   "fill": true
+  },
+  {
+   "op": "rect",
+   "x": 5,
+   "y": 27,
+   "w": 38,
+   "h": 4,
+   "color": "#a9a6ae",
+   "fill": true
+  }
+ ],
+ "post": [
+  {
+   "op": "form_shade",
+   "finish": "matte",
+   "colors": {
+    "#8d8b93": {
+     "texture": "stone",
+     "form": "cylinder"
+    },
+    "#b0503f": {
+     "texture": "shingles"
+    },
+    "#33404f": {
+     "form": "flat"
+    }
+   }
+  }
+ ]
+}

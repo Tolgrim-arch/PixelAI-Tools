@@ -42,6 +42,10 @@
 
 Describe shapes and flat colors; the engine places shadows, lights and the outline. The last two sprites are plain rectangles, circles and polygons with one `form_shade` step added. See [shading](docs/shading.md).
 
+<p align="center"><img src="samples/textures/sheet.png" width="720" alt="Cottage, tower, well, basket, tree, log, bear and dragon with stone, shingle, weave, leaf, bark, fur and scale textures" /></p>
+
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur or leaves. The texture reuses the tones of the shaded form, so it adds no colors.
+
 ## Inventory items
 
 <p align="center"><img src="samples/items/warm-light.png" width="720" alt="Thirty-five pixel art inventory items with warm light, cool shadows and local-color outlines" /></p>

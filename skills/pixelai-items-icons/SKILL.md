@@ -39,6 +39,7 @@ from back to front. Full field list: `pixelai guide --op shaded_parts`.
 
 - Two or three big parts give the silhouette. Check it before adding trims.
 - `form` sets the volume and `finish` the material response. Use mid-tone colors.
+- `texture` (`planks`, `weave`, `stone`, `scales`, `fur`...) draws the surface of a big part from 24px up. See [shading](../../docs/shading.md#textures).
 - `tone` marks (-2..2, usually with `on`) add seams, folds and facets. A few are enough.
 - Never draw a dark line between parts: contact shadows already separate them.
 

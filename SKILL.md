@@ -16,7 +16,8 @@ pixelai check potion/spec.json          # validate, render and build review.png
 the subject as parts). Open the review image and iterate with `check`. Full route and
 which rules apply to each: [agent quickstart](docs/agent-quickstart.md).
 `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look. Do not place shadows and
-highlights by hand: the engine does it for any subject ([shading](docs/shading.md)). For inventory
+highlights by hand: the engine does it for any subject ([shading](docs/shading.md)). For brick, stone, planks,
+shingles, weave, bark, scales, fur or leaves set `"texture"` on the part instead of drawing the marks. For inventory
 items see the [items skill](skills/pixelai-items-icons/SKILL.md).
 The sections below are for animations, tiles, buildings and managed production.
 

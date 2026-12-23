@@ -58,6 +58,34 @@ A complete spec with parts:
 | Wall, door, crate, plate | `bevel` | `satin` |
 | Eyes, lettering, flames, emblems | `flat` with `"cast": false` | |
 
+## Textures
+
+Add `"texture"` to a part, or to a color in `form_shade`:
+
+```json
+{"shape": "rect", "x": 6, "y": 16, "w": 20, "h": 14, "color": "#c9a77c", "form": "bevel", "texture": "stone"}
+{"op": "form_shade", "colors": {"#b0503f": {"texture": "shingles"}}}
+```
+
+![Textured subjects](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/textures/sheet.png)
+
+| `texture` | Use it for | Best `form` |
+| --- | --- | --- |
+| `brick`, `stone` | Walls, towers, wells, chimneys | `bevel` when flat, `cylinder` when round |
+| `planks` | Doors, crates, floors, carts | `bevel` |
+| `shingles` | Roofs | `round` with `matte` |
+| `weave` | Baskets, wicker, straw hats | `round` with `matte` |
+| `bark` | Trunks, logs, stumps | `cylinder` |
+| `scales` | Fish, dragons, snakes | `round` |
+| `fur` | Animals, beards, thatch | `round` with `matte` |
+| `leaves` | Tree crowns, bushes, hedges | `round` with `matte` |
+
+- To tune one, use `{"kind": "stone", "scale": 1.5, "angle": 0, "seed": 3}`. `scale` (0.5 to 4) sizes the blocks and `seed` gives another layout.
+- `planks` and `bark` run upright. Use `"angle": 90` for level boards or a fallen log.
+- Texture only the one or two largest parts. Faces, trims and small props read better plain.
+- Under 24px the texture is ignored, because it would only add noise.
+- Complete specs: `samples/textures/`.
+
 ## Getting a good result
 
 - One part per volume: head, torso, each arm, each wing. A single blob gets a single light.
