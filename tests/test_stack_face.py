@@ -29,7 +29,7 @@ def test_face_native_slots_and_blink(tmp_path):
         "8",
         "--compact-detail",
     ]
-    for size in (16, 32, 64):
+    for size, width, height in ((16, 1, 1), (32, 1, 2), (64, 3, 4)):
         source = (
             ["--preset", "compact", "--face", "anime", "--blink"]
             if size == 16
@@ -39,20 +39,22 @@ def test_face_native_slots_and_blink(tmp_path):
         with Image.open(tmp_path / "sheet.png") as sheet:
             for i in range(8):
                 tile = sheet.crop((size * i, 0, size * (i + 1), size))
-                eyes = pixels(tile, BLUE)
+                pupils = pixels(tile, {(0, 0, 0, 255)})
+                eyes = pixels(tile, BLUE) | pupils
                 if i == 5:
                     assert not eyes
                     continue
-                assert len(eyes) == 12
                 xs = sorted({x for x, y in eyes})
                 top = min(y for x, y in eyes)
-                assert (
-                    len(xs) == 4
-                    and xs[1] == xs[0] + 1
-                    and xs[3] == xs[2] + 1
-                    and xs[2] > xs[1] + 1
-                )
-                assert eyes == {(x, y) for x in xs for y in range(top, top + 3)}
+                assert len(xs) == 2 * width
+                assert xs[width] > xs[width - 1] + 1
+                assert eyes == {(x, y) for x in xs for y in range(top, top + height)}
+                if size == 64:
+                    assert pupils == {
+                        (x, y) for x in (xs[1], xs[4]) for y in (top + 1, top + 2)
+                    }
+                else:
+                    assert not pupils
                 assert all(tile.getpixel((x, top - 1)) == INK for x in xs)
 
 

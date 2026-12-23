@@ -38,19 +38,42 @@ def draw(image, mask, front, lateral, face):
     width = right - left
     height = bottom - top
     mid = (left + right) // 2
-    small = width <= 10
+    # Select by final cell, never by a changing head silhouette or GIF zoom.
+    size = min(image.size)
+    tiny = size < 24
+    small = size < 40
     center = mid + round(lateral * (width * 0.36))
-    if front >= 0.87:
-        center = max(left + 3, min(right - 3, center))
     row = top + height // 2 - 1
-    if height <= 10:
-        row = top + 2 + (height >= 9)
     lid = (43, 32, 57, 255)
     white = (255, 255, 255, 255)
     iris = ImageColor.getrgb(face["iris"])
     dark = tuple(round(c * 0.47) for c in iris) + (255,)
     light = tuple(round(c + (255 - c) * 0.45) for c in iris) + (255,)
     color = iris + (255,)
+
+    if tiny:
+        pattern = ((color,),)
+    elif small:
+        pattern = ((dark,), (color,))
+    elif size < 56:
+        pattern = ((dark, dark), (color, color), (color, light))
+    else:
+        black = (0, 0, 0, 255)
+        pattern = (
+            (dark, dark, dark),
+            (color, black, light),
+            (color, black, color),
+            (color, light, color),
+        )
+    iris_width = len(pattern[0])
+    iris_height = len(pattern)
+    if front >= 0.87:
+        margin = (1 if small else 2) + iris_width + 1
+        center = max(left + margin, min(right - margin, center))
+    if small:
+        row = top + (height - iris_height) // 2
+    elif iris_height == 4:
+        row -= 1
 
     def dot(x, y, ink):
         if left <= x < right and top <= y < bottom and mask.getpixel((x, y)):
@@ -69,37 +92,32 @@ def draw(image, mask, front, lateral, face):
         if (
             front < 0.87
             and side * lateral > 0
-            and (eye + side < left or eye + side >= right)
+            and not left <= eye + (iris_width - 1) * side < right
         ):
             continue
-        columns = [eye, eye + side]
-        # Work from the nose outwards. The two inner columns are the iris.
-        # The remaining columns are the whites, shaded under the upper lid.
-        length = 3 if small or (front < 0.87 and side * lateral > 0) else 4
+        # Narrow the whites first when the far eye turns away.
+        far = front < 0.87 and side * lateral > 0
+        length = iris_width + (1 if small or far else 2)
         if face.get("closed") or expression == "happy":
             for i in range(length):
-                arc = int(expression == "happy" and i in (0, length - 1))
-                dot(eye + i * side, row + 2 + arc, lid)
+                arc = int(expression == "happy" and i in (0, length - 1) and length > 2)
+                dot(eye + i * side, row + (iris_height + 1) // 2 + arc, lid)
             continue
         for i in range(length):
             dot(eye + i * side, row, lid)
         if expression == "serious":
-            dot(eye + side, row - 1, lid)
-            dot(eye + 2 * side, row - 1, lid)
-        if not small and length == 4 and expression in ("smile", "serious"):
-            dot(eye + 3 * side, row - 1, (81, 58, 83, 255))
-            dot(eye + 4 * side, row, lid)
-        for i in range(2, length):
-            dot(
-                eye + i * side,
-                row + 1,
-                (149, 131, 151, 255) if i == 2 else (82, 64, 83, 255),
-            )
-            dot(eye + i * side, row + 2, white)
-            dot(eye + i * side, row + 3, white)
-        for j, pair in enumerate(((dark, dark), (color, color), (color, light)), 1):
-            for x, ink in zip(columns, pair):
-                dot(x, row + j, ink)
+            for i in range(1, min(3, length)):
+                dot(eye + i * side, row - 1, lid)
+        if iris_width == 2 and not far and expression in ("smile", "serious"):
+            dot(eye + (length - 1) * side, row - 1, (81, 58, 83, 255))
+            dot(eye + length * side, row, lid)
+        for i in range(iris_width, length):
+            for j in range(1, iris_height + 1):
+                shade = (149, 131, 151, 255) if i == iris_width else (82, 64, 83, 255)
+                dot(eye + i * side, row + j, shade if j == 1 and not small else white)
+        for j, stripe in enumerate(pattern, 1):
+            for i, ink in enumerate(stripe):
+                dot(eye + i * side, row + j, ink)
     if expression == "neutral":
         return
     if front < 0.32:
@@ -108,10 +126,10 @@ def draw(image, mask, front, lateral, face):
         dot(center - 1, bottom - 2, lid)
         dot(center, bottom - 2 if expression != "surprised" else bottom - 1, lid)
         return
-    y = min(bottom - (1 if height <= 8 else 2), row + 6)
-    if y <= row + 3:
+    y = min(bottom - (1 if height <= 8 else 2), row + iris_height + 3)
+    if y <= row + iris_height:
         return
-    if expression == "happy" and y > row + 4:
+    if expression == "happy" and y > row + iris_height + 1:
         for dx in (-1, 0, 1):
             dot(center + dx, y - 1, lid)
         dot(center, y, lid)
@@ -123,6 +141,9 @@ def draw(image, mask, front, lateral, face):
         for dx in (-1, 0, 1):
             dot(
                 center + dx,
-                y - int(dx != 0 and expression != "serious" and y > row + 4),
+                y
+                - int(
+                    dx != 0 and expression != "serious" and y > row + iris_height + 1
+                ),
                 lid,
             )
