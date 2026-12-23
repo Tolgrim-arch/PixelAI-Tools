@@ -80,13 +80,15 @@ Add `"texture"` to a part, or to a color in `form_shade`:
 | `bark` | Trunks, logs, stumps | `cylinder` |
 | `scales` | Fish, dragons, snakes | `round` |
 | `fur` | Animals, beards, thatch | `round` with `matte` |
-| `leaves` | Tree crowns, bushes, hedges | `round` with `matte` |
+| `leaves` | Tree crowns, bushes, ivy walls | `round`; `bevel` for a wall |
+| `grass` | Moss, turf roofs, mounds | `round`; `cylinder` for a ledge |
 
 - To tune one, use `{"kind": "stone", "scale": 1.5, "angle": 0, "seed": 3}`. `scale` (0.5 to 4) sizes the blocks and `seed` gives another layout.
 - On a `cylinder` the texture follows the axis, so a fallen log needs no angle. On other forms `planks` and `bark` run upright: use `"angle": 90` for level boards.
 - Blocks shrink toward the rim of `round` and `cylinder` parts. Choose the form that matches the volume: `cylinder` for a round tower, `bevel` for a flat wall.
 - Texture every large part made of one of these materials. A plain stone wall or coat looks like plastic. Keep faces, trims and small props plain, so the eye can rest.
-- `shingles`, `fur` and `leaves` also break the edge of the silhouette.
+- `shingles` and `fur` break the edge of the silhouette. `leaves` and `grass` are woven from whole blades, spill a pixel past the part and
+  use five tones; their `color` is the sunlit one. For a whole plant or a tile use [greenery](greenery.md).
 - Each textured part uses up to nine tones, plus nine of a second shade for some of its blocks.
 - Under 24px the texture is ignored, because it would only add noise.
 - Complete specs: `samples/textures/`.

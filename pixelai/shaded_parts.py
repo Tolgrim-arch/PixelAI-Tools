@@ -12,7 +12,7 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, paint, paint_textured, ramp_for, shade_mask
+from pixelai.form_shading import FINISHES, FORMS, _NEAR, Mask, is_leafy, leafy_mask, leafy_ramp, paint, paint_textured, ramp_for, shade_mask
 from pixelai.textures import apply_texture, check_texture, roughen
 from pixelai.tone_ramp import LEVELS, LIGHTS
 
@@ -238,7 +238,11 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         form = part.get("form", "round")
         axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
         surface = {"form": form, "axis": axis, "angle": float(op.get("angle", 0))}
-        if part.get("texture") and mask:
+        leafy = is_leafy(part.get("texture"), size)
+        if leafy and mask and not part.get("cut"):
+            leaves = leafy_mask(mask, size, part["texture"], form, axis, fray=0.0 if "on" in part else 0.8)
+            mask = set(leaves)
+        elif part.get("texture") and mask:
             mask = roughen(mask, size, part["texture"], **surface)
         if part.get("id"):
             masks[part["id"]] = mask
@@ -257,8 +261,10 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         base = parse_color(part["color"], colors)
         ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
         finish = part.get("finish", "satin")
-        tones = shade_mask(mask, size, form, finish, axis)
-        if part.get("texture"):
+        if leafy:
+            ramps[index] = leafy_ramp(base, op.get("light", "warm"))
+        tones = leaves if leafy else shade_mask(mask, size, form, finish, axis)
+        if part.get("texture") and not leafy:
             tones, marks[index] = apply_texture(tones, size, part["texture"], **surface)
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))

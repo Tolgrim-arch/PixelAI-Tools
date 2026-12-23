@@ -165,7 +165,7 @@ def draw_nature_rig(
         leafstudy.draw_leafstudy(canvas, x, y, palette, op, frame)
         return
     if kind in ("bush", "grass"):
-        (undergrowth.draw_bush if kind == "bush" else undergrowth.draw_grass)(canvas, x, y, palette, op, frame)
+        undergrowth.draw_undergrowth(canvas, x, y, palette, {**op, "kind": kind}, frame)
         return
 
     w = int(op.get("w", 32 if kind == "tree" else 24))

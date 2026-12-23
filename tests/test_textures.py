@@ -8,7 +8,7 @@ import pytest
 from pixelai.color import parse_color
 from pixelai.form_shading import shade_mask
 from pixelai.runner import run_frames
-from pixelai.textures import ALIASES, MIN_SIZE, TEXTURES, apply_texture, check_texture, roughen, textured_tone
+from pixelai.textures import ALIASES, MIN_SIZE, LEAFY, TEXTURES, apply_texture, check_texture, roughen, textured_tone
 from pixelai.tone_ramp import TEXTURE_TONES, texture_ramp
 
 SAMPLES = sorted((Path(__file__).parent.parent / "samples" / "textures").glob("*.json"))
@@ -82,7 +82,7 @@ def test_a_contact_shadow_dims_blocks_without_erasing_them():
     assert sum(sum(dim.get_pixel(*key)[:3]) for key in inside) < sum(sum(lit.get_pixel(*key)[:3]) for key in inside)
 
 
-@pytest.mark.parametrize("kind", ("leaves", "fur", "shingles"))
+@pytest.mark.parametrize("kind", ("fur", "shingles"))
 def test_soft_materials_break_the_silhouette_and_stay_in_one_piece(kind):
     mask = _box(48)
     rough = roughen(mask, 48, kind)
@@ -105,7 +105,7 @@ def test_small_sprites_stay_plain():
 def test_options_change_the_layout_and_words_have_synonyms():
     looks = [_part({"kind": "stone", **extra}, 64).pixels for extra in ({}, {"seed": 4}, {"scale": 2}, {"angle": 90})]
     assert len({tuple(look) for look in looks}) == 4
-    assert all(check_texture(word)["kind"] in TEXTURES for word in ALIASES)
+    assert all(check_texture(word)["kind"] in (*TEXTURES, *LEAFY) for word in ALIASES)
 
 
 @pytest.mark.parametrize("texture,message", [

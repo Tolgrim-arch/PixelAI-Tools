@@ -1,0 +1,17 @@
+{
+  "width": 32,
+  "height": 32,
+  "fresh": true,
+  "palette": "cozy24",
+  "style": "ext_outline",
+  "outline": "neutral",
+  "auto_pad": false,
+  "ops": [
+    {
+      "op": "greenery",
+      "kind": "ball",
+      "light": "warm",
+      "seed": 0
+    }
+  ]
+}

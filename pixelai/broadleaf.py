@@ -1,11 +1,12 @@
-"""Native-resolution broadleaf trees (oak, fruit) using the band + leaf-stamp method from leafstudy rows 2-3."""
+"""Native-resolution broadleaf trees (oak, fruit, sakura): branch-led masses covered with leaf clusters."""
 
 import random
 from typing import Any
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, brighten, darken, parse_color
 from pixelai import foliage as fo
-from pixelai import leafstudy as ls
+from pixelai.greenery import GREEN, foliage_ramp
+from pixelai.leafwork import blade_for, clumps, puff_mass
 
 
 SAKURA_BANDS = ("#ffe1ed", "#f6a9c7", "#dc6c9f", "#923f76")
@@ -65,33 +66,19 @@ def _draw_sakura(
     trunk_top = int(h * 0.48)
     fo.draw_trunk(local, rng, cx, trunk_top, foot, max(4, w // 10), bark)
     branch_col = bark[2]
+    unit = w / 64  # the layout below is authored on a 64px canvas
     for pts in (
-        ((cx, trunk_top + 12), (cx - 10 + sway, trunk_top - 2), (cx - 18 + sway, trunk_top - 8)),
-        ((cx, trunk_top + 8), (cx + 9 + sway, trunk_top - 5), (cx + 19 + sway, trunk_top - 10)),
-        ((cx - 4, trunk_top + 4), (cx - 3 + sway, trunk_top - 10), (cx - 8 + sway, trunk_top - 17)),
+        ((0, 12), (-10, -2), (-18, -8)), ((0, 8), (9, -5), (19, -10)), ((-4, 4), (-3, -10), (-8, -17)),
     ):
-        local.draw_line(*pts[0], *pts[1], branch_col)
-        local.draw_line(*pts[1], *pts[2], branch_col)
+        spots = [(cx + round(a * unit) + (sway if b < 0 else 0), trunk_top + round(b * unit)) for a, b in pts]
+        local.draw_line(*spots[0], *spots[1], branch_col)
+        local.draw_line(*spots[1], *spots[2], branch_col)
 
-    # Five airy blossom masses with gaps between them; each gets petal highlights.
-    clusters = (
-        (cx - 18 + sway, int(h * .29), 7, 5),
-        (cx - 7 + sway, int(h * .20), 8, 5),
-        (cx + 7 + sway, int(h * .23), 8, 6),
-        (cx + 18 + sway, int(h * .34), 7, 5),
-        (cx - 1 + sway, int(h * .36), 9, 5),
-    )
-    for i, (px, py, rx, ry) in enumerate(clusters):
-        local.draw_ellipse(px, py + 1, rx, ry, blossom[2], filled=True)
-        local.draw_ellipse(px, py, max(2, rx - 1), max(2, ry - 1), blossom[1], filled=True)
-        for j in range(4):
-            bx = px + rng.randint(-rx + 2, rx - 2)
-            by = py + rng.randint(-ry + 1, ry - 1)
-            if ((bx - px) / max(1, rx)) ** 2 + ((by - py) / max(1, ry)) ** 2 <= 1:
-                local.set_pixel(bx, by, blossom[0])
-        local.set_pixel(px + (i % 3) - 1, py, blossom[0])
-        # Dark pink one-pixel calyxes make the masses read as blossoms, not foliage.
-        local.set_pixel(px, py + min(ry, 2), blossom[2])
+    # Five airy blossom masses with gaps between them, each with its own light.
+    puffs = [(cx + a * unit + sway + 0.5, h * b + 0.5, rx * unit, ry * unit)
+             for a, b, rx, ry in ((-18, .29, 7, 5), (-7, .20, 8, 5), (7, .23, 8, 6), (18, .34, 7, 5), (-1, .36, 9, 5))]
+    for (px, py), tone in _leafy_crown(puffs, w, int(op.get("seed", 29))).items():
+        local.set_pixel(px, py, blossom[3 - min(3, tone)])
 
     local.mark_no_outline = True
     for i in range(max(3, w // 18)):
@@ -102,9 +89,8 @@ def _draw_sakura(
     local.mark_no_outline = False
 
 
-def _crown_bands(cx: int, cy: int, rx: int, ry: int, rng: random.Random) -> dict[tuple[int, int], int]:
-    """Build multi-lobe crown with flat 4-band shading (0=light, 1=base, 2=shade, 3=deep) like leafstudy rows 2-3."""
-    # Offset branch crowns leave deep sky notches between the lower boughs.
+def _crown_puffs(cx: int, cy: int, rx: int, ry: int, rng: random.Random) -> list[tuple[float, float, float, float]]:
+    """Offset branch crowns, back to front; they leave deep sky notches between the lower boughs."""
     handed = rng.choice((-1, 1))
     lobes = (
         (cx - int(rx * .45), cy + int(ry * .22), int(rx * .40)),
@@ -114,18 +100,23 @@ def _crown_bands(cx: int, cy: int, rx: int, ry: int, rng: random.Random) -> dict
         (cx + int(rx * .46), cy - int(ry * .08), int(rx * .39)),
         (cx - handed * int(rx * .14), cy + int(ry * .04), int(rx * .42)),
     )
-    bands: dict[tuple[int, int], int] = {}
-    # Paint back-to-front / bottom-to-top so upper-left lobes overlap cleanly
+    puffs = []
     for lx, ly, lr in lobes:
         lx += rng.randint(-max(1, rx // 9), max(1, rx // 9))
         ly += rng.randint(-max(1, ry // 8), max(1, ry // 8))
-        lr = max(2, lr + rng.randint(-max(1, rx // 12), max(1, rx // 12)))
-        disc = ls._disc_bands(lx, ly, lr, ls._L2, (-0.17, -0.2, 0.88), (-0.2, -0.2, 1.0))
-        for p, b in disc.items():
-            # Keep brighter band if already covered by an upper lobe, or overwrite from upper lobes
-            if p not in bands or b < bands[p]:
-                bands[p] = b
-    return bands
+        lr = max(2, lr + rng.randint(-max(1, rx // 12), max(1, rx // 12))) + 0.5
+        puffs.append((lx + 0.5, ly + 0.5, lr, lr))
+    return puffs
+
+
+def _leafy_crown(puffs, size: int, seed: int) -> dict[tuple[int, int], int]:
+    """Weave leaf clusters over the masses: each one lit from above, the whole crown darker below."""
+    mask, local = puff_mass(puffs)
+    top, bottom = min(y for _, y in mask), max(y for _, y in mask) + 1
+
+    def light(x, y):
+        return max(0.8, 3.5 - 2.3 * (y - top) / (bottom - top) + 1.1 * local(x, y))
+    return clumps(mask, light, blade_for("leaves", size, 0.8), seed=seed, glow=size >= 64)
 
 
 def draw_broadleaf(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0) -> None:
@@ -136,12 +127,14 @@ def draw_broadleaf(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op:
     if raw_bands is None and isinstance(op.get("ramp"), (list, tuple)) and len(op["ramp"]) >= 4:
         r = op["ramp"]
         raw_bands = [r[-2], r[-3], r[1], r[0]] if len(r) >= 6 else [r[3], r[2], r[1], r[0]]
-    default_bands = SAKURA_BANDS if variant == "sakura" else ls.BAND
-    if not raw_bands and "color" in op:
-        base = parse_color(op["color"], palette)
-        colors = [brighten(base, 1.3), base, darken(base, .72), darken(base, .47)]
+    if raw_bands is None and variant == "sakura" and "color" not in op:
+        raw_bands = SAKURA_BANDS
+    if raw_bands:
+        colors = [parse_color(c, palette) for c in raw_bands]
+        sunlit = colors[0]
     else:
-        colors = [parse_color(c, palette) for c in (raw_bands or default_bands)]
+        *shades, sunlit = foliage_ramp(parse_color(op.get("color", GREEN), palette), op.get("light", "warm"))
+        colors = shades[::-1]
     bark = fo.get_bark(op, palette)
     seed = int(op.get("seed", 11 if variant == "oak" else 17))
     rng = random.Random(seed)
@@ -166,20 +159,20 @@ def draw_broadleaf(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op:
     rx, ry = int(w * 0.36), int(h * 0.28)
     cy = max(ry + 4, int(h * 0.38))
     if graph is not None:
-        from pixelai.growth import crown_bands, draw_growth_trunk
+        from pixelai.growth import crown_puffs, draw_growth_trunk
         draw_growth_trunk(local, graph, bark)
         if op.get("trunk_only", False):
             from pixelai.filters import _transform_attachment_points
             canvas.blit(local, x, y)
             canvas.attachments.extend(_transform_attachment_points(local.attachments, dx=x, dy=y))
             return
-        bands = crown_bands(graph, w, h, seed, off)
+        puffs = crown_puffs(graph, w, h, seed, off)
     else:
         fo.draw_broadleaf_trunk(local, random.Random(seed ^ 0xACE), cx, cy, rx, ry, foot, bark)
-        bands = _crown_bands(cx + off, cy, rx, ry, rng)
-    stamped = ls._stamp(rng, bands, cx + off, cy, reach=max(4, round(9 * w / 128)), fringe=0.30, long_from=None, step=(7, 6))
+        puffs = _crown_puffs(cx + off, cy, rx, ry, rng)
+    stamped = _leafy_crown(puffs, w, seed)
     if graph is not None:
-        stamped = {point: tone for point, tone in stamped.items() if 2 <= point[0] < w-2 and 2 <= point[1] < h-2}
+        stamped = {point: tone for point, tone in stamped.items() if 2 <= point[0] < w-2 and 2 <= point[1] < h-7}
     for (px, py) in stamped:  # crown cast shadow on the trunk
         for d in (1, 2, 3, 4):
             q = (px, py + d)
@@ -187,7 +180,7 @@ def draw_broadleaf(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op:
                 local.set_pixel(q[0], q[1], bark[0])
     for (px, py), b in stamped.items():
         if 0 <= px < w and 0 <= py < h:
-            local.set_pixel(px, py, colors[b])
+            local.set_pixel(px, py, sunlit if b > 3 else colors[3 - b])
 
     if variant == "fruit":
         accent = parse_color(op.get("accent_color", "#d94e41"), palette)

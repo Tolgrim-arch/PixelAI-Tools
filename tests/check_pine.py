@@ -22,9 +22,9 @@ def main() -> None:
     conifer.draw_pine(b, 0, 0, palette, {"seed": 3})
     assert a.pixels == b.pixels, "pine must be deterministic per seed"
     for name, fn, op in (
-        ("bush", undergrowth.draw_bush, {}),
-        ("patch", undergrowth.draw_grass, {"variant": "patch"}),
-        ("tuft", undergrowth.draw_grass, {"variant": "tuft"}),
+        ("bush", undergrowth.draw_undergrowth, {"kind": "bush"}),
+        ("patch", undergrowth.draw_undergrowth, {"kind": "grass", "variant": "patch"}),
+        ("tuft", undergrowth.draw_undergrowth, {"kind": "grass", "variant": "tuft"}),
     ):
         c = Canvas(64, 52)
         fn(c, 0, 0, palette, op)
