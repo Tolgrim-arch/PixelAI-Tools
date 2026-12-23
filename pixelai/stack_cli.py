@@ -325,6 +325,9 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         ),
     )
     stack_sub = p_stack.add_subparsers(dest="stack_action", required=True)
+    from pixelai import stack_map
+
+    stack_map.register(stack_sub, p_stack)
 
     # pixelai stack ortho
     p_ortho = stack_sub.add_parser(
