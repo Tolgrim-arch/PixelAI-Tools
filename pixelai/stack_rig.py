@@ -322,6 +322,7 @@ def render_rig_angle_from_manifest(
     scale: int = 1,
     style: str = "ext_outline",
     canvas_size: Optional[Tuple[int, int]] = None,
+    outline: Optional[str] = None,
 ) -> Image.Image:
     """Render all parts of a rig.json into one shared depth-buffered 1x pass before tracing a single outer 1px outline."""
     manifest, base_dir = load_rig_manifest(manifest_path)
@@ -330,13 +331,14 @@ def render_rig_angle_from_manifest(
         raise ValueError("Rig manifest contains no parts.")
 
     overrides = part_angles or {}
+    tone = outline if outline is not None else manifest.get("outline", "classic")
     if "joints" in manifest:
         from pixelai.stack_motion import project
 
         size = canvas_size or tuple(manifest["frame_size"])
         frame = project(manifest, base_dir, overrides, angle_deg, squash, spacing, size)
         if style == "ext_outline":
-            frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR)
+            frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
         if scale > 1:
             frame = frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST)
         return frame
@@ -410,7 +412,7 @@ def render_rig_angle_from_manifest(
     frame.putdata(color_buf)
 
     if style == "ext_outline":
-        frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR)
+        frame = _apply_external_outline(frame, outline_color=DEFAULT_OUTLINE_COLOR, tone=tone)
 
     if scale > 1:
         frame = frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST)

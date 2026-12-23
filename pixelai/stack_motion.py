@@ -230,6 +230,7 @@ def animate(args):
         ]
     try:
         data, _ = load_rig_manifest(path)
+        tone = args.outline or data.get("outline", "classic")
         timing = data.get("timing", {}).get(args.clip, {})
         if args.frames is None:
             args.frames = timing.get("frames", 8)
@@ -252,7 +253,7 @@ def animate(args):
         preview = []
         for row, view in enumerate(views):
             for col, angles in enumerate(poses):
-                frame = render_rig_angle_from_manifest(path, view, angles)
+                frame = render_rig_angle_from_manifest(path, view, angles, outline=tone)
                 sheet.paste(frame, (col * w, row * h))
                 if row == 0:
                     preview.append(
@@ -292,6 +293,8 @@ def animate(args):
         sheet="sheet.png",
         gif="preview.gif",
     )
+    if args.outline or "outline" in data:
+        info["outline"] = tone
     (out / "animation.json").write_text(json.dumps(info, indent=2), encoding="utf8")
     print(
         json.dumps(dict(info, out_dir=str(out)))
