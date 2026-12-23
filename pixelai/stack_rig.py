@@ -428,6 +428,7 @@ def bake_rig_directions_sheet(
     spacing: float = 1.0,
     scale: int = 1,
     style: str = "ext_outline",
+    outline: Optional[str] = None,
 ) -> Tuple[Image.Image, Dict[str, Any]]:
     """Bake a multi-directional spritesheet PNG from a rig.json manifest using shared depth buffering."""
     n = max(1, int(directions))
@@ -448,6 +449,7 @@ def bake_rig_directions_sheet(
             spacing=spacing,
             scale=scale,
             style=style,
+            outline=outline,
             canvas_size=base_size,
         )
         if base_size is None:
@@ -473,6 +475,11 @@ def bake_rig_directions_sheet(
         "style": style,
         "angles_deg": angles,
     }
+    if style == "ext_outline":
+        if outline is None:
+            manifest, _ = load_rig_manifest(manifest_path)
+            outline = manifest.get("outline", "classic")
+        meta["outline"] = outline
     return sheet, meta
 
 
@@ -486,6 +493,7 @@ def render_rig_turntable_gif(
     scale: int = 2,
     style: str = "ext_outline",
     animate_hinges: bool = False,
+    outline: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Render a 360-degree depth-buffered turntable GIF from a rig.json manifest."""
     n = max(4, int(frames))
@@ -513,6 +521,7 @@ def render_rig_turntable_gif(
             spacing=spacing,
             scale=scale,
             style=style,
+            outline=outline,
             canvas_size=base_size,
         )
         if base_size is None:

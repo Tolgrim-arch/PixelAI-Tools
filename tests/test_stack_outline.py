@@ -32,3 +32,112 @@ def test_compact_override_is_export_only(tmp_path):
         main(args + ["--from-manifest", str(manifest), "--outline", tone])
         assert json.loads((tmp_path / "animation.json").read_bytes())["outline"] == tone
         assert manifest.read_bytes() == original
+
+
+def test_carve_and_bake_share_tone_without_painting_strips(tmp_path):
+    def file(name):
+        return str(tmp_path / name)
+
+    main(
+        [
+            "stack",
+            "ortho",
+            "car",
+            "-o",
+            file("views.png"),
+            "--width",
+            "16",
+            "--depth",
+            "24",
+            "--height",
+            "12",
+            "--scale",
+            "2",
+        ]
+    )
+    for tone in ("warm", "cool", "neutral"):
+        strip = file(tone + ".png")
+        opts = [
+            "--slices",
+            "12",
+            "--directions",
+            "4",
+            "--outline",
+            tone,
+            "--gif-frames",
+            "4",
+        ]
+        main(
+            [
+                "stack",
+                "carve",
+                file("views.png"),
+                "-o",
+                strip,
+                "--dark-thresh",
+                "0",
+                "--bake",
+                file("carved.png"),
+                "--gif",
+                file("carved.gif"),
+                "--preview",
+                file("preview-" + tone + ".png"),
+                *opts,
+            ]
+        )
+        main(
+            [
+                "stack",
+                "bake",
+                strip,
+                "-o",
+                file("baked-" + tone + ".png"),
+                "--meta",
+                file("meta.json"),
+                "--gif",
+                file("baked-" + tone + ".gif"),
+                *opts,
+            ]
+        )
+        assert json.loads((tmp_path / "meta.json").read_text())["outline"] == tone
+        for ext in ("png", "gif"):
+            assert (tmp_path / ("carved." + ext)).read_bytes() == (
+                tmp_path / ("baked-" + tone + "." + ext)
+            ).read_bytes()
+    assert (
+        len(
+            {
+                (tmp_path / (tone + ".png")).read_bytes()
+                for tone in ("warm", "cool", "neutral")
+            }
+        )
+        == 1
+    )
+    for pattern in ("preview-*.png", "baked-*.png", "baked-*.gif"):
+        assert len({p.read_bytes() for p in tmp_path.glob(pattern)}) == 3
+
+
+def test_rig_persists_tone_and_override_is_temporary(tmp_path):
+    rig = tmp_path / "rig.json"
+    main(["stack", "rig", "chest", "-o", str(tmp_path), "--outline", "cool"])
+    for tone in ("warm", "cool"):
+        main(
+            [
+                "stack",
+                "rig",
+                "--from-manifest",
+                str(rig),
+                "--bake",
+                str(tmp_path / (tone + ".png")),
+                "--gif",
+                str(tmp_path / (tone + ".gif")),
+                "--gif-frames",
+                "4",
+                *(["--outline", tone] if tone == "warm" else []),
+            ]
+        )
+    assert json.loads(rig.read_text())["outline"] == "cool"
+    for ext in ("png", "gif"):
+        assert (tmp_path / ("warm." + ext)).read_bytes() != (
+            tmp_path / ("cool." + ext)
+        ).read_bytes()

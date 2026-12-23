@@ -109,6 +109,7 @@ def render_stack_angle(
     light_dir: Optional[Tuple[float, float, float]] = None,
     ambient: float = 0.55,
     canvas_size: Optional[Tuple[int, int]] = None,
+    outline: str = "classic",
 ) -> Image.Image:
     """Render a slice strip at a specific yaw angle (degrees) using nearest-neighbor stacking."""
     slices = _split_strip(strip, slice_count)
@@ -203,7 +204,7 @@ def render_stack_angle(
         frame.alpha_composite(squashed, (paste_x, paste_y))
 
     if style == "ext_outline":
-        frame = _apply_external_outline(frame, outline_color=outline_color)
+        frame = _apply_external_outline(frame, outline_color=outline_color, tone=outline)
 
     if scale > 1:
         frame = frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST)
@@ -224,6 +225,7 @@ def bake_directions_sheet(
     emissive_strip: Optional[Image.Image] = None,
     material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
+    outline: str = "classic",
 ) -> Tuple[Image.Image, Dict[str, Any]]:
     """Bake a multi-directional spritesheet PNG (e.g. 16 angles) and metadata dict."""
     n = max(1, int(directions))
@@ -248,6 +250,7 @@ def bake_directions_sheet(
                 spacing=spacing,
                 scale=scale,
                 style=style,
+                outline=outline,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
                 material_strip=material_strip,
@@ -278,6 +281,8 @@ def bake_directions_sheet(
         "style": style,
         "angles_deg": angles,
     }
+    if style == "ext_outline":
+        meta["outline"] = outline
     return sheet, meta
 
 
@@ -295,6 +300,7 @@ def render_turntable_gif(
     emissive_strip: Optional[Image.Image] = None,
     material_strip: Optional[Image.Image] = None,
     light_dir: Optional[Tuple[float, float, float]] = None,
+    outline: str = "classic",
 ) -> Dict[str, Any]:
     """Render and save a 360-degree animated GIF turntable."""
     n = max(4, int(frames))
@@ -314,6 +320,7 @@ def render_turntable_gif(
                 spacing=spacing,
                 scale=scale,
                 style=style,
+                outline=outline,
                 normal_strip=normal_strip,
                 emissive_strip=emissive_strip,
                 material_strip=material_strip,
@@ -347,6 +354,7 @@ def render_check_sheet(
     squash: float = 0.5,
     spacing: float = 1.0,
     style: str = "ext_outline",
+    outline: str = "classic",
 ) -> Image.Image:
     """Render a diagnostic QA contact sheet: 4 views + 8-angle 360° sweep + exploded view."""
     sweep_frames = [
@@ -358,6 +366,7 @@ def render_check_sheet(
             spacing=spacing,
             scale=2,
             style=style,
+            outline=outline,
         )
         for i in range(8)
     ]
@@ -369,6 +378,7 @@ def render_check_sheet(
         spacing=max(2.0, spacing * 2.5),
         scale=2,
         style=style,
+        outline=outline,
     )
 
     cell_w = max(f.width for f in sweep_frames) + 12
@@ -421,6 +431,7 @@ def render_check_sheet(
         spacing=spacing,
         scale=1,
         style=style,
+        outline=outline,
     )
     tile_w = max(native_1x.width + 12, 44)
     tile_h = max(native_1x.height + 12, 44)

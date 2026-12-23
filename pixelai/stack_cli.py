@@ -18,6 +18,7 @@ from pixelai.stack_core import (
     validate_slice_strip,
 )
 from pixelai.stack_render import (
+    OUTLINE_MODES,
     bake_directions_sheet,
     generate_interactive_viewer_html,
     render_check_sheet,
@@ -117,7 +118,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
     style = "lineless" if args.lineless else "ext_outline"
 
     if args.preview:
-        check = render_check_sheet(views, strip, slice_count=vol.height, style=style)
+        check = render_check_sheet(views, strip, slice_count=vol.height, style=style, outline=args.outline)
         _ensure_parent(args.preview)
         check.save(args.preview)
 
@@ -143,6 +144,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
             spacing=args.spacing,
             scale=args.scale,
             style=style,
+            outline=args.outline,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
         )
@@ -161,6 +163,7 @@ def _cmd_stack_carve(args: argparse.Namespace) -> int:
             spacing=args.spacing,
             scale=max(2, args.scale),
             style=style,
+            outline=args.outline,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
         )
@@ -208,6 +211,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
         spacing=args.spacing,
         scale=args.scale,
         style=style,
+        outline=args.outline,
         normal_strip=normal_strip,
         emissive_strip=emissive_strip,
         material_strip=material_strip,
@@ -233,6 +237,7 @@ def _cmd_stack_bake(args: argparse.Namespace) -> int:
             spacing=args.spacing,
             scale=max(2, args.scale),
             style=style,
+            outline=args.outline,
             normal_strip=normal_strip,
             emissive_strip=emissive_strip,
             material_strip=material_strip,
@@ -283,6 +288,16 @@ def _cmd_stack_view(args: argparse.Namespace) -> int:
     else:
         print(f"Generated interactive sprite-stack viewer -> {args.output}")
     return 0
+
+
+def _outline_options(parser: argparse.ArgumentParser, *, rig: bool = False) -> None:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--outline", choices=OUTLINE_MODES, default=None if rig else "classic",
+        help="1px PNG/GIF border. Neutral, warm and cool shade local colors. "
+             "Classic uses fixed ink. Raw strips and HTML are unchanged.",
+    )
+    group.add_argument("--lineless", action="store_true", help="Omit the PNG/GIF border.")
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:
@@ -343,7 +358,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_carve.add_argument("--squash", type=float, default=0.5, help="Camera pitch squash factor (default: 0.5).")
     p_carve.add_argument("--spacing", type=float, default=1.0, help="Vertical slice lift spacing (default: 1.0).")
     p_carve.add_argument("--scale", type=int, default=1, help="Pixel scale factor for baked/preview outputs (default: 1).")
-    p_carve.add_argument("--lineless", action="store_true", help="Use pure lineless style instead of default 1px external outline.")
+    _outline_options(p_carve)
     p_carve.add_argument("--title", default="PixelAI Sprite Stack Viewer", help="Title for --html viewer.")
     p_carve.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_carve.set_defaults(func=_cmd_stack_carve)
@@ -364,7 +379,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_bake.add_argument("--normals", default=None, help="Optional normal-map slice strip PNG for directional lighting.")
     p_bake.add_argument("--emissive", default=None, help="Optional emissive mask slice strip PNG.")
     p_bake.add_argument("--materials", default=None, help="Optional PBR material slice strip PNG (id/roughness/metallic).")
-    p_bake.add_argument("--lineless", action="store_true", help="Use pure lineless style instead of default 1px external outline.")
+    _outline_options(p_bake)
     p_bake.add_argument("--meta", default=None, help="Optional JSON metadata output path.")
     p_bake.add_argument("--gif", default=None, help="Optional 360-degree turntable GIF output path.")
     p_bake.add_argument("--gif-frames", type=int, default=24, help="Frame count for --gif (default: 24).")
@@ -396,7 +411,6 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     source.add_argument("--preset", choices=["compact", "mannequin", "humanoid"])
     source.add_argument("--from-manifest", metavar="RIG.JSON")
     motion.add_argument("-o", "--out-dir", required=True)
-    from pixelai.stack_render import OUTLINE_MODES
     motion.add_argument("--outline", choices=OUTLINE_MODES, help="Override rig outline for this export. Neutral, warm and cool follow local colors.")
     motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
     motion.add_argument("--frames", type=int, help="Frames per cycle (rig timing or 8)")
@@ -425,7 +439,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_rig.add_argument("--squash", type=float, default=0.5, help="Camera pitch squash factor for --bake/--gif (default: 0.5).")
     p_rig.add_argument("--spacing", type=float, default=1.0, help="Vertical slice lift spacing for --bake/--gif (default: 1.0).")
     p_rig.add_argument("--scale", type=int, default=1, help="Nearest-neighbor upscale factor for --bake/--gif (default: 1).")
-    p_rig.add_argument("--lineless", action="store_true", help="Use pure lineless style for --bake/--gif instead of default 1px external outline.")
+    _outline_options(p_rig, rig=True)
     p_rig.add_argument("--title", default=None, help="Optional HTML viewer title.")
     p_rig.add_argument("--json", action="store_true", help="Print JSON summary.")
     p_rig.set_defaults(func=_cmd_stack_rig)
@@ -490,6 +504,7 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
             name=args.preset,
             parts=parts,
             out_dir=args.out_dir,
+            motion={"outline": args.outline} if args.outline else None,
             html_path=args.html,
             title=args.title,
         )
@@ -504,6 +519,7 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
             spacing=args.spacing,
             scale=args.scale,
             style=style,
+            outline=args.outline,
         )
         _ensure_parent(args.bake)
         sheet.save(args.bake)
@@ -520,6 +536,7 @@ def _cmd_stack_rig(args: argparse.Namespace) -> int:
             spacing=args.spacing,
             scale=max(1, args.scale),
             style=style,
+            outline=args.outline,
             animate_hinges=args.animate_hinges,
         )
         result["gif"] = args.gif
