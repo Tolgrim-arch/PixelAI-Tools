@@ -112,6 +112,7 @@ def compact():
     motion = movement(joints)
     motion.update(
         frame_size=[48, 64],
+        outline="neutral",
         ground_margin=20,
         face_mark=dict(
             part="head", center=[0, 0, 39], radius=7, color=[67, 62, 72, 255]

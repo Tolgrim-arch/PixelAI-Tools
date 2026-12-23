@@ -396,6 +396,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     source.add_argument("--preset", choices=["compact", "mannequin", "humanoid"])
     source.add_argument("--from-manifest", metavar="RIG.JSON")
     motion.add_argument("-o", "--out-dir", required=True)
+    from pixelai.stack_render import OUTLINE_MODES
+    motion.add_argument("--outline", choices=OUTLINE_MODES, help="Override rig outline for this export. Neutral, warm and cool follow local colors.")
     motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
     motion.add_argument("--frames", type=int, help="Frames per cycle (rig timing or 8)")
     motion.add_argument("--fps", type=int, help="Playback rate (rig timing or 10)")
