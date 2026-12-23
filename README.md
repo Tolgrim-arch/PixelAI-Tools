@@ -44,7 +44,7 @@ Describe shapes and flat colors; the engine places shadows, lights and the outli
 
 <p align="center"><img src="samples/textures/sheet.png" width="720" alt="Cottage, tower, well, basket, tree, log, bear and dragon with stone, shingle, weave, leaf, bark, fur and scale textures" /></p>
 
-Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur or leaves. The texture reuses the tones of the shaded form, so it adds no colors.
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur or leaves. Every block gets its own joint, lit edge and tone, follows the curve of the form and takes its light.
 
 ## Inventory items
 

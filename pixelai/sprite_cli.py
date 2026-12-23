@@ -189,7 +189,8 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         else:
             result["next"] = ("Read pixelai guide --op shaded_parts. Describe the subject as parts in ops[0].parts, from "
                               "back to front and big shapes first; the engine lights, colors and outlines them. "
-                              "For walls, roofs, wood, baskets, scales, fur or foliage set the part's texture. "
+                              "Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or leaves: "
+                              "without it those surfaces look like plastic. "
                               f"Then run: pixelai check {spec_path}")
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]

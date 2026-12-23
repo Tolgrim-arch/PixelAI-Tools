@@ -10,8 +10,8 @@ import math
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.textures import apply_texture, check_texture
-from pixelai.tone_ramp import LEVELS, material_ramp
+from pixelai.textures import apply_texture, check_texture, long_axis, textured_tone
+from pixelai.tone_ramp import LEVELS, material_ramp, texture_ramp
 
 Mask = set  # of (x, y)
 FORMS = ("round", "cylinder", "ridge", "bevel", "flat")
@@ -25,21 +25,6 @@ FINISHES = {
 }
 _LIGHT = (-0.5, -0.866)  # upper left, more from above than from the side
 _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
-
-
-def _axis(mask, axis):
-    """Center and unit direction: authored, or the long axis of the silhouette."""
-    if axis:
-        a, b = axis
-        length = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
-        return a, ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
-    n = len(mask)
-    cx, cy = sum(x for x, _ in mask) / n + 0.5, sum(y for _, y in mask) / n + 0.5
-    xx = sum((x + 0.5 - cx) ** 2 for x, _ in mask)
-    yy = sum((y + 0.5 - cy) ** 2 for _, y in mask)
-    xy = sum((x + 0.5 - cx) * (y + 0.5 - cy) for x, y in mask)
-    turn = 0.5 * math.atan2(2 * xy, xx - yy)
-    return (cx, cy), (math.cos(turn), math.sin(turn))
 
 
 def _toward_light(mask):
@@ -64,7 +49,7 @@ def _round_values(mask):
 
 def _across_values(mask, axis):
     """Position across the axis, scaled by a smoothed local width so tones run in clean lines."""
-    (cx, cy), (ux, uy) = _axis(mask, axis)
+    (cx, cy), (ux, uy) = long_axis(mask, axis)
     if -uy * _LIGHT[0] + ux * _LIGHT[1] < 0:
         ux, uy = -ux, -uy
     side = {(x, y): (x + 0.5 - cx) * -uy + (y + 0.5 - cy) * ux for x, y in mask}
@@ -152,6 +137,16 @@ def paint(canvas: Canvas, x: int, y: int, ramp: tuple[RGBA, ...], tone: int) -> 
         canvas.outline_sources[y * canvas.width + x] = (ramp[tone], ramp[1 if tone >= 2 else 0])
 
 
+def paint_textured(canvas: Canvas, x: int, y: int, base: RGBA, light: str, level: int, mark: tuple[int, int]) -> None:
+    """Paint one pixel of a surface: ``mark`` is its relief step and material variant."""
+    step, variant = mark
+    ramp = texture_ramp(base, light, variant)
+    color = ramp[textured_tone(level, step)]
+    canvas.set_pixel(x, y, color)
+    if canvas.in_bounds(x, y):
+        canvas.outline_sources[y * canvas.width + x] = (color, ramp[2])
+
+
 def _regions(canvas):
     """Connected areas of one opaque color, skipping ground shadows and unlit effects."""
     skip = canvas.shadow_pixels | canvas.no_outline
@@ -210,7 +205,11 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
             shape = _natural_form(mask)
         tones = shade_mask(mask, size, shape, how)
         if rule.get("texture"):
-            tones = apply_texture(tones, size, rule["texture"], plate=shape == "bevel")
+            tones, marks = apply_texture(tones, size, rule["texture"], form=shape)
+            for (x, y), mark in marks.items():
+                paint_textured(out, x, y, color, light, tones[x, y], mark)
+            if marks:
+                continue
         for (x, y), tone in tones.items():
             paint(out, x, y, ramp, tone)
     return out
