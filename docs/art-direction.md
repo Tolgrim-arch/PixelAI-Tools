@@ -1,0 +1,89 @@
+# Art direction: from a request to a sprite worth selling
+
+These rules come from measuring 154 professional icons (24 to 34 px) and from
+studying portraits, tilesets and interfaces of the same level. They describe
+technique. Never copy the design of someone else's sprite.
+
+![Subjects built with these rules at 32px and 64px](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/art-direction/sheet.png)
+
+## What professional sprites share
+
+| Principle | Measured in 24-34px icons | How to get it here |
+| --- | --- | --- |
+| Three values, one per plane | Lights and darks 0.55 apart in OKLab lightness | `prism` for anything with corners; `form` and `finish` for the rest |
+| No empty areas | The largest untouched area is 10% of the inside | Panels, folds, seams, dents, straps, texture |
+| Shapes inside the shape | About 24 color clusters per 100 px | Two or three big, some medium, few small. Never an even pattern |
+| Near-black tinted border | Lightness 0.10 to 0.25, open where the light hits | `"outline": "ink"`, the default of `pixelai new` for items and drawn subjects |
+| Hue moves with light | About 50 degrees between shadow and light | Automatic. `--light cool` for magic, night or ice |
+| Worn, lit edges | A bright line where the top meets the front | Automatic on `prism`; otherwise a `tone: 1` or `2` stroke with `on` |
+| Tilted, uneven silhouette | Half of them overlap only 70% with their mirror image | Draw objects in 3/4 view or on the diagonal. Tilt one side |
+| One surprise | A leaf on the log, a drip, a bookmark, a chip | Add exactly one, near the focal point, in an accent color |
+
+## What makes a sprite look like plastic
+
+- One smooth gradient over a big part, with nothing drawn on it.
+- A white oval highlight on everything, including wood, bread and cloth. Only `gloss` and `metal` shine.
+- A front view with perfect symmetry.
+- Every edge equally sharp and every part equally detailed.
+- The same texture everywhere. Detail belongs near the focal point and on the border between light and shadow.
+
+## Design before you type coordinates
+
+Answer these in one line each. They decide more than any rendering option.
+
+1. **What names it?** The one feature that tells it apart at 1x: the horn of an anvil, the pages of a book.
+2. **Which view?** Objects with corners: 3/4 from above. Long objects: 45 degree diagonal. Faces and creatures: 3/4 turn.
+3. **Which materials?** Two or three, with clearly different values: dark leather, pale paper, bright metal.
+4. **What story?** One sign of use or life: a chip, a patch, a drip, moss, a loose strap.
+
+## Pick the construction
+
+| Subject | Build it with |
+| --- | --- |
+| Book, crate, ingot, anvil, radio, cheese, coin, block | `prism`: draw the front face and push it back with `depth` |
+| Fruit, bottle, body, head, sack, rock | `polygon` with `smooth`, `form: round`. Several overlapping volumes, not one |
+| Sword, wand, bone, bolt | `stroke` or `polygon` with `ridge` or `cylinder`, and `angle: 45` on the op |
+| Crystal, gem | One `flat` polygon per facet, each with its own value |
+| Cloth, hat, flag, boot | A base polygon, then folds: long thin `tone: -1` wedges next to `tone: 1` ones |
+| Hair, fur, foliage | Big locks first, as separate parts; texture only after the locks read |
+
+```json
+{"shape": "prism", "id": "book", "points": [[3, 10], [19, 13], [19, 30], [3, 26]], "depth": [9, -7], "color": "cover"},
+{"shape": "polygon", "points": [[20, 13.5], [27, 8], [27, 22], [20, 28]], "color": "paper", "form": "flat", "on": "book.side", "id": "pages"},
+{"shape": "stroke", "points": [[22, 12], [22, 27]], "width": 1, "tone": -1, "on": "pages"}
+```
+
+`depth: [9, -7]` goes back to the right and up. The engine lights `book.top`,
+`book.front` and `book.side` differently, adds the bright edge between top and front,
+and lets you draw on each plane by its id. `front` sets another color for the front face.
+
+## Work in passes
+
+1. **Mass.** Two to four big parts. Run `pixelai check` and look only at the *Shape* view. If it does not read, change the outline. Do not add detail.
+2. **Planes and materials.** Colors, `form`, `finish`, texture on the parts that need it.
+3. **Structure.** What the real object has: seams, fittings, folds. Marks of different lengths.
+4. **Accent.** The surprise and at most two glints.
+5. **Critique.** Fix the entries of `critique`, then compare at 1x with the previous version. Remove a detail that does not improve it.
+
+Expect three to six rounds of `check`. The first render is a sketch.
+
+## Read the critique
+
+`pixelai check` returns `critique`, a list with the measure, its value, the limit and a
+fix. `pixelai critique sprite.png` does the same for any PNG at native size.
+
+- It is a floor. At least nine in ten professional icons pass each limit.
+- The limits were measured at 24 to 34 px. At 64px they are an estimate, so trust your eye more.
+- An empty list does not mean the sprite is good. It cannot see that an anvil looks like a mushroom. You have to look.
+- Do not add noise to satisfy a number. If the subject is plain (a heart for a HUD, a snowball), keep it plain and say so.
+
+## Where families differ
+
+| Family | Border | Tones | Detail |
+| --- | --- | --- | --- |
+| Item icons | Near black, whole silhouette | Widest range, saturated accents | Dense, up to the edge |
+| Portraits | Dark, colored by hair or skin | Skin stays clean with two or three tones | Almost all of it in the eyes and hair |
+| Tiles and scenery | None, or a darker local color | Narrow range, so actors stand out | Clusters separated by quiet ground |
+| Interface | Dark outside, light line inside | Two materials: frame and content | Corners and focal ornaments; plain where text goes |
+| Enemies in silhouette | The body is the border | Two values and one glowing accent | Only the eyes and the edge |
+| Flat cozy style | Colored, never black | Few flat tones, bright shadows | Rhythm of shapes instead of texture |

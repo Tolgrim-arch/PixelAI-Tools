@@ -1,6 +1,6 @@
 {
   "name": "book",
-  "aliases": ["book", "libro", "tome", "tomo", "grimorio", "spellbook"],
+  "aliases": ["book", "libro", "tome", "tomo"],
   "color_key": "cover",
   "material_key": "cover",
   "angle": 0,
