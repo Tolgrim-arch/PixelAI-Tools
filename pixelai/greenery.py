@@ -15,7 +15,7 @@ from pixelai.color import RGBA, ground_shadow_color, parse_color
 from pixelai.leafwork import Point, blade_for, clumps, light_by_share, puff_mass, weave
 from pixelai.organic import _hash2d as _hash
 from pixelai.organic import value_noise
-from pixelai.tone_ramp import COOL_HUE, LIGHTS, WARM_HUE, _from_oklch, _to_oklch, _turn
+from pixelai.tone_ramp import COOL_HUE, LIGHTS, WARM_HUE, _from_oklch, to_oklch, _turn
 
 Tones = dict[Point, int]
 GREEN = "#66bb3c"
@@ -37,7 +37,7 @@ def foliage_ramp(lit: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     if light not in LIGHTS:
         raise ValueError(f"light must be one of {', '.join(LIGHTS)}, not {light!r}")
     toward = {"warm": COOL_HUE, "cool": WARM_HUE, "neutral": None}[light]
-    level, chroma, hue = _to_oklch(lit)
+    level, chroma, hue = to_oklch(lit)
     # Greens gray out into teal; reds, pinks and golds must keep their color or their shade looks like ash.
     vivid = 1 + 0.65 * min(1.0, max(0.0, abs((hue - 140 + 180) % 360 - 180) - 25) / 65)
     tones = [(*lit[:3], 255)]

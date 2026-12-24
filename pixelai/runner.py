@@ -8,6 +8,8 @@ from pixelai.color import RGBA, TRANSPARENT, brighten, darken, hue_ramp, parse_c
 from pixelai.exporter import extract_spec_from_png
 from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
+from pixelai.cel_parts import draw_cel_parts
+from pixelai.face import draw_face
 from pixelai.greenery import draw_greenery
 from pixelai.shaded_parts import draw_shaded_parts
 from pixelai.form_shading import shade_flat_canvas
@@ -21,7 +23,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 
 _GENERATOR_OPS = frozenset({
     "assembly",
-    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "greenery",
+    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "greenery", "face", "cel_parts",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
 })
@@ -370,6 +372,10 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             )
         elif kind == "shaded_parts":
             draw_shaded_parts(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
+        elif kind == "face":
+            draw_face(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
+        elif kind == "cel_parts":
+            draw_cel_parts(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)), total_frames)
         elif kind == "greenery":
             draw_greenery(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)))
         elif kind == "item_rig":
@@ -1340,11 +1346,13 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
         "frame_count" in spec
         or any(op.get("op") in ("particles", "animal_rig", "emote") for op in base_ops)
         or any(op.get("op") in ("nature_rig", "greenery") and op.get("sway") for op in base_ops)
+                or any(op.get("op") == "cel_parts" and op.get("idle") for op in base_ops)
     ):
         default_fc = 6 if any(op.get("pose") == "peck" for op in base_ops) else (
             4 if (
                 any(op.get("op") in ("particles", "animal_rig", "emote") for op in base_ops)
                 or any(op.get("op") in ("nature_rig", "greenery") and op.get("sway") for op in base_ops)
+                or any(op.get("op") == "cel_parts" and op.get("idle") for op in base_ops)
             ) else 1
         )
         fc = int(spec.get("frame_count", default_fc))

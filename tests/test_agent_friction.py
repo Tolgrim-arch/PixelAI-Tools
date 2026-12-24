@@ -13,8 +13,8 @@ from pixelai.sprite_cli import PRESETS, match_subject
 REQUESTS = [
     ("poción de vida roja", "item"), ("espada de hierro", "item"), ("cofre del tesoro", "item"),
     ("gallina blanca", "preset"), ("árbol de roble", "greenery"), ("hongo rojo", "item"),
-    ("zorro mago", "draw"), ("fantasma", "draw"), ("casco de caballero", "item"),
-    ("caballero con espada", "draw"),
+    ("zorro mago", "draw"), ("fantasma", "figure"), ("casco de caballero", "item"),
+    ("caballero con espada", "figure"),
 ]
 
 

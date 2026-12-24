@@ -5,6 +5,11 @@
 
 **Your sole and absolute priority as the agent working on this repository is to elevate, refine, and perfect `pixelai-tools`.**
 
+## Before Drawing Anything
+Read [SKILL.md](SKILL.md), then [docs/art-direction.md](docs/art-direction.md). A sprite request is
+`pixelai new "..." -o DIR`, then `pixelai check DIR/spec.json` until its `critique` is empty **and** the review
+image looks worth selling. The PixelBot craft section below applies to hand-placed pixels (`--original`).
+
 ## Relentless Self-Correction & Tool Evolution Protocol
 - **Brutally Meticulous Auditing:** Dig critically and exhaustively into the codebase and generated outputs. Identify every flaw, limitation, or missing primitive that prevents sprites and animations from looking aesthetically superior, and fix it immediately in the tool itself.
 - **User Generation Requests = Live Diagnostics:** Whenever the user asks you to generate a sprite or animation during development, treat that request primarily as a **stress test for `pixelai-tools`**. Prioritize uncovering every error, aesthetic defect, or workflow friction encountered during generation, and immediately patch `pixelai-tools` at the root cause so that class of failure can never happen again.
@@ -48,7 +53,8 @@
 - **Aesthetic Standard (Mandatory):**
   - **Default (`style: "ext_outline"`):** **Lineless Interior + External Outline Only**. Internal surfaces must use pure color planes, specular bevels (`bevel: true`), eave/ground shadows, and recessed depth (`recessed: true`) with **zero internal dark outlines**, wrapped in a 1px external silhouette outline.
   - **Optional (`style: "lineless"` / `--lineless`):** **Pure Lineless** (zero internal or external outlines), used when requested by the user.
-  - **Forbidden:** Internal + external dark outlines are permanently discarded for aesthetic reasons.
+  - **Faces and figures (`face`, `cel_parts`):** these ops draw their own ink: a very dark tint of the material it borders, never flat black. See [faces and figures](docs/faces-and-figures.md).
+  - **Forbidden elsewhere:** Internal + external dark outlines are permanently discarded for aesthetic reasons.
 
 ## Architecture & Engineering Standards
 - **SOLID:**

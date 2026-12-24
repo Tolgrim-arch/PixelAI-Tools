@@ -9,9 +9,27 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 from typing import Dict, List
 
+
+def _shared_doc(name: str) -> str:
+    """Read a guide that people also read on GitHub, so its advice lives in one place."""
+    package = Path(__file__).resolve().parent
+    for root in (package.parent, package / "agent_assets"):
+        if (root / "docs" / name).is_file():
+            return (root / "docs" / name).read_text(encoding="utf-8")
+    return f"The guide docs/{name} is missing from this installation. Reinstall pixelai-tools."
+
+
 KNOWLEDGE_TOPICS: Dict[str, dict] = {
+    "art-direction": {
+        "title": "Art Direction: From a Request to a Sprite Worth Selling",
+        "category": "craft",
+        "tags": ["plastic", "planes", "reference", "commercial", "critique", "design"],
+        "summary": "Read first for any new sprite: measured traits of professional icons, how to design, which construction to pick, passes.",
+        "body": _shared_doc("art-direction.md"),
+    },
     "core": {
         "title": "Core Pixel Art Principles",
         "category": "craft",

@@ -43,6 +43,8 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 ## CLI Usage
 - Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
+- Portraits: `pixelai new "retrato de maga de pelo azul" -o maga/`, then `pixelai expressions maga/spec.json` for 26 expressions (`pixelai guide --op face`).
+- Characters and enemies: `pixelai new "wolf enemy" -o wolf/`; say shadow or silueta for a black figure with glowing eyes. `pixelai figures` lists recipes; `pixelai guide --op cel_parts` explains how to design another.
 - Grass, leaves, bushes, islands and trees: `pixelai new "hierba" -o grass/`, or the `greenery` op (`pixelai guide --op greenery`). Tiles are seamless; plants fill a 32x32 or 64x64 canvas.
 - Shade a drawing you made with other ops: draw flat colors only and add `{"op": "form_shade"}` to `post` (`pixelai guide --op form_shade`).
 - New assets: `pixelai validate spec.json --fresh` then `pixelai render spec.json -o out.png --fresh --json`. Top-level `"fresh": true` also rejects external reuse in nested frames, layers, and definitions.
@@ -1278,8 +1280,10 @@ def build_parser() -> argparse.ArgumentParser:
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
     register_sprite(sub)
+    register_characters(sub)
     register_cli_discovery(sub, parser)
     add_universal_json(parser)
     return parser

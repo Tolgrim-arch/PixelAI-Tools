@@ -1,0 +1,28 @@
+{
+  "name": "witch",
+  "aliases": ["witch", "bruja", "hechicera", "sorceress"],
+  "color_key": "robe",
+  "colors": {"robe": "#5a4585", "hat": "#4a3a72", "skin": "#f3cfae", "hair": "#d9743c", "trim": "#e0b04a", "eye": "#3fae6a", "blush": "#eba08c", "wood": "#8a5a3a", "gem": "#5fe0c0"},
+  "follow": ["hat"],
+  "parts": [
+    {"shape": "polygon", "points": [[20, 24], [16, 38], [17, 47], [23, 49], [41, 49], [47, 47], [48, 38], [44, 24]], "color": "hair", "smooth": true, "dark": 1, "move": [0, 0.5]},
+    {"shape": "limb", "points": [[52, 58], [52.5, 42], [52, 33]], "width": 2.6, "color": "wood", "root": 1, "tip": 1, "id": "staff"},
+    {"shape": "limb", "points": [[52, 34], [48, 31], [48.5, 25.5], [54, 24], [57.5, 27.5], [56, 31]], "width": 2.6, "color": "wood", "root": 1, "tip": 0.7},
+    {"shape": "ellipse", "cx": 52.8, "cy": 28.8, "rx": 2.7, "ry": 2.7, "color": "gem", "glow": true},
+    {"shape": "polygon", "points": [[26, 37], [38, 37], [42, 46], [47, 58], [40, 60], [32, 59], [24, 60], [17, 58], [22, 46]], "color": "robe", "id": "robe", "shade": 0.3},
+    {"shape": "polygon", "points": [[17, 58], [24, 60], [32, 59], [40, 60], [47, 58], [46, 55], [40, 57], [32, 56], [24, 57], [18, 55]], "color": "trim", "on": "robe"},
+    {"shape": "limb", "points": [[26, 41], [20, 45], [21, 50]], "width": 6.5, "color": "robe", "root": 0.8, "tip": 1.15, "move": [0, 0.5]},
+    {"shape": "ellipse", "cx": 21.5, "cy": 51.5, "rx": 2.4, "ry": 2.4, "color": "skin", "move": [0, 0.5]},
+    {"shape": "limb", "points": [[38, 41], [44, 43.5], [49, 42]], "width": 6.5, "color": "robe", "root": 0.8, "tip": 1.15},
+    {"shape": "ellipse", "cx": 52, "cy": 42.5, "rx": 2.5, "ry": 2.5, "color": "skin"},
+    {"shape": "ellipse", "cx": 32, "cy": 28, "rx": 11, "ry": 10.5, "color": "skin", "shade": 0.14, "lit": 0, "id": "head"},
+    {"shape": "polygon", "points": [[20.5, 32], [20.5, 20], [32, 15], [43.5, 20], [43.5, 32], [41, 28.5], [38, 24.5], [34, 29], [30, 24.5], [26.5, 28.5], [23.5, 27.5]], "color": "hair", "id": "fringe"},
+    {"shape": "stamp", "at": [27, 31], "rows": ["KKK", "KKi", "KKi", ".ii"], "map": {"K": "#1c1424", "i": "eye"}, "mirror": true, "burn": true},
+    {"shape": "stamp", "at": [24.5, 34.5], "rows": ["pp"], "map": {"p": "blush"}, "mirror": true},
+    {"shape": "stamp", "at": [32, 36], "rows": ["m..m", ".mm."], "map": {"m": "#8c4a3c"}},
+    {"shape": "polygon", "points": [[29, 39], [32, 41], [35, 39], [35, 43], [32, 41.5], [29, 43]], "color": "trim"},
+    {"shape": "polygon", "points": [[23, 17.5], [26, 10], [31, 4], [39, 1.5], [45, 5], [44, 8], [39, 7], [39, 11], [42, 17.5]], "color": "hat", "id": "cone", "shade": 0.32, "move": [0, 0.4]},
+    {"shape": "polygon", "points": [[23, 17.5], [24.2, 13.4], [32, 15.4], [41, 13.4], [42, 17.5], [32, 20]], "color": "trim", "on": "cone"},
+    {"shape": "polygon", "points": [[12, 18.5], [20, 16], [32, 18.4], [44, 16], [52, 17.5], [46, 21], [32, 22.6], [19, 21.6]], "color": "hat", "smooth": true, "id": "brim", "shade": 0.25}
+  ]
+}

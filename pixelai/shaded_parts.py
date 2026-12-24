@@ -13,17 +13,18 @@ from typing import Any
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
 from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, is_leafy, leafy_mask, leafy_ramp, paint, paint_textured, ramp_for, shade_mask
+from pixelai.solids import expand_prism
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
 
 GRID = 32.0
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
-    "stroke": ("points",), "inset": ("of", "by"),
+    "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
 }
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
-    "axis", "below", "above", "detail", "note", "texture", *(field for fields in SHAPES.values() for field in fields),
+    "axis", "below", "above", "detail", "note", "texture", "front", *(field for fields in SHAPES.values() for field in fields),
 }
 
 
@@ -208,10 +209,38 @@ def check_parts(op: dict[str, Any]) -> None:
         for field in ("on", "of"):
             if field in part and part[field] not in known:
                 raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part")
+        if shape == "prism" and (part.get("cut") or "tone" in part or not any(part["depth"]) or len(part["depth"]) != 2):
+            raise ValueError(f"{name}: a prism needs a color and depth [dx, dy], such as [6, -5]; mark its planes with on: 'ID.top'")
         if "points" in part and len(part["points"]) < (2 if shape == "stroke" else 3):
             raise ValueError(f"{name}: not enough points")
         if part.get("id"):
             known.add(part["id"])
+            if shape == "prism":
+                known.update(f"{part['id']}.{plane}" for plane in ("top", "side", "front"))
+
+
+def _expand(parts, angle):
+    """Replace every prism with its planes. Levels and visibility rules apply to each plane."""
+    out = []
+    for index, part in enumerate(parts):
+        if part["shape"] != "prism":
+            out.append(part)
+            continue
+        carried = {key: part[key] for key in ("on", "below", "above", "mirror") if key in part}
+        part = {"id": f"prism {index}", **part}
+        for piece in expand_prism(part, _outline_points({**part, "shape": "polygon"}), angle):
+            out.append({**carried, **piece})
+    return out
+
+
+def _close_gaps(owner, level, cut):
+    """Fill single pixels lost between touching parts; the outline would turn them into ink dots."""
+    around = {(x + dx, y + dy) for x, y in owner for dx, dy in _NEAR} - owner.keys() - cut
+    for x, y in sorted(around):
+        near = [(x + dx, y + dy) for dx, dy in _NEAR]
+        if all(key in owner for key in near):
+            source = sorted(near, key=lambda key: level[key])[1]
+            owner[x, y], level[x, y] = owner[source], level[source]
 
 
 def _least_size(part) -> int:
@@ -225,7 +254,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     size = int(op.get("size", min(canvas.width, canvas.height)))
     if size < 8:
         raise ValueError("shaded_parts needs a size of at least 8")
-    parts = [part for part in op["parts"] if size >= _least_size(part)]
+    parts = _expand([part for part in op["parts"] if size >= _least_size(part)], float(op.get("angle", 0)))
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
     colors = {**palette, **{key: parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
     masks: dict[str, Mask] = {}
@@ -234,6 +263,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     ramps: dict[int, tuple[RGBA, ...]] = {}
     marks: dict[int, dict] = {}
     drop = max(1, round(size / 40))
+    removed: Mask = set()
 
     for index, part in enumerate(parts):
         if part["shape"] == "inset":
@@ -268,8 +298,11 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         elif part.get("texture") and mask:
             mask = roughen(mask, size, part["texture"], **surface)
         if part.get("id"):
-            masks[part["id"]] = mask
+            masks[part["id"]] = mask | masks.get(part["id"], set()) if part.get("joins") else mask
+        for group in part.get("group", ()):
+            masks[group] = masks.get(group, set()) | mask
         if part.get("cut"):
+            removed |= mask
             for key in mask:
                 owner.pop(key, None)
                 level.pop(key, None)
@@ -295,21 +328,22 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))
 
+    _close_gaps(owner, level, removed)
     if "grip" in op:
         gx, gy = frame(op["grip"])
         canvas.attachments.append({"type": "item", "grip": [x + math.floor(gx), y + math.floor(gy)]})
 
     for index in marks:  # parts painted later cut blocks into new crumbs
-        seen = {key: marks[index][key] for key, one in owner.items() if one == index and marks[index]}
+        seen = {key: marks[index].get(key, 0) for key, one in owner.items() if one == index and marks[index]}
         marks[index] = quiet(level, seen)
     used: dict[RGBA, int] = {}
     for key, index in owner.items():
-        tone = textured_tone(level[key], marks[index][key]) if marks.get(index) else level[key]
+        tone = textured_tone(level[key], marks[index].get(key, 0)) if marks.get(index) else level[key]
         used[ramps[index][tone]] = used.get(ramps[index][tone], 0) + 1
     same = shared_colors(used)
     ramps = {index: tuple(same.get(color, color) for color in ramp) for index, ramp in ramps.items()}
     for (px, py), index in owner.items():
         if marks.get(index):
-            paint_textured(canvas, x + px, y + py, ramps[index], level[px, py], marks[index][px, py])
+            paint_textured(canvas, x + px, y + py, ramps[index], level[px, py], marks[index].get((px, py), 0))
         else:
             paint(canvas, x + px, y + py, ramps[index], level[px, py])

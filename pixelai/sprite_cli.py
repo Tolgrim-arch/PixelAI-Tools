@@ -10,6 +10,8 @@ import unicodedata
 
 from PIL import Image
 
+from pixelai.character_request import FACE_SIZES, FIGURE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
+from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
@@ -82,7 +84,7 @@ def _run(argv):
 
 
 def _outline_sheet(spec_path, path, zoom=6):
-    """Neutral, warm and cool borders on light, middle and dark backgrounds."""
+    """Neutral, warm, cool and ink borders on light, middle and dark backgrounds."""
     from pixelai.cli import _read_spec
     from pixelai.runner import run_frames
 
@@ -124,6 +126,13 @@ def _tiled_sheet(spec_path, sprite, path):
     return True
 
 
+def _critique_image(path):
+    """Measured art critique of one PNG on transparency; None for tiles and very small drawings."""
+    from pixelai.inspect_tool import load_png_as_canvas
+
+    return critique(load_png_as_canvas(path))
+
+
 def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     """Validate, render and build the review sheet for one spec."""
     spec_path = Path(spec_path)
@@ -145,9 +154,20 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
         "sprite": str(sprite.resolve()), "review": str(review.resolve()),
         "width": rendered["width"], "height": rendered["height"],
         "frame_count": rendered["frame_count"], "warnings": warnings,
-        "next": "Open the review image and judge it at native size. A passing check is not visual approval: "
-                "edit the spec ops and run check again until the subject reads clearly.",
+        "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
+                "flattest and the emptiest area. A passing check is not visual approval: edit and check again.",
     }
+    from pixelai.cli import _read_spec
+
+    found = None if animated else _critique_image(sprite)
+    if found:
+        # Item limits ask for many tones and small planes; few-color figures are flat on purpose.
+        flat = any(op.get("op") == "cel_parts" for op in _read_spec(str(spec_path)).get("ops", []))
+        found["issues"] = [one for one in found["issues"] if not flat or one["measure"] in ("lone_pixels", "light_offset")]
+        result["critique"] = found["issues"]
+        if found["issues"]:
+            result["next"] = (f"Open the review image, then fix critique[0] ({found['issues'][0]['measure']}) in the spec and "
+                              "run check again. Keep an issue only if the subject really is that plain or that noisy.")
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
@@ -160,8 +180,43 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     return result
 
 
-def new_sprite(description, output_dir, size=32, palette="cozy24", original=False, *,
-               outline="neutral", light="warm", angle=None):
+def _character(description):
+    """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
+    words = _words(description)
+    if PORTRAIT_WORDS & set(words):
+        return "face", None
+    known = figures_by_word()
+    head = match_subject(description, known)
+    if head is None and FIGURE_WORDS & set(words):  # "enemigo lobo oscuro", "slime enemy"
+        head = next((word for word in words if word in known), None)
+    if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
+        return None
+    return "figure", known[head]
+
+
+BRIEF = {
+    "guide": "pixelai knowledge get art-direction",
+    "decide_first": [
+        "The one feature that names the subject at 1x.",
+        "The view: objects with corners in 3/4 from above, long objects at 45 degrees, creatures turned 3/4.",
+        "Two or three materials with clearly different values.",
+        "One sign of use or life near the focal point: a chip, a leaf, a drip, a loose strap.",
+    ],
+    "build_with": {
+        "corners (book, crate, ingot, radio)": {"id": "box", "shape": "prism", "points": [[3, 12], [20, 14], [20, 29], [3, 26]],
+                                                 "depth": [8, -7], "color": "main", "finish": "satin"},
+        "volume (fruit, body, sack, rock)": {"id": "body", "shape": "polygon", "points": [[6, 20], [9, 10], [18, 6], [26, 13], [27, 23], [19, 29], [9, 28]],
+                                              "smooth": True, "color": "main", "form": "round", "finish": "matte"},
+        "long (blade, wand, handle)": {"shape": "stroke", "points": [[16, 4], [16, 28]], "width": 3, "color": "main", "form": "cylinder"},
+        "mark on a part (seam, fold, dent)": {"shape": "stroke", "points": [[8, 14], [10, 19], [9, 24]], "width": 1.2, "tone": -1, "on": "body"},
+    },
+    "passes": ["2 to 4 big parts, check, judge only the Shape view", "colors, form, finish, texture",
+               "seams, fittings and folds of the real object", "one accent and at most two glints", "fix the critique entries"],
+}
+
+
+def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
+               outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
@@ -170,19 +225,32 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
     if spec_path.exists():
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
     items = names_by_word()
+    scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
+    outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
+    character = None if original else _character(description)
     word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
+    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
+        character = None  # "mushroom" alone is the item
+    size = size or (64 if character else 32)
+    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 64)
+    if size not in allowed:
+        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
     skipped, ignored = None, []
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word = word, None
-    if word in items:
+    if character:
+        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+        route = "portrait" if character[0] == "face" else "figure"
+        spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
+    elif word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
     elif word in GREENERY_WORDS:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
-        spec, ignored = greenery_spec(word, words, size, palette=palette, outline=outline, light=light)
+        spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
         route = "greenery"
     elif word:
         spec, route = _preset_spec(word, size, palette), "preset"
@@ -201,6 +269,17 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         result["check"] = check_sprite(spec_path)
         result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
                           f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
+    elif route in ("portrait", "figure"):
+        op = spec["ops"][0]
+        result["check"] = check_sprite(spec_path)
+        if route == "portrait":
+            result["reason"] = "A portrait is drawn by the face op."
+            result["next"] = (f"Open check.review. Change traits in ops[0] (pixelai guide --op face) and run: pixelai check {spec_path}. "
+                              f"For the full set of expressions run: pixelai expressions {spec_path}")
+        else:
+            result["reason"] = f"An editable figure recipe matches ({character[1]})."
+            result["next"] = ("Open check.review. Change ops[0].colors, style (cel or ink) or idle (true animates it); edit ops[0].parts to change "
+                              f"the design (pixelai guide --op cel_parts). Then run: pixelai check {spec_path}")
     elif route == "greenery":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} is grown by the {op['op']} op."
@@ -222,17 +301,18 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
             result["next"] = ("Add ops to the spec, silhouette first (pixel, line, rect, circle, ellipse, polygon, "
                               f"grid; pixelai guide --op NAME), then run: pixelai check {spec_path}")
         else:
-            result["next"] = ("Read pixelai guide --op shaded_parts. Describe the subject as parts in ops[0].parts, from "
-                              "back to front and big shapes first; the engine lights, colors and outlines them. "
-                              "Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or leaves: "
-                              "without it those surfaces look like plastic. "
-                              f"Then run: pixelai check {spec_path}")
+            result["brief"] = BRIEF
+            result["next"] = ("Answer brief.decide_first, then describe the subject in ops[0].parts, back to front, starting from the "
+                              "brief.build_with parts (all fields: pixelai guide --op shaded_parts). The engine lights, colors and "
+                              "outlines them. Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or "
+                              f"leaves. For a character or enemy use cel_parts instead (pixelai guide --op cel_parts; pixelai figures lists "
+                              f"recipes to start from). Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result
 
 
-def items_sheet(path, size=32, outline="neutral", light="warm", columns=8):
+def items_sheet(path, size=32, outline="ink", light="warm", columns=8):
     """Render every recipe on one sheet, at native size and enlarged by an integer."""
     from pixelai.runner import run_frames
 
@@ -250,9 +330,10 @@ def items_sheet(path, size=32, outline="neutral", light="warm", columns=8):
     return path
 
 
-def _add_look(parser):
-    parser.add_argument("--outline", choices=OUTLINE_MODES, default="neutral",
-                        help="Border: neutral, warm or cool follow local color; classic is dark ink (default: neutral).")
+def _add_look(parser, outline=None):
+    parser.add_argument("--outline", choices=OUTLINE_MODES, default=outline,
+                        help="Border: ink is near-black and opens on lit edges; neutral, warm or cool follow local "
+                             "color; classic is one fixed dark (default: ink, neutral for plants).")
     parser.add_argument("--light", choices=LIGHTS, default="warm",
                         help="Light: warm light gives cool shadows, cool light gives warm shadows (default: warm).")
 
@@ -261,7 +342,7 @@ def register(sub):
     new = sub.add_parser("new", help="Start a sprite from a short description (starter spec, palette, preview).")
     new.add_argument("description", help="What to draw, in English or Spanish, e.g. \"poción roja\".")
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
-    new.add_argument("--size", type=int, choices=(16, 32, 64), default=32, help="Native canvas size (default: 32).")
+    new.add_argument("--size", type=int, choices=(16, 32, 48, 64, 96, 128), default=None, help="Native canvas size (default: 32; 64 for portraits and figures).")
     new.add_argument("--palette", choices=list_palettes(), default="cozy24")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
@@ -279,7 +360,7 @@ def register(sub):
     check.add_argument("spec", help="Path to the JSON spec.")
     check.add_argument("-o", "--output", default=None, help="Directory for sprite and review (default: the spec's).")
     check.add_argument("--compare-outlines", action="store_true",
-                       help="Also write outlines.png: neutral, warm and cool on three backgrounds.")
+                       help="Also write outlines.png: neutral, warm, cool and ink on three backgrounds.")
     check.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_check(args: argparse.Namespace) -> int:
@@ -288,10 +369,24 @@ def register(sub):
 
     check.set_defaults(func=run_check)
 
+    review = sub.add_parser("critique", help="Say what makes a finished PNG sprite look flat, plastic or noisy, and how to fix it.",
+                            description="Compare one transparent PNG at native size with the measures of professional icon packs. "
+                                        "It cannot tell whether the subject is recognizable: look at the image for that.")
+    review.add_argument("image", nargs="+", help="PNG sprite at native size; several files are reported together.")
+    review.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
+
+    def run_critique(args: argparse.Namespace) -> int:
+        sprites = [{"image": path, **(_critique_image(path) or {"measures": None, "issues": [], "note":
+                    "Not measured: needs a sprite of at least 120 opaque pixels on a transparent background."})} for path in args.image]
+        print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites}))
+        return 0
+
+    review.set_defaults(func=run_critique)
+
     items = sub.add_parser("items", help="List the editable inventory-item recipes, or render them on one sheet.")
     items.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every recipe.")
     items.add_argument("--size", type=int, choices=(16, 32, 64), default=32)
-    _add_look(items)
+    _add_look(items, "ink")
     items.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_items(args: argparse.Namespace) -> int:

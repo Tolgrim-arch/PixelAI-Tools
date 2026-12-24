@@ -1,0 +1,30 @@
+{
+  "name": "skeleton",
+  "aliases": ["skeleton", "esqueleto", "calavera", "skull", "undead"],
+  "color_key": "bone",
+  "colors": {"bone": "#e6dcc3", "cloth": "#6a3448", "metal": "#8d97a8", "glow": "#ff5a3a", "dark": "#241c2c", "grip": "#7a5236"},
+  "parts": [
+    {"shape": "limb", "points": [[29, 47], [27.6, 52], [27.6, 58]], "width": 3.6, "color": "bone", "mirror": true, "root": 1, "tip": 1},
+    {"shape": "polygon", "points": [[23, 56.6], [29.6, 56.6], [29.6, 59.6], [22, 59.6]], "color": "bone", "mirror": true},
+    {"shape": "polygon", "points": [[24, 37], [40, 37], [39, 47], [32, 49], [25, 47]], "color": "dark", "id": "chest", "shade": 0, "lit": 0},
+    {"shape": "limb", "points": [[32, 36], [32, 48]], "width": 2.6, "color": "bone", "root": 1, "tip": 1, "line": false},
+    {"shape": "limb", "points": [[25, 38], [32, 39.4], [39, 38]], "width": 1.7, "color": "bone", "root": 1, "tip": 1, "line": false, "lit": 0},
+    {"shape": "limb", "points": [[25, 41], [32, 42.4], [39, 41]], "width": 1.7, "color": "bone", "root": 1, "tip": 1, "line": false, "lit": 0},
+    {"shape": "limb", "points": [[25, 44], [32, 45.4], [39, 44]], "width": 1.7, "color": "bone", "root": 1, "tip": 1, "line": false, "lit": 0},
+    {"shape": "polygon", "points": [[23, 46], [41, 46], [43, 54], [38, 51.5], [35, 56], [32, 52], [28.5, 56], [26, 51.5], [21, 54]], "color": "cloth", "shade": 0.3},
+    {"shape": "limb", "points": [[24.5, 38.5], [17, 42], [15, 48]], "width": 3.4, "color": "bone", "root": 1, "tip": 1, "move": [0, 0.6]},
+    {"shape": "ellipse", "cx": 12.5, "cy": 46, "rx": 8, "ry": 9, "color": "metal", "id": "shield", "shade": 0.25, "move": [0, 0.6]},
+    {"shape": "ellipse", "cx": 12.5, "cy": 46, "rx": 3, "ry": 3.4, "color": "cloth", "move": [0, 0.6]},
+    {"shape": "limb", "points": [[39.5, 38.5], [47, 42], [50.5, 40]], "width": 3.4, "color": "bone", "root": 1, "tip": 1, "move": [0, -0.6]},
+    {"shape": "polygon", "points": [[49, 37], [48.6, 14], [51, 9], [53.4, 14], [53, 37]], "color": "metal", "shade": 0.5, "move": [0, -0.6]},
+    {"shape": "limb", "points": [[46, 37.5], [56, 37.5]], "width": 2.6, "color": "grip", "root": 1, "tip": 1, "move": [0, -0.6]},
+    {"shape": "limb", "points": [[51, 39], [51, 45]], "width": 2.4, "color": "grip", "root": 1, "tip": 1, "move": [0, -0.6]},
+    {"shape": "ellipse", "cx": 51, "cy": 41, "rx": 2.4, "ry": 2.2, "color": "bone", "move": [0, -0.6]},
+    {"shape": "polygon", "points": [[21, 20], [23, 11], [32, 7.5], [41, 11], [43, 20], [41, 27], [38, 29], [37.5, 34], [26.5, 34], [26, 29], [23, 27]], "color": "bone", "id": "skull", "smooth": false, "shade": 0.16},
+    {"shape": "ellipse", "cx": 27, "cy": 22, "rx": 3.6, "ry": 3.8, "color": "dark", "line": false, "mirror": true, "shade": 0, "lit": 0},
+    {"shape": "stamp", "at": [27, 22.5], "rows": ["GG", "GG"], "map": {"G": "glow"}, "mirror": true, "glow": true},
+    {"shape": "stamp", "at": [32, 27], "rows": [".K.", "KKK"], "map": {"K": "dark"}},
+    {"shape": "stamp", "at": [32, 31.5], "rows": ["KKKKKKKKK", "K.K.K.K.K", "K.K.K.K.K"], "map": {"K": "dark"}},
+    {"shape": "limb", "points": [[35, 11], [37, 15], [35.5, 18]], "width": 1.1, "color": "dark", "on": "skull", "line": false, "lit": 0, "root": 1, "tip": 1}
+  ]
+}
