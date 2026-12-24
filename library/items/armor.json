@@ -7,11 +7,11 @@
   "colors": {"plate": "#a3adba", "trim": "#dfa23a", "dark": "#3a3546"},
   "parts": [
     {"shape": "polygon", "points": [[11, 4], [21, 4], [20, 9], [12, 9]], "color": "dark", "form": "flat", "finish": "satin"},
-    {"shape": "polygon", "points": [[11, 3], [13, 8], [19, 8], [21, 3], [25, 5], [25.4, 15], [23.4, 20], [24.6, 28], [16, 30.4], [7.4, 28], [8.6, 20], [6.6, 15], [7, 5]], "color": "plate", "form": "round", "finish": "metal", "id": "plate"},
+    {"shape": "polygon", "points": [[11, 3], [13, 8], [19, 8], [21, 3], [25, 5], [25.4, 15], [23.4, 20], [24.6, 28], [16, 30.4], [7.4, 28], [8.6, 20], [6.6, 15], [7, 5]], "color": "plate", "form": "round", "id": "plate", "material": "metal"},
     {"shape": "stroke", "points": [[16.4, 10], [16.4, 28]], "width": 1, "tone": -1, "on": "plate"},
     {"shape": "stroke", "points": [[9, 17], [15.6, 18.6], [23, 17]], "width": 1, "tone": -2, "on": "plate", "smooth": true},
-    {"shape": "polygon", "points": [[2, 9], [4, 4.6], [9, 3.4], [11, 6], [10, 12], [4, 14]], "color": "plate", "form": "round", "finish": "metal", "mirror": true},
-    {"shape": "stroke", "points": [[11.4, 3.4], [13.2, 8.4], [18.8, 8.4], [20.6, 3.4]], "width": 1.8, "color": "trim", "form": "round", "finish": "metal"},
-    {"shape": "stroke", "points": [[8.2, 26.4], [16, 28.6], [23.8, 26.4]], "width": 2, "color": "trim", "form": "bevel", "finish": "metal"}
+    {"shape": "polygon", "points": [[2, 9], [4, 4.6], [9, 3.4], [11, 6], [10, 12], [4, 14]], "color": "plate", "form": "round", "mirror": true, "material": "metal"},
+    {"shape": "stroke", "points": [[11.4, 3.4], [13.2, 8.4], [18.8, 8.4], [20.6, 3.4]], "width": 1.8, "color": "trim", "form": "round", "material": "metal"},
+    {"shape": "stroke", "points": [[8.2, 26.4], [16, 28.6], [23.8, 26.4]], "width": 2, "color": "trim", "form": "bevel", "material": "metal"}
   ]
 }

@@ -7,6 +7,7 @@ from functools import lru_cache
 import json
 
 from pixelai.color import COMMON_COLORS
+from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
 
 GEM_COLORS = {
@@ -17,7 +18,12 @@ MATERIAL_COLORS = {
     "#dfa23a": "gold golden oro dorado dorada", "#c3cbd6": "silver plata plateado plateada",
     "#a3adba": "steel acero", "#8a93a2": "iron hierro", "#b8693d": "copper cobre", "#a87a3c": "bronze bronce",
     "#94603a": "wood wooden madera", "#9a5b38": "leather cuero", "#8d8b93": "stone piedra", "#4b4660": "obsidian obsidiana",
-    "#e6dcc3": "bone hueso",
+    "#e6dcc3": "bone hueso", "#7cc4ee": "crystal cristal ice hielo", "#a9cfdc": "glass vidrio",
+}
+MATERIAL_SAMPLES = {  # a mid tone that suits each material
+    "metal": "#8f9bb0", "glass": "#a9cfdc", "liquid": "#cf2f48", "gem": "#2f7fd8", "crystal": "#8d4fd0", "wood": "#a5683a",
+    "stone": "#85838f", "leather": "#8a4b34", "cloth": "#3f56b8", "paper": "#ecd0a0", "fruit": "#cf2a34", "baked": "#c47a34",
+    "meat": "#c05a2c", "bone": "#eedcc0",
 }
 SPANISH_COLORS = {
     "white": "blanco blanca", "black": "negro negra", "red": "rojo roja", "green": "verde", "blue": "azul",
@@ -38,6 +44,11 @@ COLOR_WORDS = {
     **_by_word(GEM_COLORS),
 }
 MATERIAL_WORDS = _by_word(MATERIAL_COLORS)
+# What each of those words is made of, so "wooden shield" gets grain and not only a brown color.
+SURFACE_WORDS = {word: MATERIAL_ALIASES.get(names[0], names[0]) for names in map(str.split, MATERIAL_COLORS.values())
+                 for word in names if MATERIAL_ALIASES.get(names[0], names[0]) in MATERIALS}
+# Words that name a substance: "stone" alone asks for a rock, "stone golem" does not.
+SUBSTANCES = {*MATERIAL_WORDS, *_by_word(GEM_COLORS), *"rock roca quartz cuarzo lava magma coal carbon ore".split()}
 
 
 @lru_cache(maxsize=1)
@@ -61,15 +72,28 @@ def item_spec(name, words, size, *, palette="cozy24", outline="neutral", light="
     subject = set(recipe["aliases"])
     for table, key in ((MATERIAL_WORDS, "material_key"), (COLOR_WORDS, "color_key")):
         # "ruby" names the gem and its color at once, so subject words may still color.
-        word = next((w for w in words if w in table), None)
+        word = next((w for w in words if w in table and (key == "color_key" or w not in subject)), None)
         if word:
             recipe["colors"][recipe[key]] = table[word]
             used.add(word)
+            surface = SURFACE_WORDS.get(word) if key == "material_key" else None
+            for part in recipe["parts"] if surface else ():
+                if part.get("color") == recipe[key] and "material" in part:
+                    part["material"] = surface
     op = {"op": "shaded_parts", "size": size, "angle": recipe["angle"] if angle is None else angle,
           "light": light, "colors": recipe["colors"], "parts": recipe["parts"]}
     if "grip" in recipe:
         op["grip"] = recipe["grip"]
     return _spec(op, size, palette, outline), [w for w in words if w not in used | subject]
+
+
+def material_spec(name, size, form="round", *, outline="neutral", light="warm"):
+    """One solid of a material, to compare how each of them takes the light."""
+    shape = ({"shape": "prism", "points": [[3, 13], [19, 17], [19, 30], [3, 25]], "depth": [10, -9]} if form == "prism"
+             else {"shape": "ellipse", "cx": 16, "cy": 16, "rx": 14, "ry": 14, "form": form})
+    op = {"op": "shaded_parts", "size": size, "light": light, "colors": {"main": MATERIAL_SAMPLES[name]},
+          "parts": [{**shape, "color": "main", "material": name}]}
+    return _spec(op, size, "cozy24", outline)
 
 
 def blank_spec(size, *, palette="cozy24", outline="neutral", light="warm", angle=None):

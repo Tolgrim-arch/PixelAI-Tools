@@ -1,0 +1,11 @@
+{
+  "name": "magma",
+  "aliases": ["magma", "lava", "ember", "brasa"],
+  "color_key": "fire",
+  "material_key": "stone",
+  "angle": 0,
+  "colors": {"stone": "#4a3b48", "fire": "#ff7a1c"},
+  "parts": [
+    {"shape": "polygon", "points": [[5, 18], [7, 8], [15, 3], [25, 5], [29, 14], [27, 25], [18, 30], [8, 27]], "color": "stone", "material": "stone", "vein": "fire", "facets": 1.0}
+  ]
+}

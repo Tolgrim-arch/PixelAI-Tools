@@ -1,0 +1,18 @@
+{
+  "name": "can",
+  "aliases": ["can", "lata", "tin", "conserva"],
+  "color_key": "label",
+  "material_key": "tin",
+  "angle": 0,
+  "colors": {"tin": "#8f9bb0", "label": "#b83a36", "band": "#ecd2a2"},
+  "parts": [
+    {"shape": "polygon", "points": [[4, 8], [28, 8], [28, 26], [24, 29.4], [16, 30.6], [8, 29.4], [4, 26]], "color": "tin", "material": "metal", "form": "cylinder", "axis": [[16, 31], [16, 8]], "id": "c"},
+    {"shape": "polygon", "points": [[4, 12], [10, 15], [16, 15.6], [22, 15], [28, 12], [28, 23], [22, 26], [16, 26.6], [10, 26], [4, 23]], "color": "label", "material": "leather", "form": "cylinder", "axis": [[16, 31], [16, 8]], "cast": false, "id": "l"},
+    {"shape": "ellipse", "cx": 13.4, "cy": 20.4, "rx": 4, "ry": 3.4, "color": "band", "material": "paper", "form": "round", "cast": false},
+    {"shape": "ellipse", "cx": 13.4, "cy": 20.4, "rx": 1.9, "ry": 1.7, "color": "label", "material": "fruit", "cast": false},
+    {"shape": "ellipse", "cx": 16, "cy": 8, "rx": 12, "ry": 5, "color": "tin", "material": "metal", "form": "bevel", "id": "t"},
+    {"shape": "ellipse", "cx": 16, "cy": 8, "rx": 9.6, "ry": 3.6, "tone": -1, "on": "t"},
+    {"shape": "ellipse", "cx": 16, "cy": 8.6, "rx": 8, "ry": 2.6, "tone": 1, "on": "t"},
+    {"shape": "stroke", "points": [[14, 7.6], [20, 8.6]], "width": 2.4, "color": "tin", "material": "metal", "detail": true}
+  ]
+}

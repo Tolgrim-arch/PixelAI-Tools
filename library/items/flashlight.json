@@ -1,0 +1,18 @@
+{
+  "name": "flashlight",
+  "aliases": ["flashlight", "linterna_electrica", "torch_light", "torchlight"],
+  "color_key": "body",
+  "material_key": "body",
+  "angle": 48,
+  "colors": {"body": "#d9802a", "dark": "#3a3a4c", "lens": "#ffe9a0", "steel": "#8f9bb0"},
+  "parts": [
+    {"shape": "polygon", "points": [[12, 3], [20, 3], [20, 21], [12, 21]], "color": "body", "material": "leather", "form": "cylinder", "axis": [[16, 2], [16, 21]], "id": "b"},
+    {"shape": "stroke", "points": [[11, 6], [21, 6]], "width": 1.1, "tone": -1, "on": "b"},
+    {"shape": "stroke", "points": [[11, 9], [21, 9]], "width": 1.1, "tone": -1, "on": "b"},
+    {"shape": "prism", "points": [[14.6, 12], [17.4, 12], [17.4, 16], [14.6, 16]], "depth": [0.6, -0.6], "color": "dark", "material": "metal"},
+    {"shape": "polygon", "points": [[12, 0], [20, 0], [20, 3.4], [12, 3.4]], "color": "dark", "material": "metal", "form": "cylinder", "axis": [[16, 0], [16, 4]]},
+    {"shape": "polygon", "points": [[11.6, 19], [20.4, 19], [24.6, 25], [24.6, 30], [7.4, 30], [7.4, 25]], "color": "dark", "material": "metal", "form": "cylinder", "axis": [[16, 19], [16, 30]]},
+    {"shape": "ellipse", "cx": 16, "cy": 30, "rx": 8.8, "ry": 3.8, "color": "steel", "material": "metal", "form": "bevel"},
+    {"shape": "ellipse", "cx": 16, "cy": 30.2, "rx": 6.6, "ry": 2.6, "color": "lens", "material": "glass", "form": "round", "cast": false}
+  ]
+}

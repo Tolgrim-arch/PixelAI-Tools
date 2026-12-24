@@ -4,14 +4,15 @@
   "color_key": "cheese",
   "material_key": "cheese",
   "angle": 0,
-  "colors": {"cheese": "#f0bd45"},
+  "colors": {"cheese": "#f0b32e", "rind": "#d0651e"},
   "parts": [
-    {"shape": "polygon", "points": [[3, 17], [22, 6], [29, 13], [29, 15], [3, 19]], "color": "cheese", "form": "flat", "finish": "satin", "id": "top"},
-    {"shape": "polygon", "points": [[3, 17], [22, 6], [29, 14], [3, 18.6]], "tone": 1, "on": "top"},
-    {"shape": "polygon", "points": [[3, 17.4], [29, 14], [29, 24], [3, 28]], "color": "cheese", "form": "bevel", "finish": "satin", "id": "side"},
-    {"shape": "ellipse", "cx": 10, "cy": 22.4, "rx": 2.6, "ry": 2.4, "tone": -2, "on": "side"},
-    {"shape": "ellipse", "cx": 19, "cy": 20, "rx": 2, "ry": 1.8, "tone": -2, "on": "side"},
-    {"shape": "ellipse", "cx": 24.6, "cy": 23, "rx": 2, "ry": 2, "tone": -2, "on": "side"},
-    {"shape": "ellipse", "cx": 21, "cy": 11, "rx": 2.2, "ry": 1.2, "tone": -2, "on": "top"}
+    {"shape": "prism", "points": [[3, 16], [24, 19.4], [24, 29], [3, 25.4]], "depth": [6, -11], "color": "cheese", "material": "baked", "taper": 0.45, "id": "c", "seed": 2},
+    {"shape": "ellipse", "cx": 8.4, "cy": 21, "rx": 2.4, "ry": 2.2, "tone": -2, "on": "c"},
+    {"shape": "ellipse", "cx": 16.4, "cy": 24.4, "rx": 1.8, "ry": 1.7, "tone": -2, "on": "c"},
+    {"shape": "ellipse", "cx": 21, "cy": 21.6, "rx": 1.2, "ry": 1.2, "tone": -2, "on": "c"},
+    {"shape": "ellipse", "cx": 15, "cy": 11.6, "rx": 2.4, "ry": 1.2, "tone": -2, "on": "c"},
+    {"shape": "ellipse", "cx": 27, "cy": 18, "rx": 1.1, "ry": 2, "tone": -2, "on": "c"},
+    {"shape": "stroke", "points": [[8, 23.4], [9.6, 23.599999999999998]], "width": 1, "tone": 2, "on": "c", "detail": true},
+    {"shape": "stroke", "points": [[16, 26.4], [17.6, 26.599999999999998]], "width": 1, "tone": 2, "on": "c", "detail": true}
   ]
 }

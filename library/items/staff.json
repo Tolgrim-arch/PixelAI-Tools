@@ -1,15 +1,15 @@
 {
   "name": "staff",
-  "aliases": ["staff", "baculo", "baston", "cetro", "scepter"],
+  "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita"],
   "color_key": "orb",
-  "material_key": "handle",
-  "angle": 45,
-  "colors": {"handle": "#94603a", "orb": "#4a8fe0", "claw": "#dfa23a"},
-  "grip": [16, 26],
+  "material_key": "claw",
+  "angle": 40,
+  "colors": {"orb": "#3f7fe0", "handle": "#a5683a", "claw": "#e0a030"},
+  "grip": [16, 24],
   "parts": [
-    {"shape": "stroke", "points": [[16, 10], [16, 38]], "width": [2.8, 2.2], "color": "handle", "form": "cylinder", "finish": "satin"},
-    {"shape": "stroke", "points": [[16, 12], [11, 9], [9.6, 3], [13, -2]], "width": [2.4, 1.4], "color": "claw", "form": "round", "finish": "metal", "smooth": true, "mirror": true},
-    {"shape": "ellipse", "cx": 16, "cy": 3, "rx": 5, "ry": 5, "color": "orb", "form": "round", "finish": "gloss"},
-    {"shape": "ellipse", "cx": 16, "cy": 12.4, "rx": 2.6, "ry": 1.8, "color": "claw", "form": "round", "finish": "metal"}
+    {"shape": "stroke", "points": [[16, 10], [15.4, 20], [16.4, 34]], "width": [3.4, 2.8], "color": "handle", "material": "wood", "form": "cylinder", "smooth": true},
+    {"shape": "polygon", "points": [[8.6, -1], [7.6, 5], [11, 10.6], [14, 12.6], [18, 12.6], [21, 10.6], [24.4, 5], [23.4, -1], [21.4, 4], [18, 8.4], [14, 8.4], [10.6, 4]], "color": "claw", "material": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 1.4, "rx": 6, "ry": 6, "color": "orb", "material": "gem", "form": "round"},
+    {"shape": "stroke", "points": [[14, 13.4], [18, 13.4]], "width": 2.4, "color": "claw", "material": "metal", "form": "cylinder"}
   ]
 }

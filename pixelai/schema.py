@@ -263,7 +263,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "summary": "Any subject from described parts (shape, color, form, finish); the engine adds warm/cool shading.",
         "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "light", "colors", "grip"],
         "example": {"op": "shaded_parts", "size": 32, "light": "warm", "colors": {"body": "#a9713f"}, "parts": [
-            {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "finish": "gloss"},
+            {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "material": "wood"},
             {"shape": "stroke", "points": [[16, 7], [12, 16], [16, 25]], "width": 1.2, "smooth": True, "tone": -1, "on": "ball"}]},
         "notes": [
             "Author on a 32x32 grid whatever the output size; parts are painted from back to front, then the item is",
@@ -276,7 +276,13 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "  on: 'ID.top', 'ID.front' or 'ID.side'. `front` colors the front face apart. form is not used.",
             "form: round (any volume) | cylinder (handles, rods, bottles) | ridge (blades: one lit and one dark facet) | bevel (plates) | flat.",
             "  `axis: [[x, y], [x, y]]` sets the direction of a cylinder or ridge; the long axis is the default.",
-            "finish: matte (cloth, bread) | satin (wood, leather) | gloss (glass, fruit) | metal.",
+            "material: metal | glass | liquid | gem | crystal | wood | stone | leather | cloth | paper | fruit | baked | meat | bone. Set it on every",
+            "  part made of one: it brings its own reflections, worn edges, glints and grain. Preview: pixelai items --materials -o sheet.png",
+            "  Extra forms that need a material: facets (rocks, nuggets, cut gems) | shard (crystals; axis runs from foot to tip) | face (a flat plane).",
+            "  `facets: 0.6-1.6` sizes the planes, `vein: color` lights the cracks between them (lava, ore), `seed` changes the layout.",
+            "  A prism with a material also takes `taper` (scale of the far face: lid, wedge) and `facing: \"top\"` when the points draw the top",
+            "  (book, plank or crate from above). Its planes are ID.front, ID.top, ID.bottom, ID.left and ID.right; ID.side is the shaded one.",
+            "finish: matte | satin | gloss | metal. Plain smooth shading for skin, or anything without a material.",
             "texture: brick | stone | planks | shingles (roofs) | weave (baskets) | bark | scales | fur | leaves | grass. Blocks shrink",
             "  toward the rim of round and cylinder forms, and small sprites show only patches of them. Options: {\"kind\": \"brick\", \"scale\": 0.5-4, \"angle\": degrees, \"seed\": n}. Ignored under 24px.",
             "  planks and bark run upright, and along the axis of a cylinder; use \"angle\": 90 for level boards on other forms.",

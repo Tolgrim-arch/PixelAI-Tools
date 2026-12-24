@@ -12,11 +12,13 @@ from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
 from pixelai.greenery import foliage_ramp
 from pixelai.leafwork import blade_for, clumps, light_by_share, masses, weave
+from pixelai.material_shading import material_named, shade_surface, surface_ramp
 from pixelai.textures import LEAFY, MIN_SIZE, apply_texture, check_texture, long_axis, textured_tone
 from pixelai.tone_ramp import LEVELS, material_ramp, texture_ramp
 
 Mask = set  # of (x, y)
-FORMS = ("round", "cylinder", "ridge", "bevel", "flat")
+FORMS = ("round", "cylinder", "ridge", "bevel", "flat", "face", "facets", "shard")
+CUT_FORMS = ("face", "facets", "shard")  # planes of a material; without one there is nothing to cut
 # finish: ramp contrast, then the share of each part given to deep shadow, shadow, base, light, highlight, glint.
 # Fixed shares keep the local color dominant whatever the shape or size of the part.
 FINISHES = {
@@ -36,7 +38,7 @@ def _toward_light(mask):
     return {key: 2 * (value - low) / max(high - low, 1e-6) - 1 for key, value in reach.items()}
 
 
-def _round_values(mask):
+def _round_values(mask, pull=0.85):
     """Tone contours that echo the silhouette: an inflated dome leaning toward the light."""
     height = dict.fromkeys(mask, 0.0)
     cells = sorted(mask)
@@ -46,7 +48,7 @@ def _round_values(mask):
             height[x, y] = old + 1.7 * ((sum(height.get((x + dx, y + dy), 0.0) for dx, dy in _NEAR) + 1) / 4 - old)
     peak = max(height.values())
     lean = _toward_light(mask)
-    return {key: math.sqrt(max(0.0, h) / peak) + 0.85 * lean[key] for key, h in height.items()}
+    return {key: math.sqrt(max(0.0, h) / peak) + pull * lean[key] for key, h in height.items()}
 
 
 def _across_values(mask, axis):
@@ -126,6 +128,19 @@ def shade_mask(mask: Mask, size: int, form: str = "round", finish: str = "satin"
             if levels[x, y] == 0 and ((x + 1, y) not in mask or (x, y + 1) not in mask):
                 levels[x, y] = 1
     return levels
+
+
+def material_mask(mask: Mask, size: int, material: str, form=None, axis=None, *, seed=0, scale=1.0, vein=False, tilt=0):
+    """Tone index of every pixel of one solid made of a named material (see ``material_shading``)."""
+    form = form or material_named(material).form
+    (cx, cy), (ux, uy) = long_axis(mask, axis)
+    if axis is None and uy > 0:
+        ux, uy = -ux, -uy  # an unmarked column stands on its foot, so its tip is up
+    along = {(x, y): (x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy for x, y in mask}
+    side = _across_values(mask, axis) if form in ("cylinder", "ridge", "shard") else {}
+    values = side if form == "cylinder" else _round_values(mask, material_named(material).lean) if form in ("round", "facets") else _toward_light(mask)
+    return shade_surface(mask, size, material, form, values=values, side=side, along=along, direction=(ux, uy),
+                         seed=seed, scale=scale, vein=vein, tilt=tilt)
 
 
 def is_leafy(texture, size: int) -> bool:
@@ -226,7 +241,7 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
     rules = {parse_color(key, palette): rule for key, rule in (colors or {}).items()}
     for rule in ({"form": form, "finish": finish}, *rules.values()):
         shape = rule.get("form", form)
-        check_material("round" if shape == "auto" else shape, rule.get("finish", finish))
+        check_material("round" if shape == "auto" else shape, rule.get("finish", finish), rule.get("material"))
         if "texture" in rule:
             check_texture(rule["texture"])
     out = canvas.copy()
@@ -235,6 +250,13 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
     for color, mask in list(_regions(canvas)):
         rule = rules.get(color, {})
         if len(mask) < min_area:
+            continue
+        if rule.get("material"):
+            shape = rule.get("form", form)
+            shape = (None if material_named(rule["material"]).form != "round" else _natural_form(mask)) if shape == "auto" else shape
+            ramp = surface_ramp(color, light, rule["material"])
+            for (x, y), tone in material_mask(mask, size, rule["material"], shape, seed=int(rule.get("seed", 0))).items():
+                paint(out, x, y, ramp, tone)
             continue
         how = rule.get("finish", finish)
         leafy = is_leafy(rule.get("texture"), size)
@@ -263,8 +285,12 @@ def shade_flat_canvas(canvas: Canvas, palette, *, light="warm", form="auto", fin
     return out
 
 
-def check_material(form: str, finish: str) -> None:
+def check_material(form: str, finish: str, material: str | None = None) -> None:
     if form not in FORMS:
         raise ValueError(f"form must be one of {', '.join(FORMS)}, not {form!r}")
     if finish not in FINISHES:
         raise ValueError(f"finish must be one of {', '.join(FINISHES)}, not {finish!r}")
+    if material is not None:
+        material_named(material)
+    elif form in CUT_FORMS:
+        raise ValueError(f"form {form!r} needs a material, such as \"material\": \"stone\"")
