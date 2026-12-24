@@ -186,6 +186,8 @@ def movie(out, scene, actor, n, args):
 def create(args, out):
     from pixelai.tile_courses import MODES
 
+    if args.light != "native" and args.mode not in (*MODES, "platform"):
+        raise ValueError("--light requires a themed course or platform")
     if args.mode == "platform":
         from pixelai.tile_platform import create as platform_course
 
@@ -320,6 +322,14 @@ def register(sub, stack):
     p.add_argument("--slot", type=int)
     p.add_argument("--frames", type=int, default=224)
     p.add_argument("--scale", type=int, default=3)
+    from pixelai.course_light import RAMPS
+
+    p.add_argument(
+        "--light",
+        choices=("native", *RAMPS),
+        default="native",
+        help="Shared palette ramp for themed courses and platforms",
+    )
     p.add_argument("--grid", action="store_true")
     p.add_argument("--overview", action="store_true")
     p.add_argument("--json", action="store_true")

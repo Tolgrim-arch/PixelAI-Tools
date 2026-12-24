@@ -117,3 +117,11 @@ flowers and eyes by hand before removing anything. The detector excludes the
 one-pixel outer border. Counts are signals for review, never scores. Valley
 generation consolidates low-contrast fragments before packing the terrain,
 preserving transparency and diagonal runs. External art is never filtered.
+
+### Shared color direction
+On the seven themed modes, use --light native (default), honey, moonlight or
+frost. Each option maps luminance through an eight-stop ramp mixed with the
+original RGB and shares the result across environment and actor clips.
+Honey retains extra cyan to separate water from paths. light.json records
+the ramp before blending. This is a palette treatment. Geometry, depth masks,
+collision, source files and the ungraded connectivity atlas remain unchanged.

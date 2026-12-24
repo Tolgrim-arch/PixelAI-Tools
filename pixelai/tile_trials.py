@@ -427,9 +427,13 @@ def create(args, out):
     scenes = [
         render_field(c, f, i, not args.source, args.grid) for i, f in enumerate(frames)
     ]
+    from pixelai import course_light
+
+    scenes = [(course_light.grade(im, args.light), depth) for im, depth in scenes]
     scenes[0][0].save(out / "map.png")
     args.slot = args.slot or max(16, min(40, n + 6))
     actor = load(args.actor, args, None)
+    course_light.actors(out, args.light, actor)
     poses = [c.pose(i / args.frames) for i in range(args.frames)]
     period = args.hold
     movie(out, args, scenes, actor, poses, period)
