@@ -1,0 +1,24 @@
+{
+  "name": "grimoire",
+  "aliases": ["grimoire", "spellbook", "grimorio"],
+  "color_key": "cov",
+  "material_key": "cov",
+  "angle": 0,
+  "colors": {"cov": "#4a5fb5", "pap": "#ecd6a6", "str": "#7c4a34", "gold": "#e2a236", "gem": "#e2476a", "red": "#c93b4a", "dark": "#3a2230"},
+  "parts": [
+    {"shape": "polygon", "points": [[24, 22], [28, 25], [27, 31], [25, 29], [23, 31]], "color": "red", "form": "flat", "finish": "satin", "id": "ribbon"},
+    {"shape": "prism", "points": [[2, 13], [17, 18], [17, 29], [2, 23]], "depth": [12, -9], "color": "cov", "id": "b", "finish": "satin"},
+    {"shape": "polygon", "points": [[18.5, 18.2], [29, 10.2], [29, 18.3], [18.5, 26.5]], "color": "pap", "form": "flat", "on": "b.side", "id": "pg"},
+    {"shape": "stroke", "points": [[18, 21], [29, 12.8]], "width": 1, "tone": -1, "on": "pg"},
+    {"shape": "stroke", "points": [[18, 24], [29, 15.8]], "width": 1, "tone": -1, "on": "pg"},
+    {"shape": "polygon", "points": [[11, 8.6], [14.6, 5.8], [29, 10], [26, 13]], "color": "str", "form": "flat", "on": "b.top", "id": "st", "finish": "satin"},
+    {"shape": "stroke", "points": [[10.6, 8.8], [25.5, 13]], "width": 1, "tone": -1, "on": "st"},
+    {"shape": "polygon", "points": [[6, 14.3], [10, 15.6], [10, 26], [6, 24.6]], "color": "str", "form": "bevel", "on": "b.front", "id": "st2", "finish": "satin"},
+    {"shape": "polygon", "points": [[5.2, 17.6], [10.8, 19.4], [10.8, 23], [5.2, 21.2]], "color": "gold", "form": "bevel", "finish": "metal", "id": "bk"},
+    {"shape": "polygon", "points": [[7.2, 19.6], [8.9, 20.2], [8.9, 21.2], [7.2, 20.6]], "color": "dark", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[1.8, 12.8], [4.6, 10.8], [6.4, 14.4], [4, 16.6], [1.8, 16]], "color": "gold", "form": "bevel", "finish": "metal", "id": "c1"},
+    {"shape": "polygon", "points": [[13.6, 17.2], [17.2, 18.4], [17.2, 21.8]], "color": "gold", "form": "flat", "finish": "metal"},
+    {"shape": "polygon", "points": [[13.6, 28], [17.2, 29.2], [17.2, 25.2]], "color": "gold", "form": "flat", "finish": "metal"},
+    {"shape": "ellipse", "cx": 19.6, "cy": 8.4, "rx": 3.4, "ry": 2, "color": "gem", "form": "round", "finish": "gloss", "id": "gem"}
+  ]
+}

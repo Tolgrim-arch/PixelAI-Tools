@@ -175,7 +175,8 @@ def outline(
             if not neighbors:
                 continue
             if tone != "classic":
-                out.set_pixel(x, y, outline_ink([_border_source(canvas, x + dx, y + dy, c) for dx, dy, c in neighbors], tone))
+                lit = all(dx * ldx + dy * ldy < 0 for dx, dy, _ in neighbors)
+                out.set_pixel(x, y, outline_ink([_border_source(canvas, x + dx, y + dy, c) for dx, dy, c in neighbors], tone, lit))
             elif selout_lit is not None and selout_shade is not None:
                 # Two-tone directional selective outline: pixels on the light-facing
                 # side of the sprite (neighbor is in -light_dir) receive selout_lit.

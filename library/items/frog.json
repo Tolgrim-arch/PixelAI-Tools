@@ -1,0 +1,30 @@
+{
+  "name": "frog",
+  "aliases": ["frog", "toad", "rana", "sapo"],
+  "color_key": "g",
+  "material_key": "g",
+  "angle": 0,
+  "colors": {"g": "#4fae4a", "bel": "#d9d98a", "eye": "#f4c33c", "k": "#1d1a2b", "w": "#fff8e6", "gd": "#2f7d55", "gl": "#79c653", "gold": "#efb23a"},
+  "parts": [
+    {"shape": "ellipse", "cx": 8, "cy": 25, "rx": 5.5, "ry": 4.6, "color": "g", "form": "round", "finish": "gloss", "id": "legL"},
+    {"shape": "ellipse", "cx": 25, "cy": 25, "rx": 5.6, "ry": 4.8, "color": "g", "form": "round", "finish": "gloss", "id": "legR"},
+    {"shape": "polygon", "points": [[5, 22], [7, 13], [14, 9], [23, 10], [28, 17], [27, 25], [21, 29.5], [11, 29.5]], "color": "g", "form": "round", "finish": "gloss", "smooth": true, "id": "body"},
+    {"shape": "polygon", "points": [[8, 21], [15, 19.6], [23, 20.6], [24, 26], [19, 30], [12, 30]], "color": "bel", "form": "round", "finish": "satin", "smooth": true, "id": "belly", "cast": false},
+    {"shape": "ellipse", "cx": 9.2, "cy": 9.4, "rx": 4.3, "ry": 4.2, "color": "g", "form": "round", "finish": "gloss", "id": "eL"},
+    {"shape": "ellipse", "cx": 21.6, "cy": 10, "rx": 4.6, "ry": 4.4, "color": "g", "form": "round", "finish": "gloss", "id": "eR"},
+    {"shape": "ellipse", "cx": 9, "cy": 10.4, "rx": 2.6, "ry": 2.9, "color": "eye", "form": "flat", "id": "yL", "cast": false},
+    {"shape": "ellipse", "cx": 21, "cy": 10.4, "rx": 2.8, "ry": 3, "color": "eye", "form": "flat", "id": "yR", "cast": false},
+    {"shape": "ellipse", "cx": 9, "cy": 10.8, "rx": 1.5, "ry": 2.1, "color": "k", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 20.8, "cy": 10.8, "rx": 1.6, "ry": 2.2, "color": "k", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 8, "y": 9, "w": 1, "h": 1, "color": "w", "form": "flat", "cast": false},
+    {"shape": "rect", "x": 20, "y": 9, "w": 1, "h": 1, "color": "w", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[5.6, 18], [10, 20.6], [16, 21], [22, 20.4], [26.4, 17]], "width": 1.1, "tone": -2, "on": "body", "smooth": true},
+    {"shape": "ellipse", "cx": 24.6, "cy": 14.6, "rx": 1.6, "ry": 1.2, "color": "gd", "form": "flat", "on": "body", "cast": false},
+    {"shape": "ellipse", "cx": 26.6, "cy": 18.6, "rx": 1.1, "ry": 1.5, "color": "gd", "form": "flat", "on": "body", "cast": false},
+    {"shape": "ellipse", "cx": 15, "cy": 11.8, "rx": 1.6, "ry": 0.9, "color": "gd", "form": "flat", "on": "body", "cast": false},
+    {"shape": "polygon", "points": [[3, 30.4], [4, 27], [6, 29], [7.6, 27.2], [9, 29.6], [11, 28], [11.6, 30.6]], "color": "gl", "form": "flat", "finish": "gloss"},
+    {"shape": "polygon", "points": [[21, 30.6], [22, 28], [24, 29.6], [25.6, 27.4], [27, 29.4], [29, 27.6], [30, 30.6]], "color": "gl", "form": "flat", "finish": "gloss"},
+    {"shape": "polygon", "points": [[13, 7.4], [14, 3.2], [16, 5.4], [17.4, 2.4], [18.8, 5.2], [21, 3.6], [20.6, 7.6]], "color": "gold", "form": "flat", "finish": "metal", "id": "crown"},
+    {"shape": "stroke", "points": [[13, 7], [21, 7]], "width": 1, "tone": -1, "on": "crown"}
+  ]
+}

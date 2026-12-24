@@ -13,7 +13,7 @@ OUTLINE_RAMPS = {
     "warm": (0.61, 0.46, 0.40),
     "cool": (0.39, 0.49, 0.64),
 }
-OUTLINE_MODES = ("classic", *OUTLINE_RAMPS)
+OUTLINE_MODES = ("classic", *OUTLINE_RAMPS, "ink")
 LIGHTS = ("warm", "cool", "neutral")
 LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
 TEXTURE_TONES = LEVELS + 1  # joint ink, then the tones of the material
@@ -26,13 +26,19 @@ def check_outline_mode(tone: str) -> str:
     return tone
 
 
-def outline_ink(touching: list[RGBA], tone: str) -> RGBA:
-    """Darken the darkest touching surface, so the border follows local color."""
+def outline_ink(touching: list[RGBA], tone: str, lit: bool = False) -> RGBA:
+    """Darken the darkest touching surface, so the border follows local color.
+
+    ``ink`` is the near-black, faintly tinted border of commercial icon packs. It
+    opens to a dark local color where ``lit`` says the edge faces the light.
+    """
     r, g, b = min((54 * c[0] + 183 * c[1] + 19 * c[2], *c[:3]) for c in touching)[1:]
+    if tone == "ink":
+        return _ink((r, g, b, 255), lit)
     return (*(round(v * f) for v, f in zip((r, g, b), OUTLINE_RAMPS[tone])), 255)
 
 
-def _to_oklch(color: RGBA) -> tuple[float, float, float]:
+def to_oklch(color: RGBA) -> tuple[float, float, float]:
     r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
                for v in (c / 255 for c in color[:3]))
     l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
@@ -67,6 +73,14 @@ def _from_oklch(light: float, chroma: float, hue: float) -> RGBA:
     return (*out, 255)
 
 
+@lru_cache(maxsize=1024)
+def _ink(base: RGBA, lit: bool) -> RGBA:
+    level, chroma, hue = to_oklch(base)
+    if lit and level > 0.5:
+        return _tinted(0.36, min(chroma, 0.09), hue, COOL_HUE, 14)
+    return _tinted(0.17, min(0.035, 0.4 * chroma), hue, COOL_HUE, 24)
+
+
 def _turn(hue: float, target: float, degrees: float) -> float:
     """Rotate toward a warm or cool target along the path painters use."""
     diff = (target - hue + 180) % 360 - 180
@@ -94,7 +108,7 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
-    level, chroma, hue = _to_oklch(base)
+    level, chroma, hue = to_oklch(base)
     room = 1 - level
     # Shadows lose color as they lose light; saturated darks look like ink stains.
     return (
@@ -117,7 +131,7 @@ def texture_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
-    level, chroma, hue = _to_oklch(base)
+    level, chroma, hue = to_oklch(base)
     room = 1 - level
     return (
         *(_tinted(level * k, chroma * c, hue, dark, turn) for k, c, turn in ((0.47, 0.66, 36), (0.62, 0.8, 27), (0.80, 0.93, 14))),
@@ -130,7 +144,7 @@ def shared_colors(used: dict[RGBA, int], reach: float = 0.035) -> dict[RGBA, RGB
     """Map rare colors to a common one the eye cannot tell apart, so neighboring materials share a short palette."""
     spots = {}
     for color in used:
-        light, chroma, hue = _to_oklch(color)
+        light, chroma, hue = to_oklch(color)
         spots[color] = (light, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue)))
     kept: list[RGBA] = []
     same = {}
