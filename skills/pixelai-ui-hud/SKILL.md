@@ -1,58 +1,54 @@
 ---
 name: pixelai-ui-hud
-description: Generate pixel art game UI and HUD components — 9-slice dialogue panels, health/mana/stamina bars, multi-state buttons (normal, hover, pressed), heart containers (full, half, empty), and inventory slots using pixelai-tools ui_rig. Use whenever the user asks for UI boxes, health bars, HUD hearts, dialogue frames, inventory grids, or clickable buttons. DO NOT trigger for inventory item icons inside slots (use pixelai-items-icons) or character dialogue portraits (use pixelai-portraits).
+description: Generate matching pixel art game interfaces with pixelai ui - panels, buttons with every state, health and mana bars, liquid orbs, heart containers, inventory slots, tabs, banners, cursors - with slice margins, atlas and preview. Use whenever the user asks for UI, HUD, menus, health bars, hearts, dialogue frames, inventory grids or buttons. DO NOT trigger for the item icons inside slots (use pixelai-items-icons) or dialogue portraits (use pixelai-portraits).
 ---
 
 # pixelai-ui-hud
 
-## Art direction checklist
-Use the following design choices to interpret the brief. Use sensible defaults for choices the user leaves open so a single prompt can produce a first asset. Ask one plain-language question only if a missing choice would make the result unusable.
-1. **Material / Estilo visual:** ¿De qué material quieres la interfaz: **madera cálida** (estilo granja), **piedra**, **borde dorado**, **pergamino/papel**, o **oscuro/moderno**?
-2. **Estados que necesitas:**
-   - Si es **botón**: ¿necesitas los 3 estados (**normal**, **al pasar el mouse**, **presionado**)?
-   - Si es **corazón**: ¿necesitas **lleno**, **medio** y **vacío**?
-   - Si es **barra (vida/maná/energía)**: ¿en qué color y con divisiones o continua?
-   - Si es **caja de diálogo / panel**: ¿con relleno sólido por dentro o solo el marco?
-3. **Tamaño aproximado:** ¿Pequeño para barra/icono o ancho para cuadro de diálogo?
+## From a request to a set
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline with crisp top/left specular bevels. Optional `--lineless` for seamless 9-slice Godot/Unity slicing.
-- **Render CLI:** `python -m pixelai render - -o ui.png`
-
-## Native size and originality
-- Create a new JSON spec for each brief. Never load or present a discarded PNG as a new asset.
-- Render panels directly at the final `w`/`h`. Never stretch a small panel PNG across a large container: corners, nails, bevels and runes must remain native pixels.
-- For large containers, use `frame_width: 6..12`; compact panels default to 3. Keep `2 * frame_width < min(w, h)` and reserve the central content rectangle for text/icons.
-- Themes have native material details: wood grain/nails, stone joints, gold corner inlays, paper folds and dark illuminated runes. `inner_fill:false` leaves content fully transparent while retaining the decorated frame.
-- Wide gold frames distribute fitted inlays across horizontal and vertical rails; they do not repeat one tiny diamond at a fixed pitch. Hover states raise value modestly so labels and selected slots retain the highest contrast.
-- Inspect a fresh render at 1x and integer zoom. Compare different sizes to confirm border thickness changes only when explicitly requested.
-
-## `ui_rig` Reference
-- `"op": "ui_rig"`
-- `"kind"`: `"panel" | "bar" | "button" | "heart" | "slot"`
-- `"theme"`: `"wood" | "stone" | "gold" | "paper" | "dark"`
-- `"state"`:
-  - `button`: `"normal" | "hover" | "pressed"`
-  - `heart`: `"full" | "half" | "empty"`
-  - `slot`: `"normal" | "selected"`
-- `"fill"`: `0.0..1.0` (for `bar`), `"fill_color"` (palette key or hex), `"segmented"`: `true | false`, `"inner_fill"`: `true | false`
-- Panels: `"frame_width": 3..12` (default 3), `"w"`, `"h"` in final native pixels. Components require dimensions of at least 8px; panel borders must leave positive content space.
-
-## JSON Example (Wood RPG Panel + Half Health Bar + Selected Slot)
-```json
-{
-  "width": 64,
-  "height": 64,
-  "palette": "cozy24",
-  "style": "ext_outline",
-  "auto_pad": true,
-  "ops": [
-    {"op": "ui_rig", "x": 4, "y": 4, "w": 56, "h": 24, "kind": "panel", "theme": "wood"},
-    {"op": "ui_rig", "x": 4, "y": 32, "w": 40, "h": 10, "kind": "bar", "theme": "stone", "fill": 0.65, "fill_color": "roof"},
-    {"op": "ui_rig", "x": 46, "y": 30, "w": 14, "h": 14, "kind": "slot", "theme": "gold", "state": "selected"},
-    {"op": "ui_rig", "x": 4, "y": 46, "w": 14, "h": 14, "kind": "heart", "state": "full"},
-    {"op": "ui_rig", "x": 18, "y": 46, "w": 14, "h": 14, "kind": "heart", "state": "half"},
-    {"op": "ui_rig", "x": 32, "y": 46, "w": 14, "h": 14, "kind": "heart", "state": "empty"}
-  ]
-}
+```sh
+pixelai ui "interfaz de fantasía dorada" -o kit/   # everything, in one look
+pixelai ui "menú mágico morado" -o menu/           # only what the sentence names
+pixelai ui 'botón "Jugar" verde' -o play/          # quoted text becomes the label
+pixelai ui kit/kit.json                            # render again after an edit
 ```
+
+1. Pass the user's own sentence. Do not ask for technical settings. A missing choice gets a default.
+2. **Open `screen_x4.png` and `sheet.png`.** The screen is a made-up game view: check that text reads, that the normal, hover, pressed and disabled buttons differ at a glance, and that full and empty bars differ in value.
+3. Read `warnings`: words the tool did not use. Set them in `kit.json`.
+4. To change the set edit `look` (all parts) or one entry of `parts`, then run the last command. Add parts freely: any `ui_part` fields work (`pixelai guide --op ui_part`).
+
+| Style | Looks like | Words that pick it |
+| --- | --- | --- |
+| `metal` | Beveled rails, riveted corners with a stone, glassy fills | medieval, fantasy, gothic, dark |
+| `arcane` | Bright line, thick colored lower edge, clouds behind the text | magic, night, dream, purple |
+| `cozy` | Colored border, cream line, flat warm faces | farm, cute, puzzle, mobile |
+| `retro` | White line, stitched trim, plaid, buttons that invert when chosen | classic RPG, turn-based, battle |
+
+`frame` is a material (silver, iron, gold, bronze, wood, bone, amethyst, navy, ink) or a color.
+`accent` colors buttons, stones and banners; `content` is the inside of panels and slots.
+
+## What the kit gives a game
+
+- `parts/NAME.png`, `atlas.png`, and `manifest.json` with `region`, `slice` margins and the `content` or `fill` box of each part.
+- **Resize panels and buttons by slicing.** Fixed corners, and set the edges and center to **tile**, not stretch (Godot `axis_stretch_*` = Tile; Unity Image Type = Tiled). Buttons and bars grow in width only.
+- **Bars**: draw `under`, then `progress` cropped at the fill level, then `tip` with its right side on that point. Godot `TextureProgressBar` takes the first two directly. A bar with `segments` has no slice: render it at each width.
+- All button states share one canvas. A pressed button moves down by `press_offset`; move its text with it.
+
+## Rules behind the look
+
+Read [interfaces](../../docs/interfaces.md) before you add a part or a style. In short: two materials (frame and content), dark border outside, light line inside, light from the upper left, decoration at the corners and nothing where text goes.
+
+## Inside a larger spec
+
+```json
+{"width": 128, "height": 48, "style": "lineless", "auto_pad": false, "ops": [
+  {"op": "ui_part", "part": "panel", "w": 128, "h": 48, "style": "metal", "frame": "gold"},
+  {"op": "ui_part", "part": "gauge", "shape": "heart", "w": 17, "level": 0.5, "fill": "side", "x": 12, "y": 14, "accent": "#c8262c"},
+  {"op": "ui_part", "part": "bar", "w": 80, "h": 14, "level": 0.6, "x": 34, "y": 15, "accent": "#c8262c", "frame": "gold"}
+]}
+```
+
+Use `"style": "lineless"` in the spec, because every part draws its own border.
+The older `ui_rig` op still renders existing specs and backs the managed `uicheck` flow. Use `ui_part` for new art.
