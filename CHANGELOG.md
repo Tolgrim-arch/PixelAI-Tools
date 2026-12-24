@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
+- `cel_parts` op and `pixelai figures`: 15 editable characters and enemies at 48 to 128px, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
 - New shading engine for any subject (`form_shading.py`): tones follow the silhouette, the local color dominates, shadows are muted.
 - `shaded_parts` op: describe a character, creature, plant or object as parts and the engine lights it. `pixelai new` starts there when nothing else matches.
 - `form_shade` post op: lights a drawing made of flat colors with any other ops.

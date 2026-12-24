@@ -1,0 +1,27 @@
+{
+  "name": "jester",
+  "aliases": ["jester", "clown", "payaso", "bufon", "arlequin"],
+  "color_key": "suit",
+  "colors": {"suit": "#c23a5a", "suit2": "#4a3f8c", "skin": "#f2e9e6", "trim": "#f0c04a", "nose": "#e2424a", "shoe": "#3f3566", "white": "#f6f1ea", "blush": "#e88a90"},
+  "parts": [
+    {"shape": "limb", "points": [[28, 48], [27.6, 53], [27.4, 57]], "width": 6, "color": "suit2", "root": 1, "tip": 0.95, "mirror": true, "id": "leg"},
+    {"shape": "polygon", "points": [[23.4, 55], [30.6, 55], [31, 59.5], [22, 59.5]], "color": "shoe", "mirror": true, "id": "boot"},
+    {"shape": "polygon", "points": [[25, 38], [39, 38], [42, 51], [36, 54], [32, 52], [28, 54], [22, 51]], "color": "suit", "id": "body"},
+    {"shape": "polygon", "points": [[32, 36], [44, 36], [44, 54], [36, 54], [32, 52]], "color": "suit2", "on": "body", "shade": 0, "lit": 0},
+    {"shape": "stamp", "at": [32, 45], "rows": ["y", ".", ".", "y"], "map": {"y": "trim"}},
+    {"shape": "limb", "points": [[26, 41], [17, 40], [12, 33]], "width": 5.6, "color": "suit2", "root": 0.9, "tip": 1.1, "move": [0, 1]},
+    {"shape": "limb", "points": [[38, 41], [47, 40], [52, 33]], "width": 5.6, "color": "suit", "root": 0.9, "tip": 1.1, "move": [0, -1]},
+    {"shape": "ellipse", "cx": 11.5, "cy": 30.5, "rx": 3.4, "ry": 3.4, "color": "white", "mirror": false, "move": [0, 1]},
+    {"shape": "ellipse", "cx": 52.5, "cy": 30.5, "rx": 3.4, "ry": 3.4, "color": "white", "move": [0, -1]},
+    {"shape": "polygon", "points": [[22, 37], [26, 35], [32, 36], [38, 35], [42, 37], [44, 40], [39, 40.5], [37, 43], [33.5, 40.5], [30.5, 43], [27, 40.5], [25, 43], [20, 40]], "color": "white"},
+    {"shape": "ellipse", "cx": 32, "cy": 27, "rx": 11, "ry": 10.5, "color": "skin", "shade": 0.14, "lit": 0, "id": "head"},
+    {"shape": "polygon", "points": [[20.5, 25], [22, 17], [32, 14], [42, 17], [43.5, 25], [38, 21.5], [32, 20.5], [26, 21.5]], "color": "suit", "id": "cap", "shade": 0.2},
+    {"shape": "limb", "points": [[26, 18], [17, 11], [11, 16], [10, 23]], "width": 10, "color": "suit", "root": 1, "tip": 0.3, "peak": 0.2, "move": [0, 0.8]},
+    {"shape": "limb", "points": [[38, 18], [47, 11], [53, 16], [54, 23]], "width": 10, "color": "suit2", "root": 1, "tip": 0.3, "peak": 0.2, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 10, "cy": 25, "rx": 2.6, "ry": 2.6, "color": "trim", "move": [0, 0.8]},
+    {"shape": "ellipse", "cx": 54, "cy": 25, "rx": 2.6, "ry": 2.6, "color": "trim", "move": [0, -0.8]},
+    {"shape": "stamp", "at": [27, 28], "rows": ["..b..", "..b..", ".KKK.", "K...K", "..b.."], "map": {"K": "#1c1424", "b": "suit2"}, "mirror": true, "burn": true},
+    {"shape": "ellipse", "cx": 32, "cy": 31, "rx": 2.1, "ry": 2, "color": "nose"},
+    {"shape": "stamp", "at": [32, 34.5], "rows": ["r.......r", "rrWWWWWrr", ".rrrrrrr."], "map": {"r": "nose", "W": "#ffffff"}}
+  ]
+}

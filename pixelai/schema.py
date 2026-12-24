@@ -5,6 +5,7 @@ from __future__ import annotations
 import difflib
 from typing import Any
 
+from pixelai.face import face_vocabulary
 from pixelai.palettes import list_palettes
 from pixelai.tone_ramp import OUTLINE_MODES
 
@@ -199,6 +200,38 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "leaf: grass | leaves (bush defaults to leaves). scale 0.5-4 sizes the leaves. seed grows another plant of the same kind.",
             "calm 0-1 (tile only): 0 is a dense weave; 1 is an open lawn with patches of blades, so characters stand out on it.",
             "sway: true moves the tips in a 4-frame wind loop (render to .gif). Plants of one scene should share color and light.",
+        ],
+    },
+    "face": {
+        "summary": "Expressive dialogue face or bust (48px close-up, 64px bust, 96px half body): traits plus one of 26 expressions.",
+        "required": [], "optional": ["x", "y", "width", "height", "expression", "facing", "tilt", "drop", "head", "skin", "eyes", "eye_color",
+                                     "eye_color_right", "iris", "gaze", "hair", "hair_tips", "hair_style", "hair_length", "outfit", "cloth", "trim", "accent",
+                                     "gear", "belt", "hat_color", "horn_color", "glasses_color", "heavy_brows", "mouth", "blush", "shade", "outline"],
+        "example": {"op": "face", "expression": "smile", "hair": "#3f7fc0", "hair_style": "sweep", "hair_length": "bob", "eyes": "round",
+                    "eye_color": "#d08a2a", "outfit": "robe", "cloth": "#4b3f78", "gear": ["glasses"]},
+        "notes": [
+            "Start with: pixelai new \"retrato de maga de pelo azul\" -o maga/ ; make the whole set with: pixelai expressions maga/spec.json",
+            "Use spec style lineless: the op draws its own ink, tinted by the material it borders. The canvas size crops the bust; features keep their pixel scale.",
+            *face_vocabulary(),
+            "head: soft | slim | square | round. facing: left | right | front. gaze: [dx, dy] in pixels. hair_tips colors the back of shoulder and long hair.",
+            "mouth and blush (0-3) override the expression. trim colors collars and metal; accent colors gems, ribbons, scarves and bands.",
+        ],
+    },
+    "cel_parts": {
+        "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
+        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis"],
+        "example": {"op": "cel_parts", "size": 64, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
+            {"shape": "limb", "points": [[27, 48], [26, 58]], "width": 6, "color": "body", "mirror": True},
+            {"id": "body", "shape": "polygon", "points": [[32, 18], [45, 26], [47, 44], [32, 53], [17, 44], [19, 26]], "smooth": True, "color": "body"},
+            {"shape": "stamp", "at": [26, 32], "rows": ["KKK", "KWK", "KKK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": True, "burn": True}]},
+        "notes": [
+            "Coordinates are on a 64x64 grid (feet near y=59, axis x=32) and scale to size 48, 64, 96 or 128. List parts back to front.",
+            "shape: polygon (points, smooth) | ellipse (cx cy rx ry angle) | limb (points, width, root, peak, tip: shares of the width) | stamp (at, rows, map: exact pixels, never scaled).",
+            "mirror: true repeats the part on the other side of the axis. on: id keeps a marking inside an earlier part. line: false removes the ink around a part.",
+            "shade 0-0.5 sizes the shadow plane, lit 0-2 the lit edge, dark 1-2 sends a part back. Do not draw shadows as parts.",
+            "style ink: near-black figure tinted by tint; parts with glow keep their color and stamps with burn (the eyes) take accent.",
+            "line: one ink color for the whole figure, e.g. navy on a white bird. shadow: false or a color for the ground ellipse.",
+            "idle: true renders a 4-frame loop; move: [dx, dy] is how far a part swings. Recipes: pixelai figures.",
         ],
     },
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},

@@ -10,6 +10,7 @@ import unicodedata
 
 from PIL import Image
 
+from pixelai.character_request import FACE_SIZES, FIGURE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
@@ -160,7 +161,21 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     return result
 
 
-def new_sprite(description, output_dir, size=32, palette="cozy24", original=False, *,
+def _character(description):
+    """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
+    words = _words(description)
+    if PORTRAIT_WORDS & set(words):
+        return "face", None
+    known = figures_by_word()
+    head = match_subject(description, known)
+    if head is None and FIGURE_WORDS & set(words):  # "enemigo lobo oscuro", "slime enemy"
+        head = next((word for word in words if word in known), None)
+    if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
+        return None
+    return "figure", known[head]
+
+
+def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline="neutral", light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
@@ -171,12 +186,23 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
     items = names_by_word()
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
+    character = None if original else _character(description)
     word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
+    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
+        character = None  # "mushroom" alone is the item
+    size = size or (64 if character else 32)
+    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 64)
+    if size not in allowed:
+        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
     skipped, ignored = None, []
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word = word, None
-    if word in items:
+    if character:
+        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+        route = "portrait" if character[0] == "face" else "figure"
+        spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
+    elif word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
@@ -201,6 +227,17 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         result["check"] = check_sprite(spec_path)
         result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
                           f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
+    elif route in ("portrait", "figure"):
+        op = spec["ops"][0]
+        result["check"] = check_sprite(spec_path)
+        if route == "portrait":
+            result["reason"] = "A portrait is drawn by the face op."
+            result["next"] = (f"Open check.review. Change traits in ops[0] (pixelai guide --op face) and run: pixelai check {spec_path}. "
+                              f"For the full set of expressions run: pixelai expressions {spec_path}")
+        else:
+            result["reason"] = f"An editable figure recipe matches ({character[1]})."
+            result["next"] = ("Open check.review. Change ops[0].colors, style (cel or ink) or idle (true animates it); edit ops[0].parts to change "
+                              f"the design (pixelai guide --op cel_parts). Then run: pixelai check {spec_path}")
     elif route == "greenery":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} is grown by the {op['op']} op."
@@ -224,6 +261,7 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         else:
             result["next"] = ("Read pixelai guide --op shaded_parts. Describe the subject as parts in ops[0].parts, from "
                               "back to front and big shapes first; the engine lights, colors and outlines them. "
+                              "For a character, creature or enemy use the cel_parts op instead (pixelai guide --op cel_parts; copy the nearest recipe from pixelai figures). "
                               "Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or leaves: "
                               "without it those surfaces look like plastic. "
                               f"Then run: pixelai check {spec_path}")
@@ -261,7 +299,7 @@ def register(sub):
     new = sub.add_parser("new", help="Start a sprite from a short description (starter spec, palette, preview).")
     new.add_argument("description", help="What to draw, in English or Spanish, e.g. \"poción roja\".")
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
-    new.add_argument("--size", type=int, choices=(16, 32, 64), default=32, help="Native canvas size (default: 32).")
+    new.add_argument("--size", type=int, choices=(16, 32, 48, 64, 96, 128), default=None, help="Native canvas size (default: 32; 64 for portraits and figures).")
     new.add_argument("--palette", choices=list_palettes(), default="cozy24")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
