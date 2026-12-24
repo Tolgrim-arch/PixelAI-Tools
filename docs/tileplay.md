@@ -125,3 +125,31 @@ original RGB and shares the result across environment and actor clips.
 Honey retains extra cyan to separate water from paths. light.json records
 the ramp before blending. This is a palette treatment. Geometry, depth masks,
 collision, source files and the ungraded connectivity atlas remain unchanged.
+
+### The Ember Stag · medieval tavern
+
+![Tavern walkthrough](../samples/tileplay/courses/tavern.gif)
+
+Use the interior preset with a 16 px grid. The original rooms remain available
+when omitting --tavern. Use a fresh directory for each render.
+
+```sh
+python -m pixelai tileplay --mode interior --tavern --overview --scale 2 --frames 256 -o inn
+python -m pixelai tileplay --mode interior --tavern --layout inn/furniture.json --frames 256 --scale 3 -o visit
+```
+
+Edit items in furniture.json to move furniture. Each entry is [name,x,y] with
+zero-based coordinates for the leftmost cell of the footprint. Choose names
+from rects. Set stops to a list of reachable [x,y] cells. The 21×13 room
+accepts objects in columns 1–19 and rows 1–11. Each footprint spans one row
+and sprite width divided by 16 columns. Navigation and occlusion are rebuilt.
+The renderer rejects overlaps and impossible routes. This preset uses its own
+atlas and does not accept --replace or an external source.
+
+* atlas.png holds ten floor tiles in five columns. ids gives the base tile indices.
+* room.png includes the empty room, wall trim and rug borders.
+* furniture-0.png through furniture-3.png share rects in [left,top,width,height]
+  pixels. Draw from back to front at (16x,16y) over room.png, which already
+  includes 32 px of top padding. objects/ holds individual frame-zero cutouts.
+* map.png also includes shadows and light. play.html supports clicking walkable
+  cells or using WASD. map.json marks furniture cells with B.

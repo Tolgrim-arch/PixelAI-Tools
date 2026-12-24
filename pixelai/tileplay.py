@@ -186,6 +186,10 @@ def movie(out, scene, actor, n, args):
 def create(args, out):
     from pixelai.tile_courses import MODES
 
+    if args.tavern:
+        from pixelai import tavern
+
+        return tavern.create(args, out)
     if args.light != "native" and args.mode not in (*MODES, "platform"):
         raise ValueError("--light requires a themed course or platform")
     if args.mode == "platform":
@@ -329,6 +333,11 @@ def register(sub, stack):
         choices=("native", *RAMPS),
         default="native",
         help="Shared palette ramp for themed courses and platforms",
+    )
+    p.add_argument(
+        "--tavern",
+        action="store_true",
+        help="Medieval tavern with movable furniture for --mode interior",
     )
     p.add_argument("--grid", action="store_true")
     p.add_argument("--overview", action="store_true")
