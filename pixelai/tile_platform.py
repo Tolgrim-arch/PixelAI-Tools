@@ -260,12 +260,14 @@ def create(args, out):
     if not 1 <= len(sheets) <= 32:
         raise ValueError("Use 1–32 platform frames")
     scenes = []
+    from pixelai import course_light
+
     bg = valley.landscape(track)
     if not args.source:
         ground = valley.terrain(Image.new("RGBA", track.size), track)
         from pixelai.art_review import consolidate
 
-        bg = consolidate(bg)
+        bg = course_light.grade(consolidate(bg), args.light)
         ground = consolidate(ground)
         bg.save(out / "sky.png")
         layers = []
@@ -286,6 +288,7 @@ def create(args, out):
             frame = ground.copy()
             valley.water(frame, track, t)
             layer, _ = render(track, tiles, frame, args.grid, painted=True)
+            layer = course_light.grade(layer, args.light)
             packed, rows = valley.pack(layer, n)
             packed.save(out / f"terrain-{t}.png")
             layers.append(rows)
@@ -296,7 +299,8 @@ def create(args, out):
             scenes.append((frame, Image.new("L", track.size)))
 
         else:
-            scenes.append(render(track, tiles, bg, args.grid))
+            im, depth = render(track, tiles, bg, args.grid)
+            scenes.append((course_light.grade(im, args.light), depth))
         for k in range(3):
             errors = sum(
                 (tiles[k].getpixel((i, y))[3] > 127) != (y >= offset(k, i, n))
@@ -333,6 +337,7 @@ def create(args, out):
         frames = jump_frames(
             events, [i * len(path) // args.frames / TICKS for i in range(args.frames)]
         )
+    course_light.actors(out, args.light, actor, jump, *ramps_by_grade.values())
     tile_trials.movie(
         out,
         args,
