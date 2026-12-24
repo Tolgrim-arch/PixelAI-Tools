@@ -250,7 +250,20 @@ def render_field(c, tiles, t, decor, grid):
     return scene, depth
 
 
-def composite(scene, depth, actor, pose, phase, duration, side_view=False):
+def contact(sprite, floor, x, origin):
+    # Highest permissible sprite top across all opaque columns over solid ground.
+    alpha = sprite.getchannel("A")
+    limit = []
+    for i in range(sprite.width):
+        u = origin + i
+        if 0 <= u < len(floor) and abs(floor[u] - floor[x]) <= abs(u - x) + 1:
+            box = alpha.crop((i, 0, i + 1, sprite.height)).getbbox()
+            if box:
+                limit.append(floor[u] - box[3])
+    return min(limit, default=floor[x] - sprite.height)
+
+
+def composite(scene, depth, actor, pose, phase, duration, side_view=False, floor=None):
     x, y, heading, sort = pose
     sprite = actor.sample(heading, phase, duration)
     u, v = x - actor.pivot[0], y - actor.pivot[1]
@@ -258,7 +271,7 @@ def composite(scene, depth, actor, pose, phase, duration, side_view=False):
         # Anchor the lowest opaque pixel, including compressed landing poses.
         box = sprite.getbbox()
         if box:
-            v = y - box[3]
+            v = contact(sprite, floor, x, u) if floor else y - box[3]
     frame = scene.copy()
     r = actor.shadow
     sy = sort if side_view else y
@@ -276,7 +289,19 @@ def composite(scene, depth, actor, pose, phase, duration, side_view=False):
 
 
 def movie(
-    out, args, scenes, actor, poses, period, *, side_view=False, jump=None, keys=None
+    out,
+    args,
+    scenes,
+    actor,
+    poses,
+    period,
+    *,
+    side_view=False,
+    parallax=None,
+    jump=None,
+    keys=None,
+    ramps=None,
+    floor=None,
 ):
     w, h = scenes[0][0].size
     if not args.overview:
@@ -294,6 +319,14 @@ def movie(
             top = max(0, min(scene.height - h, max(v[1] for v in poses) + h // 3 - h))
             top = min(top, max(0, y - actor.pivot[1] - 4))
             top = max(top, y - h + 5)
+        if parallax:
+            background, fronts = parallax
+            # Move the distant ridge more slowly around the middle of the course.
+            origin = round(left * 0.42 + (scene.width - w) * 0.29)
+            scene = Image.new("RGB", scene.size)
+            scene.paste(background, (left - origin, 0))
+            layer = fronts[(i // period) % len(fronts)]
+            scene.paste(layer, (0, 0), layer)
         if jump and i in keys:
             active = jump
             phase = (keys[i] + 0.5) / 8
@@ -302,7 +335,20 @@ def movie(
             active = actor
             phase = i / args.frames
             duration = args.frames * 60
-        result = composite(scene, depth, active, poses[i], phase, duration, side_view)
+        if jump and i not in keys:
+            phase = (x if poses[i][2] == 0 else -x) / (actor.rows[0][0].width * 0.8)
+            duration = sum(actor.timing)
+        if ramps and i not in keys and 0 < x < len(floor) - 1:
+            grade = (floor[x - 1] - floor[x + 1]) * (1 if poses[i][2] == 0 else -1)
+            if abs(grade) in (1, 2):
+                active = ramps[1 if grade > 0 else -1]
+                phase = (x if poses[i][2] == 0 else -x) / (
+                    actor.rows[0][0].width * 0.31
+                )
+                duration = sum(active.timing)
+        result = composite(
+            scene, depth, active, poses[i], phase, duration, side_view, floor
+        )
         if jump and keys.get(i) in (6, 7):
             draw = ImageDraw.Draw(result)
             for sign in (-1, 1):

@@ -125,6 +125,12 @@ def project(
         if strip.size != (width * p["slices"], p["depth"]):
             raise ValueError(f"Strip dimensions disagree with {p['name']}")
         ox, oy = p["offset"]
+        # Side views need separation where the far leg overlaps the near leg.
+        if data.get("name")=="compact" and abs(s)>.65:
+            if ox*s>1:
+                strip=strip.point([max(0,i-delta) for delta in (67,61,43,0) for i in range(256)])
+            elif p["name"] in ("pelvis","torso","breath","spine"):
+                strip=strip.point([max(0,i-delta) for delta in (31,28,19,0) for i in range(256)])
         for j in range(strip.height):
             for i in range(strip.width):
                 color = strip.getpixel((i, j))

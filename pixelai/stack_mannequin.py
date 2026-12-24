@@ -186,6 +186,20 @@ def movement(joints):
         walk[foot] = phase([-8, -1, 6, 17, 20, 15, 18, 10])
         walk[arm] = phase([-26, -18, -5, 11, 21, 14, -4, -19])
         walk[fore] = phase([9, 12, 18, 24, 30, 24, 16, 10])
+    from pixelai.slopes import cycle
+
+    run = {k: list(v) for k, v in walk.items()}
+    run["torso"] = [-14, -17, -15, -11] * 2
+    run["head"] = [11, 12, 14, 13] * 2
+    for side, s in (("left_", 0), ("right_", 4)):
+        for joint, keys in {
+            "arm": [-49, -38, -21, 12, 47, 38, 12, -28],
+            "forearm": [24, 29, 38, 47, 47, 58, 47, 29],
+            "thigh": [47, 27, 3, -19, -31, -14, 32, 52],
+            "shin": [-16, -21, -13, -6, -14, -58, -81, -56],
+            "foot": [-22, -4, 9, 18, 21, 25, 33, 13],
+        }.items():
+            run[side + joint] = keys[s:] + keys[:s]
     # Compression, release, rising stride, tuck, reach, impact and recovery.
     jump = {
         "torso": [-19, -10, -5, 0, 5, 2, -21, -10],
@@ -208,10 +222,18 @@ def movement(joints):
         snap_pivots=["left_foot", "right_foot"],
         frame_size=[52, 72],
         ground_margin=30,
-        clips=dict(idle=idle, walk=walk, jump=jump),
+        clips=dict(
+            idle=idle,
+            walk=walk,
+            jump=jump,
+            run=run,
+            ascent=cycle(run, joints, 1),
+            descent=cycle(run, joints, -1),
+        ),
         timing=dict(
             idle=dict(frames=32, fps=10),
             walk=dict(frames=12, fps=16),
             jump=dict(frames=8, fps=12),
+            run=dict(frames=12, fps=20),
         ),
     )
