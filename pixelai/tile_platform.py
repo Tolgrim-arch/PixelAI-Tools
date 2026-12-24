@@ -263,6 +263,10 @@ def create(args, out):
     bg = valley.landscape(track)
     if not args.source:
         ground = valley.terrain(Image.new("RGBA", track.size), track)
+        from pixelai.art_review import consolidate
+
+        bg = consolidate(bg)
+        ground = consolidate(ground)
         bg.save(out / "sky.png")
         layers = []
         fronts = []

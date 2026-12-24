@@ -303,6 +303,9 @@ def movie(
     ramps=None,
     floor=None,
 ):
+    from pixelai.art_review import review
+
+    review(out, scenes, args.tile_size or (24 if args.mode == "hex" else 16), actor)
     w, h = scenes[0][0].size
     if not args.overview:
         w, h = min(208, w), min(168 if side_view else 144, h)

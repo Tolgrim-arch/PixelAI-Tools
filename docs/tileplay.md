@@ -104,3 +104,16 @@ opaque bottom of each sprite column against the collision profile. This keeps
 the rendered silhouette out of the ground without changing the simulated path.
 Joint limits may shorten a stride. Custom sprites retain their original clips.
 The native follow GIF moves the sky at 42% of camera travel. Overview and imported terrain remain fixed.
+
+### Art review for agents
+Every course above (including platform) emits review.png. Clockwise from
+the upper left it shows the assembled first frame, luminance, maximum channel
+change from frame zero and isolated colors in pink. Inspect at 1x, then zoom
+with nearest-neighbor. Check silhouettes.png for merged limbs and clipped edges.
+review.json reports exact duplicates among non-flat n-by-n windows on a fixed
+grid, not semantic tile duplicates. Compare only identical layouts and sizes.
+A singleton lacks a matching four-connected neighbor. Check diagonals, lights,
+flowers and eyes by hand before removing anything. The detector excludes the
+one-pixel outer border. Counts are signals for review, never scores. Valley
+generation consolidates low-contrast fragments before packing the terrain,
+preserving transparency and diagonal runs. External art is never filtered.
