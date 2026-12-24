@@ -1,0 +1,108 @@
+"""Offline course viewer. Only pre-rendered images and numeric navigation data cross into JS."""
+
+import json
+from PIL import Image
+from pixelai.tileplay_html import png
+from pixelai.stack_map import FRONT
+
+
+def viewer(out, c, scenes, actor, period):
+    w, h = actor.rows[0][0].size
+    sheet = Image.new("RGBA", (w * len(actor.timing), h * len(actor.rows)))
+    for j, row in enumerate(actor.rows):
+        for i, sprite in enumerate(row):
+            sheet.paste(sprite, (i * w, j * h))
+    tiles = list(c.links)
+    ix = {p: i for i, p in enumerate(tiles)}
+    data = dict(
+        frames=[png(s) for s, d in scenes],
+        depth=[png(d) for s, d in scenes],
+        sprite=png(sheet),
+        angles=actor.angles,
+        front=FRONT[actor.front],
+        w=w,
+        h=h,
+        delay=actor.timing,
+        pivot=actor.pivot,
+        ms=period * 60,
+        points=[[*c.point(p), c.center(p)[1]] for p in tiles],
+        links=[[ix[q] for q in c.links[p]] for p in tiles],
+        spawn=ix[c.path[0]],
+    )
+    (out / "play.html").write_text(
+        PAGE.replace("__DATA__", json.dumps(data, allow_nan=False)), encoding="utf8"
+    )
+
+
+PAGE = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tileplay · PixelAI</title>
+<style>
+body{background:#141623;color:#f7eecf;font:16px system-ui;margin:0}
+main{max-width:880px;width:95%;margin:3vh auto}header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+b{color:#c0ed82;letter-spacing:.13em;margin-right:auto}canvas{background:#202039;width:100%;display:block;image-rendering:pixelated;touch-action:none}
+button{padding:9px 15px;background:#30344b;border:1px solid #535b77;color:#fff6d9;font:inherit;border-radius:7px}
+button:active,button[aria-pressed=true]{background:#b4e77e;color:#141623}p{color:#b2c3ce}
+</style><main><header><b>PIXELAI / TILEPLAY</b><button id="graph">Rutas</button><button id="restart">Reiniciar</button></header>
+<canvas></canvas><p id="hint">Selecciona un destino en el mapa o muévete con WASD y las flechas.</p><footer></footer></main>
+<script>
+const d=__DATA__,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const load=src=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src=src});
+const keys=new Set();let show=false,route=[],place=d.spawn,step=0,heading=0,walk=0;
+let [x,y,z]=d.points[place];
+function reset(){place=d.spawn;route=[];step=0;[x,y,z]=d.points[place];walk=0;keys.clear()}
+document.querySelector('#graph').onclick=e=>e.target.setAttribute('aria-pressed',show=!show);
+document.querySelector('#restart').onclick=reset;
+onkeydown=e=>{if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();keys.add(e.key.toLowerCase())};
+onkeyup=e=>keys.delete(e.key.toLowerCase());onblur=()=>keys.clear();
+canvas.onpointerdown=e=>{
+
+ const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*canvas.width/r.width,v=(e.clientY-r.top)*canvas.height/r.height;
+ let goal=0,dist=Infinity;
+ d.points.forEach(([a,b],i)=>{let k=Math.hypot(a-u,b-v);if(k<dist){dist=k;goal=i}});
+ const start=step?route[0]:place,Q=[start],prev=new Map([[start,null]]);
+ for(let p of Q)for(let q of d.links[p])if(!prev.has(q)){Q.push(q);prev.set(q,p)}
+ if(!prev.has(goal))return;
+ route=[];while(goal!==start){route.unshift(goal);goal=prev.get(goal)}
+ if(step)route.unshift(start);
+};
+const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+function move(dt){
+ const dx=pressed('d','arrowright')-pressed('a','arrowleft'),dy=pressed('s','arrowdown')-pressed('w','arrowup');
+ if(!step&&(dx||dy)){
+  let best=.4;route=[];
+  for(let q of d.links[place]){
+   let a=d.points[q][0]-x,b=d.points[q][1]-y,k=(a*dx+b*dy)/Math.hypot(a,b);
+   if(k>best){best=k;route=[q]}
+  }
+ }
+ if(!route.length){walk=0;return}
+ const a=d.points[place],b=d.points[route[0]];
+ heading=Math.atan2(a[1]-b[1],b[0]-a[0])*180/Math.PI;
+ step=Math.min(1,step+dt/275);walk+=dt;
+ [x,y,z]=a.map((v,i)=>v+(b[i]-v)*step);
+ if(step===1){place=route.shift();step=0}
+}
+Promise.all([...d.frames,...d.depth,d.sprite].map(load)).then(images=>{
+ const W=canvas.width=images[0].width,H=canvas.height=images[0].height,actor=images.pop(),L=d.frames.length;
+ const depths=images.slice(L).map(im=>{ctx.drawImage(im,0,0);return ctx.getImageData(0,0,W,H).data});
+ let last=performance.now(),period=d.delay.reduce((x,y)=>x+y);
+ function tick(now){
+  move(Math.min(50,now-last));last=now;
+  let t=Math.floor(now/d.ms)%L;ctx.drawImage(images[t],0,0);
+  if(show){
+   ctx.strokeStyle='#fff6a9b0';ctx.beginPath();
+   d.links.forEach((links,i)=>links.forEach(j=>{ctx.moveTo(...d.points[i]);ctx.lineTo(...d.points[j])}));
+   ctx.stroke()
+  }
+  let col=0,age=walk%period,row=0,best=Infinity;
+  while(col<d.delay.length-1&&age>=d.delay[col])age-=d.delay[col++];
+  d.angles.forEach((a,j)=>{let diff=Math.abs(((a-heading-d.front)%360+540)%360-180);if(diff<best){best=diff;row=j}});
+  let u=Math.round(x)-d.pivot[0],v=Math.round(y)-d.pivot[1];
+  ctx.drawImage(actor,col*d.w,row*d.h,d.w,d.h,u,v,d.w,d.h);
+  for(let j=Math.max(0,v);j<Math.min(H,v+d.h);j++)for(let i=Math.max(u,0);i<Math.min(W,u+d.w);i++)
+   if(depths[t][4*(j*W+i)]>z*254/H)ctx.drawImage(images[t],i,j,1,1,i,j,1,1);
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick);
+});
+</script></html>"""
