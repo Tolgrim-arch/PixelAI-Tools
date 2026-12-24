@@ -58,3 +58,19 @@ Open play.html locally to select destinations, use WASD or display the navigatio
 |---|---|---|
 | ![Blob47](../samples/tileplay/courses/blob47.gif) | ![Isometric](../samples/tileplay/courses/iso.gif) | ![Hex](../samples/tileplay/courses/hex.gif) |
 | ![Street](../samples/tileplay/courses/city.gif) | ![Rooms](../samples/tileplay/courses/interior.gif) | ![Dungeon](../samples/tileplay/courses/dungeon.gif) |
+
+## Side-view platform course
+
+![Automatic jump and slope test](../samples/tileplay/courses/platform.gif)
+
+```sh
+pixelai tileplay --mode platform --frames 176 --overview --scale 2 -o hills
+pixelai tileplay --mode platform --frames 176 --slot 32 -o chase
+pixelai tileplay hills/atlas.png --mode platform --tile-size 16 --grid -o contact
+```
+
+Use A/D or the arrow keys and Space in play.html. On touchscreens hold a direction and tap the jump button. Falling resets the player. Toggle the collision profile to inspect the ground. The automatic return trip records jumps and landings using 12 integration steps per 60 ms simulation tick. The default course takes 176 simulation ticks. Changing the GIF frame count resamples that trajectory.
+
+Supply a row-major atlas with square cells of 8–32 px. Use IDs 0–5 for solid turf, rising slope, falling slope, earth, animated waterline and underwater fill. Optional cells 6 and 7 vary the earth texture. Use `--replace 1` to inspect a single rising slope. Mismatches between tile alpha and the intended contact profile are listed in map.json. The controller tests a single foot anchor against a heightfield. It does not simulate ceilings, moving platforms or other actors.
+
+For a custom `--layout`, use a JSON object such as `{"row":8,"profile":"..../...~~...\\...."}`. Each dot is flat, slash rises by one cell, backslash descends and tilde is a gap. Keep the surface within rows 4–9 and leave at least two flat cells at both ends. The automatic run rejects gaps it cannot land across. Review the events and poses in map.json before adjusting the map.

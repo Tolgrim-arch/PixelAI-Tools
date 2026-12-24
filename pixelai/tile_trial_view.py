@@ -6,7 +6,7 @@ from pixelai.tileplay_html import png
 from pixelai.stack_map import FRONT
 
 
-def viewer(out, c, scenes, actor, period):
+def viewer(out, c, scenes, actor, period, physics=None):
     w, h = actor.rows[0][0].size
     sheet = Image.new("RGBA", (w * len(actor.timing), h * len(actor.rows)))
     for j, row in enumerate(actor.rows):
@@ -28,6 +28,7 @@ def viewer(out, c, scenes, actor, period):
         points=[[*c.point(p), c.center(p)[1]] for p in tiles],
         links=[[ix[q] for q in c.links[p]] for p in tiles],
         spawn=ix[c.path[0]],
+        physics=physics,
     )
     (out / "play.html").write_text(
         PAGE.replace("__DATA__", json.dumps(data, allow_nan=False)), encoding="utf8"
@@ -48,14 +49,22 @@ button:active,button[aria-pressed=true]{background:#b4e77e;color:#141623}p{color
 const d=__DATA__,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const load=src=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src=src});
 const keys=new Set();let show=false,route=[],place=d.spawn,step=0,heading=0,walk=0;
-let [x,y,z]=d.points[place];
-function reset(){place=d.spawn;route=[];step=0;[x,y,z]=d.points[place];walk=0;keys.clear()}
+let [x,y,z]=d.points[place],vy=0,grounded=true;
+function reset(){place=d.spawn;route=[];step=0;[x,y,z]=d.points[place];vy=0;grounded=true;walk=0;keys.clear()}
 document.querySelector('#graph').onclick=e=>e.target.setAttribute('aria-pressed',show=!show);
 document.querySelector('#restart').onclick=reset;
 onkeydown=e=>{if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();keys.add(e.key.toLowerCase())};
 onkeyup=e=>keys.delete(e.key.toLowerCase());onblur=()=>keys.clear();
+if(d.physics){
+ document.querySelector('#graph').textContent='Colisiones';
+ document.querySelector('#hint').textContent='Flechas o A/D para moverte. Espacio para saltar. Cruza las pendientes y los huecos.';
+ for(const [text,key] of [['◀','a'],['▶','d'],['Saltar',' ']]){
+  let b=document.createElement('button');b.textContent=text;b.style.touchAction='none';
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(key)};b.onlostpointercapture=()=>keys.delete(key);document.querySelector('footer').append(b);
+ }
+}
 canvas.onpointerdown=e=>{
-
+ if(d.physics)return;
  const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*canvas.width/r.width,v=(e.clientY-r.top)*canvas.height/r.height;
  let goal=0,dist=Infinity;
  d.points.forEach(([a,b],i)=>{let k=Math.hypot(a-u,b-v);if(k<dist){dist=k;goal=i}});
@@ -68,6 +77,22 @@ canvas.onpointerdown=e=>{
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function move(dt){
  const dx=pressed('d','arrowright')-pressed('a','arrowleft'),dy=pressed('s','arrowdown')-pressed('w','arrowup');
+ if(d.physics){
+  const g=d.physics;
+  for(let i=0;i<dt;i+=5){
+   let t=Math.min(5,dt-i)/60;
+   if(grounded&&(keys.has(' ')||dy<0)){vy=-g.jump;grounded=false}
+   const u=Math.max(1,Math.min(canvas.width-2,x+g.speed*t*dx));
+   if(g.floor[Math.round(u)]>=y-g.step)x=u;
+   const floor=g.floor[Math.round(x)];
+   vy+=g.gravity*t;
+   if((grounded&&floor<=y+g.step)||(y<=floor+g.step&&y+vy*t>=floor&&vy>=0)){
+    y=floor;vy=0;grounded=true
+   }else{y+=vy*t;grounded=false}
+   if(y>canvas.height+12){reset();return}
+  }
+  if(dx)heading=dx>0?0:180;walk=dx&&grounded?walk+dt:0;return;
+ }
  if(!step&&(dx||dy)){
   let best=.4;route=[];
   for(let q of d.links[place]){
@@ -91,7 +116,8 @@ Promise.all([...d.frames,...d.depth,d.sprite].map(load)).then(images=>{
   let t=Math.floor(now/d.ms)%L;ctx.drawImage(images[t],0,0);
   if(show){
    ctx.strokeStyle='#fff6a9b0';ctx.beginPath();
-   d.links.forEach((links,i)=>links.forEach(j=>{ctx.moveTo(...d.points[i]);ctx.lineTo(...d.points[j])}));
+   if(d.physics)d.physics.floor.forEach((v,i)=>ctx.lineTo(i,v));
+   else d.links.forEach((links,i)=>links.forEach(j=>{ctx.moveTo(...d.points[i]);ctx.lineTo(...d.points[j])}));
    ctx.stroke()
   }
   let col=0,age=walk%period,row=0,best=Infinity;

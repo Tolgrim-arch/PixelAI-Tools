@@ -252,14 +252,18 @@ def render_field(c, tiles, t, decor, grid):
     return scene, depth
 
 
-def composite(scene, depth, actor, pose, phase, duration):
+def composite(scene, depth, actor, pose, phase, duration, side_view=False):
     x, y, heading, sort = pose
+    if side_view and y < sort - 1:
+        # Hold a stride while airborne and keep the shadow on the terrain.
+        phase = 0
     sprite = actor.sample(heading, phase, duration)
     u, v = x - actor.pivot[0], y - actor.pivot[1]
     frame = scene.copy()
     r = actor.shadow
+    sy = sort if side_view else y
     ImageDraw.Draw(frame, "RGBA").ellipse(
-        (x - r, y - r // 3, x + r, y + r // 3), (27, 21, 47, 100)
+        (x - r, sy - r // 3, x + r, sy + r // 3), (27, 21, 47, 100)
     )
     frame.paste(sprite, (u, v), sprite)
     # Restore nearer geometry in front of the sprite.
@@ -271,10 +275,10 @@ def composite(scene, depth, actor, pose, phase, duration):
     return frame
 
 
-def movie(out, args, scenes, actor, poses, period):
+def movie(out, args, scenes, actor, poses, period, *, side_view=False):
     w, h = scenes[0][0].size
     if not args.overview:
-        w, h = min(208, w), min(144, h)
+        w, h = min(208, w), min(168 if side_view else 144, h)
     if w * h * args.scale**2 * args.frames > 240_000_000:
         raise ValueError("Reduce overview scale or frame count")
 
@@ -283,8 +287,13 @@ def movie(out, args, scenes, actor, poses, period):
         x, y, _, _ = poses[i]
         left = max(0, min(x - w // 2, scene.width - w))
         top = max(0, min(y - h // 2, scene.height - h))
+        if side_view:
+            # Keep both the takeoff and landing visible through the apex.
+            top = max(0, min(scene.height - h, max(v[1] for v in poses) + h // 3 - h))
+            top = min(top, max(0, y - actor.pivot[1] - 4))
+            top = max(top, y - h + 5)
         return composite(
-            scene, depth, actor, poses[i], i / args.frames, args.frames * 60
+            scene, depth, actor, poses[i], i / args.frames, args.frames * 60, side_view
         ).crop((left, top, left + w, top + h))
 
     bank = Image.new("RGB", (w, h * 16))

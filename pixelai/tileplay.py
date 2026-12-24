@@ -186,6 +186,10 @@ def movie(out, scene, actor, n, args):
 def create(args, out):
     from pixelai.tile_courses import MODES
 
+    if args.mode == "platform":
+        from pixelai.tile_platform import create as platform_course
+
+        return platform_course(args, out)
     if args.mode not in MODES and (args.layout or args.replace is not None):
         raise ValueError("Use a projected or themed course with --layout or --replace")
     if args.mode in MODES:
@@ -289,7 +293,9 @@ def register(sub, stack):
     )
     p.add_argument("-o", "--output", type=Path, required=True)
     p.add_argument(
-        "--mode", choices=("wang16", "repeat", "variants", *MODES), default="wang16"
+        "--mode",
+        choices=("wang16", "repeat", "variants", "platform", *MODES),
+        default="wang16",
     )
     p.add_argument(
         "--replace",
