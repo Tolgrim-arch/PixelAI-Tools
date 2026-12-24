@@ -1,16 +1,17 @@
 {
   "name": "pickaxe",
-  "aliases": ["pickaxe"],
+  "aliases": ["pickaxe", "pico"],
   "color_key": "head",
   "material_key": "head",
-  "angle": 45,
-  "colors": {"head": "#a3adba", "handle": "#94603a"},
-  "grip": [16, 26],
+  "angle": 40,
+  "colors": {"head": "#8f9bb0", "handle": "#a5683a", "wrap": "#8a4b34"},
+  "grip": [16, 24],
   "parts": [
-    {"shape": "stroke", "points": [[16, 3], [16, 33]], "width": 3, "color": "handle", "form": "cylinder", "finish": "satin"},
-    {"shape": "polygon", "points": [[16, 1.5], [23, 3], [29, 8], [31, 13], [26.5, 9.6], [20, 7.6], [12, 7.6], [5.5, 9.6], [1, 13], [3, 8], [9, 3]], "color": "head", "form": "bevel", "finish": "metal", "id": "head"},
-    {"shape": "polygon", "points": [[16, 1.5], [9, 3], [3, 8], [1, 13], [6, 8], [11, 5.2], [16, 4.4]], "tone": 1, "on": "head"},
-    {"shape": "polygon", "points": [[18, 4.8], [24, 5.6], [31, 13], [26, 9.6], [20, 7.6], [17, 7.6]], "tone": -1, "on": "head"},
-    {"shape": "rect", "x": 13.2, "y": 1, "w": 5.6, "h": 8, "color": "head", "form": "bevel", "finish": "metal"}
+    {"shape": "stroke", "points": [[16, 2], [16, 32]], "width": 3.6, "color": "handle", "material": "wood", "form": "cylinder"},
+    {"shape": "stroke", "points": [[16, 25], [16, 30]], "width": 4, "color": "wrap", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[14, 27], [18, 28]], "width": 1, "tone": -1},
+    {"shape": "polygon", "points": [[0, 12.6], [4, 6], [10, 2.6], [16, 1.6], [22, 2.6], [28, 6], [32, 12.6], [26.6, 9.6], [21, 7.8], [16, 7.4], [11, 7.8], [5.4, 9.6]], "color": "head", "material": "metal", "form": "face", "id": "h"},
+    {"shape": "polygon", "points": [[0, 12.6], [5.4, 9.6], [11, 7.8], [16, 7.4], [21, 7.8], [26.6, 9.6], [32, 12.6], [26, 8], [21, 6], [16, 5.6], [11, 6], [6, 8]], "tone": 2, "on": "h"},
+    {"shape": "prism", "points": [[13.4, 1.4], [18, 1.4], [18, 8.6], [13.4, 8.6]], "depth": [1.4, -1.4], "color": "head", "material": "metal"}
   ]
 }

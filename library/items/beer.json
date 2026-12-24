@@ -1,0 +1,18 @@
+{
+  "name": "beer",
+  "aliases": ["beer", "cerveza", "mug", "jarra", "ale", "tankard"],
+  "color_key": "wood",
+  "material_key": "wood",
+  "angle": 0,
+  "colors": {"wood": "#a5683a", "iron": "#8f9bb0", "foam": "#f8ecd0", "drink": "#e8982c"},
+  "parts": [
+    {"shape": "stroke", "points": [[21, 12], [28, 12.6], [29, 19], [27, 24.6], [21, 25]], "width": 3.2, "color": "iron", "material": "metal", "smooth": true},
+    {"shape": "polygon", "points": [[4, 8], [23, 8], [22, 30.6], [5, 30.6]], "color": "wood", "material": "wood", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]], "id": "m"},
+    {"shape": "stroke", "points": [[8.6, 8], [8.6, 31]], "width": 1, "tone": -1, "on": "m"},
+    {"shape": "stroke", "points": [[13.4, 8], [13.4, 31]], "width": 1, "tone": -1, "on": "m"},
+    {"shape": "stroke", "points": [[18.4, 8], [18.4, 31]], "width": 1, "tone": -1, "on": "m"},
+    {"shape": "polygon", "points": [[4, 12.6], [23, 12.6], [23, 15.4], [4, 15.4]], "color": "iron", "material": "metal", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]]},
+    {"shape": "polygon", "points": [[4.6, 25], [22.4, 25], [22.4, 28], [4.6, 28]], "color": "iron", "material": "metal", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]]},
+    {"shape": "polygon", "points": [[2.6, 8], [4, 4], [8, 3.6], [11, 1.4], [16, 1.6], [19, 3.6], [23.4, 4], [24.6, 8], [22, 10.4], [18, 9.4], [14, 11], [11, 13.6], [8.6, 10], [4.6, 10.6]], "color": "foam", "material": "bone", "smooth": true}
+  ]
+}

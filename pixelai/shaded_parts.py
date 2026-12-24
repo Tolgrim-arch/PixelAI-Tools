@@ -12,19 +12,24 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.form_shading import _NEAR, FINISHES, FORMS, Mask, is_leafy, leafy_mask, leafy_ramp, paint, paint_textured, ramp_for, shade_mask
+from pixelai.form_shading import (
+    _LIGHT, _NEAR, Mask, check_material, is_leafy, leafy_mask, leafy_ramp, material_mask, paint, paint_textured, ramp_for, shade_mask,
+)
+from pixelai.material_shading import shift, surface_ramp, worn_seams
 from pixelai.solids import expand_prism
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
 
 GRID = 32.0
+BOX_FACES = ("front", "top", "bottom", "left", "right")
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
 }
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
-    "axis", "below", "above", "detail", "note", "texture", "front", *(field for fields in SHAPES.values() for field in fields),
+    "axis", "below", "above", "detail", "note", "texture", "front",
+    "material", "vein", "facets", "seed", "taper", "facing", *(field for fields in SHAPES.values() for field in fields),
 }
 
 
@@ -59,6 +64,46 @@ def _outline_points(part):
     return _spline(points, shape == "polygon") if part.get("smooth") else points
 
 
+def _far_side(points, part):
+    """The other end of a prism: its front moved by ``depth`` and scaled by ``taper``."""
+    cx, cy = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
+    k, (dx, dy) = float(part.get("taper", 1)), part["depth"]
+    return [(cx + (x - cx) * k + dx, cy + (y - cy) * k + dy) for x, y in points]
+
+
+def _box_faces(near, far, size, facing_up=False):
+    """Visible planes of a prism as (name, tone shift, mask). ``near`` and ``far`` are matching corners in pixels."""
+    def turn(points):
+        return sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(points, [*points[1:], points[0]]))
+    facing = 1 if turn(near) > 0 else -1
+    faces = [("front", 1 if facing_up else 0, _fill(near, size))]
+    taken = set(faces[0][2])
+    for k in range(len(near)):
+        a, b, c, d = near[k], near[(k + 1) % len(near)], far[(k + 1) % len(near)], far[k]
+        if turn([a, b, c, d]) * facing >= -1e-6:
+            continue  # hidden behind the front
+        nx, ny = (b[1] - a[1]) * facing, (a[0] - b[0]) * facing
+        length = math.hypot(nx, ny) or 1.0
+        nx, ny = nx / length, ny / length
+        light = nx * _LIGHT[0] + ny * _LIGHT[1]
+        name = ("bottom" if ny > 0 else "top") if abs(ny) > abs(nx) else "right" if nx > 0 else "left"
+        mask = _fill([a, b, c, d], size) - taken
+        taken |= mask
+        if facing_up:  # seen from above, the walls differ by the side they look to
+            tilt = 0 if nx < 0 else -1
+        else:
+            tilt = 1 if light > 0.3 else -2 if light < -0.8 else -1
+        faces.append((name, tilt, mask))
+    # A corner shared by three planes may be under half covered by each of them.
+    holes = {(x + dx, y + dy) for x, y in taken for dx, dy in _NEAR} - taken
+    for hole in sorted(holes):
+        around = [next(k for k, face in enumerate(faces) if near_by in face[2])
+                  for dx, dy in _NEAR if (near_by := (hole[0] + dx, hole[1] + dy)) in taken]
+        if len(around) >= 3:
+            faces[max(set(around), key=around.count)][2].add(hole)
+    return [face for face in faces if face[2]]
+
+
 def _widths(part, count):
     raw = part.get("width", 2)
     start, end = (raw, raw) if isinstance(raw, (int, float)) else (raw[0], raw[-1])
@@ -78,6 +123,8 @@ class _Frame:
             if part["shape"] == "inset" or part.get("cut") or part.get("on") or "tone" in part:
                 continue
             points = _outline_points(part)
+            if part["shape"] == "prism":
+                points = [*points, *_far_side(points, part)]
             half = [w / 2 for w in _widths(part, len(points))] if part["shape"] == "stroke" else [0.0] * len(points)
             for flip in ((False, True) if part.get("mirror") else (False,)):
                 for (x, y), r in zip(points, half):
@@ -193,10 +240,20 @@ def check_parts(op: dict[str, Any]) -> None:
         unknown = sorted(set(part) - PART_FIELDS)
         if unknown:
             raise ValueError(f"{name}: unknown field {', '.join(unknown)}; use {', '.join(sorted(PART_FIELDS))}")
-        if part.get("form", "round") not in FORMS:
-            raise ValueError(f"{name}: form must be one of {', '.join(FORMS)}")
-        if part.get("finish", "satin") not in FINISHES:
-            raise ValueError(f"{name}: finish must be one of {', '.join(FINISHES)}")
+        try:
+            check_material(part.get("form", "round"), part.get("finish", "satin"), part.get("material"))
+        except ValueError as error:
+            raise ValueError(f"{name}: {error}") from None
+        if part.get("material") and part.get("texture"):
+            raise ValueError(f"{name}: use a material or a texture, not both; a material already brings its own grain")
+        if part.get("facing", "viewer") not in ("viewer", "top"):
+            raise ValueError(f"{name}: facing must be viewer or top")
+        if shape != "prism" or not part.get("material"):
+            extra = sorted({"taper", "facing"} & part.keys())
+            if extra:
+                raise ValueError(f"{name}: {', '.join(extra)} needs a prism with a material")
+        elif "front" in part:
+            raise ValueError(f"{name}: with a material, color the front by painting a part on: '{part.get('id', 'ID')}.front'")
         if not part.get("cut") and "tone" not in part and "color" not in part:
             raise ValueError(f"{name}: needs a color, a tone (-2..2) or cut:true")
         if "texture" in part:
@@ -216,14 +273,14 @@ def check_parts(op: dict[str, Any]) -> None:
         if part.get("id"):
             known.add(part["id"])
             if shape == "prism":
-                known.update(f"{part['id']}.{plane}" for plane in ("top", "side", "front"))
+                known.update(f"{part['id']}.{plane}" for plane in ("side", *BOX_FACES))
 
 
 def _expand(parts, angle):
-    """Replace every prism with its planes. Levels and visibility rules apply to each plane."""
+    """Replace every plain prism with its planes. Levels and visibility rules apply to each plane."""
     out = []
     for index, part in enumerate(parts):
-        if part["shape"] != "prism":
+        if part["shape"] != "prism" or part.get("material"):  # a material lights its own planes, in _box_faces
             out.append(part)
             continue
         carried = {key: part[key] for key in ("on", "below", "above", "mirror") if key in part}
@@ -249,6 +306,18 @@ def _least_size(part) -> int:
     return 24 if detail is True else int(detail)
 
 
+def _material_tones(part, mask, faces, size, axis, vein, index):
+    options = {"seed": int(part.get("seed", 0)) + index, "scale": float(part.get("facets", 1)), "vein": vein}
+    if not faces:
+        return material_mask(mask, size, part["material"], part.get("form"), axis, **options)
+    levels, shown = {}, [face & mask for _, _, face in faces]
+    for (_, tilt, _), area in zip(faces, shown):
+        if area:  # a face is a plane unless the author asks for a rough one
+            levels.update(material_mask(area, size, part["material"], part.get("form", "face"), axis, tilt=tilt, **options))
+    worn_seams(shown, levels, part["material"], size, options["seed"])
+    return levels
+
+
 def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any]) -> None:
     check_parts(op)
     size = int(op.get("size", min(canvas.width, canvas.height)))
@@ -266,7 +335,12 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     removed: Mask = set()
 
     for index, part in enumerate(parts):
-        if part["shape"] == "inset":
+        faces = []
+        if part["shape"] == "prism":
+            outline = _outline_points(part)
+            faces = _box_faces([frame(p) for p in outline], [frame(p) for p in _far_side(outline, part)], size, part.get("facing") == "top")
+            mask = set().union(*(face for _, _, face in faces))
+        elif part["shape"] == "inset":
             mask = _erode(set(masks[part["of"]]), max(1, round(float(part["by"]) * frame.scale)))
         else:
             points = _outline_points(part)
@@ -285,7 +359,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             mask &= masks[part["on"]]
         if "tone" in part:
             for key in mask & owner.keys():
-                level[key] = max(0, min(LEVELS - 1, level[key] + int(part["tone"])))
+                level[key] = shift(level[key], int(part["tone"]))
             continue
         form = part.get("form", "round")
         axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
@@ -299,6 +373,11 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             mask = roughen(mask, size, part["texture"], **surface)
         if part.get("id"):
             masks[part["id"]] = mask | masks.get(part["id"], set()) if part.get("joins") else mask
+            masks.update((f"{part['id']}.{face}", set()) for face in ("side", *BOX_FACES) if faces)
+            for face, _, area in faces:
+                masks[f"{part['id']}.{face}"] |= area & mask
+                if face in ("right", "bottom"):
+                    masks[f"{part['id']}.side"] |= area & mask
         for group in part.get("group", ()):
             masks[group] = masks.get(group, set()) | mask
         if part.get("cut"):
@@ -314,8 +393,14 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             # The notches of a ragged edge are in its shade too, or they would glow between the shingles.
             below = ({(px + k // 2, py + k) for px, py in mask for k in range(1, drop + 1)} | whole) - mask
             for key in below & owner.keys():
-                level[key] = max(0, level[key] - (2 if key in whole else 1))
+                level[key] = shift(level[key], -2 if key in whole else -1)
         base = parse_color(part["color"], colors)
+        if part.get("material"):
+            vein = parse_color(part["vein"], colors) if part.get("vein") else None
+            ramps[index] = surface_ramp(base, op.get("light", "warm"), part["material"], vein)
+            level.update(_material_tones(part, mask, faces, size, axis, vein is not None, index))
+            owner.update(dict.fromkeys(mask, index))
+            continue
         ramps[index] = ramp_for(base, op.get("light", "warm"), part.get("finish", "satin"))
         finish = part.get("finish", "satin")
         if leafy:

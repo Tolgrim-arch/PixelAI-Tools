@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
+- A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.
+- 18 new item recipes (ingot, crystal, rock, ore, magma, coal, crate, plank, orb, hat, pistol, flashlight, medkit, can, honey, beer, steak, loaf...) and the rest redrawn with materials: 65 in total.
+- Material words change the surface as well as the color ("wooden shield"); `pixelai items --materials` lists and previews them. "stone golem" no longer matches the rock.
 - `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
 - `cel_parts` op and `pixelai figures`: 15 editable characters and enemies at 48 to 128px, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
 - `prism` shape in `shaded_parts`: draw a front face, set `depth` and get lit top, front and side planes with a bright edge.

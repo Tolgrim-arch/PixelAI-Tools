@@ -50,6 +50,9 @@ A complete spec with parts:
 
 ## Choosing form and finish
 
+For wood, metal, glass, stone, leather, cloth, food and similar surfaces set `material` instead of
+`finish`: see [materials](materials.md). `finish` is for skin and for anything without a material.
+
 | Surface | `form` | `finish` |
 | --- | --- | --- |
 | Body, head, fruit, cloth bundle, leaf mass | `round` | `matte`, or `gloss` if wet or polished |

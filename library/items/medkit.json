@@ -1,0 +1,17 @@
+{
+  "name": "medkit",
+  "aliases": ["medkit", "botiquin", "firstaid", "first_aid"],
+  "color_key": "case",
+  "material_key": "case",
+  "angle": 0,
+  "colors": {"case": "#c83038", "cross": "#f4ead8", "strap": "#4a4350"},
+  "parts": [
+    {"shape": "stroke", "points": [[10, 8], [11, 3.6], [20, 2.6], [21.4, 6.6]], "width": 2.2, "color": "strap", "material": "leather", "smooth": true},
+    {"shape": "prism", "points": [[2.6, 12.6], [21, 15.4], [21, 29], [2.6, 25.4]], "depth": [8.4, -6], "color": "case", "material": "leather", "id": "b"},
+    {"shape": "stroke", "points": [[2.6, 17.4], [21, 20.4]], "width": 1, "tone": -2, "on": "b.front"},
+    {"shape": "stroke", "points": [[21, 20.4], [30, 14.4]], "width": 1, "tone": -2, "on": "b.right"},
+    {"shape": "polygon", "points": [[10, 14], [14, 14.6], [14, 18], [17.4, 18.6], [17.4, 22.6], [14, 22], [14, 25.8], [10, 25.2], [10, 21.4], [6.6, 20.8], [6.6, 16.8], [10, 17.4]], "color": "cross", "material": "bone", "form": "face", "on": "b.front"},
+    {"shape": "stroke", "points": [[24, 13.6], [24, 27]], "width": 1.8, "color": "strap", "material": "leather", "on": "b.right"},
+    {"shape": "stroke", "points": [[24, 13.8], [14, 9]], "width": 1.8, "color": "strap", "material": "leather", "on": "b.top"}
+  ]
+}
