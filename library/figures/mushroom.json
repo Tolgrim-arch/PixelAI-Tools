@@ -1,0 +1,23 @@
+{
+  "name": "mushroom",
+  "aliases": ["mushroom", "hongo", "seta", "fungus", "champinon", "myconid"],
+  "color_key": "cap",
+  "colors": {"cap": "#d2483e", "spot": "#fbeed8", "stem": "#f0d9b4", "eye": "#2a1a24", "blush": "#e8927c", "root": "#c9a27a"},
+  "parts": [
+    {"shape": "limb", "points": [[27, 54], [24, 58]], "width": 5.4, "color": "root", "mirror": true, "root": 1, "tip": 0.8},
+    {"shape": "limb", "points": [[22, 43], [14, 46], [11, 42]], "width": 5, "color": "stem", "root": 1, "tip": 0.8, "move": [0, 1]},
+    {"shape": "limb", "points": [[42, 43], [50, 46], [53, 42]], "width": 5, "color": "stem", "root": 1, "tip": 0.8, "move": [0, -1]},
+    {"shape": "polygon", "points": [[23, 32], [41, 32], [43, 46], [44, 54], [39, 58], [32, 59], [25, 58], [20, 54], [21, 46]], "color": "stem", "smooth": true, "id": "stem", "shade": 0.2},
+    {"shape": "stamp", "at": [27, 44], "rows": ["KKK", "KWK", "KKK", "KKK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": true, "burn": true},
+    {"shape": "stamp", "at": [22.8, 48.6], "rows": ["pp"], "map": {"p": "blush"}, "mirror": true},
+    {"shape": "stamp", "at": [32, 49], "rows": ["K..K", ".KK."], "map": {"K": "eye"}},
+    {"shape": "polygon", "points": [[20, 37], [44, 37], [40, 40], [24, 40]], "color": "root", "shade": 0, "lit": 0},
+    {"shape": "polygon", "points": [[6, 33], [8, 23], [17, 12], [32, 7], [47, 12], [56, 23], [58, 33], [50, 38], [32, 39.4], [14, 38]], "color": "cap", "smooth": true, "id": "cap", "shade": 0.18, "lit": 2, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 30, "cy": 16, "rx": 5.4, "ry": 4, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 15, "cy": 25, "rx": 4.4, "ry": 4.4, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 46, "cy": 23, "rx": 4.6, "ry": 4.6, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 31, "cy": 31, "rx": 4, "ry": 3, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 55, "cy": 34, "rx": 3, "ry": 3, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "cx": 10, "cy": 36, "rx": 3, "ry": 2.4, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]}
+  ]
+}

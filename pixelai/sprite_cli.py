@@ -10,6 +10,7 @@ import unicodedata
 
 from PIL import Image
 
+from pixelai.character_request import FACE_SIZES, FIGURE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
@@ -156,8 +157,13 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
         "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
                 "flattest and the emptiest area. A passing check is not visual approval: edit and check again.",
     }
+    from pixelai.cli import _read_spec
+
     found = None if animated else _critique_image(sprite)
     if found:
+        # Item limits ask for many tones and small planes; few-color figures are flat on purpose.
+        flat = any(op.get("op") == "cel_parts" for op in _read_spec(str(spec_path)).get("ops", []))
+        found["issues"] = [one for one in found["issues"] if not flat or one["measure"] in ("lone_pixels", "light_offset")]
         result["critique"] = found["issues"]
         if found["issues"]:
             result["next"] = (f"Open the review image, then fix critique[0] ({found['issues'][0]['measure']}) in the spec and "
@@ -172,6 +178,20 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
         path = directory / "outlines.png"
         result["outlines"] = {"image": str(path.resolve()), "columns": _outline_sheet(spec_path, path)}
     return result
+
+
+def _character(description):
+    """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
+    words = _words(description)
+    if PORTRAIT_WORDS & set(words):
+        return "face", None
+    known = figures_by_word()
+    head = match_subject(description, known)
+    if head is None and FIGURE_WORDS & set(words):  # "enemigo lobo oscuro", "slime enemy"
+        head = next((word for word in words if word in known), None)
+    if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
+        return None
+    return "figure", known[head]
 
 
 BRIEF = {
@@ -195,7 +215,7 @@ BRIEF = {
 }
 
 
-def new_sprite(description, output_dir, size=32, palette="cozy24", original=False, *,
+def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
@@ -208,12 +228,23 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
+    character = None if original else _character(description)
     word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
+    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
+        character = None  # "mushroom" alone is the item
+    size = size or (64 if character else 32)
+    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 64)
+    if size not in allowed:
+        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
     skipped, ignored = None, []
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word = word, None
-    if word in items:
+    if character:
+        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+        route = "portrait" if character[0] == "face" else "figure"
+        spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
+    elif word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
@@ -238,6 +269,17 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
         result["check"] = check_sprite(spec_path)
         result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
                           f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
+    elif route in ("portrait", "figure"):
+        op = spec["ops"][0]
+        result["check"] = check_sprite(spec_path)
+        if route == "portrait":
+            result["reason"] = "A portrait is drawn by the face op."
+            result["next"] = (f"Open check.review. Change traits in ops[0] (pixelai guide --op face) and run: pixelai check {spec_path}. "
+                              f"For the full set of expressions run: pixelai expressions {spec_path}")
+        else:
+            result["reason"] = f"An editable figure recipe matches ({character[1]})."
+            result["next"] = ("Open check.review. Change ops[0].colors, style (cel or ink) or idle (true animates it); edit ops[0].parts to change "
+                              f"the design (pixelai guide --op cel_parts). Then run: pixelai check {spec_path}")
     elif route == "greenery":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} is grown by the {op['op']} op."
@@ -263,7 +305,8 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
             result["next"] = ("Answer brief.decide_first, then describe the subject in ops[0].parts, back to front, starting from the "
                               "brief.build_with parts (all fields: pixelai guide --op shaded_parts). The engine lights, colors and "
                               "outlines them. Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or "
-                              f"leaves. Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+                              f"leaves. For a character or enemy use cel_parts instead (pixelai guide --op cel_parts; pixelai figures lists "
+                              f"recipes to start from). Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result
@@ -299,7 +342,7 @@ def register(sub):
     new = sub.add_parser("new", help="Start a sprite from a short description (starter spec, palette, preview).")
     new.add_argument("description", help="What to draw, in English or Spanish, e.g. \"poción roja\".")
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
-    new.add_argument("--size", type=int, choices=(16, 32, 64), default=32, help="Native canvas size (default: 32).")
+    new.add_argument("--size", type=int, choices=(16, 32, 48, 64, 96, 128), default=None, help="Native canvas size (default: 32; 64 for portraits and figures).")
     new.add_argument("--palette", choices=list_palettes(), default="cozy24")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")

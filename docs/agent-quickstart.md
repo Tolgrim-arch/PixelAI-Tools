@@ -13,6 +13,8 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `route` | Meaning | What you do |
 | --- | --- | --- |
 | `item` | An editable inventory-item recipe matches, already rendered. | Open `check.review`. Edit `ops[0].colors` and `ops[0].parts` (`pixelai guide --op shaded_parts`). |
+| `portrait` | A face or bust, already rendered. | Open `check.review`. Edit traits (`pixelai guide --op face`), then `pixelai expressions SPEC` for the set. |
+| `figure` | A character, creature or enemy recipe, already rendered. | Open `check.review`. Edit colors, `style`, `idle` or parts (`pixelai guide --op cel_parts`). |
 | `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
 | `draw` | Nothing covers it. The spec has an empty `ops[0].parts`. | Describe the subject as parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
@@ -38,11 +40,11 @@ Edit the ops and check again. An empty critique is not visual approval.
 
 ## Which rules apply
 
-| | `item`, `greenery`, `preset` and `draw` specs | `--original` spec |
+| | `item`, `greenery`, `portrait`, `figure`, `preset` and `draw` specs | `--original` spec |
 | --- | --- | --- |
-| `style` | `ext_outline` | `lineless`; draw any contour yourself |
+| `style` | `ext_outline`; `lineless` for `portrait` and `figure`, which draw their own ink | `lineless`; draw any contour yourself |
 | `creation` contract | not used | required, already written by `new` |
-| Allowed ops | `shaded_parts` or the generator | primitives: `pixel`, `line`, `stroke`, `rect`, `circle`, `ellipse`, `bezier`, `polygon`, `fill`, `grid`, `assembly`, `stamp` |
+| Allowed ops | `shaded_parts`, `cel_parts`, `face` or the generator | primitives: `pixel`, `line`, `stroke`, `rect`, `circle`, `ellipse`, `bezier`, `polygon`, `fill`, `grid`, `assembly`, `stamp` |
 
 Drawing by hand: read [original small sprites](original-small-sprites.md) for
 silhouette, color budget and review steps.

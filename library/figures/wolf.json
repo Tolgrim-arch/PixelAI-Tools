@@ -1,0 +1,27 @@
+{
+  "name": "wolf",
+  "aliases": ["wolf", "lobo", "werewolf", "licantropo", "dog", "perro"],
+  "color_key": "fur",
+  "colors": {"fur": "#5c6478", "mane": "#454a60", "belly": "#c5c3c4", "glow": "#ffd23a", "claw": "#efe6d6", "mouth": "#b8384a"},
+  "follow": ["mane"],
+  "parts": [
+    {"shape": "limb", "points": [[44, 44], [54, 42], [58, 32], [55, 24]], "width": 9, "color": "mane", "root": 0.6, "tip": 0.2, "peak": 0.5, "move": [1, 0]},
+    {"shape": "limb", "points": [[27, 44], [22, 49], [26, 53], [24, 58]], "width": 8.4, "color": "fur", "mirror": true, "root": 1, "tip": 0.75},
+    {"shape": "polygon", "points": [[18.5, 55.5], [27, 55], [28.5, 59.8], [17, 59.8]], "color": "fur", "mirror": true},
+    {"shape": "stamp", "at": [21.5, 59], "rows": ["w.w.w"], "map": {"w": "claw"}, "mirror": true},
+    {"shape": "polygon", "points": [[23, 26], [41, 26], [45, 36], [41, 48], [32, 51], [23, 48], [19, 36]], "color": "fur", "smooth": true, "id": "body", "shade": 0.2},
+    {"shape": "polygon", "points": [[28, 30], [36, 30], [38.5, 40], [35, 48], [32, 50], [29, 48], [25.5, 40]], "color": "belly", "on": "body", "smooth": true, "shade": 0.2, "line": false},
+    {"shape": "limb", "points": [[22, 30], [12, 37], [12, 47]], "width": 8.4, "color": "fur", "mirror": true, "root": 1, "tip": 0.8, "move": [0, 0.8]},
+    {"shape": "limb", "points": [[9.1, 47], [6.4, 53]], "width": 2, "color": "claw", "mirror": true, "root": 1, "tip": 0.2, "lit": 0, "move": [0, 0.8]},
+    {"shape": "limb", "points": [[11.9, 47], [10.6, 53]], "width": 2, "color": "claw", "mirror": true, "root": 1, "tip": 0.2, "lit": 0, "move": [0, 0.8]},
+    {"shape": "limb", "points": [[14.5, 47], [14.5, 53]], "width": 2, "color": "claw", "mirror": true, "root": 1, "tip": 0.2, "lit": 0, "move": [0, 0.8]},
+    {"shape": "polygon", "points": [[32, 34], [28.5, 39], [26.5, 34], [22, 37], [21, 31], [15, 31], [18, 24], [16, 18], [48, 18], [46, 24], [49, 31], [43, 31], [42, 37], [37.5, 34], [35.5, 39]], "color": "mane", "shade": 0.15},
+    {"shape": "polygon", "points": [[20, 22], [18, 5], [28, 13]], "color": "mane", "mirror": true},
+    {"shape": "polygon", "points": [[21, 18], [20, 9], [25.5, 14]], "color": "mouth", "mirror": true, "line": false, "shade": 0, "lit": 0},
+    {"shape": "polygon", "points": [[21, 13], [32, 10], [43, 13], [46, 22], [41, 27], [37, 33], [32, 35], [27, 33], [23, 27], [18, 22]], "color": "fur", "id": "head", "shade": 0.16},
+    {"shape": "polygon", "points": [[28, 22], [36, 22], [38, 28], [35.5, 33], [32, 34.5], [28.5, 33], [26, 28]], "color": "belly", "on": "head", "line": false, "smooth": true, "shade": 0.2},
+    {"shape": "stamp", "at": [32, 26.4], "rows": ["KKKK", "KKKK", ".KK."], "map": {"K": "#17131f"}},
+    {"shape": "stamp", "at": [32, 31.4], "rows": ["KKKKKKKK", ".wrrrrw.", "..rrrr.."], "map": {"K": "#17131f", "w": "claw", "r": "mouth"}},
+    {"shape": "stamp", "at": [25.8, 20.5], "rows": ["KKK..", "KGGKK", ".KGGG"], "map": {"K": "#17131f", "G": "glow"}, "mirror": true, "glow": true}
+  ]
+}
