@@ -43,6 +43,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 ## CLI Usage
 - Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
+- Interfaces: `pixelai ui "gold fantasy interface" -o kit/` writes a matching set with states, slices, atlas and preview; edit `kit/kit.json` and run `pixelai ui kit/kit.json`. Single pieces: the `ui_part` op.
 - Portraits: `pixelai new "retrato de maga de pelo azul" -o maga/`, then `pixelai expressions maga/spec.json` for 26 expressions (`pixelai guide --op face`).
 - Characters and enemies: `pixelai new "wolf enemy" -o wolf/`; say shadow or silueta for a black figure with glowing eyes. `pixelai figures` lists recipes; `pixelai guide --op cel_parts` explains how to design another.
 - Grass, leaves, bushes, islands and trees: `pixelai new "hierba" -o grass/`, or the `greenery` op (`pixelai guide --op greenery`). Tiles are seamless; plants fill a 32x32 or 64x64 canvas.
@@ -1283,6 +1284,8 @@ def build_parser() -> argparse.ArgumentParser:
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
     register_sprite(sub)
+    from pixelai.ui_kit import register as register_ui_kit
+    register_ui_kit(sub)
     register_characters(sub)
     register_cli_discovery(sub, parser)
     add_universal_json(parser)

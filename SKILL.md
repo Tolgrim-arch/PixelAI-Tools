@@ -61,6 +61,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 
 | Need | Command |
 | --- | --- |
+| A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Judge any finished PNG | `pixelai critique sprite.png` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |

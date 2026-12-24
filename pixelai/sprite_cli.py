@@ -224,6 +224,15 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     spec_path = directory / "spec.json"
     if spec_path.exists():
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
+    if not original:
+        from pixelai.ui_kit import is_interface, new_kit
+
+        if is_interface(description):
+            result = {**new_kit(description, output_dir), "command": "new", "route": "interface",
+                      "reason": "An interface is a matching set, so pixelai ui drew it."}
+            if size:
+                result.setdefault("warnings", []).append("--size does not apply to an interface: set w and h per part in the kit file.")
+            return result
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"

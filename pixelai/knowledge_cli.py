@@ -30,6 +30,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read first for any new sprite: measured traits of professional icons, how to design, which construction to pick, passes.",
         "body": _shared_doc("art-direction.md"),
     },
+    "interfaces": {
+        "title": "Interfaces: How Professional Game UI Is Built",
+        "category": "craft",
+        "tags": ["ui", "hud", "button", "bar", "panel", "slice", "bevel", "states"],
+        "summary": "Read before adding or judging interface parts: metal rings, fills, states, slices that repeat without seams.",
+        "body": _shared_doc("interfaces.md"),
+    },
     "core": {
         "title": "Core Pixel Art Principles",
         "category": "craft",
