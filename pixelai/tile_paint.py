@@ -170,28 +170,15 @@ def prop(canvas, course, p, x, y, t):
     """Draw fixtures placed by the built-in layouts, above the cell surface."""
     d = ImageDraw.Draw(canvas)
     rect, line = d.rectangle, d.line
+    from pixelai.rooms import fixture
+
+    if fixture(d, course, p, x, y):
+        return
     key = course.token(p)
     if key == "+":
-        d.ellipse((x - 7, y - 3, x + 8, y + 3), "#447145")
-        rect((x - 2, y - 13, x + 2, y), "#663e36")
-        line((x - 1, y - 12, x - 1, y - 1), "#c27d42")
-        for i in range(3):
-            r = 10 - 2 * i
-            v = y - 6 - i * 6
-            for j, ink in enumerate(
-                ("#20434a", "#246459", "#328a5a", "#65b947", "#a2d64d")
-            ):
-                if r - j < 1:
-                    break
-                d.polygon(
-                    [
-                        (x - r + j, v - j),
-                        (x - 1, v - r - 4),
-                        (x + r - 2 * j, v - j),
-                        (x - 1, v + 2 - j),
-                    ],
-                    ink,
-                )
+        from pixelai.biome import grove
+
+        grove(d, x, y, p[0] * 37 + p[1])
     if key == "*":
         rect((x - 3, y - 2, x + 3, y + 1), "#302943")
         rect((x - 1, y - 16, x + 1, y), "#44324c")
@@ -199,10 +186,6 @@ def prop(canvas, course, p, x, y, t):
         rect((x - 3, y - 18, x + 3, y - 13), "#f08038")
         rect((x - 2, y - 17, x + 2, y - 14), "#ffdf62" if t % 3 else "#fff7ba")
         line((x - 3, y - 20, x + 3, y - 20), "#c9794a")
-    if key == "#" and course.mode == "city":
-        rect((x - 5, y - 4, x + 5, y + 2), "#442f49")
-        rect((x - 4, y - 3, x + 4, y), "#ffcc79" if (p[0] + p[1]) % 3 else "#82acc3")
-        line((x, y - 4, x, y + 1), "#49384e")
     if key == "=" and course.mode == "city":
         if p[0] == 6:
             line((x, y - 4, x, y + 4), "#efb556", 2)
@@ -232,6 +215,18 @@ def prop(canvas, course, p, x, y, t):
 
 def finishing(scene, c, t):
     """World-space accents kept off the source atlas and its edge diagnostics."""
+    if c.mode in ("iso", "hex", "blob47"):
+        from pixelai.biome import coast, relics, erode
+
+        if c.mode == "blob47":
+            erode(scene, c.n)
+
+        coast(scene, t)
+        relics(scene, c, t)
+        return
+    from pixelai.rooms import light
+
+    light(scene, c, t)
     d = ImageDraw.Draw(scene, "RGBA")
     for p in c.cells:
         x, y = c.point(p)
@@ -241,18 +236,4 @@ def finishing(scene, c, t):
                 d.ellipse(
                     (x - r, y - 15 - r, x + r, y - 15 + r),
                     (255, 187, 73, 10 + 3 * (t % 3)),
-                )
-        if key == "~" and (p[0] * 3 + p[1] * 7) % 5 == 0:
-            x += t % 4 - 2
-            d.line((x - 3, y, x + 2, y), (159, 237, 221, 190))
-            d.line((x + 1, y - 2, x + 3, y - 2), (242, 252, 200, 145))
-        if c.mode == "blob47" and key != "~":
-            rng = random.Random(p[0] * 87 + p[1])
-            for i in range(3):
-                u = x + rng.randint(-3, 3)
-                v = y + rng.randint(-2, 3)
-                d.line((u, v, u, v - 2), "#508243")
-                d.line(
-                    (u - 1, v - 2, u + 1, v - 2),
-                    rng.choice(["#ffeb8e", "#ff9a58", "#a8dc59"]),
                 )
