@@ -1,0 +1,28 @@
+{
+  "name": "mage",
+  "aliases": ["mage", "wizard", "mago", "hechicero", "sorcerer", "elder", "anciano", "sabio"],
+  "color_key": "robe",
+  "colors": {"robe": "#3f62a8", "skin": "#eebf98", "beard": "#e4e2e8", "trim": "#e8c65a", "wood": "#8a5a3a", "glow": "#ff9a3c", "eye": "#2a2440", "blush": "#e0907c"},
+  "parts": [
+    {"shape": "limb", "points": [[51, 59], [51, 24]], "width": 2.6, "color": "wood", "root": 1, "tip": 1},
+    {"shape": "limb", "points": [[51, 25], [47.5, 20], [49, 15]], "width": 2.2, "color": "wood", "root": 1, "tip": 0.6},
+    {"shape": "limb", "points": [[51, 25], [54.5, 20], [53, 15]], "width": 2.2, "color": "wood", "root": 1, "tip": 0.6},
+    {"shape": "polygon", "points": [[51, 9], [54.6, 15], [53.6, 19.6], [51, 21], [48.4, 19.6], [47.4, 15]], "color": "glow", "glow": true, "smooth": true, "shade": 0.3, "move": [0, -1]},
+    {"shape": "polygon", "points": [[25, 36], [39, 36], [43, 46], [46, 59.4], [18, 59.4], [21, 46]], "color": "robe", "id": "robe", "shade": 0.28},
+    {"shape": "polygon", "points": [[18, 59.4], [18.7, 56], [45.3, 56], [46, 59.4]], "color": "trim", "on": "robe", "shade": 0},
+    {"shape": "limb", "points": [[26, 41], [19, 46], [20, 51]], "width": 7, "color": "robe", "root": 0.8, "tip": 1.2, "move": [0, 0.5]},
+    {"shape": "ellipse", "cx": 20.4, "cy": 52.4, "rx": 2.6, "ry": 2.4, "color": "skin", "move": [0, 0.5]},
+    {"shape": "limb", "points": [[38, 41], [45, 44], [49.5, 42]], "width": 7, "color": "robe", "root": 0.8, "tip": 1.2},
+    {"shape": "ellipse", "cx": 51, "cy": 42, "rx": 2.7, "ry": 2.7, "color": "skin"},
+    {"shape": "ellipse", "cx": 32, "cy": 28, "rx": 11, "ry": 10.5, "color": "skin", "shade": 0.14, "lit": 0, "id": "head"},
+    {"shape": "polygon", "points": [[21, 28], [24, 33], [29, 32], [32, 33.4], [35, 32], [40, 33], [43, 28], [43, 37], [39, 46], [34, 52], [32, 54], [30, 52], [25, 46], [21, 37]], "color": "beard", "id": "beard", "shade": 0.22, "move": [0, 0.4]},
+    {"shape": "limb", "points": [[28, 38], [29.4, 46]], "width": 1.2, "color": "beard", "line": false, "on": "beard", "dark": 1, "lit": 0, "root": 1, "tip": 0.6},
+    {"shape": "limb", "points": [[36, 38], [34.6, 46]], "width": 1.2, "color": "beard", "line": false, "on": "beard", "dark": 1, "lit": 0, "root": 1, "tip": 0.6},
+    {"shape": "limb", "points": [[32, 33], [27, 35.4], [23.4, 33.6]], "width": 3.4, "color": "beard", "mirror": true, "root": 0.8, "tip": 0.2},
+    {"shape": "ellipse", "cx": 32, "cy": 31.4, "rx": 2.4, "ry": 2, "color": "blush", "lit": 0},
+    {"shape": "stamp", "at": [27, 28], "rows": ["bbbb.", ".....", ".KK..", ".KK..", ".KK.."], "map": {"b": "beard", "K": "eye"}, "mirror": true, "burn": true},
+    {"shape": "polygon", "points": [[21, 20.5], [25, 11], [31, 3], [38, 1.5], [36, 7], [39, 12], [43, 20.5]], "color": "robe", "id": "hat", "shade": 0.3, "move": [0, 0.3]},
+    {"shape": "stamp", "at": [31, 12], "rows": ["..y..", ".yyy.", "yyyyy", ".y.y."], "map": {"y": "trim"}},
+    {"shape": "polygon", "points": [[15, 20.5], [24, 17.4], [32, 19], [40, 17.4], [49, 20.5], [41, 23.2], [32, 24], [23, 23.2]], "color": "robe", "smooth": true, "id": "brim", "shade": 0.25}
+  ]
+}

@@ -17,7 +17,7 @@ pixelai check anvil/spec.json            # sprite.png, review.png and a measured
 ```
 
 1. **Design first.** Read [art direction](docs/art-direction.md) once per session (`pixelai knowledge get art-direction`). Decide what names the subject, its view, its materials and one sign of use. Do not ask the user for technical settings: pick defaults and show a sprite.
-2. **Follow the `route`** that `new` returns: `item`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you describe the subject as parts, starting from `brief.build_with`.
+2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you describe the subject as parts, starting from `brief.build_with`.
 3. **Mass, then planes, then structure, then one accent.** Run `check` after each pass and open `review.png` every time.
 4. **Fix every entry of `critique`** or say why the subject should stay that way.
 5. **Look again at 1x.** Would someone name it without the title? Would it stand next to a paid pack? If not, change the design, not the rendering options. Three to six rounds are normal.
@@ -32,7 +32,7 @@ is a minimum, not an approval.
 - Two or three materials with different values, and one accent near the focal point.
 - Every part has a `material` ([materials](docs/materials.md)): it decides what shines, what glows and what has grain.
 - Shapes of three sizes. Never an even pattern, never detail everywhere.
-- `--outline ink` for icons; `neutral`, `warm` or `cool` for scenery. No dark lines inside the sprite.
+- `--outline ink` for icons; `neutral`, `warm` or `cool` for scenery. No dark lines inside the sprite, except the tinted ink that faces and figures draw themselves.
 - One light, from the upper left, one palette and one size across a set.
 
 To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
@@ -44,7 +44,8 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | --- | --- |
 | Items, weapons, food, loot, icons | [items](skills/pixelai-items-icons/SKILL.md) |
 | Characters: top-down, platformer, isometric | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
-| Portraits and expressions | [portraits](skills/pixelai-portraits/SKILL.md) |
+| Portraits and expressions: `pixelai new "retrato de maga" -o x/`, then `pixelai expressions x/spec.json` | [portraits](skills/pixelai-portraits/SKILL.md) |
+| Enemies, monsters, bosses, mascots: `pixelai new "enemigo lobo oscuro" -o x/` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) |
 | Animals and creatures | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
 | Grass, trees, rocks, crops | [foliage](skills/pixelai-foliage-nature/SKILL.md) |
 | Tilesets and maps | [tilesets](skills/pixelai-tilesets/SKILL.md) |

@@ -1,13 +1,27 @@
 ---
 name: pixelai-portraits
-description: Generate pixel art dialogue bust and waist-up character portraits in Fields of Mistria (90s anime cel-shaded), Stardew Valley, or cozy RPG portrait style using pixelai-tools portrait_rig. Use whenever the user asks for dialogue portraits, character busts, NPC talk sprites, or RPG dialogue boxes. DO NOT trigger for overworld walkable sprites (use pixelai-characters-topdown, pixelai-characters-platformer, or pixelai-characters-iso) or animals (use pixelai-creatures-topdown).
+description: Generate pixel art dialogue portraits, faces, busts and full expression sheets (26 emotions on one character, with color variants) from a single request. Use whenever the user asks for a portrait, avatar, talk sprite, expressions, emotions, or an NPC face for a dialogue box. DO NOT trigger for full-body characters or enemies (use pixelai-characters-enemies), walkable sprites (use pixelai-characters-topdown, pixelai-characters-platformer, or pixelai-characters-iso) or animals (use pixelai-creatures-topdown).
 ---
 
 # pixelai-portraits
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no dark internal outlines). Optional `--lineless`.
-- **Render CLI:** `python -m pixelai render - -o portrait.png`
+```sh
+pixelai new "retrato de elfa de pelo blanco y ojos verdes" -o elfa/   # 64x64 bust; --size 48 close-up, 96 half body
+pixelai check elfa/spec.json                                          # after editing traits
+pixelai expressions elfa/spec.json                                    # every expression: PNGs, sheet and JSON rects
+pixelai expressions elfa/spec.json --only smile,angry,sad --variant "night:hair=#3d3752,eye_color=#d8344a"
+```
+
+- Deliver a first portrait with sensible traits instead of asking technical questions.
+- Edit traits in `ops[0]`: `pixelai guide --op face` lists every hair, eye, outfit, gear and expression value.
+- Settle the neutral face first, then make the set. Every expression follows the same spec, so they always match.
+- Open the review image. Check at 1x that the eyes read first, that the emotion is clear without its name, and that hair and background do not merge.
+- Two characters of one game should differ in silhouette (`hair_length`, `hair_style`, `gear`), not only in color.
+- Something missing (an emotion, a mouth, a hat)? Add it to the engine tables: [technique and extension points](../../docs/faces-and-figures.md).
+
+# Older `portrait_rig` op
+
+Use it only for its waist-up 120x160 presets or to render existing specs.
 
 ## Interactive Clarification Checklist
 Confirm concisely with the user:
