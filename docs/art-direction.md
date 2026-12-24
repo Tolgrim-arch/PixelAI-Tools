@@ -10,6 +10,7 @@ technique. Never copy the design of someone else's sprite.
 
 | Principle | Measured in 24-34px icons | How to get it here |
 | --- | --- | --- |
+| Every material has its own order of tones | Metal alternates, gems glow on the far side | Set `material` on every part: [materials](materials.md) |
 | Three values, one per plane | Lights and darks 0.55 apart in OKLab lightness | `prism` for anything with corners; `form` and `finish` for the rest |
 | No empty areas | The largest untouched area is 10% of the inside | Panels, folds, seams, dents, straps, texture |
 | Shapes inside the shape | About 24 color clusters per 100 px | Two or three big, some medium, few small. Never an even pattern |
@@ -43,7 +44,7 @@ Answer these in one line each. They decide more than any rendering option.
 | Book, crate, ingot, anvil, radio, cheese, coin, block | `prism`: draw the front face and push it back with `depth` |
 | Fruit, bottle, body, head, sack, rock | `polygon` with `smooth`, `form: round`. Several overlapping volumes, not one |
 | Sword, wand, bone, bolt | `stroke` or `polygon` with `ridge` or `cylinder`, and `angle: 45` on the op |
-| Crystal, gem | One `flat` polygon per facet, each with its own value |
+| Crystal, rock, ore | `material: crystal` or `stone`: the engine cuts the planes. A cut gem: one `tone` polygon per facet on a `gem` part |
 | Cloth, hat, flag, boot | A base polygon, then folds: long thin `tone: -1` wedges next to `tone: 1` ones |
 | Hair, fur, foliage | Big locks first, as separate parts; texture only after the locks read |
 
@@ -60,7 +61,7 @@ and lets you draw on each plane by its id. `front` sets another color for the fr
 ## Work in passes
 
 1. **Mass.** Two to four big parts. Run `pixelai check` and look only at the *Shape* view. If it does not read, change the outline. Do not add detail.
-2. **Planes and materials.** Colors, `form`, `finish`, texture on the parts that need it.
+2. **Planes and materials.** Colors, `form`, and a [`material`](materials.md) or `texture` on every part.
 3. **Structure.** What the real object has: seams, fittings, folds. Marks of different lengths.
 4. **Accent.** The surprise and at most two glints.
 5. **Critique.** Fix the entries of `critique`, then compare at 1x with the previous version. Remove a detail that does not improve it.

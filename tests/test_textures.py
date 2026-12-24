@@ -91,7 +91,7 @@ def test_recipes_are_clean_at_the_sizes_games_use(name, size):
     lone = [key for key, pixel in solid.items()
             if not any(solid.get((key[0] + dx, key[1] + dy)) == pixel for dx, dy in AROUND)]
     assert (frame.width, frame.height) == (size, size) and not frame.warnings
-    assert len(colors) <= 40 and len(lone) <= 0.04 * len(solid)
+    assert len(colors) <= 48 and len(lone) <= 0.04 * len(solid)
 
 
 @pytest.mark.parametrize("cy", (15, 15.25, 15.5, 15.75))

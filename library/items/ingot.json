@@ -1,0 +1,12 @@
+{
+  "name": "ingot",
+  "aliases": ["ingot", "lingote", "bar", "barra", "bullion"],
+  "color_key": "metal",
+  "material_key": "metal",
+  "angle": 0,
+  "colors": {"metal": "#e0a030"},
+  "parts": [
+    {"shape": "prism", "points": [[7, 12], [18.6, 15], [22.6, 28], [1.6, 22.6]], "depth": [8.4, -7.6], "color": "metal", "material": "metal", "id": "i"},
+    {"shape": "stroke", "points": [[11.4, 10], [20, 12.4]], "width": 1, "tone": 1, "on": "i.top", "detail": true}
+  ]
+}

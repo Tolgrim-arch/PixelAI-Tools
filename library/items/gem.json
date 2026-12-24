@@ -1,19 +1,22 @@
 {
   "name": "gem",
-  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald", "crystal", "cristal"],
+  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald"],
   "color_key": "stone",
   "material_key": "stone",
   "angle": 0,
   "colors": {"stone": "#3f8fd8"},
   "parts": [
-    {"shape": "polygon", "points": [[9, 5], [23, 5], [29, 12], [16, 28], [3, 12]], "color": "stone", "form": "flat", "finish": "gloss", "id": "stone"},
-    {"shape": "polygon", "points": [[9, 5], [12, 12], [3, 12]], "tone": 1, "on": "stone"},
-    {"shape": "polygon", "points": [[9, 5], [16, 5], [12, 12]], "tone": 2, "on": "stone"},
-    {"shape": "polygon", "points": [[16, 5], [20, 12], [12, 12]], "tone": 1, "on": "stone"},
-    {"shape": "polygon", "points": [[23, 5], [29, 12], [20, 12]], "tone": -1, "on": "stone"},
-    {"shape": "polygon", "points": [[3, 12], [12, 12], [16, 28]], "tone": 1, "on": "stone"},
-    {"shape": "polygon", "points": [[20, 12], [16, 28], [12, 12]], "tone": 0, "on": "stone"},
-    {"shape": "polygon", "points": [[20, 12], [29, 12], [16, 28]], "tone": -2, "on": "stone"},
-    {"shape": "polygon", "points": [[9.4, 6], [12, 6], [10, 9.6], [7.4, 9]], "tone": 1, "on": "stone"}
+    {"shape": "polygon", "points": [[9, 5], [23, 5], [30, 12], [16, 29], [2, 12]], "color": "stone", "material": "gem", "form": "face", "id": "stone"},
+    {"shape": "polygon", "points": [[2, 12], [30, 12], [16, 29]], "tone": -1, "on": "stone"},
+    {"shape": "polygon", "points": [[9, 5], [12, 12], [2, 12]], "tone": 1, "on": "stone"},
+    {"shape": "polygon", "points": [[9, 5], [16, 5], [11, 12]], "tone": 2, "on": "stone"},
+    {"shape": "polygon", "points": [[16, 5], [21, 12], [11, 12]], "tone": 1, "on": "stone"},
+    {"shape": "polygon", "points": [[23, 5], [30, 12], [21, 12]], "tone": -1, "on": "stone"},
+    {"shape": "polygon", "points": [[2, 12], [11, 12], [16, 29]], "tone": 1, "on": "stone"},
+    {"shape": "polygon", "points": [[21, 12], [30, 12], [16, 29]], "tone": -1, "on": "stone"},
+    {"shape": "polygon", "points": [[19, 19], [21, 14], [16, 29]], "tone": 1, "on": "stone"},
+    {"shape": "stroke", "points": [[2.6, 12], [29, 12]], "width": 1, "tone": 1, "on": "stone"},
+    {"shape": "stroke", "points": [[11, 12], [16, 28]], "width": 1, "tone": 2, "on": "stone", "detail": true},
+    {"shape": "ellipse", "cx": 10.6, "cy": 8, "rx": 1.4, "ry": 1, "tone": 2, "on": "stone"}
   ]
 }

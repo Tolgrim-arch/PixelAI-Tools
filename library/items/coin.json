@@ -1,14 +1,17 @@
 {
   "name": "coin",
-  "aliases": ["coin", "moneda"],
+  "aliases": ["coin", "moneda", "gold_coin"],
   "color_key": "metal",
   "material_key": "metal",
   "angle": 0,
-  "colors": {"metal": "#dfa23a"},
+  "colors": {"metal": "#e0a030"},
   "parts": [
-    {"shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "metal", "form": "bevel", "finish": "metal", "id": "rim"},
-    {"shape": "inset", "of": "rim", "by": 2.6, "tone": -1},
-    {"shape": "inset", "of": "rim", "by": 3.8, "tone": 1},
-    {"shape": "polygon", "points": [[16, 9], [18, 14], [23, 16], [18, 18], [16, 23], [14, 18], [9, 16], [14, 14]], "color": "metal", "form": "ridge", "finish": "metal", "axis": [[9, 23], [23, 9]]}
+    {"shape": "ellipse", "cx": 17.6, "cy": 16.6, "rx": 13, "ry": 14, "color": "metal", "material": "metal", "form": "round", "id": "edge"},
+    {"shape": "polygon", "points": [[4, 2], [32, 2], [32, 32], [4, 32]], "tone": -1, "on": "edge"},
+    {"shape": "ellipse", "cx": 14.6, "cy": 15.4, "rx": 12.6, "ry": 13.6, "color": "metal", "material": "metal", "form": "bevel", "id": "c"},
+    {"shape": "ellipse", "cx": 14.6, "cy": 15.4, "rx": 10, "ry": 11, "tone": -1, "on": "c"},
+    {"shape": "ellipse", "cx": 15.2, "cy": 16.2, "rx": 9.4, "ry": 10.2, "tone": 1, "on": "c"},
+    {"shape": "polygon", "points": [[14.6, 7.6], [17, 13], [21.6, 13.8], [18, 17.4], [18.8, 23], [14.6, 20.2], [10.4, 23], [11.2, 17.4], [7.6, 13.8], [12.2, 13]], "color": "metal", "material": "metal", "form": "ridge", "axis": [[14.6, 23], [14.6, 7.6]]},
+    {"shape": "stroke", "points": [[4.4, 9], [7.6, 5]], "width": 1.4, "tone": 1, "on": "c"}
   ]
 }

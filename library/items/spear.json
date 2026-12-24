@@ -1,14 +1,15 @@
 {
   "name": "spear",
   "aliases": ["spear", "lanza"],
-  "color_key": "band",
+  "color_key": "head",
   "material_key": "head",
   "angle": 45,
-  "colors": {"head": "#a3adba", "handle": "#94603a", "band": "#b5443c"},
+  "colors": {"head": "#8f9bb0", "handle": "#a5683a", "band": "#b8433c"},
   "grip": [16, 24],
   "parts": [
-    {"shape": "stroke", "points": [[16, 4], [16, 38]], "width": 2.2, "color": "handle", "form": "cylinder", "finish": "satin"},
-    {"shape": "polygon", "points": [[16, -6], [20.6, 2], [18, 8], [14, 8], [11.4, 2]], "color": "head", "form": "ridge", "finish": "metal"},
-    {"shape": "rect", "x": 14, "y": 7, "w": 4, "h": 3, "color": "band", "form": "cylinder", "finish": "satin", "axis": [[16, 7], [16, 10]]}
+    {"shape": "stroke", "points": [[16, 8], [16, 40]], "width": 2.8, "color": "handle", "material": "wood", "form": "cylinder"},
+    {"shape": "polygon", "points": [[16, -6], [20.6, 2], [18.6, 9], [13.4, 9], [11.4, 2]], "color": "head", "material": "metal", "form": "ridge"},
+    {"shape": "stroke", "points": [[16, 8.4], [16, 12]], "width": 3.8, "color": "band", "material": "cloth", "form": "cylinder"},
+    {"shape": "stroke", "points": [[14, 10.4], [18, 10.4]], "width": 1, "tone": -1}
   ]
 }

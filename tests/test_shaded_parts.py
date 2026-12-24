@@ -26,7 +26,7 @@ def test_every_recipe_renders_clean_at_every_size(name, size):
     alphas = {pixel[3] for pixel in frame.pixels}
     assert not frame.warnings and alphas == {0, 255} and (frame.width, frame.height) == (size, size)
     colors = {pixel for pixel in frame.pixels if pixel[3]}
-    assert 5 <= len(colors) <= 40
+    assert 5 <= len(colors) <= 48
 
 
 def test_a_rotated_blade_tip_stays_attached():

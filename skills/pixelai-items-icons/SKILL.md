@@ -23,6 +23,8 @@ pixelai new "war drum" -o drum/                # no recipe: describe it as parts
 | `--light` | `warm`, `cool`, `neutral` | Warm light gives cool shadows. Cool light gives warm shadows. |
 | `--angle` | degrees | 45 for the inventory diagonal, 0 upright, any other for an item in use. Light stays upper left. |
 
+`pixelai items --materials -o m.png` shows every material.
+
 Color and material words in the request are applied (`"espada de oro"`,
 `"ruby ring"`). Words that were not drawn come back in `warnings`: add them by
 editing parts. Pick sensible defaults and deliver a first sprite instead of
@@ -34,14 +36,16 @@ asking the user technical questions.
 from back to front. Full field list: `pixelai guide --op shaded_parts`.
 
 ```json
-{"id": "body", "shape": "ellipse", "cx": 16, "cy": 21, "rx": 9, "ry": 10, "color": "wood", "form": "round", "finish": "gloss"}
+{"id": "body", "shape": "ellipse", "cx": 16, "cy": 21, "rx": 9, "ry": 10, "color": "wood", "material": "wood"}
 ```
 
 - Two or three big parts give the silhouette. Check it before adding trims.
-- `form` sets the volume and `finish` the material response. Use mid-tone colors.
-- `texture` (`planks`, `weave`, `stone`, `scales`, `fur`...) draws the surface of a big part from 24px up. See [shading](../../docs/shading.md#textures).
-- `tone` marks (-2..2, usually with `on`) add seams, folds and facets. A few are enough.
+- Set `material` on every part: `metal`, `glass`, `liquid`, `gem`, `crystal`, `wood`, `stone`, `leather`, `cloth`, `paper`, `fruit`, `baked`, `meat`, `bone`. It brings reflections, worn edges, glints and grain. A bare color looks like plastic. Read [materials](../../docs/materials.md) (`pixelai knowledge get materials`) before a new item: it lists how to build potions, books, ingots, crystals and more.
+- Anything with corners is a `prism` in 3/4 view. Draw details `"on": "ID.front"`, `ID.top` or `ID.side`.
+- `texture` (`planks`, `weave`, `scales`, `fur`...) is for walls, roofs, wicker and animals from 24px up. See [shading](../../docs/shading.md#textures).
+- `tone` marks (-2..2, usually with `on`) add seams, folds and dents. A few are enough.
 - Never draw a dark line between parts: contact shadows already separate them.
+- A material word in the request changes the surface too: `"wooden shield"`, `"espada de cristal"`.
 
 ## 3. Check
 

@@ -1,0 +1,17 @@
+{
+  "name": "ore",
+  "aliases": ["ore", "mineral", "mena", "vein", "veta", "nugget", "pepita"],
+  "color_key": "ore",
+  "material_key": "ore",
+  "angle": 0,
+  "colors": {"stone": "#77747f", "ore": "#e8a02c"},
+  "parts": [
+    {"shape": "polygon", "points": [[6, 17], [10, 7], [18, 3], [26, 7], [29, 17], [24, 27], [10, 27]], "color": "stone", "material": "stone"},
+    {"shape": "polygon", "points": [[2, 23], [7, 17.6], [13, 20], [14, 28], [7, 30.6]], "color": "stone", "material": "stone", "seed": 5, "facets": 1.1},
+    {"shape": "polygon", "points": [[18, 26], [22, 20.6], [28, 21.6], [31, 27], [26, 31], [20, 30]], "color": "stone", "material": "stone", "seed": 9, "facets": 1.1},
+    {"shape": "polygon", "points": [[11, 10], [15, 6.4], [19, 9], [17, 14], [12.6, 14.4]], "color": "ore", "material": "metal", "form": "facets", "facets": 0.8},
+    {"shape": "polygon", "points": [[20, 13.6], [24.6, 11], [27.4, 15], [24, 19], [20.6, 18]], "color": "ore", "material": "metal", "form": "facets", "facets": 0.8},
+    {"shape": "polygon", "points": [[10.6, 18.6], [14.4, 17], [17.4, 20.4], [15, 24.4], [11, 23.4]], "color": "ore", "material": "metal", "form": "facets", "facets": 0.8},
+    {"shape": "polygon", "points": [[23, 24.6], [26, 23.4], [28, 26], [25, 28.4]], "color": "ore", "material": "metal", "form": "facets", "facets": 0.8}
+  ]
+}

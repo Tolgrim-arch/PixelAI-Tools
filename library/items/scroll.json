@@ -1,19 +1,24 @@
 {
   "name": "scroll",
-  "aliases": ["scroll", "pergamino"],
+  "aliases": ["scroll", "pergamino", "mapa", "map"],
   "color_key": "paper",
   "material_key": "paper",
-  "angle": 0,
-  "colors": {"paper": "#e2c48f", "seal": "#b8343c", "rod": "#94603a"},
+  "angle": -6,
+  "colors": {"paper": "#ecd0a0", "rod": "#a5683a", "seal": "#c4303c", "ink": "#8a5638"},
   "parts": [
-    {"shape": "polygon", "points": [[8, 5], [24, 5], [24, 27], [8, 27]], "color": "paper", "form": "flat", "finish": "matte", "id": "paper"},
-    {"shape": "stroke", "points": [[11, 11.6], [21, 11.6]], "width": 1.2, "tone": -1, "on": "paper"},
-    {"shape": "stroke", "points": [[11, 15.2], [20, 15.2]], "width": 1.2, "tone": -1, "on": "paper"},
-    {"shape": "stroke", "points": [[11, 18.8], [17, 18.8]], "width": 1.2, "tone": -1, "on": "paper"},
-    {"shape": "stroke", "points": [[4, 5.4], [28, 5.4]], "width": 2, "color": "rod", "form": "cylinder", "finish": "satin"},
-    {"shape": "stroke", "points": [[4, 26.6], [28, 26.6]], "width": 2, "color": "rod", "form": "cylinder", "finish": "satin"},
-    {"shape": "stroke", "points": [[7, 5.4], [25, 5.4]], "width": 5, "color": "paper", "form": "cylinder", "finish": "matte"},
-    {"shape": "stroke", "points": [[7, 26.6], [25, 26.6]], "width": 5, "color": "paper", "form": "cylinder", "finish": "matte", "cast": false},
-    {"shape": "ellipse", "cx": 20.4, "cy": 20.6, "rx": 2.9, "ry": 2.9, "color": "seal", "form": "round", "finish": "satin", "cast": false}
+    {"shape": "polygon", "points": [[7, 6], [24, 4], [25, 14], [24, 26], [8, 28], [7, 17]], "color": "paper", "material": "paper", "form": "face", "id": "p"},
+    {"shape": "polygon", "points": [[18.6, 4], [25, 4], [25, 27], [20.6, 27]], "tone": -1, "on": "p"},
+    {"shape": "stroke", "points": [[10, 11.4], [20, 10.6]], "width": 1, "color": "ink", "detail": false, "on": "p", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[10, 14], [18, 13.2]], "width": 1, "color": "ink", "detail": true, "on": "p", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[10, 16.6], [21, 15.8]], "width": 1, "color": "ink", "detail": false, "on": "p", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[10, 19.2], [17, 18.4]], "width": 1, "color": "ink", "detail": true, "on": "p", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[3.4, 5.6], [27.6, 3]], "width": 5, "color": "paper", "material": "paper", "form": "cylinder"},
+    {"shape": "stroke", "points": [[4, 28.6], [28.4, 26]], "width": 5, "color": "paper", "material": "paper", "form": "cylinder"},
+    {"shape": "ellipse", "cx": 3, "cy": 5.8, "rx": 1.8, "ry": 2.6, "color": "rod", "material": "wood"},
+    {"shape": "ellipse", "cx": 28.2, "cy": 3, "rx": 1.8, "ry": 2.6, "color": "rod", "material": "wood"},
+    {"shape": "ellipse", "cx": 3.6, "cy": 28.8, "rx": 1.8, "ry": 2.6, "color": "rod", "material": "wood"},
+    {"shape": "ellipse", "cx": 29, "cy": 26, "rx": 1.8, "ry": 2.6, "color": "rod", "material": "wood"},
+    {"shape": "polygon", "points": [[19, 20.4], [23, 20.4], [23.4, 27], [21, 25], [18.8, 27.4]], "color": "seal", "material": "cloth", "form": "face"},
+    {"shape": "ellipse", "cx": 21, "cy": 20, "rx": 3, "ry": 3, "color": "seal", "material": "fruit", "form": "round"}
   ]
 }

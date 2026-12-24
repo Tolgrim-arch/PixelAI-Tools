@@ -1,0 +1,13 @@
+{
+  "name": "coal",
+  "aliases": ["coal", "carbon"],
+  "color_key": "stone",
+  "material_key": "stone",
+  "angle": 0,
+  "colors": {"stone": "#474556"},
+  "parts": [
+    {"shape": "polygon", "points": [[8, 16], [13, 6], [21, 4.6], [28, 11], [27, 21], [14, 24]], "color": "stone", "material": "stone", "facets": 0.85},
+    {"shape": "polygon", "points": [[2, 22], [8, 15.4], [15, 18], [16, 27], [7, 29.6]], "color": "stone", "material": "stone", "seed": 3, "facets": 0.9},
+    {"shape": "polygon", "points": [[15, 24], [21, 18], [29, 21], [30, 28], [20, 31]], "color": "stone", "material": "stone", "seed": 7, "facets": 0.9}
+  ]
+}

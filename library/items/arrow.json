@@ -1,15 +1,16 @@
 {
   "name": "arrow",
   "aliases": ["arrow", "flecha"],
-  "color_key": "feather",
+  "color_key": "head",
   "material_key": "head",
   "angle": 45,
-  "colors": {"head": "#a3adba", "shaft": "#94603a", "feather": "#c9463d"},
-  "grip": [16, 18],
+  "colors": {"head": "#8f9bb0", "shaft": "#a5683a", "feather": "#c9463d"},
   "parts": [
-    {"shape": "stroke", "points": [[16, 4], [16, 30]], "width": 1.8, "color": "shaft", "form": "cylinder", "finish": "satin"},
-    {"shape": "polygon", "points": [[16, -1], [21, 7.4], [16, 5.8], [11, 7.4]], "color": "head", "form": "ridge", "finish": "metal"},
-    {"shape": "polygon", "points": [[16.8, 21], [21, 24.4], [21, 32], [16.8, 28.6]], "color": "feather", "form": "flat", "finish": "satin", "mirror": true, "id": "f"},
-    {"shape": "polygon", "points": [[16.6, 20], [22, 22], [22, 34], [16.6, 32]], "tone": -1, "on": "f"}
+    {"shape": "stroke", "points": [[16, 2], [16, 31]], "width": 2.2, "color": "shaft", "material": "wood", "form": "cylinder"},
+    {"shape": "polygon", "points": [[16, -3], [20.6, 5], [16, 3.6], [11.4, 5]], "color": "head", "material": "metal", "form": "ridge", "axis": [[16, 5], [16, -3]]},
+    {"shape": "polygon", "points": [[15.4, 22], [11.4, 25], [11.4, 33], [15.4, 30]], "color": "feather", "material": "cloth", "form": "face"},
+    {"shape": "polygon", "points": [[16.6, 22], [20.6, 25], [20.6, 33], [16.6, 30]], "color": "feather", "material": "cloth", "form": "face"},
+    {"shape": "stroke", "points": [[12, 28], [15, 25.4]], "width": 1, "tone": -1},
+    {"shape": "stroke", "points": [[17, 25.4], [20, 28]], "width": 1, "tone": -1}
   ]
 }

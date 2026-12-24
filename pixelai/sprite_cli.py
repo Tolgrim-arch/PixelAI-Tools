@@ -13,7 +13,7 @@ from PIL import Image
 from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
+from pixelai.item_library import MATERIAL_SAMPLES, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
@@ -48,6 +48,10 @@ def match_subject(description, known):
     # "espada de oro" leads with the noun; "gold sword" ends with it.
     leads = any(word in ("de", "del", "of") for word in head)
     ends = (head[0], head[-1]) if leads else (head[-1], head[0])
+    if head[0] in SUBSTANCES and not leads and any(word not in SUBSTANCES and word not in COLOR_WORDS for word in head[1:]):
+        ends = (head[-1],)  # "stone golem" is a golem, not a stone
+    elif leads and head[-1] in SUBSTANCES:
+        ends = (head[0],)  # and so is "golem de piedra"
     return next((word for word in ends if word in known), None)
 
 
@@ -184,13 +188,13 @@ BRIEF = {
     ],
     "build_with": {
         "corners (book, crate, ingot, radio)": {"id": "box", "shape": "prism", "points": [[3, 12], [20, 14], [20, 29], [3, 26]],
-                                                 "depth": [8, -7], "color": "main", "finish": "satin"},
+                                                 "depth": [8, -7], "color": "main", "material": "wood"},
         "volume (fruit, body, sack, rock)": {"id": "body", "shape": "polygon", "points": [[6, 20], [9, 10], [18, 6], [26, 13], [27, 23], [19, 29], [9, 28]],
-                                              "smooth": True, "color": "main", "form": "round", "finish": "matte"},
-        "long (blade, wand, handle)": {"shape": "stroke", "points": [[16, 4], [16, 28]], "width": 3, "color": "main", "form": "cylinder"},
+                                              "smooth": True, "color": "main", "form": "round", "material": "leather"},
+        "long (blade, wand, handle)": {"shape": "stroke", "points": [[16, 4], [16, 28]], "width": 3, "color": "main", "form": "cylinder", "material": "wood"},
         "mark on a part (seam, fold, dent)": {"shape": "stroke", "points": [[8, 14], [10, 19], [9, 24]], "width": 1.2, "tone": -1, "on": "body"},
     },
-    "passes": ["2 to 4 big parts, check, judge only the Shape view", "colors, form, finish, texture",
+    "passes": ["2 to 4 big parts, check, judge only the Shape view", "colors, form, material or texture",
                "seams, fittings and folds of the real object", "one accent and at most two glints", "fix the critique entries"],
 }
 
@@ -262,8 +266,9 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
             result["brief"] = BRIEF
             result["next"] = ("Answer brief.decide_first, then describe the subject in ops[0].parts, back to front, starting from the "
                               "brief.build_with parts (all fields: pixelai guide --op shaded_parts). The engine lights, colors and "
-                              "outlines them. Set texture on every big part made of stone, brick, wood, tiles, wicker, scales, fur or "
-                              f"leaves. Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+                              "outlines them. Set material on every part (metal, wood, glass, gem, stone, leather, cloth, baked...; "
+                              "pixelai items --materials shows them), or texture on walls, roofs, wicker, scales, fur and leaves: a bare "
+                              f"color looks like plastic. Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result
@@ -271,13 +276,24 @@ def new_sprite(description, output_dir, size=32, palette="cozy24", original=Fals
 
 def items_sheet(path, size=32, outline="ink", light="warm", columns=8):
     """Render every recipe on one sheet, at native size and enlarged by an integer."""
+    specs = [item_spec(name, [], size, outline=outline, light=light)[0] for name in sorted(recipes())]
+    return _sheet(path, specs, size, columns)
+
+
+def materials_sheet(path, size=32, outline="ink", light="warm"):
+    """Render every material on a round, a faceted and a prism solid."""
+    specs = [material_spec(name, size, form, outline=outline, light=light)
+             for name in MATERIAL_SAMPLES for form in ("round", "facets", "prism")]
+    return _sheet(path, specs, size, 9)
+
+
+def _sheet(path, catalog, size, columns):
     from pixelai.runner import run_frames
 
-    catalog = sorted(recipes())
     zoom, cell = max(1, 128 // size), size + 4
     sheet = Image.new("RGBA", (cell * columns, cell * -(-len(catalog) // columns)), "#6f6a63")
-    for index, name in enumerate(catalog):
-        frame = run_frames(item_spec(name, [], size, outline=outline, light=light)[0])[0][0]
+    for index, spec in enumerate(catalog):
+        frame = run_frames(spec)[0][0]
         image = Image.new("RGBA", (size, size))
         image.putdata(frame.pixels)
         sheet.alpha_composite(image, (index % columns * cell + 2, index // columns * cell + 2))
@@ -342,11 +358,19 @@ def register(sub):
 
     items = sub.add_parser("items", help="List the editable inventory-item recipes, or render them on one sheet.")
     items.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every recipe.")
+    items.add_argument("--materials", action="store_true",
+                       help="List the materials instead, with a color that suits each; -o shows them on round, faceted and prism solids.")
     items.add_argument("--size", type=int, choices=(16, 32, 64), default=32)
     _add_look(items, "ink")
     items.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_items(args: argparse.Namespace) -> int:
+        if args.materials:
+            result = {"ok": True, "schema_version": 1, "command": "items", "materials": MATERIAL_SAMPLES}
+            if args.output:
+                result["sheet"] = str(materials_sheet(args.output, args.size, args.outline, args.light).resolve())
+            print(json.dumps(result))
+            return 0
         catalog = recipes()
         result = {"ok": True, "schema_version": 1, "command": "items",
                   "items": [{"name": name, "words": recipe["aliases"], "colors": recipe["colors"]}

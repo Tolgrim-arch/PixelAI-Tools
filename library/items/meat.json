@@ -4,13 +4,14 @@
   "color_key": "meat",
   "material_key": "meat",
   "angle": 40,
-  "colors": {"meat": "#b5552f", "bone": "#f0e2c8", "cut": "#e79a72"},
+  "colors": {"meat": "#c05a2c", "bone": "#eedcc0"},
   "parts": [
-    {"shape": "stroke", "points": [[16, 20], [16, 31]], "width": 2.8, "color": "bone", "form": "cylinder", "finish": "satin"},
-    {"shape": "ellipse", "cx": 14.2, "cy": 31.6, "rx": 2.3, "ry": 2.3, "color": "bone", "form": "round", "finish": "satin"},
-    {"shape": "ellipse", "cx": 17.8, "cy": 31.6, "rx": 2.3, "ry": 2.3, "color": "bone", "form": "round", "finish": "satin"},
-    {"shape": "polygon", "points": [[16, 0], [23, 3], [26, 10], [23.6, 17.4], [18.4, 23.4], [13.6, 23.4], [8.4, 17.4], [6, 10], [9, 3]], "color": "meat", "form": "round", "finish": "gloss", "id": "m", "smooth": true},
-    {"shape": "stroke", "points": [[19, 8], [22.6, 10.6]], "width": 1.2, "tone": -1, "on": "m"},
-    {"shape": "stroke", "points": [[16.6, 12.6], [20, 15]], "width": 1.2, "tone": -1, "on": "m"}
+    {"shape": "stroke", "points": [[16, 20], [16, 31]], "width": 3.4, "color": "bone", "material": "bone", "form": "cylinder"},
+    {"shape": "ellipse", "cx": 13.6, "cy": 31.6, "rx": 2.8, "ry": 2.8, "color": "bone", "material": "bone"},
+    {"shape": "ellipse", "cx": 18.4, "cy": 32, "rx": 2.8, "ry": 2.8, "color": "bone", "material": "bone"},
+    {"shape": "polygon", "points": [[16, 0], [23, 2], [27, 9], [25, 17], [19.4, 24], [12.6, 24], [7, 17], [5, 9], [9, 2]], "color": "meat", "material": "meat", "smooth": true, "id": "m"},
+    {"shape": "stroke", "points": [[18, 17], [21.6, 13.4]], "width": 1.3, "tone": -1, "on": "m", "detail": true},
+    {"shape": "stroke", "points": [[20, 20], [23.4, 16.4]], "width": 1.3, "tone": -1, "on": "m", "detail": true},
+    {"shape": "ellipse", "cx": 16, "cy": 23.4, "rx": 3.4, "ry": 1.6, "tone": 1, "on": "m"}
   ]
 }

@@ -1,0 +1,22 @@
+{
+  "name": "honey",
+  "aliases": ["honey", "miel", "jar", "tarro", "frasco_de_miel", "jam", "mermelada"],
+  "color_key": "liquid",
+  "material_key": "lid",
+  "angle": 0,
+  "colors": {"liquid": "#e08a1c", "glass": "#f0d9a0", "lid": "#b0564a", "label": "#f0dfb8"},
+  "parts": [
+    {"shape": "polygon", "points": [[6, 9], [26, 9], [28, 12], [28, 27.4], [25.6, 30.6], [6.4, 30.6], [4, 27.4], [4, 12]], "color": "glass", "material": "glass", "form": "cylinder", "axis": [[16, 30], [16, 9]], "id": "g"},
+    {"shape": "inset", "of": "g", "by": 1.4, "color": "liquid", "material": "liquid", "form": "round", "below": 13, "cast": false, "id": "l"},
+    {"shape": "stroke", "points": [[7.4, 13], [7.4, 25]], "width": 1.6, "tone": 2, "on": "l"},
+    {"shape": "polygon", "points": [[11, 18], [22.6, 18], [22.6, 26], [11, 26]], "color": "label", "material": "paper", "form": "face"},
+    {"shape": "stroke", "points": [[13, 20.6], [20.6, 20.6]], "width": 1, "tone": -2},
+    {"shape": "stroke", "points": [[14, 23.4], [19.6, 23.4]], "width": 1, "tone": -2, "detail": true},
+    {"shape": "prism", "points": [[5, 4], [27, 4], [27, 9], [5, 9]], "depth": [0, -3], "color": "lid", "material": "metal", "taper": 0.86, "id": "lid"},
+    {"shape": "stroke", "points": [[9, 5], [9, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
+    {"shape": "stroke", "points": [[13, 5], [13, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
+    {"shape": "stroke", "points": [[17, 5], [17, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
+    {"shape": "stroke", "points": [[21, 5], [21, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
+    {"shape": "stroke", "points": [[25, 5], [25, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true}
+  ]
+}

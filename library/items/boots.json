@@ -4,16 +4,18 @@
   "color_key": "leather",
   "material_key": "leather",
   "angle": 0,
-  "colors": {"leather": "#9a5b38", "cuff": "#d8b98a", "sole": "#4d3436", "buckle": "#dfa23a"},
+  "colors": {"leather": "#95532f", "cuff": "#d9b27c", "sole": "#4b3038", "buckle": "#e0a030"},
   "parts": [
-    {"shape": "polygon", "points": [[18, 5], [28, 5], [27.4, 17], [29, 20.6], [29, 25], [15, 25], [18.4, 17.6]], "color": "leather", "form": "round", "finish": "satin", "id": "b2"},
-    {"shape": "polygon", "points": [[0, 0], [32, 0], [32, 32], [0, 32]], "tone": -1, "on": "b2"},
-    {"shape": "stroke", "points": [[16, 26], [29, 26]], "width": 2.4, "color": "sole", "form": "flat", "finish": "satin"},
-    {"shape": "polygon", "points": [[7, 8], [16, 8], [15.4, 20], [16.8, 23.6], [16.8, 28], [2.4, 28], [2.8, 23.8], [7.6, 20.6]], "color": "leather", "form": "round", "finish": "satin", "id": "boot"},
-    {"shape": "stroke", "points": [[2.8, 29], [16.6, 29]], "width": 2.4, "color": "sole", "form": "flat", "finish": "satin"},
-    {"shape": "stroke", "points": [[17.6, 5.6], [28.2, 5.6]], "width": 3.6, "color": "cuff", "form": "bevel", "finish": "satin"},
-    {"shape": "stroke", "points": [[6.6, 8.4], [16.2, 8.4]], "width": 3.6, "color": "cuff", "form": "bevel", "finish": "satin"},
-    {"shape": "stroke", "points": [[7.6, 18.6], [15.4, 18.6]], "width": 1.6, "color": "sole", "form": "flat", "finish": "satin"},
-    {"shape": "rect", "x": 9.6, "y": 17, "w": 3.4, "h": 3.4, "color": "buckle", "form": "bevel", "finish": "metal"}
+    {"shape": "polygon", "points": [[16, 4], [26, 4], [26, 17], [30.4, 21], [30.6, 26], [16, 26]], "color": "leather", "material": "leather", "id": "b1"},
+    {"shape": "polygon", "points": [[16, 0], [32, 0], [32, 30], [16, 30]], "tone": -1, "on": "b1"},
+    {"shape": "stroke", "points": [[16.4, 27], [30.6, 27]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[15.6, 4.6], [26.6, 4.6]], "width": 3.6, "color": "cuff", "material": "cloth", "form": "cylinder"},
+    {"shape": "polygon", "points": [[6, 6], [17, 6], [17, 19], [14, 23], [13.4, 29], [1.4, 29], [1, 24.6], [3.6, 21.4], [6, 18]], "color": "leather", "material": "leather", "smooth": false, "id": "b2"},
+    {"shape": "stroke", "points": [[6.6, 17.6], [11, 20], [16.4, 18]], "width": 1.2, "tone": -1, "on": "b2", "smooth": true},
+    {"shape": "stroke", "points": [[4, 22.6], [8, 24.4]], "width": 1.2, "tone": -1, "on": "b2"},
+    {"shape": "stroke", "points": [[1.6, 30], [14, 30]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[5.4, 6.8], [17.8, 6.8]], "width": 4, "color": "cuff", "material": "cloth", "form": "cylinder"},
+    {"shape": "stroke", "points": [[6, 14.4], [17, 14.4]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
+    {"shape": "prism", "points": [[9.6, 12.8], [13, 12.8], [13, 16.2], [9.6, 16.2]], "depth": [0.6, -0.6], "color": "buckle", "material": "metal"}
   ]
 }

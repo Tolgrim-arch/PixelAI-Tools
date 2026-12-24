@@ -7,8 +7,8 @@
   "colors": {"iron": "#4b5068", "rope": "#d9b27c", "spark": "#ffc93d", "fire": "#f0672f"},
   "parts": [
     {"shape": "stroke", "points": [[19, 8], [21.4, 4], [25.4, 4]], "width": 1.8, "color": "rope", "form": "flat", "finish": "matte", "smooth": true},
-    {"shape": "ellipse", "cx": 14.4, "cy": 19, "rx": 11.4, "ry": 11.4, "color": "iron", "form": "round", "finish": "gloss"},
-    {"shape": "polygon", "points": [[15.4, 6.6], [20.2, 9], [18.4, 12.4], [13.6, 10]], "color": "iron", "form": "bevel", "finish": "metal"},
+    {"shape": "ellipse", "cx": 14.4, "cy": 19, "rx": 11.4, "ry": 11.4, "color": "iron", "form": "round", "material": "metal"},
+    {"shape": "polygon", "points": [[15.4, 6.6], [20.2, 9], [18.4, 12.4], [13.6, 10]], "color": "iron", "form": "bevel", "material": "metal"},
     {"shape": "polygon", "points": [[26, -1], [27.4, 2.4], [31, 4], [27.4, 5.6], [26, 9], [24.6, 5.6], [21.4, 4], [24.6, 2.4]], "color": "fire", "form": "flat", "finish": "satin", "cast": false},
     {"shape": "ellipse", "cx": 26, "cy": 4, "rx": 2, "ry": 2, "color": "spark", "form": "flat", "finish": "satin", "cast": false}
   ]

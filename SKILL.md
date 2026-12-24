@@ -30,7 +30,7 @@ is a minimum, not an approval.
 - Objects with corners are a `prism` in 3/4 view: light top, mid front, dark side, bright edge. A flat front view looks like clip art.
 - No large area without a drawing on it. Smooth empty gradients read as plastic.
 - Two or three materials with different values, and one accent near the focal point.
-- Only `gloss` and `metal` shine. Wood, cloth, bread and stone do not.
+- Every part has a `material` ([materials](docs/materials.md)): it decides what shines, what glows and what has grain.
 - Shapes of three sizes. Never an even pattern, never detail everywhere.
 - `--outline ink` for icons; `neutral`, `warm` or `cool` for scenery. No dark lines inside the sprite.
 - One light, from the upper left, one palette and one size across a set.

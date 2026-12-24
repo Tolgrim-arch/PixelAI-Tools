@@ -3,16 +3,18 @@
   "aliases": ["axe", "hacha"],
   "color_key": "head",
   "material_key": "head",
-  "angle": 45,
-  "colors": {"head": "#a3adba", "handle": "#94603a", "band": "#dfa23a"},
+  "angle": 40,
+  "colors": {"head": "#8f9bb0", "handle": "#a5683a", "band": "#8a4b34"},
   "grip": [16, 26],
   "parts": [
-    {"shape": "stroke", "points": [[16, 1], [16, 31]], "width": 3, "color": "handle", "form": "cylinder", "finish": "satin"},
-    {"shape": "polygon", "points": [[15, 5], [20, 5], [23, 8], [23, 11], [20, 14], [15, 14]], "color": "head", "form": "bevel", "finish": "metal"},
-    {"shape": "polygon", "points": [[16, 5], [11, 4.4], [4, -1], [1, 5], [0.4, 10], [1.6, 15], [5, 20], [11, 14.6], [16, 14]], "color": "head", "form": "flat", "finish": "metal", "id": "head"},
-    {"shape": "polygon", "points": [[16, 5], [11, 4.4], [7.6, 7], [7.6, 12.6], [11, 14.6], [16, 14]], "tone": -1, "on": "head"},
-    {"shape": "polygon", "points": [[4, -1], [1, 5], [0.4, 10], [1.6, 15], [5, 20], [5.6, 17.4], [3.8, 13.6], [3.2, 9.6], [3.8, 5], [5.8, 0.6]], "tone": 1, "on": "head"},
-    {"shape": "polygon", "points": [[4, -1], [0, 4], [0, 9], [3.2, 9.6], [3.8, 5], [5.8, 0.6]], "tone": 1, "on": "head"},
-    {"shape": "stroke", "points": [[16, 5], [16, 14]], "width": 3.4, "color": "band", "form": "cylinder", "finish": "metal"}
+    {"shape": "stroke", "points": [[16, 0], [15.4, 14], [16.6, 31]], "width": 3.6, "color": "handle", "material": "wood", "form": "cylinder", "smooth": true},
+    {"shape": "stroke", "points": [[16.4, 24], [16.6, 30]], "width": 4, "color": "band", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[14, 26], [19, 27]], "width": 1, "tone": -1},
+    {"shape": "prism", "points": [[14, 4], [21, 4], [21, 12], [14, 12]], "depth": [2, -1.4], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[14.6, 3.4], [10, 3.6], [4, -1.4], [0.6, 3], [0, 8.6], [1.2, 14], [5, 18.6], [10, 13], [14.6, 12.6]], "color": "head", "material": "metal", "form": "face", "id": "h"},
+    {"shape": "polygon", "points": [[14.6, 3.4], [10, 3.6], [8, 5.4], [7.6, 8.4], [8.4, 11.4], [10, 13], [14.6, 12.6]], "tone": -2, "on": "h"},
+    {"shape": "polygon", "points": [[10, 3.6], [8, 5.4], [7.6, 8.4], [8.4, 11.4], [10, 13], [6.6, 14.6], [4.8, 11], [4.4, 7], [6, 2.4]], "tone": -1, "on": "h"},
+    {"shape": "polygon", "points": [[4, -1.4], [0, 3], [-1, 8.6], [0.6, 14], [5, 18.6], [5.8, 16.4], [3.6, 12.6], [2.8, 8.6], [3.4, 4], [5.8, 0.4]], "tone": 2, "on": "h"},
+    {"shape": "stroke", "points": [[11, 5.6], [13.6, 5.4]], "width": 1, "tone": 1, "on": "h", "detail": true}
   ]
 }

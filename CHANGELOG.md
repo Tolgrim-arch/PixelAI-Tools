@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
+- A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.
+- 18 new item recipes (ingot, crystal, rock, ore, magma, coal, crate, plank, orb, hat, pistol, flashlight, medkit, can, honey, beer, steak, loaf...) and the rest redrawn with materials: 65 in total.
+- Material words change the surface as well as the color ("wooden shield"); `pixelai items --materials` lists and previews them. "stone golem" no longer matches the rock.
 - `prism` shape in `shaded_parts`: draw a front face, set `depth` and get lit top, front and side planes with a bright edge.
 - `ink` outline: near-black, tinted, open on lit edges. It is the default of `pixelai new` for items and drawn subjects and of `pixelai items`; existing specs keep theirs.
 - `pixelai critique` and the `critique` field of `pixelai check`: measured weaknesses with their place and fix, limits taken from 154 professional icons.

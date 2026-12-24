@@ -30,6 +30,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read first for any new sprite: measured traits of professional icons, how to design, which construction to pick, passes.",
         "body": _shared_doc("art-direction.md"),
     },
+    "materials": {
+        "title": "Materials: What Makes Metal Metal and Bread Bread",
+        "category": "craft",
+        "tags": ["metal", "glass", "gem", "wood", "stone", "food", "plastic", "prism", "items"],
+        "summary": "Which material and form to give each part, how to build common objects, and why professional icons look alive.",
+        "body": _shared_doc("materials.md"),
+    },
     "core": {
         "title": "Core Pixel Art Principles",
         "category": "craft",
