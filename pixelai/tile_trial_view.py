@@ -6,13 +6,15 @@ from pixelai.tileplay_html import png
 from pixelai.stack_map import FRONT
 
 
-def viewer(out, c, scenes, actor, period, physics=None, jump=None):
+def viewer(out, c, scenes, actor, period, physics=None, jump=None, ramps=None):
     w, h = actor.rows[0][0].size
-    sheet = Image.new(
-        "RGBA", (w * (len(actor.timing) + (8 if jump else 0)), h * len(actor.rows))
-    )
-    for j, row in enumerate(actor.rows):
-        for i, sprite in enumerate(row + (jump.rows[j] if jump else [])):
+    extra = ([jump] if jump else []) + list((ramps or {}).values())
+    combined = [
+        row + sum([a.rows[j] for a in extra], []) for j, row in enumerate(actor.rows)
+    ]
+    sheet = Image.new("RGBA", (w * len(combined[0]), h * len(actor.rows)))
+    for j, row in enumerate(combined):
+        for i, sprite in enumerate(row):
             sheet.paste(sprite, (i * w, j * h))
     tiles = list(c.links)
     ix = {p: i for i, p in enumerate(tiles)}
@@ -20,14 +22,29 @@ def viewer(out, c, scenes, actor, period, physics=None, jump=None):
         frames=[png(s) for s, d in scenes],
         depth=[png(d) for s, d in scenes],
         sprite=png(sheet),
+        ramps=bool(ramps),
+        feet=(
+            [
+                [
+                    [
+                        (
+                            im.getchannel("A").crop((i, 0, i + 1, h)).getbbox()
+                            or (0, 0, 0, 0)
+                        )[3]
+                        for i in range(w)
+                    ]
+                    for im in row
+                ]
+                for row in combined
+            ]
+            if physics
+            else None
+        ),
         jump=jump.pivot if jump else None,
         soles=(
             [
-                [
-                    (im.getbbox() or (0, 0, 0, actor.pivot[1]))[3]
-                    for im in row + (jump.rows[j] if jump else [])
-                ]
-                for j, row in enumerate(actor.rows)
+                [(im.getbbox() or (0, 0, 0, actor.pivot[1]))[3] for im in row]
+                for j, row in enumerate(combined)
             ]
             if physics
             else None
@@ -64,7 +81,7 @@ const d=__DATA__,canvas=document.querySelector('canvas'),ctx=canvas.getContext('
 const load=src=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src=src});
 const keys=new Set();let show=false,route=[],place=d.spawn,step=0,heading=0,walk=0;
 let [x,y,z]=d.points[place],vy=0,grounded=true;
-function reset(){place=d.spawn;route=[];step=0;[x,y,z]=d.points[place];vy=0;grounded=true;walk=0;keys.clear()}
+function reset(){place=d.spawn;route=[];step=0;[x,y,z]=d.points[place];vy=0;grounded=true;walk=0;impact=0;keys.clear()}
 document.querySelector('#graph').onclick=e=>e.target.setAttribute('aria-pressed',show=!show);
 document.querySelector('#restart').onclick=reset;
 onkeydown=e=>{if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();keys.add(e.key.toLowerCase())};
@@ -144,8 +161,24 @@ Promise.all([...d.frames,...d.depth,d.sprite].map(load)).then(images=>{
    col=d.delay.length+(grounded?(impact>78?6:7):1+Math.max(0,Math.min(4,Math.floor(2.5*(1+vy/d.physics.jump)))));
   }
 
+  if(d.jump&&grounded&&!impact&&walk){
+    const stride=(heading===0?1:-1)*x/(d.w*.8);
+    col=Math.floor(((stride%1+1)%1)*d.delay.length);
+  }
+  if(d.ramps && grounded && !impact && walk){
+    const f=d.physics.floor,k=Math.round(x),dir=heading===0?1:-1,s=(f[k-1]-f[k+1])*dir;
+    if(Math.abs(s)===1||Math.abs(s)===2)col=d.delay.length+(s>0?8:16)+Math.floor(((dir*k/(d.w*.31))%1+1)%1*8);
+  }
   let u=Math.round(x)-pivot[0],v=Math.round(y)-pivot[1];
-  if(d.physics&&grounded)v=Math.round(y)-d.soles[row][col];
+  if(d.physics&&grounded){
+   const f=d.physics.floor,k=Math.round(x);
+   let limit=Infinity;
+   d.feet[row][col].forEach((bottom,i)=>{
+    const q=u+i;
+    if(bottom&&Math.abs(f[q]-f[k])<=Math.abs(q-k)+1)limit=Math.min(limit,f[q]-bottom);
+   });
+   v=Number.isFinite(limit)?limit:Math.round(y)-d.soles[row][col];
+  }
   ctx.drawImage(actor,col*d.w,row*d.h,d.w,d.h,u,v,d.w,d.h);
   for(let j=Math.max(0,v);j<Math.min(H,v+d.h);j++)for(let i=Math.max(u,0);i<Math.min(W,u+d.w);i++)
    if(depths[t][4*(j*W+i)]>z*254/H)ctx.drawImage(images[t],i,j,1,1,i,j,1,1);

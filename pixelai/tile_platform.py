@@ -265,6 +265,7 @@ def create(args, out):
         ground = valley.terrain(Image.new("RGBA", track.size), track)
         bg.save(out / "sky.png")
         layers = []
+        fronts = []
     checks = []
     for t, sheet in enumerate(sheets):
         if args.replace is not None:
@@ -286,6 +287,7 @@ def create(args, out):
             layers.append(rows)
             frame = bg.copy()
             layer = valley.unpack(packed, rows, n)
+            fronts.append(layer)
             frame.paste(layer, (0, 0), layer)
             scenes.append((frame, Image.new("L", track.size)))
 
@@ -305,14 +307,23 @@ def create(args, out):
         )
     scenes[0][0].save(out / "map.png")
     args.slot = args.slot or max(16, n + 8)
-    actor = load(args.actor, args, None)
+    from copy import copy
+
+    actor_options = copy(args)
+    if args.actor in ("@compact", "@mannequin") and args.clip == "walk":
+        actor_options.clip = "run"
+    actor = load(args.actor, actor_options, None)
     poses = [path[i * len(path) // args.frames] for i in range(args.frames)]
     jump = None
+    ramps_by_grade = {}
     frames = {}
     if args.actor in ("@compact", "@mannequin") and args.clip == "walk":
-        from copy import copy
 
         settings = copy(args)
+        if ramps:
+            for grade, name in [(1, "ascent"), (-1, "descent")]:
+                settings.clip = name
+                ramps_by_grade[grade] = load(args.actor, settings, None)
         settings.clip = "jump"
         jump = load(args.actor, settings, None)
         frames = jump_frames(
@@ -326,10 +337,22 @@ def create(args, out):
         poses,
         args.hold,
         side_view=True,
+        parallax=(bg, fronts) if not args.source and not args.overview else None,
         jump=jump,
         keys=frames,
+        ramps=ramps_by_grade,
+        floor=track.floor,
     )
-    viewer(out, track, scenes, actor, args.hold, track.settings(), jump=jump)
+    viewer(
+        out,
+        track,
+        scenes,
+        actor,
+        args.hold,
+        track.settings(),
+        jump=jump,
+        ramps=ramps_by_grade,
+    )
     report = dict(
         mode="platform",
         tile_size=n,

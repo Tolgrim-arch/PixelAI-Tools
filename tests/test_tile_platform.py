@@ -84,3 +84,27 @@ def test_jump_tracks_match_simulation():
     states = [pose(data, "jump", i / 8) for i in range(8)]
     assert len({s["left_thigh"] for s in states}) == 8
     assert states[6]["left_shin"] < states[5]["left_shin"]
+
+
+@pytest.mark.parametrize("grade", [-1, 1])
+def test_ramp_ik(grade):
+    import math
+    from pixelai.slopes import solve, cycle
+    from pixelai.stack_compact import compact
+
+    data = compact()[1]
+    tracks = cycle(data["clips"]["walk"], data["joints"], grade)
+    assert all(-90 <= v <= 90 for seq in tracks.values() for v in seq)
+    a, b = map(math.radians, solve(7, 7, 1, 11 - grade))
+    assert 7 * (math.sin(a) + math.sin(a + b)) == pytest.approx(1)
+    assert 7 * (math.cos(a) + math.cos(a + b)) == pytest.approx(11 - grade)
+
+
+def test_ground_contact():
+    from pixelai.tile_trials import contact
+
+    im = Image.new("RGBA", (6, 9))
+    im.putpixel((1, 8), (255, 255, 255, 255))
+    im.putpixel((4, 7), (255, 255, 255, 255))
+    assert contact(im, [12, 11, 10, 9, 8, 7], 3, 0) == 0
+    assert contact(im, [7, 8, 9, 10, 11, 12], 3, 0) == -1
