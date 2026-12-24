@@ -5,7 +5,7 @@ import json
 import random
 from PIL import Image, ImageDraw
 from pixelai import tile_trials
-from pixelai.tile_field import tree
+from pixelai import valley
 from pixelai.stack_map import load
 
 DEFAULT = "....//...~~...\\\\..~~...."
@@ -201,52 +201,7 @@ def atlas(n, t):
     return im
 
 
-def landscape(track):
-    w, h = track.size
-    n = track.n
-    im = Image.new("RGB", (w, h), "#96dbe1")
-    d = ImageDraw.Draw(im)
-    rng = random.Random(89)
-    for i, color in enumerate(
-        ("#74bdd5", "#83cfde", "#96dbe1", "#a8e3e2", "#c0ecd8", "#e8f2cd")
-    ):
-        d.rectangle((0, i * n, w, (i + 1) * n), color)
-    d.ellipse((w * 3 // 4 - 15, n, w * 3 // 4 + 15, n + 30), "#fff6bf")
-    for _ in range(12):
-        x, y = rng.randrange(w), rng.randrange(4 * n)
-        for a, b in [(0, 4), (8, 8), (16, 5), (25, 2)]:
-            d.ellipse((x + a - 8, y - b, x + a + 8, y + 2), "#fff9dd")
-        d.line((x - 12, y + 3, x + 36, y + 3), "#d5efdd", 2)
-    for layer in range(2):
-        shade = ("#7fbfc2", "#569aa7")[layer]
-        for i in range(-1, w // (4 * n) + 2):
-            x = i * 4 * n + rng.randrange(n * 2)
-            y = (3 + layer * 2) * n + rng.randrange(n * 2)
-            d.polygon([(x - 5 * n, 10 * n), (x, y), (x + 5 * n, 10 * n)], shade)
-            d.polygon(
-                [(x, y), (x + n, y + n), (x, 10 * n)], ("#72b2bc", "#518fa3")[layer]
-            )
-    for x in range(-5, w + 5, 5):
-        y = rng.randrange(5 * n, 8 * n)
-        d.polygon([(x - 11, 10 * n), (x, y), (x + 11, 10 * n)], "#3f8081")
-    d.rectangle((0, 9 * n, w, h), "#346576")
-    for x in range(4, w - 5, 3):
-        y = track.floor[x]
-        if y > h or rng.random() < 0.38:
-            continue
-        d.line((x, y, x + 1, y - 3), "#6aa94d")
-        d.line((x, y, x - 2, y - 2), "#9cd056")
-        if rng.random() < 0.24:
-            d.line(
-                (x, y - 4, x + 2, y - 4), rng.choice(["#fff099", "#fffbe1", "#fd7952"])
-            )
-    for x in (0, 2, len(track.profile) - 3, len(track.profile) - 1):
-        u = x * n + n // 2
-        tree(d, u, track.floor[u], rng, Image.new("L", (1, 1)))
-    return im
-
-
-def render(track, tiles, bg, grid):
+def render(track, tiles, bg, grid, painted=False):
     n = track.n
     im = bg.copy()
     d = ImageDraw.Draw(im)
@@ -256,7 +211,8 @@ def render(track, tiles, bg, grid):
             if index == 3 and len(tiles) >= 8:
                 index = random.Random(x + 47 * j).choice([3, 6, 7])
             tile = tiles[index]
-            im.paste(tile, (x * n, j * n), tile)
+            if not painted:
+                im.paste(tile, (x * n, j * n), tile)
         if k == 3 and track.profile[x - 1] != "~":
             u = x * n - 5
             v = track.floor[u]
@@ -289,7 +245,11 @@ def create(args, out):
     if not 1 <= len(sheets) <= 32:
         raise ValueError("Use 1–32 platform frames")
     scenes = []
-    bg = landscape(track)
+    bg = valley.landscape(track)
+    if not args.source:
+        ground = valley.terrain(Image.new("RGBA", track.size), track)
+        bg.save(out / "sky.png")
+        layers = []
     checks = []
     for t, sheet in enumerate(sheets):
         if args.replace is not None:
@@ -302,7 +262,20 @@ def create(args, out):
         if len(tiles) < 6:
             raise ValueError("Platform atlas needs six cells")
         sheet.save(out / ("atlas.png" if not t else f"atlas-{t}.png"))
-        scenes.append(render(track, tiles, bg, args.grid))
+        if not args.source:
+            frame = ground.copy()
+            valley.water(frame, track, t)
+            layer, _ = render(track, tiles, frame, args.grid, painted=True)
+            packed, rows = valley.pack(layer, n)
+            packed.save(out / f"terrain-{t}.png")
+            layers.append(rows)
+            frame = bg.copy()
+            layer = valley.unpack(packed, rows, n)
+            frame.paste(layer, (0, 0), layer)
+            scenes.append((frame, Image.new("L", track.size)))
+
+        else:
+            scenes.append(render(track, tiles, bg, args.grid))
         for k in range(3):
             errors = sum(
                 (tiles[k].getpixel((i, y))[3] > 127) != (y >= offset(k, i, n))
@@ -311,6 +284,10 @@ def create(args, out):
             )
             if errors:
                 checks.append(dict(frame=t, tile=k, shape_mismatch=errors))
+    if not args.source:
+        (out / "terrain.json").write_text(
+            json.dumps(dict(tile_size=n, columns=16, frames=layers)), encoding="utf8"
+        )
     scenes[0][0].save(out / "map.png")
     args.slot = args.slot or max(16, n + 8)
     actor = load(args.actor, args, None)
