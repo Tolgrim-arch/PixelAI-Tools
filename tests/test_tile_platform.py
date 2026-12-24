@@ -51,3 +51,22 @@ def test_bad_slope(tmp_path):
     qa = json.loads((dest / "map.json").read_text())["qa"]
     assert qa["shape_alerts"] == [{"frame": 0, "tile": 1, "shape_mismatch": 1}]
     assert qa["jumps"] == qa["landings"] == 4
+
+
+@pytest.mark.parametrize("n", [8, 16, 32])
+def test_terrain_roundtrip(n):
+    from pixelai import valley
+
+    track = Track(n, {})
+    layer = valley.terrain(Image.new("RGBA", track.size), track)
+    assert all(
+        layer.getpixel((x, y))[3] == 255
+        for x, y in enumerate(track.floor)
+        if y < layer.height
+    )
+    before = layer.copy()
+    valley.water(layer, track, 2)
+    assert layer.tobytes() != before.tobytes()
+    sheet, rows = valley.pack(layer, n)
+    assert valley.unpack(sheet, rows, n).tobytes() == layer.tobytes()
+    assert valley.landscape(track).tobytes() == valley.landscape(track).tobytes()
