@@ -1260,6 +1260,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_normalize(sub)
     from pixelai.stack_cli import register as register_stack
     register_stack(sub)
+    from pixelai.tileplay import register as register_tileplay
+    register_tileplay(sub, sub.choices["stack"])
     from pixelai.grid_cli import register as register_grid
     register_grid(sub)
     from pixelai.knowledge_cli import register as register_knowledge

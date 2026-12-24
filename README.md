@@ -105,6 +105,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | --- | --- | --- |
 | Sprite rendering | `pixelai render` | PNGs, sprite sheets and GIFs from JSON recipes |
 | Animation | `pixelai rig`, `pixelai pack` | Character cycles and animation packs |
+| Tileset playtest | [`pixelai tileplay -o meadow`](docs/tileplay.md) | Walk across seams and bridges, inspect collisions and export a GIF and Tiled map |
 | Coastal test map | [`pixelai stack map samples/blue-gt-stack --guest @compact -o lap.gif`](docs/stack-map.md) | Preview sprites together, follow one actor or inspect ground anchors |
 | Stack pixel repair | [`--pixel-perfect auto`](docs/stack-motion.md#pixel-perfect-projection-repair) | Clean native stack projections before outlining. Use `diagnose` to inspect candidates. |
 | Rigged humanoid | [`pixelai stack animate --preset humanoid -o hero --directions 8`](docs/stack-motion.md) | Editable joints, walk and idle cycles, PNG atlas and GIF |
