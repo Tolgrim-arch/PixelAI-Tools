@@ -4,6 +4,11 @@
 
 - `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
 - `cel_parts` op and `pixelai figures`: 15 editable characters and enemies at 48 to 128px, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
+- `prism` shape in `shaded_parts`: draw a front face, set `depth` and get lit top, front and side planes with a bright edge.
+- `ink` outline: near-black, tinted, open on lit edges. It is the default of `pixelai new` for items and drawn subjects and of `pixelai items`; existing specs keep theirs.
+- `pixelai critique` and the `critique` field of `pixelai check`: measured weaknesses with their place and fix, limits taken from 154 professional icons.
+- `docs/art-direction.md` (`pixelai knowledge get art-direction`) and a `brief` in the `draw` route of `pixelai new`. `SKILL.md` is now a short entry point; the long reference moved to `docs/capabilities.md`.
+- New recipes: anvil, backpack, frog and grimoire. Lone gaps between touching parts no longer turn into ink dots.
 - New shading engine for any subject (`form_shading.py`): tones follow the silhouette, the local color dominates, shadows are muted.
 - `shaded_parts` op: describe a character, creature, plant or object as parts and the engine lights it. `pixelai new` starts there when nothing else matches.
 - `form_shade` post op: lights a drawing made of flat colors with any other ops.

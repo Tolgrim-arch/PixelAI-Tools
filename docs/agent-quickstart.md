@@ -19,8 +19,9 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
 | `draw` | Nothing covers it. The spec has an empty `ops[0].parts`. | Describe the subject as parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 
-You describe shapes and mid-tone colors; the engine adds the shading. `--outline neutral|warm|cool` and `--light warm|cool|neutral`
-set the look. `pixelai items` lists the recipes.
+You describe shapes and mid-tone colors; the engine adds the shading. `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`
+set the look; items and drawn subjects default to `ink`, the near-black border of commercial icons, and plants to `neutral`. `pixelai items` lists the recipes.
+On the `draw` route the result also has a `brief`: what to decide first, starter parts and the passes. Design rules: [art direction](art-direction.md).
 
 Use `--original` to place every pixel yourself, with no automatic shading.
 
@@ -32,8 +33,10 @@ pixelai check potion/spec.json
 
 It validates, renders `sprite.png` (`sprite.gif` for animations) and writes
 `review.png` next to the spec. **Open the review image.** Judge the sprite at
-native size: can you tell what it is without its name? Edit the ops and check
-again. A check that passes is not visual approval.
+native size: can you tell what it is without its name? Then work through
+`critique`: each entry names a weakness, where it is and the usual fix, measured
+against professional icons. `pixelai critique image.png` does the same for any PNG.
+Edit the ops and check again. An empty critique is not visual approval.
 
 ## Which rules apply
 

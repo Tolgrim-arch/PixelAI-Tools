@@ -58,6 +58,9 @@ A complete spec with parts:
 | Wall, door, crate, plate | `bevel` | `satin` |
 | Eyes, lettering, flames, emblems | `flat` with `"cast": false` | |
 
+For books, crates, ingots, anvils and anything else with corners use `"shape": "prism"`: draw the front
+face, set `depth`, and the engine makes the three lit planes ([art direction](art-direction.md#pick-the-construction)).
+
 ## Textures
 
 Add `"texture"` to a part, or to a color in `form_shade`:

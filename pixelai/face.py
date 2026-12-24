@@ -14,7 +14,7 @@ from pixelai.color import RGBA, parse_color
 from pixelai.face_gear import GEAR, OUTFITS, draw_gear, draw_outfit
 from pixelai.face_hair import CROWN, FRINGES, LENGTHS, back, fringe, sides, trace
 from pixelai.face_parts import BROWS, EXPRESSIONS, EYE_ROW, EYES, IRISES, MARKS, MOUTHS, SHUT
-from pixelai.tone_ramp import _from_oklch, _to_oklch
+from pixelai.tone_ramp import _from_oklch, to_oklch
 
 HEADS = {
     # half outlines from temple to chin, facing the viewer
@@ -34,7 +34,7 @@ def _mix(a, b, share):
 @lru_cache(maxsize=256)
 def hair_ramp(base: RGBA) -> tuple[RGBA, ...]:
     """Ink, deep, shade, base, light, shine. Darks turn toward wine, lights toward peach; chroma stays high."""
-    light, chroma, hue = _to_oklch(base)
+    light, chroma, hue = to_oklch(base)
     cold = 110 < hue < 300 and chroma > 0.03
     dark_hue, lit_hue = (290, 200) if cold else (5, 75)
 
@@ -52,7 +52,7 @@ def hair_ramp(base: RGBA) -> tuple[RGBA, ...]:
 @lru_cache(maxsize=256)
 def skin_ramp(base: RGBA) -> tuple[RGBA, ...]:
     """Line, deep, shade, base, light. Shadows of skin are redder and more saturated, never gray."""
-    light, chroma, hue = _to_oklch(base)
+    light, chroma, hue = to_oklch(base)
     red = (28 - hue + 180) % 360 - 180
     rich = 1 + .22 * max(0.0, min(1.0, (light - .55) / .3))  # brown skin already has the color its shadow needs
 
@@ -325,7 +325,7 @@ def _expression(sketch, op, color, hair, skin, ink, turn, tilt, face):
     mood = EXPRESSIONS[op["expression"]]
     slope = math.tan(tilt)
     iris = color("eye_color", "#7a45c4")
-    light, chroma, hue = _to_oklch(iris)
+    light, chroma, hue = to_oklch(iris)
     right_iris = color("eye_color_right", op.get("eye_color", "#7a45c4"))
     line = _mix(skin[1], skin[0], .55)
 
@@ -364,7 +364,7 @@ def _expression(sketch, op, color, hair, skin, ink, turn, tilt, face):
         ex = side * 8.2 + turn * .9
         center = sketch.head((ex, 0))
         base = right_iris if index else iris
-        light, chroma, hue = _to_oklch(base)
+        light, chroma, hue = to_oklch(base)
         tones = {"K": ink, "k": _mix(ink, hair[2], .45), "s": skin[1], "W": (255, 255, 255, 255), "w": (203, 206, 228, 255),
                  "G": (255, 255, 255, 255), "P": _mix(_from_oklch(light * .38, chroma * .6, hue), ink, .3),
                  "D": _from_oklch(light * .58, chroma * .85, hue), "I": (*base[:3], 255),

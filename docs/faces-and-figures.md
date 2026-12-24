@@ -62,6 +62,7 @@ with `name`, `aliases`, `color_key` and optional `follow` (colors that darken wi
 
 ## Limits
 
+- `check` reports only noise and light direction for `cel_parts`: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
 - `face` draws human-like heads. Animal heads need `cel_parts`.
 - `cel_parts` recipes face front. For walking in four directions use `char_rig`.
 - Study references for technique only. Do not copy a character from one or commit the image.

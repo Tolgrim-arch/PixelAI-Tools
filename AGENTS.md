@@ -5,6 +5,11 @@
 
 **Your sole and absolute priority as the agent working on this repository is to elevate, refine, and perfect `pixelai-tools`.**
 
+## Before Drawing Anything
+Read [SKILL.md](SKILL.md), then [docs/art-direction.md](docs/art-direction.md). A sprite request is
+`pixelai new "..." -o DIR`, then `pixelai check DIR/spec.json` until its `critique` is empty **and** the review
+image looks worth selling. The PixelBot craft section below applies to hand-placed pixels (`--original`).
+
 ## Relentless Self-Correction & Tool Evolution Protocol
 - **Brutally Meticulous Auditing:** Dig critically and exhaustively into the codebase and generated outputs. Identify every flaw, limitation, or missing primitive that prevents sprites and animations from looking aesthetically superior, and fix it immediately in the tool itself.
 - **User Generation Requests = Live Diagnostics:** Whenever the user asks you to generate a sprite or animation during development, treat that request primarily as a **stress test for `pixelai-tools`**. Prioritize uncovering every error, aesthetic defect, or workflow friction encountered during generation, and immediately patch `pixelai-tools` at the root cause so that class of failure can never happen again.

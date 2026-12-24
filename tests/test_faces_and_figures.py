@@ -122,3 +122,8 @@ def test_expression_set_command(tmp_path, capsys):
     assert cells["angry"] == [48, 0, 48, 48]
     code, result = run(capsys, "expressions", str(spec), "--variant", "x:hairs=#fff", "--json")
     assert code != 0 and "hairs" in json.dumps(result)
+
+
+def test_flat_figures_are_not_told_to_add_icon_detail(tmp_path, capsys):
+    code, result = run(capsys, "new", "shadow slime", "-o", str(tmp_path / "x"))
+    assert code == 0 and {one["measure"] for one in result["check"]["critique"]} <= {"lone_pixels", "light_offset"}

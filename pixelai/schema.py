@@ -253,6 +253,9 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "",
             "Shapes: polygon `points` | ellipse `cx cy rx ry` | rect `x y w h` | stroke `points width` (width may be [start, end])",
             "  | inset `of by` (a part's silhouette, shrunk by `by`). `smooth: true` curves points; `mirror: true` adds the copy about x=16.",
+            "prism `points depth`: anything with corners seen in 3/4 (book, crate, ingot, anvil, coin). Draw the front face; depth [9, -7] pushes it",
+            "  back to the right and up. The engine gives top, front and side their own light and a bright edge. Draw on a plane with",
+            "  on: 'ID.top', 'ID.front' or 'ID.side'. `front` colors the front face apart. form is not used.",
             "form: round (any volume) | cylinder (handles, rods, bottles) | ridge (blades: one lit and one dark facet) | bevel (plates) | flat.",
             "  `axis: [[x, y], [x, y]]` sets the direction of a cylinder or ridge; the long axis is the default.",
             "finish: matte (cloth, bread) | satin (wood, leather) | gloss (glass, fruit) | metal.",
@@ -267,7 +270,8 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px; `detail: 48` under 48px. `grip: [x, y]` on the op reports the hand point.",
             "Any subject works the same way: a character is a robe, head, hat and hands; a creature is a body, wings and eyes. "
             "Worked specs: docs/shading.md.",
-            "Work: silhouette first with 2 or 3 big parts, check, then trims, then at most a few tone marks.",
+            "Work: silhouette first with 2 or 3 big parts, check, then trims, then tone marks of different lengths. Design rules: "
+            "pixelai knowledge get art-direction.",
         ],
     },
     "nature_rig": {"summary": "Trees, bushes, rocks, flowers, and 4-stage crops.", "required": [], "optional": ["x", "y", "kind", "variant", "stage", "sway", "ground_base"], "flexible": True, "example": {"op": "nature_rig", "kind": "tree", "variant": "oak"}},
