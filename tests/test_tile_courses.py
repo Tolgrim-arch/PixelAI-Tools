@@ -96,3 +96,16 @@ def test_replacement_and_html(tmp_path):
     assert (dest / "play.html").is_file()
     with Image.open(dest / "walk.gif") as gif:
         assert gif.n_frames == 16
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_surface_pass_respects_imported_art(mode):
+    c = Course(mode, 16)
+    tiles = split(atlas(c, 0), c)
+    before = [im.tobytes() for im in tiles]
+    raw, _ = render_field(c, tiles, 0, False, False)
+    painted, _ = render_field(c, tiles, 0, True, False)
+    assert painted.tobytes() != raw.tobytes()
+    assert render_field(c, tiles, 0, True, False)[0].tobytes() == painted.tobytes()
+    assert render_field(c, tiles, 0, False, False)[0].tobytes() == raw.tobytes()
+    assert before == [im.tobytes() for im in tiles]

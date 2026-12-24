@@ -88,3 +88,11 @@ controller reacts immediately to input and picks airborne poses by vertical spee
 The GIF records pose indices in map.json under jump_frames. Other actors keep
 playing their own animation. Use stack animate --preset compact --clip jump
 to inspect the rig independently.
+
+### Contextual course art
+The native hex, isometric and Blob47 fixtures shade water by shoreline distance
+after assembly, with waves in world coordinates. Grass patches cross tile borders.
+Use --grid to expose cell boundaries. The native city, interior and dungeon share
+quantized light falloff around fixtures and use different furniture and masonry.
+Imported atlases bypass this styling. Inspect map.png for the assembled finish
+and atlas.png for the underlying connection tests.

@@ -214,8 +214,6 @@ def render_field(c, tiles, t, decor, grid):
         corner = (x - w // 2, top - h // 2)
         tile = tiles[c.ids[p]].copy()
         tile.putalpha(ImageChops.multiply(tile.getchannel("A"), mask))
-        if c.mode in ("iso", "hex") and decor:
-            tile.paste("#ffecac", (0, 0, w, h), rim.point(lambda v: v // 3))
         if grid:
             tile.paste("#fff5c2", (0, 0, w, h), rim)
         # Vertical faces follow the bottom edge of each projected footprint.
