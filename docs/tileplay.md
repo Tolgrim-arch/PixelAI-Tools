@@ -81,3 +81,10 @@ For each animation frame t, read the zero-based rows in `terrain.json` (frames[t
 crop IDs from `terrain-{t}.png` (16 columns), and alpha composite over `sky.png`.
 The six collision roles in atlas.png remain a separate authoring template. Supplying
 a custom source disables the valley terrain pass so imported pixels stay visible.
+
+With the default walk cycle, @compact and @mannequin use an additional eight-pose
+articulated jump clip. The scripted run anticipates known takeoffs. The live
+controller reacts immediately to input and picks airborne poses by vertical speed.
+The GIF records pose indices in map.json under jump_frames. Other actors keep
+playing their own animation. Use stack animate --preset compact --clip jump
+to inspect the rig independently.

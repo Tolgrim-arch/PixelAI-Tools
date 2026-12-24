@@ -70,3 +70,17 @@ def test_terrain_roundtrip(n):
     sheet, rows = valley.pack(layer, n)
     assert valley.unpack(sheet, rows, n).tobytes() == layer.tobytes()
     assert valley.landscape(track).tobytes() == valley.landscape(track).tobytes()
+
+
+def test_jump_tracks_match_simulation():
+    from pixelai.tile_platform import jump_frames
+    from pixelai.stack_compact import compact
+    from pixelai.stack_motion import pose
+
+    _, events, _ = Track(16, {}).simulate()
+    seq = jump_frames(events, range(176))
+    assert set(seq.values()) == set(range(8))
+    data = compact()[1]
+    states = [pose(data, "jump", i / 8) for i in range(8)]
+    assert len({s["left_thigh"] for s in states}) == 8
+    assert states[6]["left_shin"] < states[5]["left_shin"]

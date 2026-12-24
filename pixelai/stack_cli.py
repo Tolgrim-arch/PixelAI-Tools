@@ -433,7 +433,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     motion.add_argument("--iris", help="Anime iris color as six hex digits (default 238aff).")
     motion.add_argument("--expression", choices=EXPRESSIONS, help="Anime expression.")
     motion.add_argument("--blink", action=argparse.BooleanOptionalAction, default=None, help="Blink once per clip cycle.")
-    motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle)")
+    motion.add_argument("--clip", default="walk", help="Named cycle in rig.json (built-in: walk, idle, jump for mannequins)")
     motion.add_argument("--frames", type=int, help="Frames per cycle (rig timing or 8)")
     motion.add_argument("--fps", type=int, help="Playback rate (rig timing or 10)")
     motion.add_argument("--angle", type=float, default=35, help="First view in degrees")

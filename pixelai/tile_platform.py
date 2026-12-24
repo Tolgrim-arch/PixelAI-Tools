@@ -225,6 +225,21 @@ def render(track, tiles, bg, grid, painted=False):
     return im, Image.new("L", im.size)
 
 
+def jump_frames(events, ticks):
+    """Select a rig pose against simulation ticks, independent of GIF sampling."""
+    frames = {}
+    for start, end in zip(events[::2], events[1::2]):
+        a, b = start["tick"], end["tick"]
+        for i, t in enumerate(ticks):
+            if a - 1.6 <= t < a:
+                frames[i] = 0
+            elif a <= t < b:
+                frames[i] = 1 + int(5 * (t - a) / (b - a))
+            elif b <= t < b + 2.5:
+                frames[i] = 6 + int(t >= b + 1.2)
+    return frames
+
+
 def create(args, out):
     from pixelai.tile_trial_view import viewer
 
@@ -292,8 +307,29 @@ def create(args, out):
     args.slot = args.slot or max(16, n + 8)
     actor = load(args.actor, args, None)
     poses = [path[i * len(path) // args.frames] for i in range(args.frames)]
-    tile_trials.movie(out, args, scenes, actor, poses, args.hold, side_view=True)
-    viewer(out, track, scenes, actor, args.hold, track.settings())
+    jump = None
+    frames = {}
+    if args.actor in ("@compact", "@mannequin") and args.clip == "walk":
+        from copy import copy
+
+        settings = copy(args)
+        settings.clip = "jump"
+        jump = load(args.actor, settings, None)
+        frames = jump_frames(
+            events, [i * len(path) // args.frames / TICKS for i in range(args.frames)]
+        )
+    tile_trials.movie(
+        out,
+        args,
+        scenes,
+        actor,
+        poses,
+        args.hold,
+        side_view=True,
+        jump=jump,
+        keys=frames,
+    )
+    viewer(out, track, scenes, actor, args.hold, track.settings(), jump=jump)
     report = dict(
         mode="platform",
         tile_size=n,
@@ -313,6 +349,7 @@ def create(args, out):
                 row=track.row,
                 physics=track.settings(),
                 events=events,
+                jump_frames=frames,
                 poses=poses,
             ),
             indent=2,

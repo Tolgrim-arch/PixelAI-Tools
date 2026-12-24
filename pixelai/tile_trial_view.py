@@ -6,11 +6,13 @@ from pixelai.tileplay_html import png
 from pixelai.stack_map import FRONT
 
 
-def viewer(out, c, scenes, actor, period, physics=None):
+def viewer(out, c, scenes, actor, period, physics=None, jump=None):
     w, h = actor.rows[0][0].size
-    sheet = Image.new("RGBA", (w * len(actor.timing), h * len(actor.rows)))
+    sheet = Image.new(
+        "RGBA", (w * (len(actor.timing) + (8 if jump else 0)), h * len(actor.rows))
+    )
     for j, row in enumerate(actor.rows):
-        for i, sprite in enumerate(row):
+        for i, sprite in enumerate(row + (jump.rows[j] if jump else [])):
             sheet.paste(sprite, (i * w, j * h))
     tiles = list(c.links)
     ix = {p: i for i, p in enumerate(tiles)}
@@ -18,6 +20,18 @@ def viewer(out, c, scenes, actor, period, physics=None):
         frames=[png(s) for s, d in scenes],
         depth=[png(d) for s, d in scenes],
         sprite=png(sheet),
+        jump=jump.pivot if jump else None,
+        soles=(
+            [
+                [
+                    (im.getbbox() or (0, 0, 0, actor.pivot[1]))[3]
+                    for im in row + (jump.rows[j] if jump else [])
+                ]
+                for j, row in enumerate(actor.rows)
+            ]
+            if physics
+            else None
+        ),
         angles=actor.angles,
         front=FRONT[actor.front],
         w=w,
@@ -75,6 +89,7 @@ canvas.onpointerdown=e=>{
  if(step)route.unshift(start);
 };
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+let impact=0;
 function move(dt){
  const dx=pressed('d','arrowright')-pressed('a','arrowleft'),dy=pressed('s','arrowdown')-pressed('w','arrowup');
  if(d.physics){
@@ -87,7 +102,7 @@ function move(dt){
    const floor=g.floor[Math.round(x)];
    vy+=g.gravity*t;
    if((grounded&&floor<=y+g.step)||(y<=floor+g.step&&y+vy*t>=floor&&vy>=0)){
-    y=floor;vy=0;grounded=true
+    if(!grounded)impact=150; y=floor;vy=0;grounded=true
    }else{y+=vy*t;grounded=false}
    if(y>canvas.height+12){reset();return}
   }
@@ -112,7 +127,7 @@ Promise.all([...d.frames,...d.depth,d.sprite].map(load)).then(images=>{
  const depths=images.slice(L).map(im=>{ctx.drawImage(im,0,0);return ctx.getImageData(0,0,W,H).data});
  let last=performance.now(),period=d.delay.reduce((x,y)=>x+y);
  function tick(now){
-  move(Math.min(50,now-last));last=now;
+  impact=Math.max(0,impact-(now-last));move(Math.min(50,now-last));last=now;
   let t=Math.floor(now/d.ms)%L;ctx.drawImage(images[t],0,0);
   if(show){
    ctx.strokeStyle='#fff6a9b0';ctx.beginPath();
@@ -123,7 +138,14 @@ Promise.all([...d.frames,...d.depth,d.sprite].map(load)).then(images=>{
   let col=0,age=walk%period,row=0,best=Infinity;
   while(col<d.delay.length-1&&age>=d.delay[col])age-=d.delay[col++];
   d.angles.forEach((a,j)=>{let diff=Math.abs(((a-heading-d.front)%360+540)%360-180);if(diff<best){best=diff;row=j}});
-  let u=Math.round(x)-d.pivot[0],v=Math.round(y)-d.pivot[1];
+  let pivot=d.pivot;
+  if(d.jump&&(!grounded||impact>0)){
+   pivot=d.jump;
+   col=d.delay.length+(grounded?(impact>78?6:7):1+Math.max(0,Math.min(4,Math.floor(2.5*(1+vy/d.physics.jump)))));
+  }
+
+  let u=Math.round(x)-pivot[0],v=Math.round(y)-pivot[1];
+  if(d.physics&&grounded)v=Math.round(y)-d.soles[row][col];
   ctx.drawImage(actor,col*d.w,row*d.h,d.w,d.h,u,v,d.w,d.h);
   for(let j=Math.max(0,v);j<Math.min(H,v+d.h);j++)for(let i=Math.max(u,0);i<Math.min(W,u+d.w);i++)
    if(depths[t][4*(j*W+i)]>z*254/H)ctx.drawImage(images[t],i,j,1,1,i,j,1,1);
