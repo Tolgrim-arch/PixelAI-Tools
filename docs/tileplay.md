@@ -27,3 +27,34 @@ Tiles can be 8–64 px. Use `--actor @humanoid`, `--actor @mannequin` or a stack
 1. Read `--json` or map.json for coverage and QA. Each Wang atlas tests 128 legal edge pairs and 512 corner arrangements. Different edge colors can be intentional. Watch for visible lines and repeated motifs even when the edge checks are clean.
 2. Compare terrain.png with map.png at 1×. Check corners, depth cues, sprite contrast and the crossing points on both bridges. Use the qa/ and road-qa/ images to locate tile defects. For the sample, atlas.png and road.png can each be tested again as standalone Wang sheets.
 3. Import level.tmj into Tiled alongside its PNGs. Ground and optional road layers use editable tile IDs. Props are a separate image layer. blocked.png is a standalone pixel mask with white for blocked and black for open. Update it separately after map edits. The exported level contains no engine-specific movement code.
+
+## Projected and themed courses
+
+```sh
+pixelai tileplay --mode blob47 --frames 160 --overview --scale 2 -o islands
+pixelai tileplay --mode iso --frames 96 --overview --scale 2 -o terraces
+pixelai tileplay --mode hex --frames 128 --overview --scale 2 -o lagoon
+pixelai tileplay --mode city --frames 160 --overview --scale 2 -o crossing
+pixelai tileplay --mode interior --frames 160 --overview --scale 2 -o workshop
+pixelai tileplay --mode dungeon --frames 160 --overview --scale 2 -o vault
+pixelai tileplay terraces/atlas.png --mode iso --tile-size 16 --grid -o imported
+```
+
+Run without an input first to get the template PNGs. New courses use cells of 8–48 px in multiples of four. Supply a tightly packed row-major atlas, single-frame or animated PixelAI recipe, GIF, APNG or animated WebP. Up to 32 complete atlas frames share the same layout. Set `--hold 4` for four 60 ms ticks per atlas frame. File delays are overridden. Choose a lap length divisible by the total animation period. Use `--replace 2` with a single animated water tile to test just that slot against a static template. The built-in scenery adds props on top of the tiles. External inputs omit those accents so the supplied pixels can be inspected.
+
+- **blob47** uses clockwise bits N=1, NE=2, E=4 through NW=128. Each diagonal requires both incident cardinal neighbors. The 47 normalized masks are sorted numerically. See `order` in map.json. ID 47 is the background, optional for a 47-cell sheet. Every non-water token connects. neighborhoods.png shows every center tile with its eight neighbors. The report checks 338 ordered, oriented pairs of connected tiles per frame, including combinations absent from the route.
+- **iso** uses transparent 2:1 diamonds, 32×16 by default. **hex** uses point-up cells within a square, 24×24 by default, with odd rows shifted right by half a cell. Horizontal and diagonal neighbors form a six-way graph. The alpha diagnostic reports holes and spills against the expected footprint before clipping. Edge comparisons use touching pixels on the unraised lattice.
+- **city**, **interior** and **dungeon** use square cells. They share the projected courses' zero-based IDs in this order: floor, path, water, wall, lamp, foliage, doorway, furniture, accent, pillar. The corresponding tokens are `.=~#*+DB:O`. Water, walls, lamps, foliage, furniture and pillars block movement. Open doors connect rooms. Raised surfaces and high obstacles use depth ordering.
+
+To replace the plan, supply `--layout plan.json` with rectangular `rows`, zero-based `stops` and optional `heights` from 0 to 5. The example below has an open doorway, a short ramp and a pillar. Steps above one level are impassable. The GIF follows shortest paths between stops and returns to the first one.
+
+```json
+{"rows":[".....","..D..",".O..."],"stops":[[0,0],[4,2]],"heights":[[0,1,1,1,0],[0,0,1,0,0],[0,0,0,0,0]]}
+```
+
+Open play.html locally to select destinations, use WASD or display the navigation graph. These courses export map.json with the grid and actual path, inspection.json with edge differences, footprint mismatches, horizontal four-tile runs and tile changes including the loop seam, and walk.gif. A color change at a doorway or a repeated road cell can be intentional. Compare the atlas and actual scene before editing. The original meadow's TMJ and pixel collision mask are specific to its orthogonal workflow.
+
+| Coast | Terraces | Lagoon |
+|---|---|---|
+| ![Blob47](../samples/tileplay/courses/blob47.gif) | ![Isometric](../samples/tileplay/courses/iso.gif) | ![Hex](../samples/tileplay/courses/hex.gif) |
+| ![Street](../samples/tileplay/courses/city.gif) | ![Rooms](../samples/tileplay/courses/interior.gif) | ![Dungeon](../samples/tileplay/courses/dungeon.gif) |

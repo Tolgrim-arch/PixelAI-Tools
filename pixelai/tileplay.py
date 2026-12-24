@@ -184,6 +184,14 @@ def movie(out, scene, actor, n, args):
 
 
 def create(args, out):
+    from pixelai.tile_courses import MODES
+
+    if args.mode not in MODES and (args.layout or args.replace is not None):
+        raise ValueError("Use a projected or themed course with --layout or --replace")
+    if args.mode in MODES:
+        from pixelai.tile_trials import create as create_course
+
+        return create_course(args, out)
     from pixelai.tileplay_html import write_viewer
 
     if not args.source and args.mode != "wang16":
@@ -245,6 +253,8 @@ def create(args, out):
 
 
 def run(args):
+    if args.hold < 1:
+        raise ValueError("Use a positive atlas hold")
     if not 16 <= args.frames <= 420 or not 1 <= args.scale <= 4:
         raise ValueError("Use 16–420 frames and scale 1–4")
     dest = args.output.resolve()
@@ -265,6 +275,8 @@ def run(args):
 
 
 def register(sub, stack):
+    from pixelai.tile_courses import MODES
+
     p = sub.add_parser(
         "tileplay",
         help="Walk a tileset, review seams and export a GIF and offline map.",
@@ -276,8 +288,21 @@ def register(sub, stack):
         help="PNG or PixelAI recipe. Omit for the river meadow.",
     )
     p.add_argument("-o", "--output", type=Path, required=True)
-    p.add_argument("--mode", choices=("wang16", "repeat", "variants"), default="wang16")
+    p.add_argument(
+        "--mode", choices=("wang16", "repeat", "variants", *MODES), default="wang16"
+    )
+    p.add_argument(
+        "--replace",
+        type=int,
+        help="Insert one tile or tile animation into a course by ID",
+    )
     p.add_argument("--tile-size", type=int)
+    p.add_argument(
+        "--layout", type=Path, help="Course JSON with rows, stops and optional heights"
+    )
+    p.add_argument(
+        "--hold", type=int, default=4, help="Ticks per animated course atlas frame"
+    )
     p.add_argument(
         "--token",
         help="Extract all alternatives of an orthogonal tilemap token in variants mode.",
