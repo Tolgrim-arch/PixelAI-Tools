@@ -186,12 +186,32 @@ def movement(joints):
         walk[foot] = phase([-8, -1, 6, 17, 20, 15, 18, 10])
         walk[arm] = phase([-26, -18, -5, 11, 21, 14, -4, -19])
         walk[fore] = phase([9, 12, 18, 24, 30, 24, 16, 10])
+    # Compression, release, rising stride, tuck, reach, impact and recovery.
+    jump = {
+        "torso": [-19, -10, -5, 0, 5, 2, -21, -10],
+        "head": [14, 2, -3, 2, 5, 8, 16, 8],
+        "breath": [-1, 0, 1, 1, 0, 0, -1, 0],
+        "left_thigh": [38, 32, 62, 74, 58, 28, 43, 25],
+        "left_shin": [-68, -29, -71, -90, -78, -27, -76, -37],
+        "right_thigh": [30, -18, -24, 9, 22, -8, 28, 4],
+        "right_shin": [-62, -14, -44, -80, -65, -17, -61, -21],
+        "left_arm": [-36, -38, -54, -48, -30, -21, 17, 5],
+        "right_arm": [-29, 49, 68, 55, 32, 23, 33, 16],
+        "left_forearm": [12, 17, 24, 25, 18, 15, 25, 18],
+        "right_forearm": [21, 31, 36, 21, 10, 19, 31, 13],
+        "left_foot": [30, 0, -5, 4, 10, 2, 33, 10],
+        "right_foot": [32, 15, 22, 21, 14, 12, 33, 17],
+    }
     return dict(
         joints=joints,
         rounded_voxels=True,
         snap_pivots=["left_foot", "right_foot"],
         frame_size=[52, 72],
         ground_margin=30,
-        clips=dict(idle=idle, walk=walk),
-        timing=dict(idle=dict(frames=32, fps=10), walk=dict(frames=12, fps=16)),
+        clips=dict(idle=idle, walk=walk, jump=jump),
+        timing=dict(
+            idle=dict(frames=32, fps=10),
+            walk=dict(frames=12, fps=16),
+            jump=dict(frames=8, fps=12),
+        ),
     )

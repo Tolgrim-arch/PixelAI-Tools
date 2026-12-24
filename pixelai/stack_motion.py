@@ -278,7 +278,7 @@ def animate(args):
             "humanoid": courier,
         }[args.preset]()
         if args.clip not in motion["clips"]:
-            raise SystemExit("Choose walk or idle for humanoid")
+            raise SystemExit("Available clips: "+", ".join(motion["clips"]))
         try:
             face = configure(motion, args)
         except ValueError as exc:

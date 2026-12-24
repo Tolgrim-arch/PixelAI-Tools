@@ -254,11 +254,13 @@ def render_field(c, tiles, t, decor, grid):
 
 def composite(scene, depth, actor, pose, phase, duration, side_view=False):
     x, y, heading, sort = pose
-    if side_view and y < sort - 1:
-        # Hold a stride while airborne and keep the shadow on the terrain.
-        phase = 0
     sprite = actor.sample(heading, phase, duration)
     u, v = x - actor.pivot[0], y - actor.pivot[1]
+    if side_view and abs(y - sort) <= 1:
+        # Anchor the lowest opaque pixel, including compressed landing poses.
+        box = sprite.getbbox()
+        if box:
+            v = y - box[3]
     frame = scene.copy()
     r = actor.shadow
     sy = sort if side_view else y
@@ -275,7 +277,9 @@ def composite(scene, depth, actor, pose, phase, duration, side_view=False):
     return frame
 
 
-def movie(out, args, scenes, actor, poses, period, *, side_view=False):
+def movie(
+    out, args, scenes, actor, poses, period, *, side_view=False, jump=None, keys=None
+):
     w, h = scenes[0][0].size
     if not args.overview:
         w, h = min(208, w), min(168 if side_view else 144, h)
@@ -292,9 +296,23 @@ def movie(out, args, scenes, actor, poses, period, *, side_view=False):
             top = max(0, min(scene.height - h, max(v[1] for v in poses) + h // 3 - h))
             top = min(top, max(0, y - actor.pivot[1] - 4))
             top = max(top, y - h + 5)
-        return composite(
-            scene, depth, actor, poses[i], i / args.frames, args.frames * 60, side_view
-        ).crop((left, top, left + w, top + h))
+        if jump and i in keys:
+            active = jump
+            phase = (keys[i] + 0.5) / 8
+            duration = sum(jump.timing)
+        else:
+            active = actor
+            phase = i / args.frames
+            duration = args.frames * 60
+        result = composite(scene, depth, active, poses[i], phase, duration, side_view)
+        if jump and keys.get(i) in (6, 7):
+            draw = ImageDraw.Draw(result)
+            for sign in (-1, 1):
+                for j in range(3):
+                    u = x + sign * (3 + 2 * j + (keys[i] - 6) * 3)
+                    v = y - 1 - j - (keys[i] - 6) * 2
+                    draw.line((u, v, u + sign * (2 - j), v), "#ffdb8d")
+        return result.crop((left, top, left + w, top + h))
 
     bank = Image.new("RGB", (w, h * 16))
     for i in range(16):
