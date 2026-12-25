@@ -120,3 +120,14 @@ def test_traveler(tmp_path):
     )
     rig = json.loads((out / "traveler" / "rig.json").read_text())
     assert "walk" in rig["clips"] and "head" in rig["joints"]
+
+
+def test_prop_frames_keep_their_footprints():
+    for name, cells in tavern.NAMES.items():
+        frames = [tavern.sprite(name, t) for t in range(4)]
+        assert all(f.size == (cells * 16, 48) for f in frames)
+        # Flames can change height. Feet, stands and bases must stay planted.
+        assert len({f.getbbox()[3] for f in frames}) == 1
+        if name in ("hearth", "lamp", "post", "table", "counter"):
+            assert len({f.tobytes() for f in frames}) > 1
+    assert tavern.sprite("window", 0).tobytes() == tavern.sprite("window", 3).tobytes()

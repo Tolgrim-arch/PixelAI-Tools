@@ -160,3 +160,12 @@ The default layout groups storage, dining, music and service around an open
 hearth rug. When a chair sits beside a single table, card table or feast,
 its back automatically faces away from that surface. The exported items record
 the resolved chair or chair_left sprite, including for older layouts.
+
+### Reviewing a furnished room
+Compare the whole room at 1× with the extracted furniture on a neutral ground.
+Repeatable props should not contain unique landmarks such as a moon. Check
+seats against the direction and height of their tables, keep visible supports
+under freestanding objects and use the same edge, bevel and metal ramps.
+Check the contact row through every animation phase. Compare the decoded GIF
+with map.png away from the actor, especially tiny accents such as the leaves,
+bottles and clothing. A palette dominated by floor colors can hide those details.
