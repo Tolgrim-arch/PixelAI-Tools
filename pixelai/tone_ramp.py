@@ -121,6 +121,17 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
     )
 
 
+def shift_family(tones: list[RGBA], old: RGBA, new: RGBA) -> list[RGBA]:
+    """Move hand-picked tones together so that ``old`` becomes ``new`` and the steps between them survive."""
+    level, chroma, hue = to_oklch(old)
+    goal, vivid, turn = to_oklch(new)
+    gain, moved = min(2.5, vivid / max(0.02, chroma)), []
+    for tone in tones:
+        light, color, angle = to_oklch(tone)
+        moved.append(_from_oklch(light + (goal - level) * (1 - abs(light - level)), color * gain, angle + turn - hue))
+    return moved
+
+
 @lru_cache(maxsize=512)
 def texture_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     """Seven tones for a surface with relief: joint ink, then richer and wider steps than ``material_ramp``.

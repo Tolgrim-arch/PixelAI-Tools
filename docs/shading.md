@@ -102,7 +102,7 @@ Add `"texture"` to a part, or to a color in `form_shade`:
 ## Getting a good result
 
 - Draw at 16x16, or 32x32 at most, and fill the canvas. Do not scale a finished sprite.
-- At 16x16 keep three to five parts and two materials. Drop a part before you shrink it under 2px.
+- For items at 16x16 type the pixels instead: [small items](small-items.md).
 - Pick saturated mid tones, such as `#c94f3a` for a roof or `#b0683a` for wood. Dull colors give a dull sprite.
 - Give each subject the details that name it: eaves, window frames, hoops, a mushroom on a log. A bare box with a texture still looks unfinished.
 - Mark details under one unit, such as doorknobs, with `"detail": true` to drop them at 16px.

@@ -1,8 +1,7 @@
-"""The ``scenery`` op: trees, pines, bushes, rocks, pots, plants and fences built from flat masses.
+"""The ``scenery`` op: small map props that share one grid, one light and one set of woods, stones and leaves.
 
-Every mass is drawn twice: its shade first and its color on top, a little
-higher. The shade left between masses does the work an ink line would do, so
-these props sit on painted ground without an outline.
+Low resolution is the point. A prop has one native size, 16x16 or 32x32, and
+its pixels are placed for that size. Larger things are built from several.
 """
 
 from __future__ import annotations
@@ -10,20 +9,23 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from pixelai import scenery_art as art
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, ground_shadow_color, parse_color
 from pixelai.greenery import foliage_ramp
 from pixelai.organic import _hash2d
-from pixelai.tone_ramp import LIGHTS, material_ramp
+from pixelai.tone_ramp import LIGHTS, material_ramp, shift_family
 
 Paint = dict[tuple[int, int], RGBA]
-# kind: main color, second color
+WOOD = ("#38222d", "#583540", "#7c4c48", "#a06d57", "#d3a87c", "#b08058")
+STONE = ("#4f4658", "#7a7386", "#a59f9f", "#c9c3b4", "#ece9dc")
+# kind: size in pixels, main color, second color
 KINDS = {
-    "tree": ("#549241", "#70483c"), "pine": ("#3f8d62", "#5c3d3c"), "bush": ("#4f9146", "#f3e9c4"), "rock": ("#c3beb1", "#8fa86c"),
-    "pot": ("#a8604c", "#e87fae"), "fern": ("#79cf74", "#79cf74"), "flowers": ("#5f9f4b", "#f3b9d6"), "stump": ("#94614a", "#d9ae7c"),
-    "fence": ("#a0614f", "#d09a78"),
+    "tree": ((32, 32), "#549241", WOOD[2]), "pine": ((32, 32), "#3f8d62", WOOD[2]), "bush": ((16, 16), "#4f9146", "#4f9146"),
+    "rock": ((16, 16), STONE[3], STONE[3]), "pot": ((16, 16), "#94504a", "#ea9ab4"), "fern": ((16, 16), "#5fae55", "#5fae55"),
+    "flowers": ((16, 16), "#5a9a48", "#f0b6cf"), "stump": ((16, 16), WOOD[2], WOOD[4]), "fence": ((16, 16), WOOD[2], WOOD[4]),
+    "bridge": ((32, 48), WOOD[3], WOOD[2]),
 }
-LIT, MID, SHADE, DEEP = 0, 1, 2, 3
 
 
 class _Brush:
@@ -37,6 +39,16 @@ class _Brush:
         x, y = math.floor(x), math.floor(y)
         if 0 <= x < self.w and 0 <= y < self.h and (only is None or self.paint.get((x, y)) in only):
             self.paint[x, y] = color
+
+    def stamp(self, rows, x, y, tones):
+        for dy, row in enumerate(rows):
+            for dx, mark in enumerate(row):
+                if mark != ".":
+                    self.put(x + dx, y + dy, tones[mark])
+
+    def stand(self, rows, tones, lift=0):
+        """Stamp a drawing in the middle of the cell, with its feet on the ground line."""
+        self.stamp(rows, (self.w - len(rows[0])) // 2, self.h - len(rows) - lift, tones)
 
     def disc(self, cx, cy, rx, ry, color, only=None):
         for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1):
@@ -70,256 +82,155 @@ class _Brush:
                 self.put(x + i, y + j, color)
 
 
+def _family(tones: tuple[str, ...], lead: int, color: RGBA) -> list[RGBA]:
+    """A hand-picked ramp, moved as a whole when ``color`` replaces its leading tone."""
+    ramp = [parse_color(tone) for tone in tones]
+    return ramp if color[:3] == ramp[lead][:3] else shift_family(ramp, ramp[lead], color)
+
+
 def _greens(color: RGBA, light: str) -> list[RGBA]:
     deep, shade, middle, base, sun = foliage_ramp(color, light)
     return [sun, base, middle, shade, deep]
 
 
-def _trunk(b: _Brush, x, top, foot, wide, color, light):
-    deep, shade, base, lit, *_ = material_ramp(color, light)
-    for y in range(round(top), round(foot)):
-        t = (y - top) / max(1, foot - top)
-        half = wide * (0.5 + 0.9 * max(0, t - 0.72) ** 1.5 * 3)
-        left, right = round(x - half), round(x + half)
-        for px in range(left, right):
-            side = (px - left + 0.5) / max(1, right - left)
-            b.put(px, y, lit if side < 0.22 and wide >= 5 else base if side < 0.55 else shade)
-        if t < 0.30:
-            for px in range(left, right):
-                b.put(px, y, deep)  # the crown shades its own trunk
+def _wood(color: RGBA, cut: RGBA | None = None) -> dict[str, RGBA]:
+    tones = dict(zip("KDBLCR", _family(WOOD, 2, color)))
+    if cut and cut[:3] != parse_color(WOOD[4])[:3]:
+        tones["C"] = cut
+    return tones
+
+
+def _leaves(color: RGBA, light: str) -> dict[str, RGBA]:
+    return dict(zip("ygmsv", _greens(color, light)))
 
 
 def _tree(b: _Brush, colors, light):
     """A crown of separate masses with dark gaps between them; the sun picks a few leaves on each."""
-    w, h, (leaf, bark) = b.w, b.h, colors
+    w, leaf, bark = b.w, *colors
     sun, base, middle, shade, deep = _greens(leaf, light)
-    cx, crown = w / 2, h * 0.37
-    size = max(1.3, w / 26)
-    _trunk(b, cx, h * 0.55, h - 1, max(3, w * 0.13), bark, light)
-    spots = [(0, 0.05, 0.27, 0.23)]
-    for k in range(7):
-        turn = math.tau * (k + 0.35 * b.luck(k, 1)) / 7 - 1.4
-        spots.append((0.27 * math.cos(turn), 0.215 * math.sin(turn) * (h / w) * 0.95, 0.150 + 0.05 * b.luck(k, 2), 0.125 + 0.03 * b.luck(k, 5)))
-    masses = [(cx + x * w, crown + y * w, rx * w, ry * w) for x, y, rx, ry in spots]
+    cx, crown, size = w / 2, 11.8, 1.25
+    b.stamp(art.TRUNK, 12, 21, _wood(bark))
+    masses = [(cx, crown, 9.5, 7.5)]
+    for k in range(8):  # the lumps of the outline: smaller ones hang at the bottom, over the trunk
+        turn = math.tau * (k + 0.5 * b.luck(k, 1)) / 8 - 1.4
+        low = 0.5 + 0.5 * math.sin(turn)
+        masses.append((cx + 9.6 * math.cos(turn), crown + 6.4 * math.sin(turn), 5.4 - 1.1 * low + b.luck(k, 2), 4.3 - 0.8 * low + 0.8 * b.luck(k, 5)))
     for k, (x, y, rx, ry) in enumerate(masses):  # the shade hangs below the crown; the lit side keeps no dark rim
-        b.mass(x + 0.012 * w, y + 0.055 * w, rx, ry, deep, 40 * k, size)
+        b.mass(x + 0.4, y + 1.6, rx, ry, deep, 40 * k, size)
     # Lower masses lie in front of higher ones, each over its own shade.
     for k in sorted(range(len(masses)), key=lambda k: masses[k][1]):
         x, y, rx, ry = masses[k]
-        low = (y - (crown - 0.3 * w)) / (0.6 * w) + 0.22 * (x - cx) / w
-        tone, top = (base, sun) if low < 0.60 else (middle, base)
-        b.mass(x + 0.014 * w, y + 0.045 * w, rx * 0.94, ry * 0.90, shade, 40 * k + 17, size, only=None if low < 0.60 else {deep, shade, middle, base, sun})
-        b.mass(x - 0.008 * w, y - 0.012 * w, rx * 0.90, ry * 0.84, tone, 40 * k + 23, size)
-        spread = 0.36 if low < 0.60 else 0.26
-        b.mass(x - 0.26 * rx, y - 0.32 * ry, rx * spread, ry * 0.82 * spread, top, 40 * k + 31, size * 0.8, only={tone})
-        if w >= 40:
-            b.disc(x + 0.42 * rx, y - 0.02 * ry, size * 1.2, size * 0.9, top, only={tone})
-            b.disc(x - 0.05 * rx, y + 0.52 * ry, size * 1.4, size, shade, only={tone})
-    for k in range(round(w / 7)):  # gaps where the inside of the crown shows, only between masses
-        x, y = cx + 0.62 * w * (b.luck(k, 40) - 0.5), crown + 0.46 * w * (b.luck(k, 41) - 0.4)
-        near = sorted(math.hypot((x - a) / rx, (y - c) / ry) for a, c, rx, ry in masses)
-        if near[0] > 0.72:
-            b.mass(x, y, size, size * 0.8, shade if y < crown else deep, 700 + k, size * 0.6, only={shade, middle, base})
+        low = (y - crown) / 13 + 0.02 * (x - cx) + 0.5
+        tone, top = (base, sun) if low < 0.62 else (middle, base)
+        b.mass(x + 0.5, y + 1.3, rx * 0.95, ry * 0.92, shade, 40 * k + 17, size, only=None if low < 0.62 else {deep, shade, middle, base, sun})
+        b.mass(x - 0.2, y - 0.4, rx * 0.88, ry * 0.80, tone, 40 * k + 23, size)
+        for spot in range(4):  # sun on a few leaves, two or three pixels each, on the upper left of the lump
+            px, py = x - rx * (0.10 + 0.55 * b.luck(k, 10 + spot)), y - ry * (0.75 * b.luck(k, 20 + spot) - 0.05)
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 1)):
+                b.put(px + dx, py + dy, top, {tone})
 
 
 def _pine(b: _Brush, colors, light):
-    """Skirts of boughs, each one lobed and shaded where it goes under the next."""
-    w, h, (leaf, bark) = b.w, b.h, colors
+    """Five skirts of boughs. Each one ends in uneven tips and shades the next."""
+    leaf, bark = colors
     sun, base, middle, shade, deep = _greens(leaf, light)
-    cx, foot, tip = w / 2, h - 1, 1
-    skirt = h * 0.86
-    _trunk(b, cx, h * 0.72, foot, max(3, w * 0.12), bark, light)
-    tiers = max(4, round(2 + h / 21))
-    for k in range(tiers - 1, -1, -1):
-        t = (k + 1) / tiers
-        low = tip + (skirt - tip) * (0.16 + 0.84 * t)
-        high = max(tip, low - (skirt - tip) / tiers * 2.1)
-        half = (w / 2 - 1.5) * (0.20 + 0.80 * t ** 0.9) * (0.94 + 0.10 * b.luck(k, 1))
-        count = max(3, 2 * round(half / (2.4 + w / 11)) + 1)
-        drop = 1.2 + h / 30
-
-        def boughs(color, lift, grow, only=None):
-            b.polygon([(cx - 0.8, high - lift * 0.3), (cx + 0.8, high - lift * 0.3), (cx + half * 0.86 * grow, low - drop - lift),
-                       (cx - half * 0.86 * grow, low - drop - lift)], color, only)
-            for i in range(count):
-                side = 2 * (i + 0.5) / count - 1
-                x = cx + side * half * grow + 0.8 * (b.luck(k * 20 + i, 2) - 0.5)
-                sag = low - lift - drop * (0.55 + 1.3 * side * side * 0.7) + (b.luck(k * 20 + i, 3) - 0.5) * drop
-                rx = half * grow / count * 1.15
-                b.disc(x, sag, max(1.2, rx), max(1.1, drop), color, only)
-                if abs(side) > 0.55 and w >= 24:  # the outer boughs end in a point
-                    way = 1 if side > 0 else -1
-                    b.polygon([(x, sag - drop), (x + way * (rx + 1.6), sag + 0.6 * drop), (x, sag + drop)], color, only)
-        boughs(deep, 0, 1.0)
-        boughs(shade, h / 50 + 0.5, 0.99)
-        boughs(middle if t > 0.75 else base, h / 28 + 1, 0.95)
-        if h >= 40:  # sun on the left shoulder only
-            tone = middle if t > 0.7 else base
-            b.disc(cx - half * 0.42, low - drop * 2.6 - h / 40, half * 0.24, drop * 0.7, base if tone == middle else sun, only={tone})
-
-
-def _bush(b: _Brush, colors, light):
-    w, h, (leaf, bloom) = b.w, b.h, colors
-    sun, base, middle, shade, deep = _greens(leaf, light)
-    size = max(1.2, w / 20)
-    spots = [(0.27, 0.62, 0.20, 0.25), (0.73, 0.64, 0.20, 0.23), (0.50, 0.40, 0.25, 0.28), (0.50, 0.70, 0.26, 0.22)]
-    for k, (x, y, rx, ry) in enumerate(spots):
-        b.mass(x * w, y * h + 0.06 * h, rx * w, ry * h * 0.92, deep, 40 * k, size)
-    for k, (x, y, rx, ry) in enumerate(spots):
-        x += 0.05 * (b.luck(k, 1) - 0.5)
-        tone = base if k != 1 else middle
-        b.mass(x * w, y * h + 0.03 * h, rx * w * 0.95, ry * h * 0.86, shade, 40 * k + 11, size)
-        b.mass(x * w, y * h - 0.05 * h, rx * w * 0.92, ry * h * 0.80, tone, 40 * k + 23, size)
-        b.mass((x - 0.05) * w, (y - 0.09) * h, rx * w * 0.36, ry * h * 0.28, sun if tone == base else base, 40 * k + 31, size * 0.8, only={tone})
-
-
-def _rock(b: _Brush, colors, light):
-    """One or two boulders cut in three planes: lit top, face and shaded foot."""
-    w, h, (stone, moss) = b.w, b.h, colors
-    deep, shade, base, lit, *_ = material_ramp(stone, light)
-    rocks = [(0.46, 0.50, 0.40, 0.44)] + ([(0.80, 0.76, 0.17, 0.20)] if w >= 20 and b.luck(1, 1) > 0.35 else [])
-    for k, (x, y, rx, ry) in enumerate(rocks):
-        count = 7
-        ring = []
-        for i in range(count):
-            turn = math.tau * (i + 0.5 * (b.luck(k * 9 + i, 2) - 0.5)) / count
-            reach = 0.86 + 0.24 * b.luck(k * 9 + i, 3)
-            ring.append(((x + rx * reach * math.cos(turn)) * w, min(h - 1, (y + ry * reach * math.sin(turn)) * h)))
-        b.polygon(ring, shade)
-        own = {shade}
-        cut = (y + 0.10 * ry) * h
-        slope = 0.22 * (b.luck(k, 4) - 0.3)
-        for py in range(h):
-            for px in range(w):
-                if b.paint.get((px, py)) not in own:
+    b.stamp(art.SLIM_TRUNK, 14, 26, _wood(bark))
+    skirts = ((0, 6, 3.0), (3, 11, 5.4), (7, 16, 7.8), (12, 21, 10.0), (17, 26, 12.2))  # top, foot, half width
+    for k, (top, foot, half) in reversed(list(enumerate(skirts))):
+        for y in range(top, foot + 3):
+            for x in range(3, 29):
+                off = (x + 0.5 - 16) / half
+                if abs(off) > 1:
                     continue
-                along = (px + 0.5) / w - x
-                if ((px + 0.5) / w - x) ** 2 / rx ** 2 + ((py + 0.5) / h - y) ** 2 / ry ** 2 > 1.35:
+                tip = 2.2 * abs(((x + k * 2) % 5) / 2 - 1) * (0.5 + 0.7 * b.luck(k * 9 + (x + k * 2) // 5, 3))
+                hem = foot + 1.6 * abs(off) - tip + 1
+                roof = top + (foot - top) * abs(off) ** 0.85
+                if not roof - 0.5 <= y < hem:
                     continue
-                wave = 0.035 * h * math.sin(7 * along / rx + 6 * b.luck(k, 6))
-                if py + 0.5 < cut + (slope + 0.9 * abs(along) * (along > 0.3 * rx)) * w * along - 0.10 * h + wave - 0.24 * h * (along > 0.42 * rx):
-                    b.put(px, py, lit, own)
-                elif along < 0.30 * rx + 0.10 * rx * math.sin(py / h * 14):
-                    b.put(px, py, base, own)
-        for px in range(w):  # contact with the ground
-            column = [py for py in range(h) if (px, py) in b.paint]
-            if column and column[-1] > (y + 0.45 * ry) * h:
-                b.put(px, column[-1], deep)
-        if min(w, h) >= 20 and k == 0:  # one crack that starts on the edge of the top plane
-            px, py = (x + 0.10 * rx) * w, cut - 0.16 * h
-            for step in range(round(0.20 * h)):
-                b.put(px, py + step, shade, {base, lit})
-                px += (0, 1, 0, -1)[int(b.luck(step, 8) * 4)]
+                low = hem - y
+                tone = deep if low <= 1 else shade if low <= 2 else middle if off > 0.30 or low <= 3 else base
+                if tone == base and off < -0.05 and y - roof < 1.6 and b.luck(x // 2 + 31 * k, 5) < 0.65:
+                    tone = sun
+                b.put(x, y, tone)
 
 
-def _pot(b: _Brush, colors, light):
-    w, h, (clay, bloom) = b.w, b.h, colors
-    deep, shade, base, lit, *_ = material_ramp(clay, light)
-    rim, foot, cx = round(h * 0.60), h, w / 2
-    half = max(3, round(w * 0.32))
-    tall = max(2, round(h * 0.09))
-    for y in range(rim + tall, foot):
-        t = (y - rim) / (foot - rim)
-        side = round((half - 1) * (1 - 0.30 * t))
-        for x in range(round(cx) - side, round(cx) + side):
-            u = (x - round(cx) + side) / (2 * side)
-            b.put(x, y, deep if y < rim + tall + max(1, tall // 2) else base if u < 0.62 else shade)
-    b.rect(round(cx) - half, rim, 2 * half, tall, base)
-    b.rect(round(cx) - half, rim, round(2 * half * 0.62), max(1, tall // 2), lit)
-    sun, green, middle, dark, _ = _greens(parse_color("#72ad46"), light)
-    size = max(1.0, w / 18)
-    b.mass(cx, h * 0.43, w * 0.33, h * 0.17, dark, 3, size)
-    b.mass(cx, h * 0.39, w * 0.29, h * 0.14, middle, 7, size)
-    deep, shade, base, lit, *_ = material_ramp(bloom, light)
-    b.mass(cx, h * 0.31, w * 0.30, h * 0.19, shade, 11, size)
-    b.mass(cx - 0.02 * w, h * 0.27, w * 0.26, h * 0.15, base, 17, size)
-    dot = max(1, round(w / 20))
-    for k, (x, y) in enumerate(((-0.17, 0.22), (0.10, 0.17), (-0.03, 0.29), (0.19, 0.29), (-0.24, 0.33))):
-        b.rect(round(cx + x * w), round(y * h), dot, dot, lit)
+def _pick(b: _Brush, drawings):
+    return drawings[b.seed % len(drawings)]
 
 
-def _fern(b: _Brush, colors, light):
-    """Broad leaves that open from one root. Each leaf is folded: one half in light, the other in shade."""
-    w, h = b.w, b.h
-    sun, base, middle, shade, deep = _greens(colors[0], light)
-    root = (w / 2, h - 1)
-    leaves = [(-0.20, 0.92, shade, deep), (0.24, 0.88, shade, deep), (-0.40, 0.62, base, middle), (0.42, 0.60, base, middle), (0.03, 0.72, sun, base),
-              (-0.47, 0.22, base, middle), (0.47, 0.20, middle, shade)]
-    for k, (x, y, face, back) in enumerate(leaves):
-        x += 0.08 * (b.luck(k, 1) - 0.5)
-        tip = (w / 2 + x * (w - 2), h - y * h * (0.92 + 0.10 * b.luck(k, 2)))
-        dx, dy = tip[0] - root[0], tip[1] - root[1]
-        length = math.hypot(dx, dy)
-        nx, ny = -dy / length, dx / length
-        wide = max(1.3, w * 0.115)
-        mid = (root[0] + dx * 0.45, root[1] + dy * 0.45)
-        b.polygon([root, (mid[0] + nx * wide, mid[1] + ny * wide), tip], back)
-        b.polygon([root, (mid[0] - nx * wide, mid[1] - ny * wide), tip, mid], face)
+def _bush(b, colors, light):
+    b.stand(_pick(b, art.BUSHES), _leaves(colors[0], light))
 
 
-def _flowers(b: _Brush, colors, light):
-    w, h, (leaf, bloom) = b.w, b.h, colors
-    sun, base, middle, shade, deep = _greens(leaf, light)
-    size = max(1.2, w / 16)
-    b.mass(w / 2, h * 0.56, w * 0.40, h * 0.32, shade, 1, size)
-    b.mass(w / 2, h * 0.50, w * 0.37, h * 0.29, base, 30, size)
-    b.mass(w * 0.46, h * 0.46, w * 0.22, h * 0.16, sun, 60, size)
-    _, under, petal, bright, *_ = material_ramp(bloom, light)
-    for k in range(max(5, w * h // 34)):
-        turn, away = math.tau * b.luck(k, 5), 0.32 * math.sqrt(b.luck(k, 6))
-        x, y = w / 2 + away * w * math.cos(turn), h * 0.48 + 0.75 * away * h * math.sin(turn)
-        b.rect(x, y + 1, 2, 1, under)
-        b.rect(x, y, 2, 1, bright if b.luck(k, 7) > 0.5 else petal)
+def _rock(b, colors, light):
+    b.stand(_pick(b, art.ROCKS), dict(zip("12345", _family(STONE, 3, colors[0]))))
 
 
-def _stump(b: _Brush, colors, light):
-    w, h, (bark, wood) = b.w, b.h, colors
-    deep, shade, base, lit, *_ = material_ramp(bark, light)
-    cx, top, rx, ry = w / 2, h * 0.32, w * 0.33, h * 0.20
-    for y in range(round(top), h - 1):
-        t = (y - top) / (h - top)
-        half = rx * (1 + 0.42 * max(0, t - 0.6) ** 1.4 * 2)
-        for x in range(round(cx - half), round(cx + half)):
-            u = (x + 0.5 - cx + half) / (2 * half)
-            b.put(x, y, lit if u < 0.16 else base if u < 0.58 else shade)
-    for k, side in enumerate((-0.45, 0.05, 0.5)):  # folds of the bark, broken so they are not stripes
-        start = top + ry + 1 + k % 2 * 0.1 * h
-        for y in range(round(start), round(start + 0.26 * h)):
-            b.put(cx + side * rx, y, shade if side < 0.3 else deep)
-    b.disc(cx, top + 1, rx, ry, deep)
-    b.disc(cx, top, rx, ry, base)
-    _, ring, face, glow, *_ = material_ramp(wood, light)
-    b.disc(cx, top, rx - 1.2, ry - 1, face)
-    b.disc(cx - 0.5, top - 0.3, rx * 0.52, ry * 0.50, ring)
-    b.disc(cx - 0.5, top - 0.3, rx * 0.52 - 1, ry * 0.50 - 0.9, face)
+def _pot(b, colors, light):
+    clay = _family(("#5f3440", "#94504a", "#bd7762"), 1, colors[0])
+    petal = material_ramp(colors[1], light)
+    b.stand(art.POT, dict(zip("qch", clay)))
+    b.stand(_pick(b, art.POT_PLANTS), {**_leaves(parse_color("#5f9f48"), light), "p": petal[1], "f": petal[2], "w": petal[4]}, lift=6)
+
+
+def _fern(b, colors, light):
+    b.stand(_pick(b, art.FERNS), _leaves(colors[0], light))
+
+
+def _flowers(b, colors, light):
+    petal = material_ramp(colors[1], light)
+    b.stand(_pick(b, art.FLOWERS), {**_leaves(colors[0], light), "p": petal[1], "f": parse_color("#eeb94d"), "w": petal[2]})
+
+
+def _stump(b, colors, light):
+    b.stand((art.STUMP, art.STUMP_SPROUT)[b.seed % 2], {**_leaves(parse_color("#5f9f48"), light), **_wood(*colors)})
 
 
 def _fence(b: _Brush, colors, light, links: int):
     """One cell of a fence. Bits 1, 2, 4 and 8 of ``links`` join it to the north, east, south and west."""
-    n = b.w
-    deep, shade, base, lit, *_ = material_ramp(colors[0], light)
-    cap = colors[1]
-    unit = max(1, n // 16)
-    wide = 3 * unit if n >= 16 else 2
-    left = (n - wide) // 2
-    top, foot = round(0.12 * n), round(0.88 * n)
-    rails = (round(0.32 * n), round(0.60 * n))
+    wood = _wood(*colors)
     if links & 1:  # seen from above, a rail that goes away is a narrow plank
-        b.rect(left + (wide - 2 * unit) // 2, 0, 2 * unit, foot - 2, base)
-        b.rect(left + (wide - 2 * unit) // 2, 0, unit, foot - 2, lit)
-    for start, stop, bit in ((0, left, 8), (left + wide, n, 2)):
+        b.stamp(("LD",) * 5, 7, 0, wood)
+    for bit, start, stop in ((8, 0, 6), (2, 9, 16)):
         if links & bit:
-            for y in rails:
-                b.rect(start, y, stop - start, unit, lit)
-                b.rect(start, y + unit, stop - start, unit, base)
-                b.rect(start, y + 2 * unit, stop - start, max(1, unit // 2), shade)
-    b.rect(left, top, wide, foot - top, shade)
-    b.rect(left, top, unit, foot - top, base)
-    b.rect(left, top, wide, 2 * unit, cap)
-    b.rect(left, foot - unit, wide, unit, deep)
+            for y in (5, 10):
+                b.stamp(("L" * (stop - start), "D" * (stop - start)), start, y, wood)
     if links & 4:
-        b.rect(left + (wide - 2 * unit) // 2, foot, 2 * unit, n - foot, base)
-        b.rect(left + (wide - 2 * unit) // 2, foot, unit, n - foot, lit)
+        b.stamp(("LD",) * 4, 7, 12, wood)
+    b.stamp(art.POST, 6, 2, wood)
+
+
+def _bridge(b: _Brush, colors, light, along: str):
+    """Boards laid across the way you walk, each cut a little differently, over two beams with posts in the water."""
+    boards, posts = _wood(colors[0]), _wood(colors[1])
+    w, h = (b.w, b.h) if along == "south" else (b.h, b.w)
+
+    def put(x, y, color):
+        b.put(*((x, y) if along == "south" else (y, x)), color)
+    for row in range(math.ceil((h - 3) / 4)):
+        top, luck = row * 4, [b.luck(row, k) for k in range(6)]
+        left, right = 2 - (luck[0] < 0.3), w - 2 + (luck[1] < 0.3)
+        face, edge = (("B", "L") if luck[2] < 0.70 else ("D", "B"))
+        for x in range(left, right):
+            for y in range(4):
+                if top + y >= h - 3:
+                    continue
+                tone = boards["K"] if y == 3 else boards[edge if y == 0 else face]
+                put(x, top + y, tone)
+        grain = left + 4 + int(luck[3] * (right - left - 12))
+        if top + 2 < h - 3:
+            for x in range(grain, grain + 4):  # one mark of grain on each board, nails at both ends
+                put(x, top + 2, boards["D" if face == "B" else "K"])
+            for x in (left + 2, right - 3):
+                put(x, top + 1, boards["K"])
+    for x in range(2, w - 2):  # the far end shows the thickness of the deck
+        put(x, h - 3, boards["D"])
+        put(x, h - 2, boards["K"])
+    for y in range(1, h - 4, 14):
+        for x in (0, w - 3):
+            for dy, row in enumerate(("LCL", "LBD", "BDK", "BDK", "DKK")):
+                for dx, mark in enumerate(row):
+                    put(x + dx, y + dy, posts[mark])
 
 
 def _snow(b: _Brush, gaps: set[RGBA], bare: set[RGBA], sunny: set[RGBA]):
@@ -350,7 +261,19 @@ def _snow(b: _Brush, gaps: set[RGBA], bare: set[RGBA], sunny: set[RGBA]):
 
 
 _DRAW = {"tree": _tree, "pine": _pine, "bush": _bush, "rock": _rock, "pot": _pot, "fern": _fern, "flowers": _flowers, "stump": _stump}
-_SHADOWS = {"tree": 0.30, "pine": 0.34, "bush": 0.40, "rock": 0.42, "pot": 0.26, "stump": 0.40, "fern": 0.30}
+_SHADOWS = {"tree": (7.5, 1.9), "pine": (8.5, 1.9), "bush": (6.8, 1.6), "rock": (6.0, 1.5), "pot": (4.0, 1.2), "stump": (4.6, 1.3), "fern": (4.0, 1.2)}
+TALLEST = 160
+
+
+def _size(kind: str, op: dict[str, Any]) -> tuple[int, int]:
+    w, h = (op.get(side, native) for side, native in zip("wh", KINDS[kind][0]))
+    if kind == "bridge":
+        if not all(isinstance(side, int) and 16 <= side <= TALLEST for side in (w, h)):
+            raise ValueError(f"a scenery bridge needs w and h from 16 to {TALLEST} pixels")
+    elif (w, h) != KINDS[kind][0]:
+        raise ValueError("a scenery {} is always {}x{}: leave out w and h. Its pixels are placed for that size, and a larger copy looks "
+                         "like plastic. For more presence use several with different seeds".format(kind, *KINDS[kind][0]))
+    return w, h
 
 
 def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any]) -> None:
@@ -360,41 +283,43 @@ def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
     light = op.get("light", "warm")
     if light not in LIGHTS:
         raise ValueError(f"scenery light must be one of {', '.join(LIGHTS)}, not {light!r}")
-    w, h = int(op.get("w", canvas.width - x)), int(op.get("h", canvas.height - y))
-    if not (12 <= w <= 256 and 12 <= h <= 256):
-        raise ValueError("scenery needs w and h between 12 and 256 pixels")
-    main, second = KINDS[kind]
+    w, h = _size(kind, op)
+    _, main, second = KINDS[kind]
     colors = parse_color(op.get("color", main), palette), parse_color(op.get("accent", second), palette)
-    before = canvas.mark_shadow, canvas.mark_no_outline
-    canvas.mark_no_outline = True
+    seed, gaps, bare, sunny = int(op.get("seed", 0)), set(), set(), set()
+    cast = op.get("shadow", True)
+    tone = ground_shadow_color(parse_color(op.get("shadow_color", "#1c2a3a"), palette))
+    shade: Paint = {}
     if kind == "fence":
-        if w != h:
-            raise ValueError("a scenery fence is a square tile: use the same w and h")
         links = op.get("links", 10)
         if isinstance(links, bool) or not isinstance(links, int) or not 0 <= links <= 15:
             raise ValueError("scenery links is a whole number from 0 to 15: add 1 north, 2 east, 4 south, 8 west")
         brush = _Brush(w, h, 0)
         _fence(brush, colors, light, links)
-        gaps, bare, sunny = set(), set(), set()
+        shade = {(px, 14): tone for px in range(7, 12)}
+    elif kind == "bridge":
+        along = op.get("along", "south" if h >= w else "east")
+        if along not in ("south", "east"):
+            raise ValueError("scenery along is south (walk up and down) or east (walk left and right)")
+        brush = _Brush(w, h, seed)
+        _bridge(brush, colors, light, along)
+        shade = {(px + 2, py + 2): tone for px, py in brush.paint}
     else:
-        lift = max(1, round(h / 16)) if op.get("shadow", True) and kind in _SHADOWS else 0
-        brush = _Brush(w, h - lift, int(op.get("seed", 0)))
+        brush = _Brush(w, h - 1, seed)
         _DRAW[kind](brush, colors, light)
         gaps = set(_greens(colors[0], light)[3:]) if kind == "pine" else set()
-        bare = set(material_ramp(colors[1], light)) if kind in ("tree", "pine") else set()
+        bare = set(_wood(colors[1]).values()) if kind in ("tree", "pine") else set()
         sunny = {_greens(colors[0], light)[0]} if kind in ("tree", "bush", "flowers") else set()
-        if lift:
-            canvas.mark_shadow = True
-            half = _SHADOWS[kind] * w
-            tone = ground_shadow_color(parse_color(op.get("shadow_color", "#1c2a3a"), palette))
-            for py in range(h - 2 * lift - 2, h):
-                for px in range(w):
-                    if ((px + 0.5 - w / 2 - 0.04 * w) / half) ** 2 + ((py + 0.5 - h + lift + 1) / (lift + 1.2)) ** 2 < 1:
-                        canvas.set_pixel(x + px, y + py, tone)
-            canvas.mark_shadow = before[0]
+        rx, ry = _SHADOWS.get(kind, (0, 0))
+        shade = {(px, py): tone for py in range(h - 5, h) for px in range(w)
+                 if rx and ((px + 0.5 - w / 2 - 1) / rx) ** 2 + ((py + 0.5 - h + 1.6) / ry) ** 2 < 1}
     if op.get("snow"):
         _snow(brush, gaps, bare, sunny)
-    for (px, py), color in brush.paint.items():
-        if canvas.in_bounds(x + px, y + py):
-            canvas.set_pixel(x + px, y + py, color)
+    before = canvas.mark_shadow, canvas.mark_no_outline
+    canvas.mark_no_outline = True
+    for layer, is_shadow in ((shade if cast else {}, True), (brush.paint, False)):
+        canvas.mark_shadow = is_shadow or before[0]
+        for (px, py), color in layer.items():
+            if canvas.in_bounds(x + px, y + py):
+                canvas.set_pixel(x + px, y + py, color)
     canvas.mark_shadow, canvas.mark_no_outline = before

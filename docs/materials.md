@@ -11,6 +11,9 @@ light, and you only decide shape and color.
 
 `pixelai items --materials -o sheet.png` draws this sheet and returns a color that suits each one.
 
+
+This page is for 32x32. Items at 16x16 are typed by tones: see [small items](small-items.md).
+
 ## Choose the material
 
 | `material` | Use it for | What the engine does |

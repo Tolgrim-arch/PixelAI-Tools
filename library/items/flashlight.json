@@ -14,5 +14,19 @@
     {"shape": "polygon", "points": [[11.6, 19], [20.4, 19], [24.6, 25], [24.6, 30], [7.4, 30], [7.4, 25]], "color": "dark", "material": "metal", "form": "cylinder", "axis": [[16, 19], [16, 30]]},
     {"shape": "ellipse", "cx": 16, "cy": 30, "rx": 8.8, "ry": 3.8, "color": "steel", "material": "metal", "form": "bevel"},
     {"shape": "ellipse", "cx": 16, "cy": 30.2, "rx": 6.6, "ry": 2.6, "color": "lens", "material": "glass", "form": "round", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"body": "12345", "steel": "abcde", "lens": "vwxyz"},
+    "colors": {"lens": "#ffd042"},
+    "rows": [
+      ".........dddy.",
+      "........dccyzy",
+      "4444444dccbyzz",
+      "333#333cccbyzz",
+      "3333333cccbxzz",
+      "2222222bccbxyy",
+      "........bbbxyy",
+      ".........aaax."
+    ]
+  }
 }

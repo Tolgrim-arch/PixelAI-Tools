@@ -14,5 +14,22 @@
     {"shape": "ellipse", "cx": 16, "cy": 8, "rx": 9.6, "ry": 3.6, "tone": -1, "on": "t"},
     {"shape": "ellipse", "cx": 16, "cy": 8.6, "rx": 8, "ry": 2.6, "tone": 1, "on": "t"},
     {"shape": "stroke", "points": [[14, 7.6], [20, 8.6]], "width": 2.4, "color": "tin", "material": "metal", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"tin": "12345", "label": "abcde", "band": "vwxyz"},
+    "rows": [
+      "..34444433..",
+      ".4322222232.",
+      ".4443333322.",
+      ".3222222221.",
+      ".dddcccccbb.",
+      ".ddcczzccbb.",
+      ".dcczzzzcbb.",
+      ".dcczzyycbb.",
+      ".dcccyyccbb.",
+      ".ccccccbbba.",
+      ".4443333222.",
+      "..33222221.."
+    ]
+  }
 }

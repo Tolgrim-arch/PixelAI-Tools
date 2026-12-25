@@ -20,6 +20,7 @@ from pixelai.ui_parts import draw_ui_part
 from pixelai.form_shading import shade_flat_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.tone_ramp import check_outline_mode
+from pixelai.tone_rows import draw_tone_rows
 from pixelai.schema import lint_op_fields, lint_post_fields
 from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
@@ -28,7 +29,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 
 _GENERATOR_OPS = frozenset({
     "assembly",
-    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "greenery", "face", "cel_parts", "pixel_figure", "ui_part",
+    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "tone_rows", "greenery", "face", "cel_parts", "pixel_figure", "ui_part",
     "terrain", "scenery", "backdrop",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
@@ -378,6 +379,8 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             )
         elif kind == "shaded_parts":
             draw_shaded_parts(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
+        elif kind == "tone_rows":
+            draw_tone_rows(canvas, palette, op)
         elif kind == "face":
             draw_face(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "pixel_figure":

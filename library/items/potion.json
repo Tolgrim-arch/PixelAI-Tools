@@ -14,5 +14,23 @@
     {"shape": "prism", "points": [[12.8, 0], [19.2, 0], [19.2, 4], [12.8, 4]], "depth": [0, -1.6], "color": "cork", "material": "baked", "taper": 0.85},
     {"shape": "stroke", "points": [[11.4, 5.4], [20.6, 5.4]], "width": 2.4, "color": "glass", "material": "glass", "form": "cylinder"},
     {"shape": "stroke", "points": [[12.4, 11], [19.6, 11]], "width": 1.8, "color": "rope", "material": "leather", "form": "cylinder", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"liquid": "12345", "glass": "abcde", "cork": "vwxyz"},
+    "rows": [
+      "....yyxw....",
+      "....xxww....",
+      "...eddddc...",
+      "....dcbb....",
+      "....dcbb....",
+      "...dcccbb...",
+      "..dcccccbb..",
+      ".d44444444b.",
+      ".de4333332b.",
+      ".de3333332b.",
+      ".dd3333322b.",
+      "..d333322b..",
+      "...cbbbbb..."
+    ]
+  }
 }

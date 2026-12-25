@@ -6,6 +6,8 @@ technique. Never copy the design of someone else's sprite.
 
 ![Subjects built with these rules at 16px and 32px](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/art-direction/sheet.png)
 
+Sprites are 16x16, or 32x32 at most. This page helps most at 32; to draw at 16 read [small items](small-items.md) as well.
+
 ## What professional sprites share
 
 | Principle | Measured in 24-34px icons | How to get it here |
@@ -74,7 +76,7 @@ Expect three to six rounds of `check`. The first render is a sketch.
 fix. `pixelai critique sprite.png` does the same for any PNG at native size.
 
 - It is a floor. At least nine in ten professional icons pass each limit.
-- The limits were measured at 24 to 34 px. Under 24px `critique` allows 16 tones and more single pixels, a limit chosen by eye on our own sprites.
+- The limits were measured at 24 to 34 px. Under 24px `critique` uses other limits (tones, values, specks), chosen by eye on our own sprites.
 - An empty list does not mean the sprite is good. It cannot see that an anvil looks like a mushroom. You have to look.
 - Do not add noise to satisfy a number. If the subject is plain (a heart for a HUD, a snowball), keep it plain and say so.
 

@@ -21,5 +21,21 @@
     {"shape": "stroke", "points": [[13, 7], [16, 8]], "width": 1, "tone": -2, "on": "top.top"},
     {"shape": "polygon", "points": [[17, 9.6], [24.6, 2.4], [27, 3.6], [19.6, 11]], "color": "hot", "form": "flat", "finish": "gloss", "id": "hot"},
     {"shape": "stroke", "points": [[18, 9.8], [25, 3.2]], "width": 1, "tone": 2, "on": "hot"}
-  ]
+  ],
+  "small": {
+    "tones": {"st": "12345", "wood": "abcde"},
+    "rows": [
+      "5555555555444.",
+      ".4333333333332",
+      "..33333333322.",
+      "....2333222...",
+      ".....43322....",
+      ".....43322....",
+      "....4433222...",
+      "...444333222..",
+      "..ddddccccbb..",
+      "..dcdccbccba..",
+      "..ccbccbbbba.."
+    ]
+  }
 }
