@@ -303,8 +303,26 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "portrait_rig": {"summary": "Bust / Fields-of-Mistria style character portrait generator.", "required": [], "optional": ["x", "y", "width", "height", "style", "preset", "face_dir"], "flexible": True, "example": {"op": "portrait_rig", "width": 64, "height": 80, "face_dir": "front"}},
     "animal_rig": {"summary": "Cozy farm animal rig (chicken, cow, pig, sheep, duck, rabbit).", "required": [], "optional": ["x", "y", "species", "variant", "dir", "pose", "perspective", "frame", "emotes"], "flexible": True, "example": {"op": "animal_rig", "species": "chicken", "dir": "right", "pose": "walk"}},
     "item_rig": {"summary": "Parametric RPG item generator (potion, sword, shield, gem, lantern, etc.).", "required": [], "optional": ["x", "y", "kind", "size", "orientation", "state", "shine"], "flexible": True, "example": {"op": "item_rig", "kind": "potion", "size": 24}},
+    "tone_rows": {
+        "summary": "Item or small object typed pixel by pixel at 16x16; each letter is a tone of a material, dark to light.",
+        "required": ["rows", "colors"], "optional": ["x", "y", "tones", "light", "grip"],
+        "example": {"op": "tone_rows", "colors": {"blade": "#8f9bb0", "guard": "#e0a030", "grip": "#8a4b34"}, "rows": [
+            ".........445", "........4452", ".......44432", "......44432.", ".....44432..", ".dc.44432...",
+            ".cdc4432....", "..cdc32.....", "..ycdc......", ".yxwcdc.....", "yxw..cb.....", "xw.........."]},
+        "notes": [
+            "Use it for every item at 16x16. Shapes scaled down to 16px round to lumps; typed pixels stay sharp.",
+            "Each color owns five characters, from deep shadow to glint. Without `tones` they go in the order of `colors`:",
+            "  1st 12345 | 2nd abcde | 3rd vwxyz | 4th ABCDE | 5th VWXYZ. The third character is the color itself.",
+            "'.' is empty and '#' is ink, for eyes and holes. Every row has the same length; the drawing is centered.",
+            "Draw at most 14x14 on a 16x16 canvas: the engine adds the 1px border. Do not type the border yourself.",
+            "",
+            "Light comes from the upper left. Per material: 4 on the lit side, 3 in the middle, 2 on the far side and under",
+            "  overlaps, 1 only in the deepest corner, 5 on one to three pixels. Tones form patches of 3 pixels or more.",
+            "Read a recipe before typing your own: pixelai new \"sword\" -o x/ writes one. Craft rules: pixelai knowledge get small-items.",
+        ],
+    },
     "shaded_parts": {
-        "summary": "Any subject from described parts (shape, color, form, finish); the engine adds warm/cool shading.",
+        "summary": "Any subject at 32px from described parts (shape, color, form, finish); the engine adds warm/cool shading. At 16px use tone_rows.",
         "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "light", "colors", "grip"],
         "example": {"op": "shaded_parts", "size": 32, "light": "warm", "colors": {"body": "#a9713f"}, "parts": [
             {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "material": "wood"},

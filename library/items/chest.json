@@ -19,5 +19,22 @@
     {"shape": "polygon", "points": [[19.6, 18.6], [22, 18.8], [22, 30], [19.6, 29.6]], "color": "metal", "material": "metal", "form": "face"},
     {"shape": "polygon", "points": [[9.6, 13.6], [15.4, 14.2], [15.4, 20.6], [12.4, 22.6], [9.6, 20]], "color": "metal", "material": "metal"},
     {"shape": "stroke", "points": [[12.4, 16.8], [12.4, 19]], "width": 1.4, "color": "dark", "form": "flat", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"wood": "12345", "metal": "abcde"},
+    "rows": [
+      "..3444444333..",
+      ".3d444443c332.",
+      "34d4444433c322",
+      "34d4444433c322",
+      "33d3333333c322",
+      "ddddddddcccccb",
+      "bbbbbdeccbbbba",
+      "44d44d#c33c322",
+      "33d333cb33c322",
+      "44d4444433c322",
+      "33d3333333c221",
+      "ccccccccbbbbba"
+    ]
+  }
 }

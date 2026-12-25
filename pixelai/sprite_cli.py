@@ -14,7 +14,7 @@ from pixelai.character_request import FACE_SIZES, FIGURE_SIZES, FIGURE_WORDS, PO
 from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import MATERIAL_SAMPLES, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.world_request import pair_in, route_of, world_spec
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
@@ -230,6 +230,22 @@ BRIEF = {
 }
 
 
+SMALL_BRIEF = {
+    "guide": "pixelai knowledge get small-items",
+    "decide_first": [
+        "The one feature that names the subject at 1x. Make it bigger than in real life and drop the rest.",
+        "The outline as a black shape: long objects run from bottom left to top right, boxes and books face front.",
+        "Two or three materials with clearly different values, one color of ops[0].colors each.",
+    ],
+    "letters": "Per color, dark to light: 1st 12345, 2nd abcde, 3rd vwxyz, 4th ABCDE. '.' is empty, '#' is ink. At most 14x14.",
+    "example": {"colors": {"skin": "#cf2a34", "leaf": "#5c9e34", "stem": "#6e422c"}, "rows": [
+        "......w.dd..", ".....w.ddcb.", ".....wdccb..", "..443w3333..", ".4554w33332.", "455443333332", "455443333332",
+        "444433333332", "444333333322", ".4333333322.", ".3333333222.", "..33322222..", "...222.22..."]},
+    "passes": ["fill the whole shape with the third letter of each color, check, judge only the outline",
+               "light on the upper left, shadow on the lower right, in patches", "one to three glints and one accent"],
+}
+
+
 def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
@@ -305,8 +321,11 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if route == "item":
         result["reason"] = f"{word!r} has an editable recipe ({items[word]})."
         result["check"] = check_sprite(spec_path)
-        result["next"] = ("Open check.review. Change ops[0].colors to recolor; edit, add or remove ops[0].parts to "
-                          f"change the design (pixelai guide --op shaded_parts), then run: pixelai check {spec_path}")
+        kind, field = spec["ops"][0]["op"], "rows" if size <= SMALL else "parts"
+        result["next"] = (f"Open check.review. Change ops[0].colors to recolor; edit ops[0].{field} to change the design "
+                          f"(pixelai guide --op {kind}), then run: pixelai check {spec_path}")
+        if angle is not None and size <= SMALL:
+            ignored = [*ignored, "--angle (a 16px item is drawn at one angle: retype its rows)"]
     elif route in ("portrait", "figure"):
         op = spec["ops"][0]
         result["check"] = check_sprite(spec_path)
@@ -347,6 +366,11 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         if original:
             result["next"] = ("Add ops to the spec, silhouette first (pixel, line, rect, circle, ellipse, polygon, "
                               f"grid; pixelai guide --op NAME), then run: pixelai check {spec_path}")
+        elif size <= SMALL:
+            result["brief"] = SMALL_BRIEF
+            result["next"] = ("Answer brief.decide_first, then type the subject in ops[0].rows, one letter per pixel (pixelai guide --op "
+                              "tone_rows). For a character or enemy use cel_parts instead (pixelai guide --op cel_parts; pixelai "
+                              f"figures lists recipes to start from). Run: pixelai check {spec_path} after each pass; expect two to four rounds.")
         else:
             result["brief"] = BRIEF
             result["next"] = ("Answer brief.decide_first, then describe the subject in ops[0].parts, back to front, starting from the "

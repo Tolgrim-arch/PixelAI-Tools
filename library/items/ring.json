@@ -16,5 +16,23 @@
     {"shape": "stroke", "points": [[21.4, 3.6], [16, 11]], "width": 1, "tone": -1, "on": "s"},
     {"shape": "stroke", "points": [[6.4, 5], [9.6, 9]], "width": 2, "color": "band", "material": "metal"},
     {"shape": "stroke", "points": [[25.6, 5], [22.4, 9]], "width": 2, "color": "band", "material": "metal"}
-  ]
+  ],
+  "small": {
+    "tones": {"band": "12345", "stone": "abcde"},
+    "rows": [
+      "....dedc....",
+      "...deddcb...",
+      "...ddccbb...",
+      "....dcbb....",
+      "...43cb32...",
+      "..454..332..",
+      ".454....332.",
+      ".44......32.",
+      ".43......32.",
+      ".43......32.",
+      ".332....322.",
+      "..332..322..",
+      "...333322..."
+    ]
+  }
 }

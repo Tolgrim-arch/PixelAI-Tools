@@ -5,32 +5,44 @@ description: Generate pixel art RPG items, inventory icons, potions, swords, shi
 
 # pixelai-items-icons
 
-Build items from described parts. The engine lights them, picks warm and cool
-tones and draws the external outline; you decide the design.
+Items are 16x16. Use 32x32 only when the game needs it, and nothing larger: big
+canvases ask for detail that ends up lumpy and plastic. Read
+[small items](../../docs/small-items.md) (`pixelai knowledge get small-items`)
+before drawing one.
 
 ## 1. Start
 
 ```sh
-pixelai items                                  # recipes and the words that select them
-pixelai new "iron sword" -o sword/             # editable recipe, already rendered
-pixelai new "war drum" -o drum/                # no recipe: describe it as parts
+pixelai items --size 16 -o sheet.png           # recipes, and a sheet to match their look
+pixelai new "iron sword" --size 16 -o sword/   # editable recipe, already rendered
+pixelai new "war drum" --size 16 -o drum/      # no recipe: an empty drawing and a brief
 ```
 
 | Option | Values | Use |
 | --- | --- | --- |
-| `--size` | 16, 32, 64 | Native size. Each size is drawn natively, not resized. |
+| `--size` | 16, 32 | 16 is typed pixel by pixel; 32 is built from parts. Neither is a resize of the other. |
 | `--outline` | `ink` (default), `neutral`, `warm`, `cool`, `classic` | External 1px border. `ink` is near-black and opens on lit edges. The next three darken the color they touch; `classic` is one fixed dark. |
 | `--light` | `warm`, `cool`, `neutral` | Warm light gives cool shadows. Cool light gives warm shadows. |
-| `--angle` | degrees | 45 for the inventory diagonal, 0 upright, any other for an item in use. Light stays upper left. |
+| `--angle` | degrees | 45 for the inventory diagonal, 0 upright, any other for an item in use. Light stays upper left. Only at 32. |
 
 `pixelai items --materials -o m.png` shows every material.
 
 Color and material words in the request are applied (`"espada de oro"`,
 `"ruby ring"`). Words that were not drawn come back in `warnings`: add them by
-editing parts. Pick sensible defaults and deliver a first sprite instead of
+editing the drawing. Pick sensible defaults and deliver a first sprite instead of
 asking the user technical questions.
 
-## 2. Edit parts
+## 2. Draw at 16x16
+
+`ops[0].rows` holds one letter per pixel and `ops[0].colors` the materials. Each
+color owns five letters from dark to light: `12345`, `abcde`, `vwxyz`, `ABCDE`.
+
+- Fill the outline with base letters first (`3`, `c`, `x`), check, and go on only if the black shape names the object.
+- Light on the upper left, shadow on the lower right, in patches of three pixels or more. Never in rings.
+- Enlarge the feature that names the object and leave out the rest. Two or three materials, one accent.
+- Draw at most 14x14. The engine adds the border.
+
+## 3. Edit parts at 32x32
 
 `ops[0].colors` recolors. `ops[0].parts` holds the design, one part per line,
 from back to front. Full field list: `pixelai guide --op shaded_parts`.
@@ -47,7 +59,7 @@ from back to front. Full field list: `pixelai guide --op shaded_parts`.
 - Never draw a dark line between parts: contact shadows already separate them.
 - A material word in the request changes the surface too: `"wooden shield"`, `"espada de cristal"`.
 
-## 3. Check
+## 4. Check
 
 ```sh
 pixelai check sword/spec.json
@@ -61,5 +73,5 @@ where a hand holds the item. A passing check is not visual approval.
 ## Sets
 
 Keep `size`, `light` and `outline` equal across one inventory.
-`pixelai items -o sheet.png --outline warm` previews every recipe with one look.
+`pixelai items --size 16 -o sheet.png --outline warm` previews every recipe with one look.
 The older `item_rig` op still renders existing specs; use recipes for new items.

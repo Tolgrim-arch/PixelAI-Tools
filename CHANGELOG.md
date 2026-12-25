@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
+- At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.

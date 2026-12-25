@@ -10,5 +10,19 @@
     {"shape": "polygon", "points": [[7.6, 9.6], [10.6, 8.8], [12.2, 16.4], [9.4, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false},
     {"shape": "polygon", "points": [[13.8, 8.6], [16.8, 7.800000000000001], [18.4, 16.4], [15.600000000000001, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false},
     {"shape": "polygon", "points": [[20, 9.2], [23, 8.4], [24.6, 16.4], [21.8, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"crust": "12345", "crumb": "abcde"},
+    "rows": [
+      ".....4444433..",
+      "...44d44d4332.",
+      "..444dd4dd4332",
+      ".44d44d44d3332",
+      ".44dd44333d322",
+      "4444d443333322",
+      "44333333333322",
+      "33333333333221",
+      ".222222222222."
+    ]
+  }
 }

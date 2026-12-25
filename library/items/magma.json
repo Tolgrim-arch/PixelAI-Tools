@@ -7,5 +7,23 @@
   "colors": {"stone": "#4a3b48", "fire": "#ff7a1c"},
   "parts": [
     {"shape": "polygon", "points": [[5, 18], [7, 8], [15, 3], [25, 5], [29, 14], [27, 25], [18, 30], [8, 27]], "color": "stone", "material": "stone", "vein": "fire", "facets": 1.0}
-  ]
+  ],
+  "small": {
+    "tones": {"stone": "12345", "fire": "abcde"},
+    "colors": {"fire": "#ff8a1c"},
+    "rows": [
+      "....4443......",
+      "..44c44332....",
+      ".44cd443333...",
+      ".443dc433cc2..",
+      "4433.dcccdd322",
+      "43333cdcc33221",
+      "ccc3ddec322221",
+      "cddcdc2dcc2221",
+      "333cd222cdc211",
+      ".332d3222dcc1.",
+      "..22c3322221..",
+      "...2222111...."
+    ]
+  }
 }

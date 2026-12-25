@@ -18,5 +18,25 @@
     {"shape": "ellipse", "cx": 26.4, "cy": 14.6, "rx": 0.9, "ry": 0.9, "tone": 2, "on": "rim", "detail": true},
     {"shape": "ellipse", "cx": 9, "cy": 23.4, "rx": 0.9, "ry": 0.9, "tone": 2, "on": "rim", "detail": true},
     {"shape": "ellipse", "cx": 23, "cy": 23.4, "rx": 0.9, "ry": 0.9, "tone": 2, "on": "rim", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"field": "12345", "rim": "abcde", "emblem": "vwxyz"},
+    "grip": [6, 6],
+    "rows": [
+      ".eddddddddc.",
+      "ed444yy3332c",
+      "d4443yy3322b",
+      "d4443yy3322b",
+      "dyyyyzyyyyxb",
+      "dxxxxyxxxxwb",
+      "d4433yx2222b",
+      "d3333yx2222b",
+      ".d333yx222b.",
+      ".d333yx222b.",
+      "..d33yx22b..",
+      "...d3xw2b...",
+      "....ccbb....",
+      ".....bb....."
+    ]
+  }
 }

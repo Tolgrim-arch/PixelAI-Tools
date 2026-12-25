@@ -18,5 +18,22 @@
     {"shape": "stroke", "points": [[17, 5], [17, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
     {"shape": "stroke", "points": [[21, 5], [21, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true},
     {"shape": "stroke", "points": [[25, 5], [25, 9]], "width": 1, "tone": -1, "on": "lid.front", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"liquid": "12345", "lid": "abcde", "label": "vwxyz"},
+    "rows": [
+      "..dddddccc..",
+      "..ccccccbb..",
+      "...333333...",
+      ".4443333332.",
+      "454433333332",
+      "45zzzzzzyy32",
+      "45zz4333yy32",
+      "45zz4332yy32",
+      "45zzz32yyy32",
+      "443333333322",
+      ".4333333322.",
+      "..22222222.."
+    ]
+  }
 }

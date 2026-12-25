@@ -44,6 +44,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before adding or judging interface parts: metal rings, fills, states, slices that repeat without seams.",
         "body": _shared_doc("interfaces.md"),
     },
+    "small-items": {
+        "title": "Small Items: Drawing at 16x16",
+        "category": "craft",
+        "tags": ["16x16", "icon", "inventory", "tone_rows", "item", "small", "plastic", "readability"],
+        "summary": "Read before drawing any item: how to type a 16x16 icon by tones, templates by type of object, and what makes it fail.",
+        "body": _shared_doc("small-items.md"),
+    },
     "materials": {
         "title": "Materials: What Makes Metal Metal and Bread Bread",
         "category": "craft",
