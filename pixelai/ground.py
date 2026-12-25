@@ -12,7 +12,7 @@ from typing import Callable
 
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, _hash2d, region, splat, squared
-from pixelai.tone_ramp import _from_oklch, to_oklch
+from pixelai.tone_ramp import shift_family
 from pixelai.turf import paint_snow, paint_turf, shape_turf
 
 
@@ -109,16 +109,36 @@ def _scatter(scene: Scene, out, gap, salt, chance, motifs, tones):
 
 # --- soft grounds ------------------------------------------------------------------------------------------------------
 
+def _ripples(scene: Scene, out: list[RGBA], c: dict[str, RGBA]) -> None:
+    """Wind marks: two or three short waves, one under the other, dark above and sunlit below."""
+    dom = scene.dom
+    sites = [site for site in dom.sites(17, 47, 9) if site[2](4) < 0.62]
+    if dom.period:  # one or two groups, clear of the sides, in the alternative tiles only
+        luck, n = _luck(47, dom.variant, dom.seed * 131), dom.period
+        sites = [(n * (0.40 + 0.2 * luck(1)), n * (0.35 + 0.2 * luck(2)), luck, True)] if scene.rich else []
+    for x, y, luck, _ in sites:
+        for k in range(2 + (luck(5) > 0.5)):
+            long, start = 5 + int(6 * luck(6 + k)), round(x) - 5 + int(5 * luck(9 + k))
+            for step in range(long):
+                px, py = start + step, round(y) + 3 * k - (1 if 1 < (step + k) % 7 < 5 else 0)
+                for dy, tone in ((0, c["ripple"]), (1, c["glow"])):
+                    i = (py + dy) * dom.w + px
+                    if 1 <= px < dom.w - 1 and 1 <= py + dy < dom.h - 1 and min(scene.inside[i], scene.outside[i]) > 9 and (dy == 0 or 0 < step < long - 1):
+                        out[i] = tone
+
+
 def paint_sand(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
     dom = scene.dom
-    lit = _patches(scene, 9, 13, 0.40, (4.0, 7.5))
-    out = [c["lit"] if v > 0 else c["base"] for v in lit]
+    out = [c["base"]] * (dom.w * dom.h)
+    if not dom.period:  # pale drifts; in a loose tile they would repeat as spots
+        out = [c["lit"] if v > 0 else c["base"] for v in _patches(scene, 8, 13, 0.26, (3.0, 5.5))]
     size = min(1.0, dom.period / 32) if dom.period else 1.0
-    tones = {"d": c["dark"], "l": c["lit"], "e": c["deep"]}
-    _scatter(scene, out, 12, 31, 0.40, (("ddd.", "...d"), (".dd", "d.."), ("dd",), ("d..d", ".dd.")), tones)
-    _scatter(scene, out, 14, 37, 0.34, (("ll", "ll"), (".ll.", "llll", ".ll."), ("ll",)), tones)
-    if scene.rich:
-        _scatter(scene, out, 23, 43, 0.35, ((".ll.", "llle", ".ee."), ("ll.", "lle", ".e.")), tones)
+    _ripples(scene, out, c)
+    tones = {"d": c["ripple"], "l": c["glow"], "e": c["deep"], "s": c["shell"], "o": c["pearl"]}
+    _scatter(scene, out, 9, 31, 0.30, (("dd",), ("d",), ("d.d",)), tones)
+    _scatter(scene, out, 11, 37, 0.30, (("ll",), ("l",)), tones)
+    if scene.rich:  # a pebble or a shell, seldom enough to be a find
+        _scatter(scene, out, 24, 43, 0.30, ((".oo.", "osso", ".ee."), ("ll.", "lse", ".e."), ("ol", "ee")), tones)
     if scene.below in WET:  # the sea leaves a wet band, wider here and narrower there
         for y in range(dom.h):
             for x in range(dom.w):
@@ -392,18 +412,23 @@ def shape_planks(dom: Domain, cover, edge: Edge, salt: int) -> list[float]:
 
 
 def paint_planks(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
+    """Long boards. Joints are few, because joints in every row turn a deck into brickwork."""
     dom, out = scene.dom, []
-    for i, ((q, r), u, v, w, h) in enumerate(_blocks(dom, 32 if not dom.period else dom.period, 6, 0)):
-        luck = _luck(q, r, dom.seed * 131 + 103)
+    for i, ((q, r), u, v, w, h) in enumerate(_blocks(dom, dom.period or 56, 6, 0)):
+        x = i % dom.w
+        luck = _luck(0 if dom.period else q, r, dom.seed * 131 + 103)
         color = c["base"] if luck(1) < 0.60 else c["warm"]
-        if v == h - 1 or u == w - 1:
+        joint = u == w - 1
+        if dom.period:  # the board runs through the tile; the alternatives cut one or two of them
+            own = _luck(dom.variant, r, dom.seed * 131 + 107)
+            top = i // dom.w - v
+            joint = scene.rich and 0 < top < dom.h - h and own(1) < 0.45 and x == 4 + int(own(2) * (dom.w - 8))
+        if v == h - 1 or joint:
             color = c["deep"]
         elif v == 0:
             color = c["lit"]
-        elif v == 2 and 0.2 < (u / w + luck(5)) % 1 < 0.45 or v == 3 and 0.60 < (u / w + luck(6)) % 1 < 0.76:
+        elif v == 2 and 0.2 < (x / 32 + luck(5)) % 1 < 0.36 and 0 < x < dom.w - 1:
             color = c["dark"]
-        elif u in (1, w - 3) and v == 2:
-            color = c["deep"]
         out.append(color)
     return out
 
@@ -424,7 +449,8 @@ GROUNDS: dict[str, Ground] = {
     "swamp": Ground(0, {"base": "#56805f", "lit": "#93b56a", "net": "#6b9464", "dark": "#416a5a"}, paint_pond, words="swamp pantano cienaga", animated=True),
     "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_pond, words="lava magma", animated=True),
     "ice": Ground(0, {"base": "#a9d8ec", "lit": "#e6f8fb", "net": "#c8eaf5", "dark": "#84bfe0"}, paint_pond, words="ice hielo"),
-    "sand": Ground(2, {"base": "#edcf93", "lit": "#f9e7bb", "dark": "#dba873", "deep": "#b98560"}, paint_sand, DUNE,
+    "sand": Ground(2, {"base": "#edcf93", "lit": "#f3dba4", "glow": "#f9e9bf", "ripple": "#dfb980", "dark": "#dba873", "deep": "#b98560",
+                        "shell": "#eda58f", "pearl": "#fdf3e0"}, paint_sand, DUNE,
                    words="sand beach desert arena playa desierto"),
     "dirt": Ground(3, {"base": "#bd8a60", "lit": "#d8ad7c", "dark": "#9c6b52", "stone": "#cfc6b4"}, paint_dirt, CRUMBLED,
                    words="dirt path soil earth tierra camino sendero barro"),
@@ -446,7 +472,7 @@ GROUNDS: dict[str, Ground] = {
     "brick": Ground(4, {"base": "#c98f62", "lit": "#e5b87c", "warm": "#b1735c", "dark": "#a9705a", "deep": "#8d5a55", "moss": "#e5b87c"},
                     lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos",
                     shape=lambda *a: shape_blocks(*a, 8, 5)),
-    "planks": Ground(4, {"base": "#b57a4b", "lit": "#cd975f", "warm": "#aa6e45", "dark": "#97603f", "deep": "#6d4238"}, paint_planks, PAVED,
+    "planks": Ground(4, {"base": "#a06d57", "lit": "#b98465", "warm": "#94614f", "dark": "#835248", "deep": "#583540"}, paint_planks, PAVED,
                      words="planks wood boards madera tablas tablones", shape=shape_planks),
 }
 
@@ -456,14 +482,7 @@ def tones_of(name: str, color: str | None = None, palette=None) -> dict[str, RGB
     tones = {key: parse_color(value) for key, value in GROUNDS[name].tones.items()}
     if not color:
         return tones
-    old, new = to_oklch(tones["base"]), to_oklch(parse_color(color, palette))
-    gain = min(2.5, new[1] / max(0.02, old[1]))
-    moved = {}
-    for key, tone in tones.items():
-        light, chroma, hue = to_oklch(tone)
-        if key in ("flower", "heart", "foam", "plant"):
-            moved[key] = tone
-        else:
-            moved[key] = _from_oklch(light + (new[0] - old[0]) * (1 - abs(light - old[0])), chroma * gain, hue + new[2] - old[2])
+    kept = {key: tone for key, tone in tones.items() if key in ("flower", "heart", "foam", "plant", "shell", "pearl")}
+    moved = dict(zip(tones, shift_family(list(tones.values()), tones["base"], parse_color(color, palette)))) | kept
     moved["base"] = parse_color(color, palette)
     return moved

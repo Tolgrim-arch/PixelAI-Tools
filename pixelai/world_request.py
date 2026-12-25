@@ -5,6 +5,7 @@ from __future__ import annotations
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
 from pixelai.item_library import COLOR_WORDS
+from pixelai.scenery import KINDS as PROP_KINDS
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
 # The ground each one meets most often in a game.
@@ -18,28 +19,33 @@ _BACK_WORDS = {"flow": "flujo flow marmol fuego fire sueno dream", "swirl": "rem
                "rays": "rayos rays sunburst jefe boss duelo duel", "ridges": "montana montanas mountains hills colinas exterior outdoors bosque forest"}
 _PROP_WORDS = {"pine": "pino pinos pine pines abeto abetos fir conifera", "fence": "valla cerca fence vallado", "pot": "maceta macetas flowerpot",
                "rock": "roca rocas rock rocks boulder penasco", "fern": "helecho fern agave planta plant", "flowers": "flores flowers flor flower",
-               "stump": "tocon stump"}
+               "stump": "tocon stump", "bridge": "puente bridge muelle dock pier embarcadero"}
 PROPS = {word: kind for kind, words in _PROP_WORDS.items() for word in words.split()}
-SIZES = {"pine": (1, 1.5), "pot": (0.75, 1), "stump": (1, 0.9)}
 MOVING = {"animado", "animada", "animated"}
 _FILLER = SETS | FLOORS | SCENES | BACKS | set("combate battle rpg juego game animado animated pelea fight".split())
 
-# Two cells is the narrowest path or river that keeps its shape. Letters: see terrain in pixelai guide.
+# Two cells of 16 pixels is the narrowest path or river that keeps its shape. Letters: see terrain in pixelai guide.
+# Layout: trees frame the view and overlap in groups, one place catches the eye, the middle stays open to walk.
 _SCENES = {
-    "beach": (["gggggggggggg", "gggggggggggg", "gsssssssgggg", "ssssssssssss", "ssssssss==ss", "~~ssssss==~~", "~~~~ss~~==~~", "~~~~~~~~~~~~"],
-              [("tree", 6, -10, 64, 80), ("tree", 300, -20, 64, 80), ("bush", 236, 28, 36, 30), ("fern", 88, 62, 24, 22), ("rock", 24, 122, 32, 28),
-               ("rock", 330, 112, 24, 20), ("fern", 290, 92, 24, 22)]),
-    "meadow": (["ggggggggggww", "gggggggggwww", "ddddggggwwww", "ddddddggwwwg", "ggggddggwwwg", "ggggddddgggg", "ggggddddgggg", "gggggddggggg"],
-               [("pine", 4, -18, 56, 84), ("pine", 52, -26, 56, 84), ("tree", 196, -12, 64, 80), ("bush", 140, 58, 36, 30), ("flowers", 74, 140, 32, 24),
-                ("fence", 0, 156, 32, 32), ("fence", 32, 156, 32, 32), ("fence", 64, 156, 32, 32), ("rock", 300, 150, 32, 28), ("tree", 300, 170, 64, 80),
-                ("stump", 20, 214, 28, 26)]),
-    "forest": (["ffffffffffff", "fffffffggfff", "fffggggggggf", "ddddddgggggf", "ddddddddddgg", "ffggggdddddd", "ffffggggdddd", "ffffffffffff"],
-               [("pine", 0, -24, 56, 84), ("pine", 44, -16, 56, 84), ("pine", 110, -30, 56, 84), ("pine", 316, -20, 56, 84), ("tree", 238, -18, 64, 80),
-                ("stump", 200, 74, 28, 26), ("fern", 150, 66, 24, 22), ("bush", 60, 152, 36, 30), ("pine", 4, 160, 56, 84), ("pine", 232, 168, 56, 84),
-                ("rock", 180, 176, 32, 28)]),
-    "village": (["gggggggggggg", "ggggccccgggg", "gggccccccggg", "ddddcccccddd", "ddddcccccddd", "gggccccccggg", "ggggddddgggg", "gggggddggggg"],
-                [("tree", 10, -8, 64, 80), ("tree", 306, -14, 64, 80), ("pot", 118, 38, 24, 32), ("pot", 242, 38, 24, 32), ("fence", 0, 160, 32, 32),
-                 ("fence", 32, 160, 32, 32), ("fence", 320, 160, 32, 32), ("fence", 352, 160, 32, 32), ("flowers", 262, 196, 32, 24), ("bush", 56, 208, 36, 30)]),
+    "beach": (["ggggggggggggggg", "ggggggggggggggg", "gsssggggggsssgg", "sssssssssssssss", "sssssssssssssss", "sssssssssssssss",
+               "~~ssssssssss~~~", "~~~~sssss~~~~~~", "~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~"],
+              [("tree", -6, -8), ("tree", 18, -14), ("tree", 192, -10), ("tree", 214, 2), ("bush", 50, 8), ("bush", 172, 10), ("flowers", 118, 10),
+               ("fern", 74, 30), ("fern", 150, 34), ("rock", 6, 76), ("rock", 222, 74), ("fern", 206, 64), ("bridge", 164, 82, 32, 64)]),
+    "meadow": (["ggggggggggggwww", "gggggggggggwwww", "ggggggggggwwwww", "ddddddggggwwwww", "dddddddgggwwwgg", "gggggdddggggggg", "gggggdddddggggg",
+                "ggggggddddggggg", "gggggggddgggggg", "gggggggddgggggg"],
+               [("pine", -4, -2), ("pine", 18, -10), ("pine", 40, 2), ("tree", 104, -8), ("tree", 128, 2), ("bush", 84, 24), ("flowers", 112, 52),
+                ("rock", 148, 66), ("fern", 166, 70), ("fence", 0, 84), ("fence", 16, 84), ("fence", 32, 84), ("fence", 48, 84), ("stump", 18, 112), ("flowers", 40, 124),
+                ("flowers", 172, 96), ("tree", 184, 84), ("tree", 208, 98), ("bush", 168, 126), ("rock", 62, 136)]),
+    "forest": (["fffffffffffffff", "fffffffffffffff", "ffffffgggggffff", "ffffggggggggfff", "dddddgggggggggg", "ddddddddggggggg", "ffggddddddddddd",
+                "fffgggggddddddd", "ffffggggggfffff", "fffffffffffffff"],
+               [("pine", -8, -6), ("pine", 12, -12), ("pine", 32, -4), ("pine", 56, -12), ("tree", 80, -10), ("pine", 134, -12), ("tree", 158, -8), ("pine", 184, -10),
+                ("pine", 206, -2), ("pine", 0, 22), ("bush", 66, 26), ("stump", 118, 46), ("fern", 100, 40), ("flowers", 146, 50), ("rock", 186, 42), ("tree", 214, 34),
+                ("fern", 34, 108), ("pine", -4, 108), ("pine", 18, 124), ("bush", 58, 120), ("rock", 90, 122), ("tree", 150, 124), ("pine", 178, 118), ("pine", 204, 126)]),
+    "village": (["ggggggggggggggg", "ggggggggggggggg", "gggggcccccggggg", "ggggcccccccgggg", "ddddcccccccdddd", "ddddcccccccdddd", "ggggcccccccgggg",
+                 "gggggcccccggggg", "ggggggdddgggggg", "ggggggdddgggggg"],
+                [("tree", 2, -6), ("tree", 26, 4), ("tree", 184, -2), ("tree", 208, 6), ("pot", 68, 20), ("pot", 156, 20), ("bush", 100, 4), ("bush", 120, 6),
+                 ("flowers", 48, 44), ("flowers", 184, 42), ("fence", 0, 98), ("fence", 16, 98), ("fence", 32, 98), ("fence", 48, 98), ("fence", 176, 98), ("fence", 192, 98),
+                 ("fence", 208, 98), ("fence", 224, 98), ("pot", 66, 104), ("pot", 158, 104), ("tree", 8, 112), ("stump", 52, 128), ("bush", 164, 134), ("tree", 200, 116)]),
 }
 _THEMES = {"beach": "playa beach costa coast mar sea isla", "forest": "bosque forest woodland otono autumn nieve snow nevado pantano swamp invierno winter",
            "village": "pueblo village plaza aldea town square", "meadow": "pradera meadow campo rio river lago lake field"}
@@ -128,7 +134,7 @@ def route_of(words: list[str]) -> str | None:
 
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
-    words = [word[:-1] if word not in COLOR_WORDS and word[:-1] in COLOR_WORDS else word for word in words]  # "flores rosas"
+    words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
     known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"}
     base = {"fresh": True, "palette": palette, "style": "lineless", "auto_pad": False}
@@ -143,29 +149,32 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
         rows, props = _SCENES[THEMES[min((word for word in words if word in THEMES), key=lambda word: word not in PLACES)]]
         rows, tint = _themed(rows, set(words))
         winter = any("n" in row for row in rows)
-        ops = [{"op": "terrain", "kind": "map", "tile_size": 32, "rows": rows, "seed": 1, "animate": moving}]
-        for seed, (kind, x, y, w, h) in enumerate(sorted(props, key=lambda prop: prop[2] + prop[4])):
-            prop = {"op": "scenery", "kind": kind, "x": x, "y": y, "w": w, "h": h, "seed": seed}
+        ops = [{"op": "terrain", "kind": "map", "tile_size": 16, "rows": rows, "seed": 1, "animate": moving}]
+        for seed, (kind, x, y, *box) in enumerate(sorted(props, key=lambda prop: (prop[0] != "bridge", prop[2] + PROP_KINDS[prop[0]][0][1]))):
+            if winter:  # no green crowns in a winter map: conifers and bare ground
+                kind = {"tree": "pine", "fern": "rock", "flowers": "rock"}.get(kind, kind)
+            prop = {"op": "scenery", "kind": kind, "x": x, "y": y, "seed": seed, **dict(zip("wh", box))}
             if kind == "fence":
                 prop["links"] = 10
-            if winter:  # no green crowns in a winter map: conifers and bare ground
-                prop.update({"snow": True, **({"kind": "pine"} if kind == "tree" else {"kind": "rock"} if kind in ("fern", "flowers") else {})})
+            if winter and kind != "bridge":
+                prop["snow"] = True
             if tint and kind in ("tree", "bush"):
                 prop["color"] = tint
             ops.append(prop)
-        spec, known = {"width": 384, "height": 256, **base, "ops": ops}, known | set(THEMES) | WINTER | FALL
+        spec, known = {"width": 16 * len(rows[0]), "height": 16 * len(rows), **base, "ops": ops}, known | set(THEMES) | WINTER | FALL
     elif route == "prop":
         word = next(name for name in heads(words) if name in PROPS)
-        wide, tall = SIZES.get(PROPS[word], (1, 1))
+        wide, tall = PROP_KINDS[PROPS[word]][0]
         op = {"op": "scenery", "kind": PROPS[word], "light": light, "seed": 0}
         if color:
             op["accent" if PROPS[word] in ("pot", "flowers") else "color"] = COLOR_WORDS[color]
-        if PROPS[word] == "fence":
-            op["links"] = 10
-        spec, known = {"width": round(size * wide), "height": round(size * tall), **base, "ops": [op]}, known | set(PROPS)
+        ops = [op]
+        if PROPS[word] == "fence":  # a short run says fence; one post alone does not
+            ops = [{**op, "x": 16 * k, "links": links} for k, links in enumerate((2, 10, 8))]
+        spec, known = {"width": wide if len(ops) == 1 else 16 * len(ops), "height": tall, **base, "ops": ops}, known | set(PROPS)
     else:
         found = grounds_in(words)
-        op = {"op": "terrain", "kind": "tile", "ground": found[0], "tile_size": size, "seed": 0, "animate": moving}
+        op = {"op": "terrain", "kind": "tile", "ground": found[0], "tile_size": size, "variant": int(found[0] != "planks"), "seed": 0, "animate": moving}
         if color:
             op["colors"] = {found[0]: COLOR_WORDS[color]}
         spec = {"width": size, "height": size, **base, "ops": [op]}

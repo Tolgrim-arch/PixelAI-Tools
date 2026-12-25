@@ -8,10 +8,12 @@ import pytest
 
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.cli import main
+from pixelai import scenery_art as art
+from pixelai.color import parse_color
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import CORNERS, paint_map, paint_tile
 from pixelai.runner import run_spec
-from pixelai.scenery import KINDS as PROPS
+from pixelai.scenery import KINDS as PROPS, WOOD
 from pixelai.tone_ramp import to_oklch
 from pixelai.world_request import pair_in, route_of, world_spec
 
@@ -62,10 +64,37 @@ def test_water_loops_and_dry_ground_stays():
 
 
 @pytest.mark.parametrize("kind", sorted(PROPS))
-def test_scenery_draws_inside_its_box_and_catches_snow(kind):
-    op = {"op": "scenery", "kind": kind, "w": 32, "h": 32}
-    plain, snowy = (render({**op, **extra}, 32, 32) for extra in ({}, {"snow": True}))
+def test_scenery_has_one_small_size_and_catches_snow(kind):
+    size = PROPS[kind][0]
+    plain, snowy = (render({"op": "scenery", "kind": kind, **extra}, *size) for extra in ({}, {"snow": True}))
     assert plain.getbbox() and plain.tobytes() != snowy.tobytes()
+    if kind != "bridge":
+        assert max(size) <= 32
+        with pytest.raises(ValueError, match="leave out w and h"):
+            render({"op": "scenery", "kind": kind, "w": 64, "h": 64}, 64, 64)
+
+
+def test_a_stump_is_the_trunk_of_the_same_forest():
+    """Its body is as wide as a trunk, and both use the same wood."""
+    def body(rows, y):
+        return len(rows[y].strip("."))
+    assert abs(body(art.STUMP, 5) - body(art.TRUNK, 6)) <= 1
+    wood = {parse_color(tone) for tone in WOOD}
+
+    def woods(kind):
+        w, h = PROPS[kind][0]
+        return {color for _, color in render({"op": "scenery", "kind": kind, "shadow": False}, w, h).getcolors(999)} & wood
+    assert len(woods("tree") & woods("stump") & woods("fence")) >= 3
+
+
+@pytest.mark.parametrize("n", [16, 32])
+def test_foam_and_wet_sand_stay_on_the_shore(n):
+    """Small cells once saturated the distance to the shore, and wet sand appeared far inland."""
+    rows = [["sand"] * 6 for _ in range(6 * 32 // n)] + [["sea"] * 6 for _ in range(3)]
+    pixels, w, _ = paint_map(rows, n)
+    wet = tones_of("sand")["dark"]
+    dry = pixels[: w * (len(rows) - 3) * n - 14 * w]
+    assert dry.count(wet) == 0 and wet in pixels
 
 
 @pytest.mark.parametrize("kind", sorted(BACKDROPS))
@@ -81,7 +110,7 @@ ROUTES = {
     "camino de piedra": "floor", "suelo de madera": "floor", "lava": "floor", "suelo de bosque": "floor",
     "bosque nevado": "scene", "snowy village": "scene", "bosque de pinos": "scene", "escena de playa": "scene",
     "battle background blue swirl": "backdrop", "fondo de combate": "backdrop",
-    "valla de madera": "prop", "maceta con flores rosas": "prop", "pine": "prop",
+    "valla de madera": "prop", "puente de madera": "prop", "maceta con flores rosas": "prop", "pine": "prop",
     "ice sword": None, "stone golem": None, "golem de piedra": None, "village elder": None, "forest spirit": None, "beach ball": None,
     "espada de hielo": None, "caballero con capa roja": None,
 }
@@ -95,8 +124,8 @@ def test_simple_requests_reach_the_right_generator(text):
 def test_requests_keep_season_color_and_pair():
     ops = world_spec("scene", ["bosque", "nevado"], 32)[0]["ops"]
     assert any("n" in row for row in ops[0]["rows"]) and all(op["snow"] for op in ops[1:])
-    spec, missed = world_spec("prop", "maceta con flores rosas".split(), 32)
-    assert "accent" in spec["ops"][0] and "rosa" not in missed
+    spec, missed = world_spec("prop", "maceta con flores azules".split(), 32)
+    assert "accent" in spec["ops"][0] and missed == ["con"]
     assert pair_in("tileset de playa".split()) == ("sand", "sea")
 
 

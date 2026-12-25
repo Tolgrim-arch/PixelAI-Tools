@@ -4,11 +4,14 @@
 
 - Grass redrawn for 16px cells. Terrain turf (grass, forest, autumn) is made of small tufts in close tones, its patches thin out tuft by tuft instead of ending in blobs, and its front edge hangs in blades over paths and water. Snow has smooth soft drifts. The base tile is no longer bare.
 - `pixelai new "hierba"` returns that same turf. The `greenery` weave tile has closer tones, and tufts have fewer, broader blades that read at 16px.
+- Map props are redrawn pixel by pixel at 16x16 (trees 32x32) with one shared wood: new trunks, a stump as wide as a trunk, slimmer fences, flower pots, rocks and a `bridge` made of boards. `scenery` no longer takes `w` and `h`, except for `bridge`.
+- Scenes and tilesets use 16x16 cells, 32x32 at most. Sand has wind ripples and shells; foam and wet sand keep their width on small cells.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.
 - `pixelai check` on large or long animated scenes builds a smaller review sheet instead of failing with "Preview too large".
 - `pixelai ui "sentence"`: a matching interface set (panels, buttons with five states, bars, liquid orbs, hearts, slots, tabs, banner, cursor) with editable `kit.json`, atlas, slice margins and a preview screen. `pixelai new` sends interface requests there; "barra de vida" no longer returns a heart.
+- Interface polish: engraved line inside panels, stars behind arcane panels, studs and a selection arrow on buttons, stitched banners, `"on": "panel"` text and `stars` pattern. Orbs in a kit are 32px.
 - `ui_part` op with four styles (metal, arcane, cozy, retro), nine frame materials and mixed-case lettering with Spanish accents. `docs/interfaces.md` explains the technique. `ui_rig` is unchanged.
 - `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
 - A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.
