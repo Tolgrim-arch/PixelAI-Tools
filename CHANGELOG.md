@@ -9,6 +9,7 @@
 - `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
 - `critique` judges 16x16 sprites, with a limit of tones for that size.
 - Characters, creatures and enemies are now 16x16 by default and 32x32 at most: the 64x64 versions looked deformed and plastic. New `pixel_figure` op (rows of letters with automatic shading ramps, outline, silhouette style and idle) and all 15 recipes redrawn by hand at 16x16 and at 32x32. `cel_parts` uses 32x32 coordinates and refuses bigger canvases.
+- `critique` reports `dark_mass`: a sprite whose parts are nearly all dark and grayish, so they melt together. Silhouettes (`style: ink`) are exempt. The moth was redrawn with light wings.
 - `face` portraits are 32x32, with eyes, mouths and marks redrawn for that grid. Bigger `face` and `cel_parts` specs now fail with a message that says what to use.
 - `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
 - At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.

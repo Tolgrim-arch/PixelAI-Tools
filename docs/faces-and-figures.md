@@ -54,6 +54,8 @@ stamp in the same file. Never redraw the head for an emotion.
 - **Eyes are 1x2 pixels at 16x16** and 2x2 or 2x3 at 32x32, with free pixels between them and any dark line.
 - **Three tones per material**: base, one crisp shadow plane at the lower right,
   a thin lit edge at the upper left. No gradients, no dithering.
+- **Only one dark material.** Two dark grayish parts that touch melt into one blob at 16x16: make the bigger one lighter
+  or more colorful and put pale pixels at the seam. `check` reports it as `dark_mass`.
 - **One accent.** Glowing eyes, a gem or a scarf. Everything else stays quieter.
 - **Black enemies** use four near-black tones. The lit edge separates overlapping
   parts and only `glow` parts and `burn` eyes keep color. Put them on a lit or saturated background.
@@ -75,7 +77,7 @@ optional `follow` (colors that darken with the main one).
 
 ## Limits
 
-- `check` reports only noise and light direction for figures: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
+- `check` reports only noise, light direction and `dark_mass` for figures: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
 - `face` draws human-like heads. Animal heads need a figure.
 - Figure recipes face front. For walking in four directions use `char_rig`.
 - Study references for technique only. Do not copy a character from one or commit the image.

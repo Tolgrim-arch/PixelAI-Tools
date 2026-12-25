@@ -189,7 +189,9 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     if found:
         # Item limits ask for many tones and small planes; few-color figures and scenery are flat on purpose.
         flat = any(op.get("op") in ("cel_parts", "pixel_figure", "scenery") for op in spec.get("ops", []))
-        found["issues"] = [one for one in found["issues"] if not flat or one["measure"] in ("lone_pixels", "light_offset")]
+        black = any(op.get("style") == "ink" for op in spec.get("ops", []))  # a silhouette is dark on purpose
+        found["issues"] = [one for one in found["issues"] if not (black and one["measure"] == "dark_mass")
+                           and (not flat or one["measure"] in ("lone_pixels", "light_offset", "dark_mass"))]
         result["critique"] = found["issues"]
     scale = ([{"measure": "sprite_size", "problem": large, "fix": "Shrink the big props and set the ground to 16px tiles."}] if large else []) + scene_issues(spec)
     if scale:
