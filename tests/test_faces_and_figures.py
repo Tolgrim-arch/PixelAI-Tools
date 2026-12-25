@@ -175,3 +175,21 @@ def test_expression_set_command(tmp_path, capsys):
 def test_flat_figures_are_not_told_to_add_icon_detail(tmp_path, capsys):
     code, result = run(capsys, "new", "shadow slime", "-o", str(tmp_path / "x"))
     assert code == 0 and {one["measure"] for one in result["check"]["critique"]} <= {"lone_pixels", "light_offset"}
+
+
+def test_dark_parts_that_melt_together_are_reported_but_silhouettes_are_not(tmp_path):
+    from pixelai.sprite_cli import check_sprite
+
+    # The first 16x16 moth: wings, fur and body in three close grayish darks.
+    rows = ["....a....a....", ".www.a..a.www.", "wwwwwffffwwwww", "wowwGGffGGwwow", "wwwwGKffKGwwww", "wwwwwffffwwwww",
+            ".wwwvaaaavwww.", "..wvvffffvvw..", ".wwwvaffavwww.", ".wow.ffff.wow.", ".www..ff..www.", "..w...cc...w.."]
+    op = {"op": "pixel_figure", "rows": rows, "colors": {"fur": "#4c3f4f", "wing": "#6d5566", "spot": "#c89a5a", "glow": "#ff4468", "claw": "#2b2230"},
+          "map": {"a": "wing+1", "w": "wing", "v": "wing-1", "o": "spot", "f": "fur", "G": "glow", "K": "#1a0a14", "c": "claw"}}
+
+    def found(op):
+        (tmp_path / "spec.json").write_text(json.dumps({"width": 16, "height": 16, "style": "lineless", "ops": [op]}))
+        return {one["measure"] for one in check_sprite(tmp_path / "spec.json")["critique"]}
+
+    assert "dark_mass" in found(op)
+    assert "dark_mass" not in found({**op, "style": "ink"})
+    assert "dark_mass" not in found(figure_spec("moth", [])[0]["ops"][0])

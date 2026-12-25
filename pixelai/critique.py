@@ -21,6 +21,7 @@ LIMITS = {"value_range": (0.33, 0.55), "tones": (9, 21), "largest_area": (0.30, 
           "fill": (0.80, 0.94)}
 SMALL_TONES = 16  # these three were chosen by eye on our own 16px recipes: those beyond them were the muddy ones
 SMALL_VALUES = 0.24
+GLOOM = 0.77  # share of dark, nearly gray pixels; by eye on our own sprites, where wings, fur and body melted together above it
 SMALL_LONE = 0.30  # single pixels with no diagonal neighbor of their tone
 
 
@@ -91,6 +92,7 @@ def measure(canvas: Canvas):
     dim = [key for key, color in inside.items() if light[color] <= _at(values, 0.15)]
     (bx, by), (sx, sy) = _center(bright), _center(dim)
     biggest = areas[0]
+    gloomy = {key: color for key, color in inside.items() if to_oklch(color)[0] < 0.55 and to_oklch(color)[1] < 0.06}
     return {
         "value_range": round(high - low, 2),
         "tones": len(set(tones.values())),
@@ -102,6 +104,8 @@ def measure(canvas: Canvas):
         "light_offset": [round((bx - sx) / (right - left + 1), 2), round((by - sy) / (bottom - top + 1), 2)],
         "_specks": sum(not any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
                        for (x, y), tone in tones.items()) / len(inside),
+        "dark_mass": round(len(gloomy) / len(inside), 2),
+        "_dark": ["#%02x%02x%02x" % color[:3] for color, _ in Counter(gloomy.values()).most_common(3)],
         "_flat": {"color": "#%02x%02x%02x" % tones[biggest[0]][:3], "pixels": len(biggest),
                   "box": [min(x for x, _ in biggest), min(y for _, y in biggest),
                           max(x for x, _ in biggest), max(y for _, y in biggest)]},
@@ -113,7 +117,7 @@ def critique(canvas: Canvas):
     found = measure(canvas)
     if found is None:
         return None
-    flat, specks = found.pop("_flat"), found.pop("_specks")
+    flat, specks, dark = found.pop("_flat"), found.pop("_specks"), found.pop("_dark")
     issues = []
 
     def report(name, problem, fix, limit=None):
@@ -129,6 +133,11 @@ def critique(canvas: Canvas):
         report("value_range", "Lights and shadows are too close: the sprite looks washed out and flat.",
                "Give each plane its own value: a light top, a mid front and a dark side (shape prism does it), or use "
                "finish gloss or metal. Push the darkest part with a tone -2 mark where parts overlap.", narrow)
+    if found["dark_mass"] > GLOOM:
+        issues.append({"measure": "dark_mass", "value": found["dark_mass"], "limit": GLOOM,
+                       "problem": f"Nearly everything is dark and grayish ({', '.join(dark)}): neighboring parts melt into one blob.",
+                       "fix": "Keep one material dark. Make the largest other part clearly lighter or more colorful, and put pale pixels where "
+                              "two parts meet (a ruff, a belly, a rim). Adding tones between the dark ones makes it worse."})
     if found["largest_area"] > LIMITS["largest_area"][0] and not small:
         report("largest_area", f"{flat['pixels']} connected pixels of {flat['color']} inside box {flat['box']} have no "
                "drawing in them: this is what reads as plastic.",
