@@ -6,6 +6,7 @@ from copy import deepcopy
 from functools import lru_cache
 import hashlib
 import json
+import re
 
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
@@ -20,7 +21,7 @@ SPECIES = set("fox zorro zorra cat gato gata rabbit conejo bear oso frog rana mo
               "cow vaca pig cerdo sheep oveja chicken gallina duck pato turtle tortuga snake serpiente spider arana crab cangrejo fish pez "
               "shark tiburon monkey mono owl buho lizard lagarto deer ciervo robot elephant elefante panda goblin orc orco troll".split())
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
-FIGURE_SIZES, FACE_SIZES = (48, 64, 96, 128), (48, 64, 96)
+FIGURE_SIZES, FACE_SIZES = (16, 32), (32,)  # bigger canvases invite detail that reads as plastic
 
 HAIR_COLORS = {"white": "#dfe0ec", "black": "#3d3752", "red": "#c9403c", "green": "#4a9a62", "blue": "#3f7fc0", "yellow": "#e8c468",
                "orange": "#e0803f", "purple": "#7a4fc0", "pink": "#ee7fae", "brown": "#7a4a30", "gray": "#9aa0ae", "cyan": "#4fb6c4"}
@@ -197,12 +198,13 @@ def face_op(words):
             [w for i, w in enumerate(words) if i not in used and w not in skip])
 
 
-def face_spec(words, size=64):
+def face_spec(words, size=32):
     op, ignored = face_op(words)
     return {"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]}, ignored
 
 
-def figure_spec(name, words, size=64, *, style=None):
+def figure_spec(name, words, size=16, *, style=None):
+    """At 16 the figure is rows of hand-placed pixels; at 32 it is drawn from parts. One is never a scaled copy of the other."""
     recipe = figures()[name]
     known = set(recipe["aliases"]) | FIGURE_WORDS | INK_WORDS | _FILLER
     if style is None:
@@ -214,7 +216,12 @@ def figure_spec(name, words, size=64, *, style=None):
         for name in recipe.get("follow", ()):  # parts that are a darker version of the main color
             recipe["colors"][name] = "#%02x%02x%02x" % darker[:3]
         known.add(tint)
-    op = {"op": "cel_parts", "size": size, "style": style, "idle": False, "colors": recipe["colors"],
-          **{key: recipe[key] for key in ("shadow", "line") if key in recipe}, "parts": recipe["parts"]}
+    look = {"style": style, "idle": False, "colors": recipe["colors"], **({"line": recipe["line"]} if "line" in recipe else {})}
+    if size == 16:
+        used = {re.sub("[+-][12]$", "", value) for value in recipe["tiny"]["map"].values()}
+        look["colors"] = {name: value for name, value in recipe["colors"].items() if name in used}
+        op = {"op": "pixel_figure", **look, **recipe["tiny"]}
+    else:
+        op = {"op": "cel_parts", "size": size, **look, "parts": recipe["parts"]}
     return ({"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])

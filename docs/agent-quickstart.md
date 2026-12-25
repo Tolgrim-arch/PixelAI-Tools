@@ -13,8 +13,8 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `route` | Meaning | What you do |
 | --- | --- | --- |
 | `item` | An editable inventory-item recipe matches, already rendered. | Open `check.review`. Edit `ops[0].colors` and `ops[0].parts` (`pixelai guide --op shaded_parts`). |
-| `portrait` | A face or bust, already rendered. | Open `check.review`. Edit traits (`pixelai guide --op face`), then `pixelai expressions SPEC` for the set. |
-| `figure` | A character, creature or enemy recipe, already rendered. | Open `check.review`. Edit colors, `style`, `idle` or parts (`pixelai guide --op cel_parts`). |
+| `portrait` | A 32x32 face, already rendered. | Open `check.review`. Edit traits (`pixelai guide --op face`), then `pixelai expressions SPEC` for the set. |
+| `figure` | A character, creature or enemy recipe at 16x16 (`--size 32` is the maximum), already rendered. | Open `check.review`. Edit colors, `style`, `idle`, and `rows` at 16 or `parts` at 32 (`pixelai guide --op pixel_figure` or `cel_parts`). |
 | `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
 | `tileset` | Two grounds with every border tile, for Tiled and Godot. | Open `files.preview`. Another `--seed` or `--color` ([terrain](terrain.md)). |
 | `scene` | A painted map with trees, rocks and fences ("bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops. |

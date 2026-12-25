@@ -53,7 +53,7 @@ image looks worth selling. The PixelBot craft section below applies to hand-plac
 - **Aesthetic Standard (Mandatory):**
   - **Default (`style: "ext_outline"`):** **Lineless Interior + External Outline Only**. Internal surfaces must use pure color planes, specular bevels (`bevel: true`), eave/ground shadows, and recessed depth (`recessed: true`) with **zero internal dark outlines**, wrapped in a 1px external silhouette outline.
   - **Optional (`style: "lineless"` / `--lineless`):** **Pure Lineless** (zero internal or external outlines), used when requested by the user.
-  - **Faces and figures (`face`, `cel_parts`):** these ops draw their own ink: a very dark tint of the material it borders, never flat black. See [faces and figures](docs/faces-and-figures.md).
+  - **Faces and figures (`face`, `pixel_figure`, `cel_parts`):** 16x16 characters by default, 32x32 at most, each size drawn on its own grid. These ops draw their own ink: a very dark tint of the material it borders, never flat black. See [faces and figures](docs/faces-and-figures.md).
   - **Forbidden elsewhere:** Internal + external dark outlines are permanently discarded for aesthetic reasons.
 
 ## Architecture & Engineering Standards

@@ -42,15 +42,14 @@ def _stroke(sketch, points, color, frame="body", owner="cloth", only=None):
             sketch.put(key, color, owner)
 
 
-def draw_outfit(sketch, op, color, skin, height, collar=False):
+def draw_outfit(sketch, op, color, skin, collar=False):
     from pixelai.face import hair_ramp
 
     kind = op["outfit"]
     ramp = hair_ramp(color("cloth", "#4f6f9a"))
     trim = hair_ramp(color("trim", "#e8dcc0"))
-    low = height - sketch.origin[1] + 2
-    waist = 14 + max(0, low - 52) * .25
-    body = [(-8, 21.5), (8, 21.5), (15, 24), (20, 27), (19, 40), (15.5, 52), (waist + 2, low), (-waist - 2, low), (-15.5, 52), (-19, 40), (-20, 27), (-15, 24)]
+    low = 44  # past the lower edge of the canvas
+    body = [(-8, 21.5), (8, 21.5), (15, 24), (20, 27), (19, low), (-19, low), (-20, 27), (-15, 24)]
     if not collar:
         if kind == "bare":
             _plane(sketch, body, skin + (skin[4],), "skin")
@@ -58,19 +57,9 @@ def draw_outfit(sketch, op, color, skin, height, collar=False):
             _stroke(sketch, ((3, 27.5), (9, 26)), skin[2], owner="skin")
             return skin
         for side in (-1, 1):  # arms hang behind the torso, clear of the waist
-            arm = ((side * 13, 23.5), (side * 20, 26), (side * 24, 31), (side * 26, 41), (side * 27.5, max(low, 54)), (side * 19, max(low, 54)), (side * 17, 36))
+            arm = ((side * 13, 23.5), (side * 20, 26), (side * 24, 31), (side * 26, low), (side * 17, low))
             _plane(sketch, arm, ramp, shade=.75 if side < 0 else .35)
-        torso = _plane(sketch, body, ramp)
-        for side in (-1, 1):
-            _stroke(sketch, ((side * 11, 27), (side * 14, 31)), ramp[2])
-            if low > 48:  # cloth pulls toward the waist
-                _stroke(sketch, ((side * 13, 46), (side * 7, 49)), ramp[2 if side < 0 else 1])
-        if low > 54:
-            belt = hair_ramp(color("belt", "#6a4a3a"))
-            for x, y in torso:
-                row = y - math.floor(sketch.origin[1] + 51)
-                if 0 <= row < 3:
-                    sketch.put((x, y), belt[(4, 3, 2)[row] if x < sketch.origin[0] + 6 else 2], "cloth")
+        _plane(sketch, body, ramp)
         return ramp
     if kind == "shirt":
         _plane(sketch, ((-6, 20.5), (6.5, 20.5), (1, 30), (-1, 30)), skin + (skin[4],), "skin", line=False, light=False)
@@ -125,6 +114,7 @@ def draw_gear(sketch, op, stage, color, hair, skin, ink):
     accent = hair_ramp(color("accent", "#c8384a"))
     trim = hair_ramp(color("trim", "#e8dcc0"))
     bone = hair_ramp(color("horn_color", "#c9b79a"))
+    turn = {"left": -1.6, "right": 1.6, "front": 0}[op["facing"]]
 
     def has(name, at):
         return name in gear and stage == at
@@ -196,7 +186,6 @@ def draw_gear(sketch, op, stage, color, hair, skin, ink):
                 for dy in (4, 5, 6, 7, 8, 9):
                     dots([(side * (7 + dx) - (1.4 if op["facing"] == "left" else 0), dy)], accent[3])
     if has("beard", "face"):
-        turn = {"left": -1.6, "right": 1.6, "front": 0}[op["facing"]]
         mask = polygon_mask([sketch.head(p) for p in ((-14.5, 2), (-11.5, 6), (-7, 8.4), (turn, 8), (7, 8.4), (11.5, 6), (14.5, 2), (14, 10), (9.5, 17), (4 + turn, 22), (turn, 24.5), (-4 + turn, 22), (-9.5, 17), (-14, 10))])
         sketch.border(mask, hair[0])
         for x, y in mask:
@@ -206,29 +195,29 @@ def draw_gear(sketch, op, stage, color, hair, skin, ink):
         for x, y in polygon_mask([sketch.head(p) for p in ((-5 + turn, 9.6), (5 + turn, 9.6), (3.5 + turn, 13), (-3.5 + turn, 13))]):
             sketch.put((x, y), skin[2], "skin")
     if has("mustache", "top"):
-        turn = {"left": -1.6, "right": 1.6, "front": 0}[op["facing"]]
-        for side in (-1, 1):
-            _plane(sketch, ((turn, 7), (turn + side * 4, 7), (turn + side * 8, 10.5), (turn + side * 4, 10), (turn, 9.5)), hair, "beard", "head", line=False)
+        cx, cy = (math.floor(v) for v in sketch.head((turn, 8.2)))
+        for r, row in enumerate((".hhh.hhh.", "hh..h..hh")):
+            for c, char in enumerate(row):
+                if char == "h":
+                    sketch.put((cx - 4 + c, cy + r), hair[2 + (c < 4)], "beard")
     if has("scar", "face"):
         side = 1 if op["facing"] != "right" else -1
         dots([(side * 9, 4), (side * 8.4, 5), (side * 8, 6), (side * 7.4, 7), (side * 7, 8), (side * 9.4, 6.4), (side * 6.6, 6)], _mix(skin[1], (168, 44, 58, 255), .7))
     if has("wrinkles", "face"):
         for side in (-1, 1):
-            dots([(side * 5, 7.4), (side * 6, 8.4), (side * 6.6, 9.6), (side * 6.8, 10.8), (side * 6, 5), (side * 7.2, 5.8), (side * 8.4, 6)], skin[2])
-        dots([(x, -10.5) for x in range(-5, 6)], skin[2])
-    if has("glasses", "top"):
-        turn = {"left": -1.6, "right": 1.6, "front": 0}[op["facing"]]
+            dots([(side * 6.5, 6.4), (side * 8.2, 6.8), (side * 6.2, 10)], skin[2])
+    if has("glasses", "top"):  # one rounded frame per eye on whole pixels: a tilted thin line would break up
         rim = color("glasses_color", "#3a3350")
-        for side in (-1, 1):
-            cx = side * 8.2 + turn * .9
-            box = [(cx - 6, -4), (cx + 6, -4), (cx + 6, 4.5), (cx + 4, 6), (cx - 4, 6), (cx - 6, 4.5), (cx - 6, -4)]
-            for key in _line([sketch.head(p) for p in box]):
-                sketch.put(key, rim, "gear")
-            gx, gy = (math.floor(v) for v in sketch.head((cx + 3.5, -2)))
-            for d in range(3):
-                sketch.put((gx - d + 1, gy + d), (255, 255, 255, 255), "gear")
-        for key in _line([sketch.head((turn * .9 - 2.4, 0)), sketch.head((turn * .9 + 2.4, 0))]):
-            sketch.put(key, rim, "gear")
+        centers = [tuple(math.floor(v) for v in sketch.head((side * 8.2 + turn * .9, 0))) for side in (-1, 1)]
+        for cx, cy in centers:
+            for d in range(-2, 3):
+                sketch.put((cx + d, cy - 3), rim, "gear")
+                sketch.put((cx + d, cy + 3), rim, "gear")
+                sketch.put((cx - 3, cy + d), rim, "gear")
+                sketch.put((cx + 3, cy + d), rim, "gear")
+            sketch.put((cx + 2, cy - 2), (255, 255, 255, 255), "gear")
+        for bridge in range(centers[0][0] + 4, centers[1][0] - 3):
+            sketch.put((bridge, centers[1][1] - 1), rim, "gear")
     if has("eyepatch", "top"):
         side = 1 if op["facing"] == "left" else -1
         cx = side * 8.2 + (-1.4 if op["facing"] == "left" else 1.4)

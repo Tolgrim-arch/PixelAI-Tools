@@ -9,7 +9,7 @@ from pixelai.face_parts import BROWS, EXPRESSIONS, EYES, IRISES, MARKS, MOUTHS
 from pixelai.runner import run_frames
 
 
-def pixels(op, size=64, **spec):
+def pixels(op, size=32, **spec):
     return run_frames({"width": size, "height": size, "style": "lineless", "ops": [op], **spec})[0]
 
 
@@ -31,21 +31,28 @@ def test_expression_tables_only_name_things_that_exist():
 
 
 def test_expressions_differ_and_leave_the_character_alone():
-    base = pixels({"op": "face", "expression": "neutral"}, 48)[0].pixels
+    base = pixels({"op": "face", "expression": "neutral"})[0].pixels
     seen = {tuple(base)}
     for name in EXPRESSIONS:
-        frame = pixels({"op": "face", "expression": name}, 48)[0].pixels
+        frame = pixels({"op": "face", "expression": name})[0].pixels
         seen.add(tuple(frame))
         changed = sum(a != b for a, b in zip(base, frame))
-        assert changed < 48 * 48 * 0.2, name
+        assert changed < 32 * 32 * 0.2, name
     assert len(seen) == len(EXPRESSIONS)
 
 
-def test_canvas_crops_the_bust_without_rescaling_the_features():
-    def whites(size):
-        return sum(p == (255, 255, 255, 255) for p in pixels({"op": "face", "facing": "front", "hair": "#7a4a30"}, size)[0].pixels)
+@pytest.mark.parametrize("op", [
+    {"op": "face"}, {"op": "face", "width": 48, "height": 48}, figure_spec("slime", [], 32)[0]["ops"][0] | {"size": 64},
+    {"op": "pixel_figure", "map": {"a": "red"}, "rows": ["a" * 40]}])
+def test_nothing_in_this_family_can_be_larger_than_32(op):
+    with pytest.raises(ValueError, match="32x32"):
+        pixels(op, 64)
 
-    assert whites(48) == whites(64) == whites(96) > 0
+
+def test_a_portrait_can_sit_in_a_bigger_scene():
+    alone = pixels({"op": "face"})[0]
+    scene = pixels({"op": "face", "x": 20, "y": 10, "width": 32, "height": 32}, 64)[0]
+    assert [scene.pixels[(y + 10) * 64 + x + 20] for y in range(32) for x in range(32)] == alone.pixels
 
 
 @pytest.mark.parametrize("request_text, expected", [
@@ -67,7 +74,7 @@ def test_unknown_words_are_reported_and_unknown_traits_fail():
 
 @pytest.mark.parametrize("name", sorted(figures()))
 def test_recipes_draw_in_both_styles_and_fit_the_canvas(name):
-    for size in (48, 64):
+    for size in (16, 32):
         for style in ("cel", "ink"):
             frame = run_frames(figure_spec(name, [], size, style=style)[0])[0][0]
             solid = [i for i, p in enumerate(frame.pixels) if p[3]]
@@ -76,11 +83,11 @@ def test_recipes_draw_in_both_styles_and_fit_the_canvas(name):
             if style == "ink":  # near-black body, lit eyes or gem
                 bright = [p for p in (frame.pixels[i] for i in solid) if max(p[:3]) - min(p[:3]) > 90]
                 dark = [p for p in (frame.pixels[i] for i in solid) if max(p[:3]) < 90]
-                assert 0 < len(bright) < len(solid) * .15 and len(dark) > len(solid) * .5
+                assert 0 < len(bright) < len(solid) * .2 and len(dark) > len(solid) * .5
 
 
 def test_idle_loops_and_parts_are_checked():
-    spec, _ = figure_spec("moth", [], 64)
+    spec, _ = figure_spec("moth", [], 32)
     spec["ops"][0]["idle"] = True
     frames = run_frames(spec)[0]
     assert len(frames) == 4 and frames[1].pixels != frames[3].pixels
@@ -88,8 +95,27 @@ def test_idle_loops_and_parts_are_checked():
         pixels({"op": "cel_parts", "parts": [{"shape": "ellipse", "cx": 9, "cy": 9, "rx": 4, "color": "red", "colour": "red"}]})
 
 
+@pytest.mark.parametrize("name", sorted(figures()))
+def test_tiny_figures_leave_room_for_the_outline_and_stay_on_the_ground(name):
+    spec, _ = figure_spec(name, [], 16)
+    op = spec["ops"][0]
+    assert op["op"] == "pixel_figure" and len(op["rows"]) <= 14 and len(op["rows"][0]) <= 14
+    op["idle"] = True
+    frames = run_frames(spec)[0]
+    assert len(frames) == 4 and frames[0].pixels != frames[2].pixels
+    if op.get("idle_kind") != "hover":
+        assert frames[0].pixels[-32:] == frames[2].pixels[-32:]  # the feet do not slide
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"rows": ["aa", "a"]}, "row 1 has 1"), ({"rows": ["ab"]}, "'b'"), ({"idle_kind": "spin"}, "breathe"), ({"style": "neon"}, "cel")])
+def test_pixel_figure_mistakes_are_explained(change, message):
+    with pytest.raises(ValueError, match=message):
+        pixels({"op": "pixel_figure", "map": {"a": "red"}, "rows": ["aa", "aa"], **change}, 16)
+
+
 def test_recolor_follows_related_colors():
-    colors = figure_spec("slime", ["red", "slime"])[0]["ops"][0]["colors"]
+    colors = figure_spec("slime", ["red", "slime"], 32)[0]["ops"][0]["colors"]
     red, green, _ = (int(colors["core"][i:i + 2], 16) for i in (1, 3, 5))
     assert red > green
 
@@ -105,21 +131,37 @@ def test_new_routes_characters(tmp_path, capsys, text, route, style):
         assert json.loads((tmp_path / "x/spec.json").read_text())["ops"][0]["style"] == style
 
 
-def test_size_that_does_not_fit_is_explained(tmp_path, capsys):
-    code, result = run(capsys, "new", "slime", "-o", str(tmp_path / "x"), "--size", "16", "--json")
-    assert code != 0 and "48" in json.dumps(result)
+@pytest.mark.parametrize("text, size, says", [("slime enemy", "64", "16"), ("retrato de maga", "64", "32x32"), ("retrato de maga", "16", "32x32")])
+def test_size_that_does_not_fit_is_explained(tmp_path, capsys, text, size, says):
+    code, result = run(capsys, "new", text, "-o", str(tmp_path / "x"), "--size", size, "--json")
+    assert code != 0 and says in json.dumps(result)
+
+
+def test_creature_without_recipe_starts_as_a_small_figure(tmp_path, capsys):
+    for size, op in (("16", "pixel_figure"), ("32", "cel_parts")):
+        code, result = run(capsys, "new", "zorro mago", "-o", str(tmp_path / size), "--size", size)
+        assert code == 0 and result["route"] == "draw" and op in result["next"]
+        assert run(capsys, "check", str(tmp_path / size / "spec.json"))[0] == 0
+    assert run(capsys, "new", "zorro mago", "-o", str(tmp_path / "x"), "--size", "64", "--json")[0] != 0
+
+
+def test_characters_start_at_16_and_portraits_at_32(tmp_path, capsys):
+    for text, size, op in (("bruja", 16, "pixel_figure"), ("retrato de bruja", 32, "face")):
+        assert run(capsys, "new", text, "-o", str(tmp_path / op))[0] == 0
+        spec = json.loads((tmp_path / op / "spec.json").read_text())
+        assert (spec["width"], spec["ops"][0]["op"]) == (size, op)
 
 
 def test_expression_set_command(tmp_path, capsys):
     spec = tmp_path / "spec.json"
-    spec.write_text(json.dumps(face_spec(["maga"], 48)[0]))
+    spec.write_text(json.dumps(face_spec(["maga"])[0]))
     code, result = run(capsys, "expressions", str(spec), "--only", "smile,angry,sad", "--variant", "night:hair=#3d3752")
     assert code == 0 and [sheet["variant"] for sheet in result["sheets"]] == ["base", "night"]
     folder = tmp_path / "expressions"
-    assert Image.open(folder / "sheet.png").size == (144, 48)
+    assert Image.open(folder / "sheet.png").size == (96, 32)
     assert (folder / "smile.png").is_file() and (folder / "night/smile.png").is_file()
     cells = json.loads((folder / "expressions.json").read_text())["sheets"][0]["cells"]
-    assert cells["angry"] == [48, 0, 48, 48]
+    assert cells["angry"] == [32, 0, 32, 32]
     code, result = run(capsys, "expressions", str(spec), "--variant", "x:hairs=#fff", "--json")
     assert code != 0 and "hairs" in json.dumps(result)
 

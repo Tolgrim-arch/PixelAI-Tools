@@ -7,6 +7,7 @@ it borders, and eyes and mouths are hand-placed stamps painted above the hair.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 import math
 
@@ -16,6 +17,7 @@ from pixelai.face_hair import CROWN, FRINGES, LENGTHS, back, fringe, sides, trac
 from pixelai.face_parts import BROWS, EXPRESSIONS, EYE_ROW, EYES, IRISES, MARKS, MOUTHS, SHUT
 from pixelai.tone_ramp import _from_oklch, to_oklch
 
+SCALE = 0.62  # head units to pixels: the head frame is authored larger than the 32px canvas it lands on
 HEADS = {
     # half outlines from temple to chin, facing the viewer
     "soft": ((14, -8), (14, 2), (12.6, 7), (8.8, 12), (5, 15.4), (2.2, 16.8)),
@@ -23,7 +25,8 @@ HEADS = {
     "square": ((14, -8), (14, 5), (12.8, 11), (8.5, 15.8), (4.6, 17.8), (2, 18)),
     "round": ((14.4, -8), (14.8, 3), (13.4, 9), (9.4, 13.4), (4.6, 15.8), (1.2, 16.2)),
 }
-TALL_GEAR = {"witch_hat": 10, "horns": 4, "cat_ears": 3, "crown": 3, "halo": 2}  # room above the hair, from 64px up
+LIMIT = 32
+TALL_GEAR = {"witch_hat": 6, "horns": 5, "cat_ears": 4, "crown": 4, "halo": 3, "hood": 4, "ribbon": 2}  # pixels the head moves down to make room
 MARK_COLORS = {"B": "#ffffff", "b": "#bfe3f7", "d": "#6fa9d8", "R": "#d8344f", "r": "#f08a86", "W": "#ffffff", "k": "#5b6c93", "y": "#ffe27a"}
 
 
@@ -88,18 +91,18 @@ class Sketch:
     def head(self, point):
         """Head frame to canvas."""
         cos, sin = self.turn
-        x, y = point
+        x, y = point[0] * SCALE, point[1] * SCALE
         return self.origin[0] + x * cos - y * sin, self.origin[1] + x * sin + y * cos
 
     def level(self, x, y):
         """Canvas pixel to head frame."""
         cos, sin = self.turn
         px, py = x + 0.5 - self.origin[0], y + 0.5 - self.origin[1]
-        return px * cos + py * sin, py * cos - px * sin
+        return (px * cos + py * sin) / SCALE, (py * cos - px * sin) / SCALE
 
     def body(self, point):
         """Shoulders do not tilt with the head."""
-        return self.origin[0] + point[0], self.origin[1] + point[1]
+        return self.origin[0] + point[0] * SCALE, self.origin[1] + point[1] * SCALE
 
     def put(self, key, color, owner):
         self.pixels[key], self.owner[key] = color, owner
@@ -115,12 +118,12 @@ class Sketch:
 def _hair(sketch, locks, ramp, owner="hair"):
     """Paint locks back to front; each one is lit from the upper left and closed by one dark edge."""
     for number, lock in enumerate(locks):
-        pixels = trace(lock, sketch.head)
+        pixels = trace(replace(lock, width=lock.width * SCALE), sketch.head)
         for (x, y), (t, v) in pixels.items():
             hx, hy = sketch.level(x, y)
             tone = 3 if v < 0.42 else 2
             if (x + 1, y) not in pixels and lock.width > 5:
-                tone = 2 if t < 0.2 else 1
+                tone = 2
             reach = math.hypot(hx - CROWN[0], (hy - CROWN[1]) * 1.15)
             wobble = (number * 7 % 5) * 0.55 + (x * 7 % 5) * 0.62
             if not lock.dark and tone == 3:
@@ -142,7 +145,7 @@ def _skin(sketch, op, ramp, turn):
     face = polygon_mask([sketch.head(p) for p in outline])
     neck = polygon_mask([sketch.body(p) for p in ((-5, 8), (5.5, 8), (5.5, 21), (8, 25), (-7.5, 25), (-5, 21))])
     for key in neck:
-        sketch.put(key, ramp[1] if key[1] < sketch.origin[1] + 20.5 else ramp[2], "skin")
+        sketch.put(key, ramp[1] if key[1] < sketch.origin[1] + 20.5 * SCALE else ramp[2], "skin")
     sketch.border(face, ramp[0])
     for x, y in face:
         hx, hy = sketch.level(x, y)
@@ -165,7 +168,7 @@ def _cast(sketch, face, ramp):
 def _eye(sketch, center, outer, shape, colors, iris, gaze):
     """``outer`` is 1 when the outer corner is on the right."""
     rows = EYES[shape]
-    x0, y0 = math.floor(center[0]) - (4 if outer > 0 else 5), math.floor(center[1]) - EYE_ROW.get(shape, 4)
+    x0, y0 = math.floor(center[0]) - 2, math.floor(center[1]) - EYE_ROW
     inside, first = {}, None
     for r, row in enumerate(rows):
         for c, char in enumerate(row if outer > 0 else row[::-1]):
@@ -184,9 +187,9 @@ def _eye(sketch, center, outer, shape, colors, iris, gaze):
     top = min(k[1] for k in inside)
     rows_free = max(k[1] for k in inside) - top + 1
     left = round((min(xs) + max(xs) + 1 - len(pattern[0])) / 2) + gaze[0]
-    down = gaze[1] + (max(0, (rows_free - len(pattern)) // 2) if len(pattern) < 4 else 0)
+    down = gaze[1] + (max(0, (rows_free - len(pattern)) // 2) if len(pattern) < 3 else 0)
     # A lowered lid hides the top of the iris; the catchlight must survive it.
-    hidden = max(0, len(pattern) - rows_free - 1) if len(pattern) > 4 else 0
+    hidden = max(0, min(1, len(pattern) - rows_free))
     glints = 0
     for r, row in enumerate(pattern[hidden:]):
         for c, char in enumerate(row):
@@ -247,6 +250,8 @@ def draw_face(canvas, x, y, palette, op):
     """Draw one face; ``width`` and ``height`` crop the bust, the pixel scale of the features never changes."""
     op = _settings(op)
     width, height = int(op.get("width", canvas.width - x)), int(op.get("height", canvas.height - y))
+    if max(width, height) > LIMIT:
+        raise ValueError(f"face draws a 32x32 portrait and got {width}x{height}: use a 32x32 canvas, or set width and height to 32 to place it in a bigger scene")
 
     def color(name, default):
         return parse_color(op.get(name, default), palette)
@@ -257,9 +262,10 @@ def draw_face(canvas, x, y, palette, op):
     ink = _mix(hair[0], (20, 12, 26), .45)
     turn = {"left": -1.6, "right": 1.6, "front": 0.0}[op["facing"]]
     tilt = math.radians(float(op.get("tilt", {"left": -8, "right": 8, "front": 0}[op["facing"]])))
-    room = max(0, height - 48)
-    tall = max((TALL_GEAR.get(name, 0) for name in op["gear"]), default=0) if room else 0
-    origin = (width / 2, 21.5 + min(room * .36, 14) + float(op.get("drop", tall)))
+    tall = max((TALL_GEAR.get(name, 0) for name in op["gear"]), default=0)
+    if op["hair_length"] == "buns":
+        tall = max(tall, 2)
+    origin = (width / 2, 15.5 + float(op.get("drop", tall)))
     sketch = Sketch(origin, tilt)
 
     # 1. back to front: hair behind, body, head
@@ -267,9 +273,9 @@ def draw_face(canvas, x, y, palette, op):
     _hair(sketch, back(op["hair_length"]), tips if long_hair else hair, "back")
     draw_gear(sketch, op, "behind", color, hair, skin, ink)
     behind = set(sketch.pixels)
-    outfit = draw_outfit(sketch, op, color, skin, height)
+    outfit = draw_outfit(sketch, op, color, skin)
     face = _skin(sketch, op, skin, turn)
-    draw_outfit(sketch, op, color, skin, height, collar=True)
+    draw_outfit(sketch, op, color, skin, collar=True)
     draw_gear(sketch, op, "face", color, hair, skin, ink)
 
     # 2. hair over the face
@@ -349,7 +355,7 @@ def _expression(sketch, op, color, hair, skin, ink, turn, tilt, face):
     # nose: a lit bridge and one shade pixel on the far side, no outline
     nx, ny = (math.floor(v) for v in sketch.head((turn * 1.5, 5.2)))
     side = -1 if turn <= 0 else 1
-    for key, tone in (((nx, ny), 4), ((nx, ny - 1), 4), ((nx, ny + 1), 4), ((nx + side, ny + 1), 1)):
+    for key, tone in (((nx, ny), 4), ((nx + side, ny + 1), 1)):
         if sketch.owner.get(key) == "skin":
             sketch.pixels[key] = skin[tone]
 
@@ -398,17 +404,13 @@ def _marks(sketch, marks, turn, face):
                 for i in range(40):
                     y = math.floor(sy) + i
                     bend = math.floor(side * min(3.0, i * .42) + sx)
-                    for dx, char in ((-2, "b"), (-1, "B"), (0, "B"), (1, "b"), (2, "d")):
-                        key = (bend + dx, y)
-                        if abs(dx) < 2 or i > 2:
-                            if (i * 3 + dx) % 11 == 0:
-                                char = "d"
-                            sketch.put(key, colors[char], "mark")
+                    for dx, char in ((-1, "b"), (0, "B"), (1, "d")):
+                        sketch.put((bend + dx, y), colors[char], "mark")
         elif mark == "tear":
             for side in (-1, 1):
                 _stamp(sketch, MARKS["tear"], sketch.head((side * 10 + turn * .9, 6 + (side > 0))), colors)
         else:
-            spot = {"drop": (13.5, 6), "vein": (11, -13), "bubble": (6 + turn, 8.5), "heart": (15, -14), "question": (15, -15), "shock": (0, -14)}[mark]
+            spot = {"drop": (13.5, 6), "vein": (11, -13), "bubble": (6 + turn, 8.5), "heart": (15, -15), "question": (17, -17), "shock": (0, -14)}[mark]
             _stamp(sketch, MARKS[mark], sketch.head(spot), colors)
 
 

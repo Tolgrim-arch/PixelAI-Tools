@@ -6,13 +6,14 @@ description: Generate pixel art dialogue portraits, faces, busts and full expres
 # pixelai-portraits
 
 ```sh
-pixelai new "retrato de elfa de pelo blanco y ojos verdes" -o elfa/   # 64x64 bust; --size 48 close-up, 96 half body
+pixelai new "retrato de elfa de pelo blanco y ojos verdes" -o elfa/   # always 32x32
 pixelai check elfa/spec.json                                          # after editing traits
 pixelai expressions elfa/spec.json                                    # every expression: PNGs, sheet and JSON rects
 pixelai expressions elfa/spec.json --only smile,angry,sad --variant "night:hair=#3d3752,eye_color=#d8344a"
 ```
 
 - Deliver a first portrait with sensible traits instead of asking technical questions.
+- Portraits are 32x32 and the op refuses more: bigger faces look like plastic. For a larger dialogue box enlarge the PNG by a whole number.
 - Edit traits in `ops[0]`: `pixelai guide --op face` lists every hair, eye, outfit, gear and expression value.
 - Settle the neutral face first, then make the set. Every expression follows the same spec, so they always match.
 - Open the review image. Check at 1x that the eyes read first, that the emotion is clear without its name, and that hair and background do not merge.
@@ -21,7 +22,7 @@ pixelai expressions elfa/spec.json --only smile,angry,sad --variant "night:hair=
 
 # Older `portrait_rig` op
 
-Use it only for its waist-up 120x160 presets or to render existing specs.
+Use it only to render existing specs or when the user names one of its big presets. Do not offer it: its canvases are far above the 32x32 limit.
 
 ## Interactive Clarification Checklist
 Confirm concisely with the user:
