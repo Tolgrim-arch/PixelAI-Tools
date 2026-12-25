@@ -14,7 +14,7 @@ pixelai check bush/spec.json
 
 | Words | You get |
 | --- | --- |
-| hierba, pasto, grass | Seamless tile; `check` also writes `tiled.png`, the tile repeated 3x3 |
+| hierba, pasto, grass | Quiet floor of the `terrain` op, the same turf as tilesets and maps; `check` also writes `tiled.png`, the tile repeated 3x3 |
 | hojas, follaje, leaves | Seamless tile of leaves |
 | borde de hierba, grass edge | Turf hanging over a ledge, transparent below |
 | isla de hierba, grass island | Floating island or mound |
@@ -30,15 +30,16 @@ Color words work on all of them: `"árbol rosa"`, `"orange bush"`.
 `pixelai guide --op greenery` lists every field. The ones that matter most:
 
 ```json
-{"op": "greenery", "kind": "tile", "w": 32, "h": 32, "color": "#66bb3c", "calm": 0.7, "seed": 4}
+{"op": "greenery", "kind": "bush", "color": "#76b945", "seed": 4}
 ```
 
 - `color` is the sunlit color. The engine grows the darker tones and turns them toward blue (or toward warm tones with `"light": "cool"`).
 - `seed` grows another plant of the same kind. Make three or four for a set.
-- `calm` (tile only): 0 is a dense weave, 1 an open lawn with patches of blades. Use 0.5 or more under characters.
+- `kind: tile` is a dense weave of tall grass or leaves, for hedge tops and thickets. Under characters use
+  `{"op": "terrain", "ground": "grass", "tile_size": 16}`. `calm` (tile only) goes from 0, dense, to 1, open with patches of blades.
 - `sway: true` gives a 4-frame wind loop.
 - `ramp` sets four or five exact colors, dark to light, when a game has a fixed palette.
-- Bushes, islands, balls and tufts fill the canvas and leave room for the outline. Use a 32x32 or 64x64 canvas and omit `w` and `h`.
+- Bushes, islands, balls and tufts fill the canvas and leave room for the outline. Use a 16x16 or 32x32 canvas and omit `w` and `h`: at 64x64 the leaves grow and look like plastic.
 
 ## Leaves on anything else
 
@@ -49,5 +50,5 @@ turf roof. See [shading](shading.md). `nature_rig` trees and bushes use the same
 
 ![Meadow built from one spec](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/greenery/meadow.png)
 
-`samples/greenery/meadow.json` puts a calm tile first and the plants on top. Ground shadows darken the grass under them. The other
+`samples/greenery/meadow.json` paints 16px turf first and the plants on top. Ground shadows darken the grass under them. The other
 specs in `samples/greenery/` are the sprites in the first image.

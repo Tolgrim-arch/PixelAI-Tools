@@ -8,7 +8,7 @@ import pytest
 
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.cli import main
-from pixelai.ground import GROUNDS
+from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import CORNERS, paint_map, paint_tile
 from pixelai.runner import run_spec
 from pixelai.scenery import KINDS as PROPS
@@ -131,3 +131,32 @@ def test_a_large_animated_scene_gets_a_review_sheet(tmp_path, capsys):
     assert main(["check", str(path)]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["frame_count"] == 8 and Image.open(result["review"]).width > 384
+
+
+@pytest.mark.parametrize("ground", ("grass", "forest", "autumn"))
+def test_turf_is_quiet_but_never_bare(ground):
+    """Marks on every small tile, in tones close to the base, and no mass that repeats like a stain."""
+    tones = {tone: name for name, tone in tones_of(ground).items()}
+    light = {name: to_oklch(tone)[0] for tone, name in tones.items()}
+    for variant in range(4):
+        names = [tones[tone] for tone in paint_tile(ground, None, 16, variant=variant, seed=1)]
+        assert 0.70 < names.count("base") / 256 < 0.96
+        assert "dark" not in names and "deep" not in names
+    assert abs(light["base"] - light["mid"]) < 0.07 and abs(light["base"] - light["lit"]) < 0.08
+    assert light["base"] - light["deep"] > 0.15  # the strong step is kept for the front edge
+
+
+def test_turf_shows_its_thickness_only_in_front():
+    tones = tones_of("grass")
+    rows = [["dirt"] * 4, ["grass"] * 4, ["grass"] * 4, ["dirt"] * 4]
+    pixels, w, h = paint_map(rows, 16)
+    upper, lower = pixels[:w * h // 2], pixels[w * h // 2:]
+    assert lower.count(tones["deep"]) >= 0.75 * w and upper.count(tones["deep"]) <= 4
+
+
+def test_patches_of_a_meadow_do_not_follow_the_cells():
+    pixels, w, h = paint_map([["grass"] * 16] * 12, 16, seed=1)
+    lit = tones_of("grass")["lit"]
+    share = pixels.count(lit) / len(pixels)
+    columns = [sum(pixels[y * w + x] == lit for y in range(h)) / h for x in range(w)]
+    assert 0.03 < share < 0.4 and max(columns) < 0.85

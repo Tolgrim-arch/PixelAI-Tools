@@ -1,19 +1,51 @@
 {
-  "width": 32,
-  "height": 32,
-  "fresh": true,
-  "palette": "cozy24",
-  "style": "ext_outline",
-  "outline": "neutral",
-  "auto_pad": false,
-  "ops": [
-    {
-      "op": "greenery",
-      "kind": "tile",
-      "light": "warm",
-      "seed": 0,
-      "w": 32,
-      "h": 32
-    }
-  ]
+ "width": 32,
+ "height": 32,
+ "fresh": true,
+ "palette": "cozy24",
+ "style": "ext_outline",
+ "outline": "neutral",
+ "auto_pad": false,
+ "ops": [
+  {
+   "op": "terrain",
+   "kind": "tile",
+   "ground": "grass",
+   "tile_size": 16,
+   "x": 0,
+   "y": 0,
+   "seed": 0,
+   "variant": 0
+  },
+  {
+   "op": "terrain",
+   "kind": "tile",
+   "ground": "grass",
+   "tile_size": 16,
+   "x": 16,
+   "y": 0,
+   "seed": 0,
+   "variant": 1
+  },
+  {
+   "op": "terrain",
+   "kind": "tile",
+   "ground": "grass",
+   "tile_size": 16,
+   "x": 0,
+   "y": 16,
+   "seed": 0,
+   "variant": 2
+  },
+  {
+   "op": "terrain",
+   "kind": "tile",
+   "ground": "grass",
+   "tile_size": 16,
+   "x": 16,
+   "y": 16,
+   "seed": 0,
+   "variant": 3
+  }
+ ]
 }

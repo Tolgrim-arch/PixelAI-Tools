@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Grass redrawn for 16px cells. Terrain turf (grass, forest, autumn) is made of small tufts in close tones, its patches thin out tuft by tuft instead of ending in blobs, and its front edge hangs in blades over paths and water. Snow has smooth soft drifts. The base tile is no longer bare.
+- `pixelai new "hierba"` returns that same turf. The `greenery` weave tile has closer tones, and tufts have fewer, broader blades that read at 16px.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.

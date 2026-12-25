@@ -18,7 +18,7 @@ from pixelai.organic import value_noise
 from pixelai.tone_ramp import COOL_HUE, LIGHTS, WARM_HUE, _from_oklch, to_oklch, _turn
 
 Tones = dict[Point, int]
-GREEN = "#66bb3c"
+GREEN = "#76b945"  # sits on the grass of ``terrain`` without glowing
 # kind: tile width and height (other kinds fill the canvas), usual leaf
 KINDS = {
     "tile": (32, 32, "grass"), "fade": (32, 32, "grass"), "edge": (32, 32, "grass"),
@@ -46,6 +46,12 @@ def foliage_ramp(lit: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
         tones.insert(0, _from_oklch(level * fall, chroma * keep * vivid, angle))
     warm = hue if toward is None else _turn(hue, WARM_HUE if light == "warm" else COOL_HUE - 60, 14 if light == "warm" else 5)
     return (*tones, _from_oklch(level + (1 - level) * 0.36, chroma * (0.94 if light == "warm" else 0.8), warm))
+
+
+def _floor_ramp(ramp: tuple[RGBA, ...]) -> tuple[RGBA, ...]:
+    """The same family with its shades drawn halfway to the lit tone: a floor lies behind everything and must stay quiet."""
+    lit = ramp[3]
+    return tuple((*(round(a + (b - a) * 0.55) for a, b in zip(tone[:3], lit[:3])), 255) for tone in ramp[:3]) + ramp[3:]
 
 
 def _box(w, h):
@@ -159,31 +165,34 @@ def _bush(op, w, h, blade, seed, sway) -> Tones:
 
 
 def _tuft(op, w, h, blade, seed, sway) -> Tones:
-    """Standing blades that fan out from one root: dark ones behind, short lit ones in front."""
-    foot, thick = h - 1, 1.2 + w / 20
+    """Standing blades that fan out from one root: dark ones behind, short lit ones in front.
+
+    Few broad blades that end in a point read at 16px; many thin ones turn into wire.
+    """
+    foot, thick = h - 1, 1.5 + w / 18
     out: Tones = {}
-    for layer, (tall, spread, count) in enumerate(((1.0, 1.0, 5), (0.80, 1.05, 6), (0.55, 0.8, 5))):
+    for layer, (tall, spread, count) in enumerate(((1.0, 1.0, 4), (0.76, 1.2, 4), (0.5, 0.9, 3))):
         count = max(3, count - (w < 20))
-        for k in range(count):
+        for k in sorted(range(count), key=lambda k: -abs(2 * k + 1 - count)):  # the middle blades stand in front
             side = 2 * (k + 0.5) / count - 1
             code = k * 7 + layer
-            length = (h - 1) * tall * (1 - 0.42 * side * side) * (0.76 + 0.24 * _hash(code, 3, seed))
-            root = w / 2 + side * w * 0.24
-            bend = (side * spread + 0.25 * (_hash(code, 4, seed) - 0.5)) * w * 0.26
+            length = (h - 1) * tall * (1 - 0.40 * side * side) * (0.74 + 0.26 * _hash(code, 3, seed))
+            root = w / 2 + side * w * 0.20
+            bend = (side * spread + 0.4 * (_hash(code, 4, seed) - 0.5)) * w * 0.34
             if sway is not None:
                 bend += 0.08 * w * math.sin(math.tau * (sway + 0.1 * k))
             steps = max(3, round(length))
             lift = round(0.10 * h * side * side)
             for s in range(steps):
                 t = s / (steps - 1)
-                x, y = root + bend * t ** 1.7, foot - s - lift
-                wide = max(1, round(thick * (1 - t ** 1.6) * (0.75 + 0.25 * min(1, 4 * t))))
+                x, y = root + bend * t ** 1.8, foot - s - lift
+                wide = max(1, round(thick * (1 - t ** 3) * (0.7 + 0.3 * min(1, 4 * t))))
                 start = math.floor(x - wide / 2 + 0.5)
                 for i in range(wide):
-                    # The right side of a blade and its root turn away from the light.
-                    dark = (t < 0.16) + (wide > 1 and i >= wide - max(1, round(wide * 0.35)))
+                    # One edge of a blade and its root turn away from the light.
+                    dark = (t < 0.16) + (wide > 1 and i == wide - 1)
                     if 0 <= start + i < w and y >= 0:
-                        out[start + i, y] = max(0, layer + 1 - dark)
+                        out[start + i, y] = max(2, layer + 1) - (dark if wide > 1 else layer == 0)
     return out
 
 
@@ -236,6 +245,8 @@ def draw_greenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: 
     size = 32 if seamless else max(24, min(w, h))  # neighboring tiles must share one blade size
     blade = blade_for(leaf, size, _number(op, "scale", 1, 0.5, 4))
     ramp = _colors(op, palette)
+    if kind == "tile" and leaf == "grass" and "ramp" not in op:
+        ramp = _floor_ramp(ramp)
     sway = (frame % FRAMES) / FRAMES if op.get("sway") else None
     lift = max(2, round(h / 11)) if kind == "bush" and op.get("shadow", True) else 0
     if lift:
