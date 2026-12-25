@@ -19,6 +19,10 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 - **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
 - **Render CLI:** `python -m pixelai render - -o tree.png` (or `.gif --fps 6` when `"sway": true`).
 
+## Props for a painted map: `scenery`
+On `terrain` ground use `scenery`: tree, pine, bush, rock, pot, fern, flowers, stump and fence without an outline, with `snow: true` for
+winter (`pixelai new "pino" -o pine/`, `pixelai guide --op scenery`, [docs/terrain.md](../../docs/terrain.md)).
+
 ## Start with `greenery`
 For grass, bushes, hedges, islands and trees run `pixelai new "arbusto rojo" -o bush/` and adjust `color` and `seed` in the spec
 (`pixelai guide --op greenery`, [docs/greenery.md](../../docs/greenery.md)). Its leaves are drawn one by one and it fills a 32x32 or

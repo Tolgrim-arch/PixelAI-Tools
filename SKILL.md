@@ -48,7 +48,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Enemies, monsters, bosses, mascots: `pixelai new "enemigo lobo oscuro" -o x/` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) |
 | Animals and creatures | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
 | Grass, trees, rocks, crops | [foliage](skills/pixelai-foliage-nature/SKILL.md) |
-| Tilesets and maps | [tilesets](skills/pixelai-tilesets/SKILL.md) |
+| Terrain, tilesets, maps, whole scenes, battle backgrounds: `pixelai tileset "hierba y agua" -o x/`, `pixelai new "bosque nevado" -o x/` | [tilesets](skills/pixelai-tilesets/SKILL.md) |
 | Buildings | [top-down](skills/pixelai-buildings-topdown/SKILL.md), [isometric](skills/pixelai-buildings-iso/SKILL.md) |
 | Bars, panels, buttons, hearts, slots | [interface](skills/pixelai-ui-hud/SKILL.md) |
 | Effects and animation | [effects](skills/pixelai-vfx-animations/SKILL.md), [articulated rig](skills/pixelai-articulated-rig/SKILL.md) |

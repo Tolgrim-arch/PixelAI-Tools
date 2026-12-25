@@ -30,6 +30,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read first for any new sprite: measured traits of professional icons, how to design, which construction to pick, passes.",
         "body": _shared_doc("art-direction.md"),
     },
+    "terrain": {
+        "title": "Terrain, Scenes and Battle Backgrounds",
+        "category": "craft",
+        "tags": ["tileset", "tiles", "map", "grass", "water", "sea", "sand", "stone", "tree", "backdrop", "godot", "tiled"],
+        "summary": "Tilesets, whole maps, props and battle backgrounds from one sentence, and why professional ground looks right.",
+        "body": _shared_doc("terrain.md"),
+    },
     "interfaces": {
         "title": "Interfaces: How Professional Game UI Is Built",
         "category": "craft",

@@ -1,0 +1,89 @@
+"""The ``terrain`` op: read its fields, then paint a seamless tile, a Wang atlas or a whole map."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pixelai.canvas import Canvas
+from pixelai.color import RGBA
+from pixelai.ground import GROUNDS, tones_of
+from pixelai.ground_tiles import ALTERNATES, LEGEND, SIZES, order, paint_map, paint_tile
+
+KINDS = ("tile", "atlas", "map")
+FRAMES = 8  # one loop of water or of a moving backdrop
+MAX_MAP = 640
+
+
+def moves(op: dict[str, Any]) -> bool:
+    """True when an op of this family asks for a loop."""
+    return op.get("op") in ("terrain", "backdrop") and bool(op.get("animate"))
+
+
+def _whole(op, field, default, low, high) -> int:
+    value = op.get(field, default)
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise ValueError(f"terrain {field} must be a whole number from {low} to {high}, not {value!r}")
+    return value
+
+
+def _ground(name, field="ground") -> str:
+    if name not in GROUNDS:
+        raise ValueError(f"terrain {field} must be one of {', '.join(GROUNDS)}, not {name!r}")
+    return name
+
+
+def read_map(op: dict[str, Any]) -> list[list[str]]:
+    legend = {**LEGEND, **op.get("legend", {})}
+    rows = op.get("rows")
+    if not isinstance(rows, list) or not rows or not all(isinstance(row, str) and row for row in rows):
+        raise ValueError('terrain map needs rows, one letter per cell, such as ["ggg", "gww"]')
+    if len({len(row) for row in rows}) != 1:
+        raise ValueError("terrain rows must all have the same length")
+    unknown = sorted({mark for row in rows for mark in row} - set(legend))
+    if unknown:
+        raise ValueError(f"terrain rows use {unknown[0]!r}, which is not in the legend: "
+                         + ", ".join(f"{mark} {name}" for mark, name in legend.items()))
+    return [[_ground(legend[mark], "legend") for mark in row] for row in rows]
+
+
+def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
+    kind = op.get("kind", "tile")
+    if kind not in KINDS:
+        raise ValueError(f"terrain kind must be one of {', '.join(KINDS)}, not {kind!r}")
+    n, seed = _whole(op, "tile_size", 32, 16, 64), _whole(op, "seed", 0, -(2 ** 31), 2 ** 31)
+    if n not in SIZES:
+        raise ValueError(f"terrain tile_size must be one of {', '.join(map(str, SIZES))}, not {n}")
+    tones = {_ground(name, "colors"): tones_of(name, color, palette) for name, color in op.get("colors", {}).items()}
+    phase = (frame % frames) / frames if op.get("animate") else 0.0
+    look = {"seed": seed, "phase": phase, "tones": tones}
+    if kind == "map":
+        rows = read_map(op)
+        if max(len(rows), len(rows[0])) * n > MAX_MAP:
+            raise ValueError(f"a terrain map can be up to {MAX_MAP} pixels on each side; use fewer cells or a smaller tile_size")
+        pixels, w, _ = paint_map(rows, n, **look)
+        _place(canvas, x, y, pixels, w)
+        return
+    ground = _ground(op.get("ground", "grass"))
+    if kind == "tile":
+        upper, lower, mask = ground, None, 15
+        if "on" in op:
+            upper, lower = order(ground, _ground(op["on"], "on"))
+            mask = _whole(op, "mask", 15, 0, 15)
+        elif "mask" in op:
+            raise ValueError('terrain mask needs a second ground, such as "on": "water"')
+        _place(canvas, x, y, paint_tile(upper, lower, n, mask, variant=_whole(op, "variant", 0, 0, ALTERNATES - 1), **look), n)
+        return
+    if "on" not in op:
+        raise ValueError('a terrain atlas needs a second ground, such as "on": "water"')
+    upper, lower = order(ground, _ground(op["on"], "on"))
+    for mask in range(16):
+        _place(canvas, x + mask % 4 * n, y + mask // 4 * n, paint_tile(upper, lower, n, mask, **look), n)
+
+
+def _place(canvas: Canvas, x: int, y: int, pixels: list[RGBA], w: int) -> None:
+    before = canvas.mark_no_outline
+    canvas.mark_no_outline = True  # ground meets ground: an outline would draw the grid
+    for i, color in enumerate(pixels):
+        if canvas.in_bounds(x + i % w, y + i // w):
+            canvas.set_pixel(x + i % w, y + i // w, color)
+    canvas.mark_no_outline = before

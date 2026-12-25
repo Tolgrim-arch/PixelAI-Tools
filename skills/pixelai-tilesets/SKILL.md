@@ -1,9 +1,22 @@
 ---
 name: pixelai-tilesets
-description: Generate 16-tile Wang bitmask autotilesets, seamless terrain textures (grass, soil, cobble, wood, brick, water), and orthogonal or 2:1 isometric tilemaps using pixelai-tools (autotile, tilemap, scatter, dither, iso_tile). Use whenever the user asks for terrain tilesets, Godot TileSet atlases, RPG Maker autotiles, ground textures, or tilemap mockups. DO NOT trigger for buildings (use pixelai-buildings-topdown or pixelai-buildings-iso) or characters/creatures (use pixelai-characters-* or pixelai-creatures-topdown).
+description: Paint terrain (grass, sand, sea, water, stone paths, snow, lava...), export border tilesets for Tiled and Godot, whole top-down scenes and battle backgrounds. Generate 16-tile Wang bitmask autotilesets, seamless terrain textures (grass, soil, cobble, wood, brick, water), and orthogonal or 2:1 isometric tilemaps using pixelai-tools (autotile, tilemap, scatter, dither, iso_tile). Use whenever the user asks for terrain tilesets, Godot TileSet atlases, RPG Maker autotiles, ground textures, or tilemap mockups. DO NOT trigger for buildings (use pixelai-buildings-topdown or pixelai-buildings-iso) or characters/creatures (use pixelai-characters-* or pixelai-creatures-topdown).
 ---
 
 # pixelai-tilesets
+
+## Start here: one sentence
+```sh
+pixelai tileset "hierba y agua" -o lake/            # border tiles for a game: PNG, Tiled .tsx, Godot .tres, preview
+pixelai tileset "arena y mar" -o shore/ --animate   # 8-frame water; --tile-size 16|24|32|48|64, --seed, --color grass=#c9a24a
+pixelai new "bosque nevado" -o snow/                # a finished scene: playa, pradera, bosque, pantano, pueblo; add nevado or otoño
+pixelai new "camino de piedra" -o floor/            # one seamless ground
+pixelai new "fondo de combate remolino azul" -o bg/ # battle background: flow, swirl, rays or ridges
+```
+Then open the preview or the review sheet. To design your own map, edit the letters in `ops[0].rows` of a scene
+(`pixelai guide --op terrain`) and place `scenery` props back to front (`pixelai guide --op scenery`).
+Technique, design rules and Godot steps: [docs/terrain.md](../../docs/terrain.md). Use the older `autotile` and `tilemap` ops
+below for isometric maps, for maps made of your own tile drawings, and to edit existing specs.
 
 ## Aesthetic Standard & CLI (Self-Contained)
 - **Tilesets Usually Use Pure Lineless (`--lineless` or `"style": "lineless"`):** Ground tiles and autotile atlases tile seamlessly without external 1px black borders! Use `"style": "ext_outline"` only for standalone isolated props/islands.
