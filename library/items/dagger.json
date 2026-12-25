@@ -13,5 +13,24 @@
     {"shape": "polygon", "points": [[13, -1], [19, 5], [20.4, 16.4], [12.4, 16.4]], "color": "blade", "material": "metal", "form": "ridge", "axis": [[16.6, 17], [16, 0]]},
     {"shape": "polygon", "points": [[9.6, 15], [22.4, 15], [23, 18.6], [9, 18.6]], "color": "guard", "material": "metal"},
     {"shape": "ellipse", "cx": 16, "cy": 30.4, "rx": 2.8, "ry": 2.4, "color": "guard", "material": "metal"}
-  ]
+  ],
+  "small": {
+    "tones": {"blade": "12345", "grip": "abcde", "guard": "vwxyz"},
+    "grip": [1, 10],
+    "rows": [
+      "..........",
+      "........45",
+      ".......432",
+      "......4432",
+      ".....4432.",
+      "....4432..",
+      "yx.4432...",
+      ".yx432....",
+      "..yx2.....",
+      "..cyxx....",
+      ".dcb.xw...",
+      "dcb.......",
+      "cb........"
+    ]
+  }
 }

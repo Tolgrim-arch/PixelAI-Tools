@@ -13,5 +13,23 @@
     {"shape": "rect", "x": 8, "y": 11.6, "w": 2.4, "h": 14.6, "color": "metal", "form": "cylinder", "axis": [[9, 11], [9, 26]], "material": "metal"},
     {"shape": "rect", "x": 21.6, "y": 11.6, "w": 2.4, "h": 14.6, "color": "metal", "form": "cylinder", "axis": [[23, 11], [23, 26]], "material": "metal"},
     {"shape": "polygon", "points": [[7, 25.4], [25, 25.4], [26, 30], [6, 30]], "color": "metal", "form": "cylinder", "axis": [[16, 25], [16, 30]], "material": "metal"}
-  ]
+  ],
+  "small": {
+    "tones": {"metal": "12345", "glass": "abcde"},
+    "rows": [
+      "....4332....",
+      "...4....2...",
+      "...4....2...",
+      "....4432....",
+      "..44433322..",
+      "..2cddddc1..",
+      "..3dddedd1..",
+      "..3ddeedd1..",
+      "..3ddeedd1..",
+      "..3cdeddc1..",
+      "..2ccdddc1..",
+      ".4443333222.",
+      ".3322222211."
+    ]
+  }
 }

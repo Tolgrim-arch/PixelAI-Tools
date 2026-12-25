@@ -286,12 +286,12 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "cel_parts": {
         "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
         "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis"],
-        "example": {"op": "cel_parts", "size": 64, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
+        "example": {"op": "cel_parts", "size": 32, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
             {"shape": "limb", "points": [[27, 48], [26, 58]], "width": 6, "color": "body", "mirror": True},
             {"id": "body", "shape": "polygon", "points": [[32, 18], [45, 26], [47, 44], [32, 53], [17, 44], [19, 26]], "smooth": True, "color": "body"},
             {"shape": "stamp", "at": [26, 32], "rows": ["KKK", "KWK", "KKK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": True, "burn": True}]},
         "notes": [
-            "Coordinates are on a 64x64 grid (feet near y=59, axis x=32) and scale to size 48, 64, 96 or 128. List parts back to front.",
+            "Coordinates are on a 64x64 grid (feet near y=59, axis x=32) and scale to the size you ask for: use 32, the maximum for a sprite. List parts back to front.",
             "shape: polygon (points, smooth) | ellipse (cx cy rx ry angle) | limb (points, width, root, peak, tip: shares of the width) | stamp (at, rows, map: exact pixels, never scaled).",
             "mirror: true repeats the part on the other side of the axis. on: id keeps a marking inside an earlier part. line: false removes the ink around a part.",
             "shade 0-0.5 sizes the shadow plane, lit 0-2 the lit edge, dark 1-2 sends a part back. Do not draw shadows as parts.",
@@ -303,12 +303,30 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},
     "tilemap": {"summary": "Ortho or 2:1 isometric tilemap composer.", "required": ["map", "rows"], "optional": ["mode", "tile_w", "tile_h", "x", "y"], "flexible": True, "example": {"op": "tilemap", "mode": "ortho", "tile_w": 16, "tile_h": 16, "map": {"G": "grass"}, "rows": ["GG", "GG"]}},
     "autotile": {"summary": "16-tile Wang bitmask autotile atlas.", "required": [], "optional": ["x", "y", "tile_size", "inner", "outer", "lip", "seed"], "flexible": True, "example": {"op": "autotile", "tile_size": 16, "inner": "water", "outer": "grass"}},
-    "char_rig": {"summary": "4/8-direction humanoid character rig (16/32/64/128px).", "required": [], "optional": ["x", "y", "size", "dir", "pose", "perspective", "frame", "hat", "shirt", "pants"], "flexible": True, "example": {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle"}},
+    "char_rig": {"summary": "4/8-direction humanoid character rig (16 or 32px).", "required": [], "optional": ["x", "y", "size", "dir", "pose", "perspective", "frame", "hat", "shirt", "pants"], "flexible": True, "example": {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle"}},
     "portrait_rig": {"summary": "Bust / Fields-of-Mistria style character portrait generator.", "required": [], "optional": ["x", "y", "width", "height", "style", "preset", "face_dir"], "flexible": True, "example": {"op": "portrait_rig", "width": 64, "height": 80, "face_dir": "front"}},
     "animal_rig": {"summary": "Cozy farm animal rig (chicken, cow, pig, sheep, duck, rabbit).", "required": [], "optional": ["x", "y", "species", "variant", "dir", "pose", "perspective", "frame", "emotes"], "flexible": True, "example": {"op": "animal_rig", "species": "chicken", "dir": "right", "pose": "walk"}},
     "item_rig": {"summary": "Parametric RPG item generator (potion, sword, shield, gem, lantern, etc.).", "required": [], "optional": ["x", "y", "kind", "size", "orientation", "state", "shine"], "flexible": True, "example": {"op": "item_rig", "kind": "potion", "size": 24}},
+    "tone_rows": {
+        "summary": "Item or small object typed pixel by pixel at 16x16; each letter is a tone of a material, dark to light.",
+        "required": ["rows", "colors"], "optional": ["x", "y", "tones", "light", "grip"],
+        "example": {"op": "tone_rows", "colors": {"blade": "#8f9bb0", "guard": "#e0a030", "grip": "#8a4b34"}, "rows": [
+            ".........445", "........4452", ".......44432", "......44432.", ".....44432..", ".dc.44432...",
+            ".cdc4432....", "..cdc32.....", "..ycdc......", ".yxwcdc.....", "yxw..cb.....", "xw.........."]},
+        "notes": [
+            "Use it for every item at 16x16. Shapes scaled down to 16px round to lumps; typed pixels stay sharp.",
+            "Each color owns five characters, from deep shadow to glint. Without `tones` they go in the order of `colors`:",
+            "  1st 12345 | 2nd abcde | 3rd vwxyz | 4th ABCDE | 5th VWXYZ. The third character is the color itself.",
+            "'.' is empty and '#' is ink, for eyes and holes. Every row has the same length; the drawing is centered.",
+            "Draw at most 14x14 on a 16x16 canvas: the engine adds the 1px border. Do not type the border yourself.",
+            "",
+            "Light comes from the upper left. Per material: 4 on the lit side, 3 in the middle, 2 on the far side and under",
+            "  overlaps, 1 only in the deepest corner, 5 on one to three pixels. Tones form patches of 3 pixels or more.",
+            "Read a recipe before typing your own: pixelai new \"sword\" -o x/ writes one. Craft rules: pixelai knowledge get small-items.",
+        ],
+    },
     "shaded_parts": {
-        "summary": "Any subject from described parts (shape, color, form, finish); the engine adds warm/cool shading.",
+        "summary": "Any subject at 32px from described parts (shape, color, form, finish); the engine adds warm/cool shading. At 16px use tone_rows.",
         "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "light", "colors", "grip"],
         "example": {"op": "shaded_parts", "size": 32, "light": "warm", "colors": {"body": "#a9713f"}, "parts": [
             {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "material": "wood"},
@@ -339,7 +357,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "",
             "Detail: `tone` -2..2 instead of `color` darkens or lightens what is already painted (seams, folds, glints, gem facets).",
             "`on: id` keeps a part inside an earlier part. `cut: true` makes a hole. `below: y` / `above: y` trims at a level (liquids).",
-            "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px; `detail: 48` under 48px. `grip: [x, y]` on the op reports the hand point.",
+            "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px, which includes 16x16 sprites. `grip: [x, y]` on the op reports the hand point.",
             "Any subject works the same way: a character is a robe, head, hat and hands; a creature is a body, wings and eyes. "
             "Worked specs: docs/shading.md.",
             "Work: silhouette first with 2 or 3 big parts, check, then trims, then tone marks of different lengths. Design rules: "

@@ -10,6 +10,8 @@ from pixelai.color import COMMON_COLORS
 from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
 
+SMALL = 16  # up to this size items are typed pixel by pixel; shapes only round to lumps
+
 GEM_COLORS = {
     "#d2374f": "ruby rubi", "#35a37c": "emerald esmeralda", "#2f62c9": "sapphire zafiro",
     "#8d55c4": "amethyst amatista", "#e59a2f": "topaz topacio amber ambar", "#8fdcec": "diamond diamante",
@@ -68,6 +70,8 @@ def names_by_word():
 def item_spec(name, words, size, *, palette="cozy24", outline="neutral", light="warm", angle=None):
     """Expand a recipe into an editable spec, applying color and material words from the request."""
     recipe = recipes()[name]
+    if size <= SMALL and "small" in recipe:
+        recipe = _small(recipe)
     used = set()
     subject = set(recipe["aliases"])
     for table, key in ((MATERIAL_WORDS, "material_key"), (COLOR_WORDS, "color_key")):
@@ -80,11 +84,25 @@ def item_spec(name, words, size, *, palette="cozy24", outline="neutral", light="
             for part in recipe["parts"] if surface else ():
                 if part.get("color") == recipe[key] and "material" in part:
                     part["material"] = surface
+    if "rows" in recipe:
+        op = {"op": "tone_rows", "light": light, "colors": recipe["colors"], "tones": recipe["tones"], "rows": recipe["rows"]}
+        if "grip" in recipe:
+            op["grip"] = recipe["grip"]
+        return _spec(op, size, palette, outline), [w for w in words if w not in used | subject]
     op = {"op": "shaded_parts", "size": size, "angle": recipe["angle"] if angle is None else angle,
           "light": light, "colors": recipe["colors"], "parts": recipe["parts"]}
     if "grip" in recipe:
         op["grip"] = recipe["grip"]
     return _spec(op, size, palette, outline), [w for w in words if w not in used | subject]
+
+
+def _small(recipe):
+    """The 16px drawing of a recipe: its own pixels, not the 32px design made smaller."""
+    small = recipe["small"]
+    colors = {name: {**recipe["colors"], **small.get("colors", {})}[name] for name in small["tones"]}
+    keys = {key: recipe[key] if recipe[key] in colors else next(iter(colors)) for key in ("color_key", "material_key")}
+    recipe.pop("grip", None)  # given on the 32 grid
+    return {**recipe, **small, **keys, "colors": colors, "parts": []}
 
 
 def material_spec(name, size, form="round", *, outline="neutral", light="warm"):
@@ -97,6 +115,11 @@ def material_spec(name, size, form="round", *, outline="neutral", light="warm"):
 
 
 def blank_spec(size, *, palette="cozy24", outline="neutral", light="warm", angle=None):
+    if size <= SMALL:
+        side = size - 2  # the border needs the last pixel on every side
+        op = {"op": "tone_rows", "light": light, "colors": {"main": "#a9713f", "trim": "#8f9bb0"},
+              "rows": ["." * side] * side}
+        return _spec(op, size, palette, outline)
     op = {"op": "shaded_parts", "size": size, "angle": angle or 0, "light": light,
           "colors": {"main": "#a9713f"}, "parts": []}
     return _spec(op, size, palette, outline)

@@ -14,5 +14,23 @@
     {"shape": "ellipse", "cx": 17.4, "cy": 14.4, "rx": 2.4, "ry": 2.2, "color": "spot", "material": "bone", "on": "c", "cast": false},
     {"shape": "ellipse", "cx": 26, "cy": 13, "rx": 1.8, "ry": 2.4, "color": "spot", "material": "bone", "on": "c", "cast": false},
     {"shape": "ellipse", "cx": 5, "cy": 17, "rx": 1.4, "ry": 1.4, "color": "spot", "material": "bone", "on": "c", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"cap": "12345", "spot": "abcde", "stem": "vwxyz"},
+    "rows": [
+      "....44443.....",
+      "..44e4433332..",
+      ".44ee433de322.",
+      ".4ee4333ee3322",
+      "44443333333322",
+      "4e433de333ed22",
+      "333333d3333222",
+      ".22xyyyyyyw22.",
+      "....zyyxxw....",
+      "....zyyyxw....",
+      "....yyyyxw....",
+      "...yyyyyxxw...",
+      "...xyyyxxww..."
+    ]
+  }
 }

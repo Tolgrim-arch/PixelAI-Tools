@@ -4,21 +4,34 @@
   "color_key": "cov",
   "material_key": "cov",
   "angle": 0,
-  "colors": {"cov": "#4a5fb5", "pap": "#ecd6a6", "str": "#7c4a34", "gold": "#e2a236", "gem": "#e2476a", "red": "#c93b4a", "dark": "#3a2230"},
+  "colors": {"cov": "#4a5fb5", "pap": "#ecd6a6", "gold": "#e2a236", "gem": "#e2476a"},
   "parts": [
-    {"shape": "polygon", "points": [[24, 22], [28, 25], [27, 31], [25, 29], [23, 31]], "color": "red", "form": "flat", "finish": "satin", "id": "ribbon"},
-    {"shape": "prism", "points": [[2, 13], [17, 18], [17, 29], [2, 23]], "depth": [12, -9], "color": "cov", "id": "b", "material": "leather"},
-    {"shape": "polygon", "points": [[18.5, 18.2], [29, 10.2], [29, 18.3], [18.5, 26.5]], "color": "pap", "form": "face", "on": "b.side", "id": "pg", "material": "paper"},
-    {"shape": "stroke", "points": [[18, 21], [29, 12.8]], "width": 1, "tone": -1, "on": "pg"},
-    {"shape": "stroke", "points": [[18, 24], [29, 15.8]], "width": 1, "tone": -1, "on": "pg"},
-    {"shape": "polygon", "points": [[11, 8.6], [14.6, 5.8], [29, 10], [26, 13]], "color": "str", "form": "face", "on": "b.top", "id": "st", "material": "leather"},
-    {"shape": "stroke", "points": [[10.6, 8.8], [25.5, 13]], "width": 1, "tone": -1, "on": "st"},
-    {"shape": "polygon", "points": [[6, 14.3], [10, 15.6], [10, 26], [6, 24.6]], "color": "str", "form": "face", "on": "b.front", "id": "st2", "material": "leather"},
-    {"shape": "polygon", "points": [[5.2, 17.6], [10.8, 19.4], [10.8, 23], [5.2, 21.2]], "color": "gold", "form": "face", "id": "bk", "material": "metal"},
-    {"shape": "polygon", "points": [[7.2, 19.6], [8.9, 20.2], [8.9, 21.2], [7.2, 20.6]], "color": "dark", "form": "flat", "cast": false},
-    {"shape": "polygon", "points": [[1.8, 12.8], [4.6, 10.8], [6.4, 14.4], [4, 16.6], [1.8, 16]], "color": "gold", "form": "face", "id": "c1", "material": "metal"},
-    {"shape": "polygon", "points": [[13.6, 17.2], [17.2, 18.4], [17.2, 21.8]], "color": "gold", "form": "face", "material": "metal"},
-    {"shape": "polygon", "points": [[13.6, 28], [17.2, 29.2], [17.2, 25.2]], "color": "gold", "form": "face", "material": "metal"},
-    {"shape": "ellipse", "cx": 19.6, "cy": 8.4, "rx": 3.4, "ry": 2, "color": "gem", "form": "round", "id": "gem", "material": "gem"}
-  ]
+    {"shape": "prism", "points": [[2, 12], [18, 16], [18, 30], [2, 25]], "depth": [11, -9], "color": "cov", "id": "b", "material": "leather"},
+    {"shape": "polygon", "points": [[19.6, 16.8], [29.4, 8.6], [29.4, 19], [19.6, 27.4]], "color": "pap", "form": "face", "on": "b.side", "id": "pg", "material": "paper"},
+    {"shape": "stroke", "points": [[19, 22.6], [29.4, 14]], "width": 1, "tone": -1, "on": "pg"},
+    {"shape": "polygon", "points": [[1, 11], [6, 12.8], [2, 17.4]], "color": "gold", "form": "face", "on": "b.front", "material": "metal"},
+    {"shape": "polygon", "points": [[13.4, 14.6], [18.2, 15.8], [18.2, 20.6]], "color": "gold", "form": "face", "on": "b.front", "material": "metal"},
+    {"shape": "polygon", "points": [[1.8, 20.4], [1.8, 25.2], [6.6, 26.6]], "color": "gold", "form": "face", "on": "b.front", "material": "metal"},
+    {"shape": "polygon", "points": [[13.4, 28.8], [18.2, 30.2], [18.2, 25.2]], "color": "gold", "form": "face", "on": "b.front", "material": "metal"},
+    {"shape": "polygon", "points": [[10, 15.6], [14, 21.6], [10, 26], [6, 19.6]], "color": "gold", "form": "face", "on": "b.front", "material": "metal"},
+    {"shape": "ellipse", "cx": 10, "cy": 20.8, "rx": 2.2, "ry": 2.6, "color": "gem", "material": "gem", "form": "round"}
+  ],
+  "small": {
+    "tones": {"cov": "12345", "gold": "abcde", "pap": "vwxyz", "gem": "ABCDE"},
+    "rows": [
+      "..dd44444dc.",
+      ".2dc43333cb.",
+      ".2433333333.",
+      ".24333dc333.",
+      ".2433dCBb33.",
+      ".2433cBAb33.",
+      ".24333cb333.",
+      ".2433333333.",
+      ".2dc33333cb.",
+      ".2cb22222bb.",
+      ".2yyyyyyyxx.",
+      ".1xyxyxyxyw.",
+      "..222222222."
+    ]
+  }
 }

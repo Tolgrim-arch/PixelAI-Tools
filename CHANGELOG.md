@@ -4,6 +4,12 @@
 
 - Grass redrawn for 16px cells. Terrain turf (grass, forest, autumn) is made of small tufts in close tones, its patches thin out tuft by tuft instead of ending in blobs, and its front edge hangs in blades over paths and water. Snow has smooth soft drifts. The base tile is no longer bare.
 - `pixelai new "hierba"` returns that same turf. The `greenery` weave tile has closer tones, and tufts have fewer, broader blades that read at 16px.
+- Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs of single sprites still render.
+- `pixelai new "iron sword 32x32"` takes the size from the request.
+- `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
+- `critique` judges 16x16 sprites, with a limit of tones for that size.
+- `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
+- At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.
 - Map props are redrawn pixel by pixel at 16x16 (trees 32x32) with one shared wood: new trunks, a stump as wide as a trunk, slimmer fences, flower pots, rocks and a `bridge` made of boards. `scenery` no longer takes `w` and `h`, except for `bridge`.
 - Scenes and tilesets use 16x16 cells, 32x32 at most. Sand has wind ripples and shells; foam and wet sand keep their width on small cells.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.

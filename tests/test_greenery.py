@@ -115,7 +115,7 @@ def test_form_shade_leaves_no_flat_rim_around_a_crown():
     ("isla de hierba", "island", {}), ("grass edge", "edge", {}), ("mata de hierba", "tuft", {}),
     ("arbusto rojo", "bush", {"color": "#d13b3b"}), ("bush", "bush", {}),
 ])
-@pytest.mark.parametrize("size", (32, 64))
+@pytest.mark.parametrize("size", (16, 32))
 def test_one_phrase_gives_the_plant(words, kind, extra, size, tmp_path):
     if kind == "tile" and not extra and size > 32:
         with pytest.raises(ValueError, match="choose 16 or 32"):
@@ -130,7 +130,7 @@ def test_one_phrase_gives_the_plant(words, kind, extra, size, tmp_path):
 
 
 def test_a_tree_is_an_editable_recipe_and_unknown_words_are_reported(tmp_path):
-    result = new_sprite("árbol naranja gigante", tmp_path / "tree", 64)
+    result = new_sprite("árbol naranja gigante", tmp_path / "tree", 32)
     op = json.loads((tmp_path / "tree/spec.json").read_text(encoding="utf-8"))["ops"][0]
     assert op["op"] == "shaded_parts" and op["colors"]["leaf"] == "#e8843a"
     assert "gigante" in result["warnings"][0]

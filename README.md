@@ -59,7 +59,7 @@ Describe shapes and flat colors; the engine places shadows, lights and the outli
 
 <p align="center"><img src="samples/textures/sheet.png" width="720" alt="House, tower, well, dragon, barrel, basket, bear and log at 32x32 and 64x64" /></p>
 
-Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 64`.
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 32`.
 
 ## Grass, bushes and trees
 
@@ -71,7 +71,7 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 <p align="center"><img src="samples/items/warm-light.png" width="720" alt="Sixty-five pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
-`pixelai new "iron sword" -o sword/` starts from an editable recipe. Each part has a [material](docs/materials.md) with its own reflections, worn edges and grain. Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
+`pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
 ## Quickstart
 

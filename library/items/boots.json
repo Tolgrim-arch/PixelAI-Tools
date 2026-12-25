@@ -4,18 +4,30 @@
   "color_key": "leather",
   "material_key": "leather",
   "angle": 0,
-  "colors": {"leather": "#95532f", "cuff": "#d9b27c", "sole": "#4b3038", "buckle": "#e0a030"},
+  "colors": {"leather": "#95532f", "cuff": "#d9b27c", "sole": "#4b3038"},
   "parts": [
-    {"shape": "polygon", "points": [[16, 4], [26, 4], [26, 17], [30.4, 21], [30.6, 26], [16, 26]], "color": "leather", "material": "leather", "id": "b1"},
-    {"shape": "polygon", "points": [[16, 0], [32, 0], [32, 30], [16, 30]], "tone": -1, "on": "b1"},
-    {"shape": "stroke", "points": [[16.4, 27], [30.6, 27]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
-    {"shape": "stroke", "points": [[15.6, 4.6], [26.6, 4.6]], "width": 3.6, "color": "cuff", "material": "cloth", "form": "cylinder"},
-    {"shape": "polygon", "points": [[6, 6], [17, 6], [17, 19], [14, 23], [13.4, 29], [1.4, 29], [1, 24.6], [3.6, 21.4], [6, 18]], "color": "leather", "material": "leather", "smooth": false, "id": "b2"},
-    {"shape": "stroke", "points": [[6.6, 17.6], [11, 20], [16.4, 18]], "width": 1.2, "tone": -1, "on": "b2", "smooth": true},
-    {"shape": "stroke", "points": [[4, 22.6], [8, 24.4]], "width": 1.2, "tone": -1, "on": "b2"},
-    {"shape": "stroke", "points": [[1.6, 30], [14, 30]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
-    {"shape": "stroke", "points": [[5.4, 6.8], [17.8, 6.8]], "width": 4, "color": "cuff", "material": "cloth", "form": "cylinder"},
-    {"shape": "stroke", "points": [[6, 14.4], [17, 14.4]], "width": 2.2, "color": "sole", "material": "leather", "form": "cylinder"},
-    {"shape": "prism", "points": [[9.6, 12.8], [13, 12.8], [13, 16.2], [9.6, 16.2]], "depth": [0.6, -0.6], "color": "buckle", "material": "metal"}
-  ]
+    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30.0, 20], [30.0, 23], [13.6, 23]], "color": "leather", "material": "leather", "id": "b1"},
+    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30.0, 20], [30.0, 23], [13.6, 23]], "tone": -1, "on": "b1"},
+    {"shape": "stroke", "points": [[14.2, 24.4], [29.6, 24.4]], "width": 2.4, "color": "sole", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[13.6, 3.6], [21.8, 3.6]], "width": 4, "color": "cuff", "material": "cloth", "form": "cylinder"},
+    {"shape": "polygon", "points": [[1, 9], [9, 9], [9, 19], [16, 22.4], [17.4, 25], [17.4, 28], [1, 28]], "color": "leather", "material": "leather", "id": "b2"},
+    {"shape": "stroke", "points": [[6.4, 21], [9.6, 19.6]], "width": 1.2, "tone": -1, "on": "b2"},
+    {"shape": "stroke", "points": [[1.6, 29.4], [17, 29.4]], "width": 2.4, "color": "sole", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[1, 8.6], [9.2, 8.6]], "width": 4, "color": "cuff", "material": "cloth", "form": "cylinder"}
+  ],
+  "small": {
+    "tones": {"leather": "12345", "cuff": "abcde", "sole": "vwxyz"},
+    "rows": [
+      ".dddc..dddc...",
+      ".cccb..cccb...",
+      ".4432..4432...",
+      ".4432..4432...",
+      ".4432..4432...",
+      ".44321.44321..",
+      ".443332443332.",
+      ".3443333443332",
+      ".3333322333322",
+      ".xxxxxwxxxxxw."
+    ]
+  }
 }

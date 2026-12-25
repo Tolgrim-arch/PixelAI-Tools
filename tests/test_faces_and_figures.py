@@ -107,7 +107,7 @@ def test_new_routes_characters(tmp_path, capsys, text, route, style):
 
 def test_size_that_does_not_fit_is_explained(tmp_path, capsys):
     code, result = run(capsys, "new", "slime", "-o", str(tmp_path / "x"), "--size", "16", "--json")
-    assert code != 0 and "48" in json.dumps(result)
+    assert code != 0 and "32" in json.dumps(result)
 
 
 def test_expression_set_command(tmp_path, capsys):

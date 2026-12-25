@@ -90,7 +90,7 @@ def test_showpiece_recipes_pass_the_critique(name):
 
 
 def test_agent_route_reports_brief_and_critique(tmp_path, capsys):
-    assert main(["new", "strange machine", "-o", str(tmp_path / "draw")]) == 0
+    assert main(["new", "strange machine", "--size", "32", "-o", str(tmp_path / "draw")]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["route"] == "draw"
     spec = json.loads((tmp_path / "draw" / "spec.json").read_text(encoding="utf-8"))

@@ -12,5 +12,20 @@
     {"shape": "stroke", "points": [[17, 19], [20, 15], [25, 14.4]], "width": 1.2, "color": "fat", "smooth": true, "on": "m", "detail": true, "form": "flat", "cast": false},
     {"shape": "ellipse", "cx": 18, "cy": 10.4, "rx": 3, "ry": 2.4, "color": "bone", "material": "bone", "cast": false},
     {"shape": "ellipse", "cx": 18, "cy": 10.4, "rx": 1.3, "ry": 1, "color": "meat", "form": "flat", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"meat": "12345", "fat": "abcde"},
+    "rows": [
+      "...dddddd.....",
+      ".dd444444dd...",
+      "d4443344333dc.",
+      "d44eec33334dcb",
+      "d44ecb3343d3cb",
+      "d44333343333cb",
+      "dd44333d3332cb",
+      ".cd33343322cb.",
+      "..cdd2222ccb..",
+      "....ccccbb...."
+    ]
+  }
 }

@@ -24,5 +24,23 @@
     {"shape": "polygon", "points": [[13, 23], [21, 23], [21.4, 29], [12.6, 29]], "color": "can", "form": "face", "id": "pk", "material": "cloth"},
     {"shape": "stroke", "points": [[13, 25], [21, 25]], "width": 1, "tone": -1, "on": "pk"},
     {"shape": "polygon", "points": [[22.6, 24], [25.8, 23.4], [26.6, 27], [23.6, 28]], "color": "red", "form": "face", "id": "patch", "material": "cloth"}
-  ]
+  ],
+  "small": {
+    "tones": {"can": "12345", "lea": "abcde", "gold": "vwxyz"},
+    "rows": [
+      "....dccb....",
+      ".eddddccccb.",
+      ".cccccbbbba.",
+      ".4d44433c32.",
+      "44d44433c322",
+      "44d44433c322",
+      "33y33333x322",
+      "222222222221",
+      ".4444333322.",
+      "324444333212",
+      "324333333212",
+      "324333332212",
+      ".2222222221."
+    ]
+  }
 }

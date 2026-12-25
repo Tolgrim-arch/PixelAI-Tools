@@ -19,14 +19,17 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 - **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
 - **Render CLI:** `python -m pixelai render - -o tree.png` (or `.gif --fps 6` when `"sway": true`).
 
+Sprites are 16x16, or 32x32 at most. A stump is never wider than the trunks of its set, and every plant keeps its height next to a person:
+`pixelai critique tree.png stump.png hero.png --set world`.
+
 ## Props for a painted map: `scenery`
 On `terrain` ground use `scenery`: tree, pine, bush, rock, pot, fern, flowers, stump, fence and bridge without an outline, at one native
 size each (16x16, trees 32x32), with `snow: true` for winter (`pixelai new "pino" -o pine/`, `pixelai guide --op scenery`, [docs/terrain.md](../../docs/terrain.md)).
 
 ## Start with `greenery`
 For grass, bushes, hedges, islands and trees run `pixelai new "arbusto rojo" -o bush/` and adjust `color` and `seed` in the spec
-(`pixelai guide --op greenery`, [docs/greenery.md](../../docs/greenery.md)). Its leaves are drawn one by one and it fills a 32x32 or
-64x64 canvas. Use `nature_rig` below for rocks, flowers, crops, pines and trees with `growth` profiles.
+(`pixelai guide --op greenery`, [docs/greenery.md](../../docs/greenery.md)). Its leaves are drawn one by one and it fills a 16x16 or
+32x32 canvas. Use `nature_rig` below for rocks, flowers, crops, pines and trees with `growth` profiles.
 
 ## `nature_rig` Reference
 - `"op": "nature_rig"`
@@ -80,12 +83,12 @@ For grass, bushes, hedges, islands and trees run `pixelai new "arbusto rojo" -o 
 - Set `w` and `h` to native asset dimensions when arranging several assets. Trees otherwise use canvas dimensions. Do not enlarge a 32px source into a nominal 128px asset.
 - `seed` controls deterministic tree geometry and foliage. Compare two seeds per requested species; require silhouette differences, not only color/noise. Keep the seed fixed across wind frames.
 - Tree and rock ground shadows have alpha capped at 64/255. `shadow_color: "#29343c30"` gives a lighter shadow; `shadow: false` disables it. Review transparency on a light background; no solid black ellipse or shadow outline.
-- Fruit uses `accent_color`, e.g. `"#dc5146"`. Prefer native 64-128px trees for visible stem, leaf, cleft and reflection. Reject red dots and overlapping fruit bodies.
-- Inspect every variant at delivery size (32, 64 or 128px) and nearest-neighbor enlargement. Oak requires unequal branch crowns and silhouette notches; pine requires irregular lateral boughs and stepped gaps. Reject circular canopies or continuous triangles covered in noise.
+- Fruit uses `accent_color`, e.g. `"#dc5146"`. At 16-32px a fruit is a cluster of 2-4 pixels with one light pixel. Reject red dots and overlapping fruit bodies.
+- Inspect every variant at delivery size (16 or 32px) and nearest-neighbor enlargement. Oak requires unequal branch crowns and silhouette notches; pine requires irregular lateral boughs and stepped gaps. Reject circular canopies or continuous triangles covered in noise.
 - Rocks require angular shade planes with restrained mineral grain; reject an oval and internal ink cracks.
 - Rock `seed` varies the silhouette and facet junctions. Set `color` for stone, `foliage_color` for the moss cap, and `accent_color` for the ore vein.
 - Broadleaf `color` supplies the crown's base tint. Explicit `band_colors` or a legacy `ramp` take precedence.
 
 ```json
-{"width":128,"height":128,"style":"ext_outline","ops":[{"op":"nature_rig","kind":"tree","variant":"fruit","w":128,"h":128,"seed":23,"accent_color":"#dc5146","shadow_color":"#29343c30"}]}
+{"width":32,"height":32,"style":"ext_outline","ops":[{"op":"nature_rig","kind":"tree","variant":"fruit","w":32,"h":32,"seed":23,"accent_color":"#dc5146","shadow_color":"#29343c30"}]}
 ```

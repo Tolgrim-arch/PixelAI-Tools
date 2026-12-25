@@ -20,7 +20,7 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 
 ## `char_rig` Reference (Top-Down)
 - `"op": "char_rig"`, `"perspective": "topdown"`
-- `"size"`: `16 | 32 | 64 | 128`
+- `"size"`: `16 | 32` (32 is the maximum for a sprite)
 - `"dir"`: `"down" | "up" | "left" | "right"`
 - `"pose"`: `"idle" | "walk" | "run" | "work"` (`frame`: `0..3`)
 - `"shadow"`: `true | false` (default `true`)
