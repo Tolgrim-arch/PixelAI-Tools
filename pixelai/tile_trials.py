@@ -288,6 +288,54 @@ def composite(scene, depth, actor, pose, phase, duration, side_view=False, floor
     return frame
 
 
+def course_palette(bank):
+    """Reserve indices for small details lost to the dominant room colors."""
+    if bank.getcolors(256) is not None:
+        return bank.quantize(256)
+    base = bank.quantize(208)
+    palette = base.getpalette()[: 208 * 3]
+    # Bound candidate count on photographic imports. Keep the original swatch
+    # nearest the worst error in each coarse RGB bin.
+    sample = (
+        bank
+        if bank.width * bank.height <= 1_000_000
+        else bank.resize((512, 1536), Image.Resampling.NEAREST)
+    )
+    mapped = sample.quantize(palette=base, dither=Image.Dither.NONE).convert("RGB")
+    candidates = {}
+
+    def pixels(im):
+        return (
+            im.get_flattened_data()
+            if hasattr(im, "get_flattened_data")
+            else im.getdata()
+        )
+
+    for rgb, approx in zip(pixels(sample), pixels(mapped)):
+        r, g, b = rgb
+        error = (r - approx[0]) ** 2 + (g - approx[1]) ** 2 + (b - approx[2]) ** 2
+        if error <= 64:
+            continue
+        key = (r >> 4, g >> 4, b >> 4)
+        if key not in candidates or candidates[key][0] < error:
+            candidates[key] = (error, rgb)
+    while candidates and len(palette) < 768:
+        key = max(candidates, key=candidates.get)
+        score, color = candidates.pop(key)
+        if score <= 64:
+            break
+        palette.extend(color)
+        r, g, b = color
+        for k, (old, (x, y, z)) in candidates.items():
+            candidates[k] = (
+                min(old, (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2),
+                (x, y, z),
+            )
+    result = Image.new("P", (1, 1))
+    result.putpalette(palette)
+    return result
+
+
 def movie(
     out,
     args,
@@ -364,7 +412,7 @@ def movie(
     bank = Image.new("RGB", (w, h * 16))
     for i in range(16):
         bank.paste(frame(i * args.frames // 16), (0, h * i))
-    pal = bank.quantize(256)
+    pal = course_palette(bank)
 
     def indexed(i):
         return (
