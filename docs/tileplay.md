@@ -134,8 +134,8 @@ Use the interior preset with a 16 px grid. The original rooms remain available
 when omitting --tavern. Use a fresh directory for each render.
 
 ```sh
-python -m pixelai tileplay --mode interior --tavern --overview --scale 2 --frames 256 -o inn
-python -m pixelai tileplay --mode interior --tavern --layout inn/furniture.json --frames 256 --scale 3 -o visit
+python -m pixelai tileplay --mode interior --tavern --actor @traveler --slot 32 --overview --scale 2 --frames 256 -o inn
+python -m pixelai tileplay --mode interior --tavern --actor @traveler --slot 32 --layout inn/furniture.json --frames 256 --scale 3 -o visit
 ```
 
 Edit items in furniture.json to move furniture. Each entry is [name,x,y] with
@@ -153,3 +153,10 @@ atlas and does not accept --replace or an external source.
   includes 32 px of top padding. objects/ holds individual frame-zero cutouts.
 * map.png also includes shadows and light. play.html supports clicking walkable
   cells or using WASD. map.json marks furniture cells with B.
+
+The tavern-only `--actor @traveler` option dresses a fresh compact rig in wool
+and leather and exports it under traveler/. Omit it for the porcelain mannequin.
+The default layout groups storage, dining, music and service around an open
+hearth rug. When a chair sits beside a single table, card table or feast,
+its back automatically faces away from that surface. The exported items record
+the resolved chair or chair_left sprite, including for older layouts.
