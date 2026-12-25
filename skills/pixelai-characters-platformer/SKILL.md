@@ -17,7 +17,7 @@ description: Generate side-view 2D platformer and metroidvania character or crea
 
 ## Interactive Clarification Checklist
 Confirm concisely with the user before exporting full platformer sheets:
-1. **Subject & Resolution:** Humanoid (`char_rig` at `16|32|64`) or creature (`animal_rig`) or custom rig?
+1. **Subject & Resolution:** Humanoid (`char_rig` at `16|32`) or creature (`animal_rig`) or custom rig?
 2. **Facing:** Export `"right"` only (mirror in engine) or both `"left"` and `"right"`?
 3. **Action States:** `idle`, `walk`, `run`, `jump`, `fall`, `attack`?
 4. **Shadow:** Omit ground shadow (`"shadow": false`, recommended for platformers) or keep it?

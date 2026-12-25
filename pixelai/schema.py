@@ -233,7 +233,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "kind map: rows of letters, one per cell: g grass, f forest, a autumn, n snow, s sand, d dirt, w water, ~ sea, m swamp, i ice, v lava,",
             "  c cobble, p pebbles, l slabs, b brick, = planks. `legend` adds letters. Painted in one piece, so nothing repeats. Paths and rivers",
             "  need two cells of width to keep their shape. Put `scenery` props on top, from back to front.",
-            "tile_size 16, 24, 32, 48 or 64. Cobble, sea and slabs need 32 or more to show their stones and foam.",
+            "tile_size 16 (default of the CLI), 24 or 32. Cobble, sea and slabs need 32 or more to show their stones and foam.",
             "colors recolors a ground as a family: {\"grass\": \"#c9a24a\"}. animate: true loops the liquids in 8 frames (render to .gif).",
         ],
     },
@@ -282,12 +282,12 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "cel_parts": {
         "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
         "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis"],
-        "example": {"op": "cel_parts", "size": 64, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
+        "example": {"op": "cel_parts", "size": 32, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
             {"shape": "limb", "points": [[27, 48], [26, 58]], "width": 6, "color": "body", "mirror": True},
             {"id": "body", "shape": "polygon", "points": [[32, 18], [45, 26], [47, 44], [32, 53], [17, 44], [19, 26]], "smooth": True, "color": "body"},
             {"shape": "stamp", "at": [26, 32], "rows": ["KKK", "KWK", "KKK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": True, "burn": True}]},
         "notes": [
-            "Coordinates are on a 64x64 grid (feet near y=59, axis x=32) and scale to size 48, 64, 96 or 128. List parts back to front.",
+            "Coordinates are on a 64x64 grid (feet near y=59, axis x=32) and scale to the size you ask for: use 32, the maximum for a sprite. List parts back to front.",
             "shape: polygon (points, smooth) | ellipse (cx cy rx ry angle) | limb (points, width, root, peak, tip: shares of the width) | stamp (at, rows, map: exact pixels, never scaled).",
             "mirror: true repeats the part on the other side of the axis. on: id keeps a marking inside an earlier part. line: false removes the ink around a part.",
             "shade 0-0.5 sizes the shadow plane, lit 0-2 the lit edge, dark 1-2 sends a part back. Do not draw shadows as parts.",
@@ -299,7 +299,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},
     "tilemap": {"summary": "Ortho or 2:1 isometric tilemap composer.", "required": ["map", "rows"], "optional": ["mode", "tile_w", "tile_h", "x", "y"], "flexible": True, "example": {"op": "tilemap", "mode": "ortho", "tile_w": 16, "tile_h": 16, "map": {"G": "grass"}, "rows": ["GG", "GG"]}},
     "autotile": {"summary": "16-tile Wang bitmask autotile atlas.", "required": [], "optional": ["x", "y", "tile_size", "inner", "outer", "lip", "seed"], "flexible": True, "example": {"op": "autotile", "tile_size": 16, "inner": "water", "outer": "grass"}},
-    "char_rig": {"summary": "4/8-direction humanoid character rig (16/32/64/128px).", "required": [], "optional": ["x", "y", "size", "dir", "pose", "perspective", "frame", "hat", "shirt", "pants"], "flexible": True, "example": {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle"}},
+    "char_rig": {"summary": "4/8-direction humanoid character rig (16 or 32px).", "required": [], "optional": ["x", "y", "size", "dir", "pose", "perspective", "frame", "hat", "shirt", "pants"], "flexible": True, "example": {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle"}},
     "portrait_rig": {"summary": "Bust / Fields-of-Mistria style character portrait generator.", "required": [], "optional": ["x", "y", "width", "height", "style", "preset", "face_dir"], "flexible": True, "example": {"op": "portrait_rig", "width": 64, "height": 80, "face_dir": "front"}},
     "animal_rig": {"summary": "Cozy farm animal rig (chicken, cow, pig, sheep, duck, rabbit).", "required": [], "optional": ["x", "y", "species", "variant", "dir", "pose", "perspective", "frame", "emotes"], "flexible": True, "example": {"op": "animal_rig", "species": "chicken", "dir": "right", "pose": "walk"}},
     "item_rig": {"summary": "Parametric RPG item generator (potion, sword, shield, gem, lantern, etc.).", "required": [], "optional": ["x", "y", "kind", "size", "orientation", "state", "shine"], "flexible": True, "example": {"op": "item_rig", "kind": "potion", "size": 24}},
@@ -335,7 +335,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "",
             "Detail: `tone` -2..2 instead of `color` darkens or lightens what is already painted (seams, folds, glints, gem facets).",
             "`on: id` keeps a part inside an earlier part. `cut: true` makes a hole. `below: y` / `above: y` trims at a level (liquids).",
-            "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px; `detail: 48` under 48px. `grip: [x, y]` on the op reports the hand point.",
+            "`cast: false` removes the contact shadow. `detail: true` skips the part under 24px, which includes 16x16 sprites. `grip: [x, y]` on the op reports the hand point.",
             "Any subject works the same way: a character is a robe, head, hat and hands; a creature is a body, wings and eyes. "
             "Worked specs: docs/shading.md.",
             "Work: silhouette first with 2 or 3 big parts, check, then trims, then tone marks of different lengths. Design rules: "

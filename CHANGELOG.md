@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs still render.
+- `pixelai new "iron sword 32x32"` takes the size from the request.
+- `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
+- `critique` judges 16x16 sprites, with a limit of tones for that size.
+
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.

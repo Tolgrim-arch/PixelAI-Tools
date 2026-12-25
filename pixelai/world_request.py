@@ -5,6 +5,7 @@ from __future__ import annotations
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
 from pixelai.item_library import COLOR_WORDS
+from pixelai.sizing import MAX_SIZE
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
 # The ground each one meets most often in a game.
@@ -157,6 +158,8 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
     elif route == "prop":
         word = next(name for name in heads(words) if name in PROPS)
         wide, tall = SIZES.get(PROPS[word], (1, 1))
+        fit = min(1, MAX_SIZE / (size * max(wide, tall)))  # a tall pine is narrower at 32, never longer
+        wide, tall = wide * fit, tall * fit
         op = {"op": "scenery", "kind": PROPS[word], "light": light, "seed": 0}
         if color:
             op["accent" if PROPS[word] in ("pot", "flowers") else "color"] = COLOR_WORDS[color]

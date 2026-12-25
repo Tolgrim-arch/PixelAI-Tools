@@ -10,6 +10,8 @@ description: Generate top-down 3/4 cozy farm animals and creatures (chickens, he
 - **Render CLI:** `python -m pixelai render - -o out.png` (or `.gif --fps 8`, or `--sheet --columns 4 --godot out.tres`).
 - **Full Pack Shortcut:** `python -m pixelai pack <chicken|cow> -o pack_dir/ --variant <variant>`
 
+- **Size:** 16x16 or 32x32 at most.
+
 ## Art direction checklist
 Use the following design choices to interpret the brief. Use sensible defaults for choices the user leaves open so a single prompt can produce a first asset. Ask one plain-language question only if a missing choice would make the result unusable.
 1. **Direcciones:** ¿La quieres mirando hacia las 4 direcciones (frente, espalda, izquierda y derecha) o solo de lado?

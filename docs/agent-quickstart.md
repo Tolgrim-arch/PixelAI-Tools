@@ -5,7 +5,7 @@ One route for a request such as "make me a red potion sprite".
 ## 1. Start
 
 ```sh
-pixelai new "red potion" -o potion/            # add --size 16 or 64 if asked
+pixelai new "red potion" -o potion/            # 16x16; --size 32 is the maximum
 ```
 
 The JSON result has `route`, the `spec` path and the `palette`.
@@ -25,6 +25,9 @@ The JSON result has `route`, the `spec` path and the `palette`.
 You describe shapes and mid-tone colors; the engine adds the shading. `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`
 set the look; items and drawn subjects default to `ink`, the near-black border of commercial icons, and plants to `neutral`. `pixelai items` lists the recipes.
 On the `draw` route the result also has a `brief`: what to decide first, starter parts and the passes. Design rules: [art direction](art-direction.md).
+
+A size written in the request counts: `"iron sword 32x32"`. `check` refuses a subject over 32x32; simplify it, or build it from pieces.
+For sprites that go together run `pixelai critique a.png b.png --set icons` (one canvas, border and level of detail) or `--set world` (relative heights, stumps and trunks).
 
 Use `--original` to place every pixel yourself, with no automatic shading.
 

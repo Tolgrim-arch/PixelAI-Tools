@@ -95,16 +95,17 @@ Add `"texture"` to a part, or to a color in `form_shade`:
 - Texture every large part made of one of these materials. A plain stone wall or coat looks like plastic. Keep faces, trims and small props plain, so the eye can rest.
 - `shingles` and `fur` break the edge of the silhouette. `leaves` and `grass` are woven from whole blades, spill a pixel past the part and
   use five tones; their `color` is the sunlit one. For a whole plant or a tile use [greenery](greenery.md).
-- The engine draws only part of the blocks at 32px and more of them at 64px, so the surface reads without noise.
+- The engine draws only part of the blocks at 32px, so the surface reads without noise.
 - Under 24px the texture is ignored, because it would only add noise.
-- Complete subjects to copy: `pixelai new "house" -o house/ --size 64`. Also `tower`, `well`, `dragon`, `barrel`, `basket`, `bear` and `log`.
+- Complete subjects to copy: `pixelai new "house" -o house/ --size 32`. Also `tower`, `well`, `dragon`, `barrel`, `basket`, `bear` and `log`.
 
 ## Getting a good result
 
-- Draw at 32x32 or 64x64 and fill the canvas. Do not scale a finished sprite.
+- Draw at 16x16, or 32x32 at most, and fill the canvas. Do not scale a finished sprite.
+- At 16x16 keep three to five parts and two materials. Drop a part before you shrink it under 2px.
 - Pick saturated mid tones, such as `#c94f3a` for a roof or `#b0683a` for wood. Dull colors give a dull sprite.
 - Give each subject the details that name it: eaves, window frames, hoops, a mushroom on a log. A bare box with a texture still looks unfinished.
-- Mark details under one unit, such as doorknobs, with `"detail": true` to drop them at 16px, or `"detail": 48` to draw them only from 48px up.
+- Mark details under one unit, such as doorknobs, with `"detail": true` to drop them at 16px.
 - One part per volume: head, torso, each arm, each wing. A single blob gets a single light.
 - Paint from back to front. Contact shadows separate the parts, so no dark lines are needed.
 - Choose mid-tone colors. Near-black or near-white leaves no room for shadow or light.

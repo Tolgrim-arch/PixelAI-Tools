@@ -12,10 +12,12 @@ from PIL import Image
 
 from pixelai.color import RGBA
 from pixelai.ground import GROUNDS, tones_of
-from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES, order, paint_tile
+from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES as TERRAIN_SIZES, order, paint_tile
+from pixelai.sizing import MAX_SIZE
 from pixelai.world_ops import FRAMES
 from pixelai.world_request import pair_in
 
+SIZES = tuple(size for size in TERRAIN_SIZES if size <= MAX_SIZE)
 COLUMNS, ROWS = 4, 6  # 16 border tiles, then four versions of each full ground
 WEIGHTS = (12, 2, 2, 1)  # the quiet version fills most of a map
 UPPER, LOWER = 15, 0
@@ -145,7 +147,7 @@ def godot_tres(upper: str, lower: str, n: int, frames: int, colors: dict[str, RG
     return "\n".join([*lines, 'sources/0 = SubResource("1")', ""])
 
 
-def make_tileset(first: str, second: str, output, n=32, *, seed=0, animate=False, colors=None) -> dict:
+def make_tileset(first: str, second: str, output, n=16, *, seed=0, animate=False, colors=None) -> dict:
     from pixelai.tileqa import diagnose_tiles
 
     upper, lower = order(first, second)
@@ -206,7 +208,7 @@ def register(sub) -> None:
                             description="Grounds: " + ", ".join(GROUNDS) + ".")
     parser.add_argument("description", help='Two grounds in English or Spanish, e.g. "hierba y agua", "beach", "stone path on grass".')
     parser.add_argument("-o", "--output", required=True, help="New directory for the sheet, engine files and previews.")
-    parser.add_argument("--tile-size", type=int, choices=SIZES, default=32, help="Tile side in pixels (default: 32; stone and sea need 32 or more).")
+    parser.add_argument("--tile-size", type=int, choices=SIZES, default=16, help="Tile side in pixels (default: 16). Use the same one in the whole game.")
     parser.add_argument("--seed", type=int, default=0, help="Another number gives other borders and marks.")
     parser.add_argument("--color", action="append", default=[], metavar="GROUND=#RRGGBB", help="Recolor one ground as a family; repeat for the other.")
     parser.add_argument("--animate", action="store_true", help=f"Loop water, sea, swamp or lava in {FRAMES} frames.")

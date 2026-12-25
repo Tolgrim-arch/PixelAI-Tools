@@ -91,7 +91,7 @@ def expression_set(spec_path, output_dir=None, names=None, variants=(), columns=
     return result
 
 
-def figures_sheet(path, size=64, style="cel", columns=5, background="#8fa58c"):
+def figures_sheet(path, size=32, style="cel", columns=5, background="#8fa58c"):
     catalog = sorted(figures())
     cell = size + 4
     sheet = Image.new("RGBA", (cell * columns, cell * -(-len(catalog) // columns)))
@@ -124,7 +124,7 @@ def register(sub):
 
     cast = sub.add_parser("figures", help="List the editable character and enemy recipes, or render them on one sheet.")
     cast.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every figure.")
-    cast.add_argument("--size", type=int, choices=FIGURE_SIZES, default=64)
+    cast.add_argument("--size", type=int, choices=FIGURE_SIZES, default=FIGURE_SIZES[-1])
     cast.add_argument("--style", choices=("cel", "ink"), default="cel", help="cel: colors. ink: black silhouettes with glowing eyes.")
     cast.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 

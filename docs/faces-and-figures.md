@@ -51,7 +51,7 @@ stamp in the same file. Never redraw the head for an emotion.
 ```sh
 pixelai figures -o cast.png                  # every recipe; --style ink for silhouettes
 pixelai new "enemigo lobo oscuro" -o lobo/   # shadow, dark, silueta: black figure with glowing eyes
-pixelai new "red slime" -o slime/ --size 48
+pixelai new "red slime" -o slime/        # 32x32
 pixelai guide --op cel_parts                 # design another one
 ```
 
