@@ -7,6 +7,7 @@
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.
 - `pixelai check` on large or long animated scenes builds a smaller review sheet instead of failing with "Preview too large".
 - `pixelai ui "sentence"`: a matching interface set (panels, buttons with five states, bars, liquid orbs, hearts, slots, tabs, banner, cursor) with editable `kit.json`, atlas, slice margins and a preview screen. `pixelai new` sends interface requests there; "barra de vida" no longer returns a heart.
+- Interface polish: engraved line inside panels, stars behind arcane panels, studs and a selection arrow on buttons, stitched banners, `"on": "panel"` text and `stars` pattern. Orbs in a kit are 32px.
 - `ui_part` op with four styles (metal, arcane, cozy, retro), nine frame materials and mixed-case lettering with Spanish accents. `docs/interfaces.md` explains the technique. `ui_rig` is unchanged.
 - `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
 - A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.

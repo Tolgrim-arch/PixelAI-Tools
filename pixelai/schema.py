@@ -187,7 +187,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "summary": "Beveled interface piece at its final size: panel, button, slot, bar, gauge, banner, tab, checkbox, knob, crest, divider, cursor, label.",
         "required": ["part"],
         "optional": ["x", "y", "w", "h", "style", "frame", "content", "accent", "pattern", "state", "label", "icon", "level",
-                     "segments", "layer", "shape", "ring", "fill", "curve", "corners", "color"],
+                     "segments", "layer", "shape", "ring", "fill", "curve", "corners", "color", "on"],
         "example": {"op": "ui_part", "part": "bar", "style": "metal", "frame": "silver", "accent": "#c8262c", "level": 0.6, "w": 72, "h": 14},
         "notes": [
             "For a whole matching set with states, slices and a preview use: pixelai ui \"gold fantasy interface\" -o kit/",
@@ -198,7 +198,8 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "tab state: active, inactive. checkbox state: on, off.",
             "bar: level 0..1, segments, layer all | under | progress | tip. Height 13 or more gets a two-pixel rail.",
             "gauge: shape heart | orb | gem | drop | shield, level 0..1, ring none | thin | thick, fill liquid | side. Size is w.",
-            "pattern: none, clouds, plaid, lattice. It repeats every 32 pixels, so tile the center of a slice instead of stretching it.",
+            "label: on scene draws an outline for any background; on panel draws plain text for the content color.",
+            "pattern: none, clouds, stars, plaid, lattice. It repeats every 32 pixels, so tile the center of a slice instead of stretching it.",
         ],
     },
     "greenery": {

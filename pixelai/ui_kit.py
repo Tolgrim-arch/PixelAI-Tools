@@ -123,7 +123,7 @@ def complete_look(look: dict) -> dict:
         look.setdefault("accent", "#4f8f45")
         look.setdefault("content", "#4a3230")
     return {"style": look["style"], "frame": look.get("frame", style.frame), "content": look.get("content", style.content),
-            "accent": look.get("accent", style.accent), "pattern": look.get("pattern", style.pattern)}
+            "accent": look.get("accent", style.accent), **({"pattern": look["pattern"]} if "pattern" in look else {})}
 
 
 def kit_parts(groups, resources, labels, colors) -> dict[str, dict]:
@@ -148,7 +148,7 @@ def kit_parts(groups, resources, labels, colors) -> dict[str, dict]:
             parts[f"slot_{state}"] = {"part": "slot", "state": state, "w": 24, "h": 24}
     if "bar" in groups:
         for name in resources:
-            shape = {"w": 73, "h": 10, "segments": 10} if name == "stamina" else {"w": 72, "h": 7} if name == "xp" else {"w": 72, "h": 14}
+            shape = {"w": 73, "h": 10, "segments": 10} if name == "stamina" else {"w": 72, "h": 8} if name == "xp" else {"w": 72, "h": 14}
             bar = {"part": "bar", "accent": colors[name], **shape}
             parts[f"bar_{name}"] = {**bar, "level": 0.65}
             for layer in ("under", "progress", "tip"):
@@ -156,7 +156,7 @@ def kit_parts(groups, resources, labels, colors) -> dict[str, dict]:
     if "orb" in groups:
         for name in resources[:2]:
             for level in (100, 75, 50, 25, 0):
-                parts[f"orb_{name}_{level:03d}"] = {"part": "gauge", "shape": "orb", "w": 36, "ring": "thick",
+                parts[f"orb_{name}_{level:03d}"] = {"part": "gauge", "shape": "orb", "w": 32, "ring": "thick",
                                                     "accent": colors[name], "level": level / 100}
     if "pip" in groups:
         shapes = {"health": "heart", "mana": "drop", "stamina": "gem", "xp": "shield"}
@@ -183,7 +183,7 @@ def _sized(op: dict, look: dict) -> dict:
     if 0 in (op.get("w"), op.get("h")):
         probe = {**op, **{k: v or 80 for k, v in op.items() if k in ("w", "h")}}
         cut = paint_part(probe)[3]["slice"]
-        middle = PATTERN_TILE if op["pattern"] != "none" else 16
+        middle = PATTERN_TILE  # every pattern and the plain surface repeat at this distance
         op["w"] = op["w"] or cut["left"] + middle + cut["right"]
         op["h"] = op["h"] or cut["top"] + middle + cut["bottom"]
     return op
@@ -258,22 +258,22 @@ def screen(look: dict, colors: dict) -> Image.Image:
         return image, info
 
     def tag(x, y, text):
-        image, _ = part_image({**look, "part": "label", "label": text})
+        image, _ = part_image({**look, "part": "label", "label": text, "on": "panel"})
         view.alpha_composite(image, (x, y))
 
-    put(6, 5, part="gauge", shape="orb", w=36, ring="thick", accent=colors["health"], level=0.62)
+    put(8, 6, part="gauge", shape="orb", w=32, ring="thick", accent=colors["health"], level=0.62)
     put(43, 6, part="bar", w=72, h=14, accent=colors["health"], level=0.62)
     put(43, 21, part="bar", w=60, h=10, accent=colors["mana"], level=0.8)
-    put(43, 32, part="bar", w=49, h=7, accent=colors["xp"], level=0.35)
+    put(43, 32, part="bar", w=49, h=8, accent=colors["xp"], level=0.35)
     for index, level in enumerate((1, 1, 0.5, 0)):
         put(177 + index * 18, 6, part="gauge", shape="heart", w=17, accent=colors["health"], level=level, fill="side")
     for index, level in enumerate((1, 1, 0)):
         put(202 + index * 16, 24, part="gauge", shape="gem", w=15, accent=colors["stamina"], level=level, fill="side")
     put(20, 57, part="tab", w=44, h=16, label="Bolsa")
     put(66, 57, part="tab", w=44, h=16, label="Mapa", state="inactive")
-    _, box = put(10, 72, part="panel", w=132, h=92)
+    _, box = put(10, 72, part="panel", w=132, h=96)
     left, top = 10 + (132 - 4 * 26 + 2) // 2, 72 + 13
-    things = ["potion", "sword", "apple", "book", "key"]
+    things = ["potion", "sword", "shield", "ring", "scroll"]
     for index in range(8):
         x, y = left + index % 4 * 26, top + index // 4 * 26
         state = "selected" if index == 1 else "disabled" if index == 7 else "normal"
@@ -281,9 +281,10 @@ def screen(look: dict, colors: dict) -> Image.Image:
         icon = _item_icon(things[index]) if index < len(things) else None
         if icon:
             view.alpha_composite(icon, (x + (24 - icon.width) // 2, y + (24 - icon.height) // 2))
-    put(left, top + 55, part="checkbox")
-    put(left + 22, top + 56, part="divider", w=60, h=7)
-    put(left + 88, top + 55, part="checkbox", state="off")
+    put(left, top + 54, part="checkbox")
+    tag(left + 18, top + 56, "Sonido")
+    put(left + 54, top + 58, part="bar", w=48, h=8, accent=look["accent"], level=0.6)
+    put(left + 78, top + 56, part="knob")
     put(146, 47, part="banner", w=104, h=22, label="Pausa")
     for index, (label, state) in enumerate((("Continuar", "hover"), ("Opciones", "normal"), ("Cargar", "disabled"))):
         put(156, 74 + index * 22, part="button", w=84, h=20, label=label, state=state)

@@ -136,6 +136,12 @@ def _pattern(name: str, x: int, y: int) -> float:
         if _in_cloud(x, y):
             return 0.6
         return -0.6 if _in_cloud(x - 3, y - 4) else 0.0  # each cloud drags its shade behind it
+    if name == "stars":  # small marks: a resize never shows half a drawing
+        if (x, y) in ((7, 9), (24, 22)):
+            return 2.0
+        if min(abs(x - 7) + abs(y - 9), abs(x - 24) + abs(y - 22)) == 1:
+            return 0.9
+        return 0.9 if (x, y) in ((17, 4), (28, 11), (13, 18), (4, 26), (17, 29)) else 0.0
     if name == "plaid":
         warp, weft = x % 16, y % 16
         tone = (-0.45 if 7 <= warp <= 12 else 0) + (-0.45 if 7 <= weft <= 12 else 0)
@@ -383,25 +389,72 @@ def _panel(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
     plates = bool(op.get("corners", style.plates))
     out = 2 if plates else 0
     mask = rounded(w - 2 * out, h - 2 * out, style.corner, out, out)
-    plain = look.pattern == "none"
+    plain = look.panel_pattern == "none"
     # Whatever is not uniform must stay inside the fixed corners, or a resize would repeat it.
     glint = None if not plain or "trim" in style.rings else 7 if plates else 0
     inside = _frame(grid, mask, look, style.rings, look.content, glint=glint)
     _need(inside, op, 4)
     size = 9
-    _sunk(grid, inside, look.content, look.pattern, size - out - len(style.rings) if plates else 3)
+    _sunk(grid, inside, look.content, look.panel_pattern, (8 if plates else 6) if style.inlay else 3)
+    inlay = style.inlay and min(w, h) >= 36
+    if inlay:
+        _inlay(grid, inside, look.content, 4 if plates else 2)
     if style.lip and not plates:
         _lip(grid, mask, look, style.lip, ramp(look.accent)[4] if style.volume == "glass" else look.frame[1])
     if plates:
         for x, y in ((0, 0), (w - size, 0), (0, h - size), (w - size, h - size)):
             _plate(grid, x, y, size, look)
     x0, y0, x1, y1 = bounds(inside)
-    if plates:
-        side = 18 if plain else size
-        cap = {"left": side, "top": size, "right": side, "bottom": size}
-    else:
-        cap = dict.fromkeys(("left", "top", "right", "bottom"), len(style.rings) + 3 if glint is None else 9)
-    return grid, {"slice": cap, "content": [x0 + 2, y0 + 2, x1 - x0 - 3, y1 - y0 - 3]}
+    end = out + len(style.rings) + ((8 if plates else 6) if style.inlay else 3)  # up to where the pattern may start
+    if glint is not None:
+        end = max(end, 9)
+    end = max(end, size) if plates else end
+    side = max(end, 18) if plates and plain else end
+    cap = {"left": side, "top": end, "right": side, "bottom": end}
+    return grid, {"slice": cap, "content": _inner(inside, (6 if plates else 4) if inlay else 2)}
+
+
+def _inner(area: Mask, by: int) -> list[int]:
+    x0, y0, x1, y1 = bounds(area)
+    return [x0 + by, y0 + by, x1 - x0 + 1 - 2 * by, y1 - y0 + 1 - 2 * by]
+
+
+def _inlay(grid: Grid, area: Mask, color: RGBA, gap: int) -> None:
+    """A thin engraved line with notched corners, close in tone to the surface."""
+    x0, y0, x1, y1 = bounds(area)
+    line = _tone(ramp(color), 2.3 if to_oklch(color)[0] > 0.75 else 3.9)
+    left, top, right, low = x0 + gap, y0 + gap, x1 - gap, y1 - gap
+    for x in range(left + 3, right - 2):
+        grid[x, top] = grid[x, low] = line
+    for y in range(top + 3, low - 2):
+        grid[left, y] = grid[right, y] = line
+    for cx, cy, sx, sy in ((left, top, 1, 1), (right, top, -1, 1), (left, low, 1, -1), (right, low, -1, -1)):
+        for dx, dy in ((2, 1), (2, 2), (1, 2)):
+            grid[cx + sx * dx, cy + sy * dy] = line
+
+
+_ORNAMENTS = {  # offset from the ornament center: tone of the mark
+    "stud": {(0, -1): 6, (-1, 0): 5, (0, 0): 5, (1, 0): 2, (0, 1): 2},
+    "star": {(0, -1): 5, (-1, 0): 5, (0, 0): 6, (1, 0): 5, (0, 1): 5},
+}
+
+
+def _ornaments(grid: Grid, inside: Mask, name: str, tones, state: str, room: int) -> None:
+    """Marks at both ends of a wide button, left out when the label needs the space."""
+    x0, y0, x1, y1 = bounds(inside)
+    if x1 - x0 < 39 or room < 9:
+        return
+    middle = (y0 + y1) // 2
+    if name == "pointer":
+        if state in ("hover", "focus", "pressed"):
+            for x in range(4):
+                for y in range(x - 3, 4 - x):
+                    grid[x0 + 3 + x, middle + y] = deepest(tones)
+        return
+    dim = 2 if state in ("pressed", "disabled") else 0
+    for cx in (x0 + 4, x1 - 4):
+        for (dx, dy), tone in _ORNAMENTS[name].items():
+            grid[cx + dx, middle + dy] = tones[max(1, tone - dim)]
 
 
 def _lip(grid: Grid, mask: Mask, look: Look, rows: int, color: RGBA) -> None:
@@ -429,7 +482,7 @@ def _button(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
         kinds = ("ink", *kinds) if style.volume != "flat" else ("ink", "well")
     if style.volume == "flat":
         if state in ("normal", "disabled"):
-            kinds, face = (), faded(look.accent, look.content, 0.55 if state == "normal" else 0.8)
+            kinds, face = (), lerp_rgba(ramp(look.content)[4], look.content, 0.15 if state == "normal" else 0.7)
         elif state != "focus":
             kinds = ("ink",)
     drop = max(lip, 1) if state == "pressed" else 0
@@ -470,13 +523,16 @@ def _button(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
         for x, y in inside:
             if y == top:
                 grid[x, y] = ramp(face)[1]
+    if style.ornament != "none" and look.pattern == "none" and not op.get("icon"):
+        spare = bounds(inside)[2] - bounds(inside)[0] + 1 - (text_pixels(str(op["label"]))[1] if op.get("label") else 0)
+        _ornaments(grid, inside, style.ornament, ramp(face), state, spare // 2)
     shown = face  # one label color for all states: a press must not invert it
     if op.get("label"):
         _center_text(grid, str(op["label"]), inside, shown, look, state == "disabled")
     elif op.get("icon"):
         _center_icon(grid, op["icon"], inside, shown, look, state == "disabled")
     x0, y0, x1, y1 = bounds(inside)
-    return grid, {"slice": {"left": 10, "right": 10 if look.pattern == "none" or style.volume != "glass" else w - 1 - x1, "top": 0, "bottom": 0},
+    return grid, {"slice": {"left": 14, "right": 14 if look.pattern == "none" or style.volume != "glass" else w - 1 - x1, "top": 0, "bottom": 0},
                   "content": [x0, y0, x1 - x0 + 1, y1 - y0 + 1], "press_offset": drop}
 
 
@@ -489,7 +545,7 @@ def _slot(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
         kinds = ("ink", "line")
     tones = ramp(look.content)
     look = replace(look, content=tones[2] if to_oklch(look.content)[0] < 0.75 else lerp_rgba(tones[3], tones[2], 0.4))
-    content = look.content if state != "disabled" else faded(look.content, look.frame[0], 0.14)
+    content = look.content if state != "disabled" else (faded(look.content, look.frame[0], 0.14) if to_oklch(look.content)[0] < 0.75 else tones[2])
     mask = rounded(w, h, max(1, style.corner), 0, 0)
     inside = _frame(grid, mask, look, kinds, content)
     _need(inside, op, 6)
@@ -624,6 +680,11 @@ def _banner(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
     kinds = ("ink", "line") if look.style.volume == "glass" else ("ink",)
     inside = _frame(grid, mask, look, kinds, look.accent)
     _raised(grid, inside, look.accent, look)
+    left, top, right, low = bounds(inside)
+    for x in range(left + 2, right - 1):  # stitches along both hems
+        if (x - left) % 3 != 1 and low - top >= 10:
+            grid[x, top + 1] = cloth[5]
+            grid[x, low - 1] = cloth[1]
     if op.get("label"):
         _center_text(grid, str(op["label"]), inside, cloth[3], look, False)
     x0, y0, x1, y1 = bounds(inside)
@@ -738,6 +799,13 @@ def _label(op, look: Look, w: int, h: int) -> tuple[Grid, dict]:
     pixels, _ = text_pixels(str(op.get("label", "")))
     light = parse_color(op["color"]) if "color" in op else (255, 252, 244, 255)
     grid: Grid = {}
+    if op.get("on", "scene") not in ("scene", "panel"):
+        raise ValueError("on must be scene (outlined, for any background) or panel (plain, for the content color)")
+    if op.get("on") == "panel":
+        color, shadow = text_colors(look.content, look.frame[0])
+        for x, y in pixels if shadow else ():
+            grid[x + 2, y + 4] = shadow
+        return {**grid, **{(x + 1, y + 3): light if "color" in op else color for x, y in pixels}}, {}
     for x, y in pixels:
         for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1)):
             grid[x + 1 + dx, y + 3 + dy] = look.frame[0]
@@ -760,7 +828,7 @@ _PART_FIELDS = {
     "panel": {"corners"}, "button": {"state", "label", "icon"}, "slot": {"state"},
     "bar": {"level", "segments", "layer", "label"}, "gauge": {"shape", "level", "ring", "fill"},
     "banner": {"label", "curve"}, "tab": {"state", "label"}, "checkbox": {"state"}, "knob": set(),
-    "crest": set(), "divider": set(), "cursor": set(), "label": {"label", "color"},
+    "crest": set(), "divider": set(), "cursor": set(), "label": {"label", "color", "on"},
 }
 
 

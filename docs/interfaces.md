@@ -47,10 +47,20 @@ plates, broken highlights, brackets. Patterns repeat every 32 pixels, start at t
 corner, and leave a plain margin so that the far corners never hold a piece of them.
 `tests/test_ui_kit.py` checks that a resized slice is identical, pixel by pixel, to a panel drawn at that size.
 
+A large panel needs a quiet surface: one thin engraved line close to the content color, or small marks such
+as stars. Big shapes such as clouds belong on buttons, because behind slots they read as noise.
+
+## Sizes
+
+Orbs, slots, icons, hearts and knobs are at most 32x32, and most are 15 to 24. Item icons inside slots are 16x16.
+Only assembled pieces (panels, bars, buttons, banners) are longer. For a bigger interface scale the whole
+screen by an integer; do not draw a bigger orb.
+
 ## Text
 
 - Light text gets a one-pixel shadow down and to the right in the darkest tone of the frame. Dark text on a light face gets none.
 - One label color for all states. A press that inverts the text looks like a different button.
+- Text directly on a panel uses `"on": "panel"`: no outline. The outlined version is for text over the game scene.
 - Patterns behind text stay within 0.6 of a tone step.
 
 ## Adding to the engine
