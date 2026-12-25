@@ -26,6 +26,7 @@ NAMES = {
     "chest": 2,
     "cards": 2,
     "chair": 1,
+    "chair_left": 1,
     "plant": 1,
     "lute": 1,
     "feast": 3,
@@ -39,49 +40,45 @@ PLAN = [
     ("banner", 13, 1),
     ("window", 14, 1),
     ("window", 17, 1),
-    ("cask", 19, 1),
+    ("plant", 19, 1),
     ("counter", 1, 3),
-    ("cask", 1, 2),
-    ("cask", 1, 4),
     ("stool", 2, 4),
     ("stool", 4, 4),
     ("stool", 6, 4),
-    ("plant", 19, 3),
     ("chair", 15, 3),
     ("cards", 16, 3),
-    ("chair", 18, 3),
+    ("chair_left", 18, 3),
     ("lamp", 1, 6),
-    ("post", 7, 6),
-    ("post", 13, 6),
     ("lamp", 19, 6),
+    ("post", 8, 11),
+    ("post", 12, 11),
     ("bench", 3, 7),
     ("table", 3, 8),
-    ("bench", 4, 9),
+    ("bench", 3, 9),
+    ("chair_left", 6, 8),
     ("bench", 15, 7),
     ("feast", 15, 8),
-    ("bench", 16, 9),
+    ("bench", 15, 9),
+    ("chair", 14, 8),
+    ("cask", 1, 11),
     ("cask", 1, 10),
     ("cask", 2, 10),
-    ("chest", 1, 11),
-    ("plant", 6, 11),
-    ("lute", 17, 10),
-    ("stool", 16, 10),
-    ("chest", 18, 11),
-    ("plant", 14, 11),
-    ("lamp", 8, 11),
-    ("lamp", 12, 11),
+    ("chest", 4, 11),
+    ("stool", 17, 11),
+    ("lute", 18, 11),
+    ("plant", 19, 11),
 ]
 STOPS = [
     (10, 12),
     (10, 6),
     (5, 5),
-    (5, 2),
+    (6, 2),
     (8, 2),
     (10, 3),
     (14, 4),
     (18, 5),
     (18, 9),
-    (15, 10),
+    (17, 10),
     (10, 9),
     (6, 9),
     (3, 10),
@@ -121,13 +118,28 @@ def course(layout):
             if grid[y][u] != ".":
                 raise ValueError(f"Overlapping furniture at {u},{y}")
             grid[y][u] = "B"
+    # Orient side chairs even when reloading a layout saved before left-facing props.
+    dining = {
+        (u, y)
+        for name, x, y in items
+        if name in ("cards", "table", "feast")
+        for u in range(x, x + NAMES[name])
+    }
+    oriented = []
+    for name, x, y in items:
+        if name in ("chair", "chair_left"):
+            left = (x - 1, y) in dining
+            right = (x + 1, y) in dining
+            if left != right:
+                name = "chair_left" if left else "chair"
+        oriented.append((name, x, y))
     return (
         Course(
             "interior",
             16,
             dict(rows=["".join(row) for row in grid], stops=stops),
         ),
-        items,
+        oriented,
     )
 
 
@@ -180,6 +192,12 @@ def sprite(name, t):
             ale(x, 40)
         wood(0, 41, 47, 46)
     if name == "lute":
+        # A-frame instrument stand with a broad base and padded neck rest.
+        for x in (2, 13):
+            L((x, 46, 10, 24), INK, 3)
+            L((x, 46, 10, 24), OAK)
+        wood(0, 43, 15, 47)
+        L((6, 26, 13, 26), GOLD, 2)
         E((0, 31, 11, 45), INK)
         E((1, 32, 10, 43), "#d67930")
         E((2, 31, 10, 41), GOLD)
@@ -270,7 +288,14 @@ def sprite(name, t):
             for x in range(3, w, 16):
                 R((x, 39, x + 2, 41), GOLD)
             L((1, 44, w - 1, 44), DARK, 2)
-        wood(0, y, w - 1, y + (7 if bench else 11))
+        # Top planes have a narrow bevel and a darker vertical apron.
+        bottom = y + (8 if bench else 14)
+        wood(0, y, w - 1, bottom)
+        L((1, bottom - 2, w - 2, bottom - 2), DARK, 2)
+        L((1, bottom - 3, w - 2, bottom - 3), "#da8247")
+        if not bench:
+            for x in (3, w - 5):
+                d.point((x, bottom - 1), GOLD)
         for v in range(y + 2, y + (6 if bench else 10), 3):
             L((1, v, w - 2, v), "#bc6035", 2)
             for x in range(3, w - 5, 12):
@@ -303,13 +328,23 @@ def sprite(name, t):
         d.line((27, 28, 32, 23), IVORY, 2)
         d.line((20, 33, 24, 33), "#75b246", 2)
         return im
-    if name in ("stool", "chair"):
-        if name == "chair":
-            wood(2, 24, 13, 38)
+    if name in ("chair", "chair_left"):
+        for x in (2, 11):
+            wood(x, 34, x + 2, 46)
+        wood(1, 32, 14, 40)
+        R((2, 33, 13, 37), "#ae6039")
+        L((3, 34, 12, 34), "#de8947")
+        back = 1 if name == "chair" else 11
+        wood(back, 21, back + 3, 39)
+        R((back, 21, back + 3, 23), INK)
+        L((back + 1, 22, back + 2, 22), GOLD)
+    if name == "stool":
         for x in (3, 10):
             wood(x, 37, x + 3, 46)
         E((1, 31, 14, 41), INK)
-        E((2, 32, 13, 38), "#bf5536", outline=GOLD)
+        E((2, 32, 13, 39), OAK)
+        E((2, 32, 13, 37), "#b26943", outline="#d28a4b")
+        L((4, 34, 11, 34), "#955234")
     if name == "cask":
         R((0, 28, 15, 43), INK)
         E((0, 37, 15, 46), INK)
@@ -328,27 +363,27 @@ def sprite(name, t):
             R((x, 27, x + 2, 44), "#444052")
         R((13, 33, 18, 39), GOLD)
         L((15, 35, 15, 37), INK)
-    if name == "lamp":
-        wood(4, 29, 11, 45)
-        wood(1, 41, 14, 46)
-        R((2, 18, 13, 32), INK)
-        R((4, 19, 11, 29), "#f78822")
-        flame(7, 28, 1)
-        P([(0, 18), (7, 11), (15, 18)], INK)
-        L((3, 17, 7, 13), "#c57942")
-        L((2, 30, 13, 30), GOLD)
-    if name == "post":
-        wood(4, 6, 11, 45)
-        for y in (4, 34, 41):
-            wood(1, y, 14, y + 5)
-        R((2, 15, 13, 30), INK)
-        R((4, 17, 11, 28), "#ee6e21")
-        R((5, 18, 10, 26), "#ffe266")
-        L((7, 19, 7, 25), IVORY, 2)
-        for y in (15, 29):
-            L((1, y, 14, y), GOLD)
+    if name in ("post", "lamp"):
+        if name == "post":
+            wood(2, 4, 13, 46)
+            L((5, 7, 5, 43), "#b46237")
+            for y in (3, 36, 42):
+                wood(0, y, 15, y + 5)
+        else:
+            wood(5, 15, 10, 44)
+            wood(2, 41, 13, 46)
+        R((3, 20, 12, 30), INK)
+        R((5, 21, 10, 28), "#e8621a")
+        flame(7, 27, 1)
+        P([(2, 19), (7, 14), (13, 19)], INK)
+        L((4, 18, 7, 15), "#b68156")
+        L((4, 30, 11, 30), "#c18650")
+        for x in (4, 11):
+            L((x, 20, x, 29), "#733738")
     if name == "plant":
-        E((2, 31, 13, 45), "#c15a3a", outline=INK)
+        E((2, 31, 13, 45), OAK, outline=INK)
+        E((4, 34, 8, 42), "#b8643c")
+        wood(1, 31, 14, 35)
         for i in range(-6, 7, 3):
             P([(8, 35), (8 + i, 17 + abs(i)), (8 + i + 1, 30)], "#48835c")
             L((8, 34, 8 + i, 21 + abs(i)), "#8eb450")
@@ -362,22 +397,23 @@ def floor_tile(k):
     if k == 8:
         for y in (0, 8):
             for x in (0, 8):
-                d.rectangle((x, y, x + 6, y + 6), "#714853")
-                d.line((x, y, x + 6, y), "#986054")
+                d.rectangle((x, y, x + 6, y + 6), "#674450")
+                d.line((x, y, x + 6, y), "#815453")
     elif k == 9:
-        d.rectangle((0, 0, 15, 15), "#842339")
-        d.line([(7, 1), (14, 7), (7, 14), (1, 7), (7, 1)], "#c45b3e")
-        d.rectangle((6, 6, 8, 8), "#ed9850")
+        d.rectangle((0, 0, 15, 15), "#772237")
+        d.line([(7, 1), (14, 7), (7, 14), (1, 7), (7, 1)], "#92303b")
     else:
-        for y in range(0, 16, 4):
-            d.rectangle(
-                (0, y, 15, y + 2),
-                r.choice(["#8d4737", "#854137", "#904938", "#9a503c"]),
-            )
-            x = r.randrange(12)
-            d.line((x, y, x + 3, y), "#ac5c40")
-            if r.random() < 0.38:
-                d.line((x, y, x, y + 2), "#542834")
+        # Longer, quieter boards leave the value contrast for the furniture.
+        for y in (0, 8):
+            c = r.choice(["#754037", "#7e4538", "#804839", "#794135"])
+            d.rectangle((0, y, 15, y + 7), c)
+            d.line((0, y, 15, y), "#552f33")
+            d.line((0, y + 1, 15, y + 1), "#8f513a")
+            x = r.randrange(10)
+            d.line((x, y + 4, x + 5, y + 4), "#703835")
+            if r.random() < 0.45:
+                d.line((x, y, x, y + 7), "#552f33")
+                d.point((x + 2, y + 3), "#502c30")
     return tile
 
 
@@ -397,8 +433,8 @@ def build(c, items, t, out, grid):
                 or i in (0, 20)
                 or j == 12
                 and i not in range(9, 12)
-                or (j < 4 and 8 <= i <= 12)
-                else 9 if 9 <= i <= 11 and j >= 5 else r.randrange(8)
+                or (j < 3 and 8 <= i <= 12)
+                else 9 if 8 <= i <= 12 and 4 <= j <= 8 else r.randrange(8)
             )
             row.append(k)
             im.paste(base[k], (16 * i, 32 + 16 * j))
@@ -417,14 +453,47 @@ def build(c, items, t, out, grid):
         d.rectangle((0, y, 335, y + 6), INK)
         d.rectangle((1, y + 1, 334, y + 3), OAK)
         d.line((1, y + 1, 334, y + 1), "#bf7445")
-    for x in (145, 189):
-        for off, col in enumerate((DARK, GOLD, RED)):
-            d.line((x + off, 112, x + off, 239), col)
+    # Small woven hearth rug with fringe and the banner motif.
+    for a, col in enumerate((INK, "#95363a", "#c48143", "#6f2336", "#94373c")):
+        d.rectangle((128 + a, 96 + a, 207 - a, 175 - a), outline=col)
+    for x in range(130, 207, 3):
+        for y, s in ((96, -1), (175, 1)):
+            d.line((x, y + s, x, y + 3 * s), "#bd814e")
+    for a, col in (
+        (27, "#ac493d"),
+        (24, "#d4954b"),
+        (22, "#802239"),
+        (17, "#b95742"),
+        (9, "#dd9d53"),
+    ):
+        d.polygon(
+            [(168, 135 - a), (168 + a, 135), (168, 135 + a), (168 - a, 135)],
+            outline=col,
+        )
+    for x in (140, 195):
+        for y in (108, 163):
+            d.polygon(
+                [(x, y - 5), (x + 4, y), (x, y + 5), (x - 4, y)], outline="#d8944c"
+            )
+    # Door sill and iron straps frame the open entrance.
+    for y in (225, 232):
+        d.rectangle((144, y, 191, y + 6), OAK, outline=INK)
+        d.line((145, y + 1, 190, y + 1), "#b56c42")
+    for x in (145, 186):
+        d.rectangle((x, 225, x + 3, 238), DARK)
+        for y in (227, 236):
+            d.point((x + 1, y), GOLD)
     for x in (1, 321):
         d.rectangle((x, 59, x + 13, 235), INK)
         for j in range(60, 230, 16):
             d.rectangle((x + 2, j, x + 11, j + 14), "#663442")
             d.line((x + 2, j, x + 11, j), "#ae5c45")
+    for x, u in ((0, 143), (192, 335)):
+        d.rectangle((x, 224, u, 239), INK)
+        for j in range(x + 1, u, 16):
+            d.rectangle((j, 226, j + 13, 235), "#532837")
+            d.line((j, 226, j + 13, 226), "#8f4937")
+        d.line((x, 237, u, 237), "#7e3931")
     atlas = Image.new("RGBA", (128, 48 * len(NAMES)))
     meta = {}
     u = v = 0
@@ -451,6 +520,19 @@ def build(c, items, t, out, grid):
             json.dumps(dict(items=items, stops=c.stops, rects=meta, ids=ids), indent=2),
             encoding="utf8",
         )
+    # Window light falls onto the boards behind the seating.
+    daylight = ImageDraw.Draw(im, "RGBA")
+    for key, x, y in items:
+        if key == "window":
+            for j in range(3):
+                for i in range(4):
+                    u = x * 16 + 4 + 6 * i - j * 4
+                    v = y * 16 + 47 + 9 * j
+                    daylight.polygon(
+                        [(u, v), (u + 4, v), (u, v + 7), (u - 4, v + 7)],
+                        (112, 157, 205, 68 - 17 * j),
+                    )
+    windows = []
     lights = []
     for key, x, y in sorted(items, key=lambda item: item[2]):
         u, v, w, h = meta[key]
@@ -465,20 +547,22 @@ def build(c, items, t, out, grid):
             (a, b, a + w, b + h),
             obj.getchannel("A"),
         )
+        if key == "window":
+            windows.append((a + 16, b + 20, 33))
         if key == "hearth":
-            lights.append((a + 24, b + 36, 68))
+            lights.append((a + 24, b + 36, 95))
         if key in ("post", "lamp"):
-            lights.append((a + 8, b + 22, 42))
+            lights.append((a + 8, b + 24, 52))
         if key in ("counter", "table", "cards", "feast"):
-            lights.append((a + 6, b + 22, 35))
+            lights.append((a + 6, b + 22, 49))
         if key == "counter":
             lights.append((a + 83, b + 18, 35))
-    shade = Image.new("L", im.size, 82)
+    shade = Image.new("L", im.size, 106)
     pen = ImageDraw.Draw(shade)
     for j in range(12, 0, -1):
-        for x, y, radius in lights:
+        for x, y, radius in windows + lights:
             a = radius * j // 12
-            pen.ellipse((x - a, y - a, x + a, y + a), round(82 * (j - 1) ** 2 / 144))
+            pen.ellipse((x - a, y - a, x + a, y + a), round(106 * (j - 1) ** 2 / 144))
     im.paste("#190e29", (0, 0, *im.size), shade)
     d = ImageDraw.Draw(im, "RGBA")
     for x, y, radius in lights:
@@ -486,7 +570,7 @@ def build(c, items, t, out, grid):
             a = max(
                 1, radius * j // 14 + (0, 1, 0, -1)[(t + x // 16 + 3 * (y // 16)) % 4]
             )
-            d.ellipse((x - a, y - a, x + a, y + a), (255, 128, 23, 15))
+            d.ellipse((x - a, y - a, x + a, y + a), (255, 128, 23, 9))
     if grid:
         for p in c.cells:
             x, y = c.point(p)
@@ -517,8 +601,12 @@ def create(args, out):
         image, depth = build(c, items, t, out, args.grid)
         scenes.append((course_light.grade(image, args.light), depth))
     scenes[0][0].save(out / "map.png")
-    args.slot = args.slot or 24
-    actor = load(args.actor, args, None)
+    args.slot = args.slot or 28
+    actor = (
+        traveler(out, args)
+        if args.actor == "@traveler"
+        else load(args.actor, args, None)
+    )
     course_light.actors(out, args.light, actor)
     poses = [c.pose(i / args.frames) for i in range(args.frames)]
     tile_trials.movie(out, args, scenes, actor, poses, args.hold)
@@ -534,3 +622,66 @@ def create(args, out):
         encoding="utf8",
     )
     return report
+
+
+def traveler(out, args):
+    """Dress a fresh articulated compact rig without changing the base mannequin."""
+    from pixelai.stack_compact import compact, PORCELAIN
+    from pixelai.stack_rig import export_articulated_rig
+    from pixelai.stack_map import jointed
+    from PIL import ImageColor
+
+    parts, motion = compact()
+    ramps = {
+        "linen": "633645 914542 c56a41 ed995d f6bf81 ffdb9a",
+        "wool": "183037 195053 20705d 339372 67bb85 b5e296",
+        "hair": "261528 472238 753335 a34727 cc6a2e f6ac56",
+        "leather": "1c1623 2f1929 452433 603037 803d30 a65b35",
+        "brass": "603037 8c4528 b56826 d58a36 e9ad40 fbd674",
+    }
+    colors = {
+        k: [ImageColor.getcolor("#" + v, "RGBA") for v in row.split()]
+        for k, row in ramps.items()
+    }
+    for part in parts:
+        n = part.name
+        v = part.volume
+        for z in range(v.height):
+            for y in range(v.depth):
+                for x in range(v.width):
+                    pixel = v.get(x, y, z)
+                    if pixel is None:
+                        continue
+                    mat = "wool"
+                    if n == "head":
+                        hair = (
+                            z >= 11 + (x % 4 == 0)
+                            or y < 8
+                            or (abs(x - 9) > 4 and z > 6)
+                        )
+                        mat = "hair" if hair else "linen"
+                    elif n.endswith(("shin", "foot", "thigh")):
+                        mat = "leather"
+                    elif n.endswith("forearm") and z < 4:
+                        mat = "linen"
+                    elif n in ("breath", "spine"):
+                        mat = "brass" if y > 10 and abs(x - 9) < 2 else "leather"
+                    elif n == "neck" or n == "torso" and z >= 6:
+                        mat = "brass"
+                    v.set(x, y, z, colors[mat][PORCELAIN.index(pixel)])
+    path = export_articulated_rig(
+        "traveler", parts, str(out / "traveler"), motion=motion
+    )["rig_json"]
+    return jointed(
+        [
+            "--from-manifest",
+            str(path),
+            "--face",
+            "anime",
+            "--iris",
+            "#50332c",
+            "--outline",
+            "warm",
+        ],
+        args,
+    )

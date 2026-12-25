@@ -84,3 +84,39 @@ def test_cli(tmp_path):
             "furniture-3.png",
         ]
     )
+
+
+def test_chairs_follow_table_without_mutating_layout():
+    layout = dict(
+        items=[["chair_left", 2, 3], ["table", 3, 3], ["chair", 6, 3]],
+        stops=[[1, 2], [7, 2]],
+    )
+    c, items = tavern.course(layout)
+    assert items == [("chair", 2, 3), ("table", 3, 3), ("chair_left", 6, 3)]
+    assert layout["items"][0][0] == "chair_left"
+    assert all((x, 3) not in c.links for x in range(2, 7))
+
+
+def test_traveler(tmp_path):
+    out = tmp_path / "inn"
+    assert (
+        main(
+            [
+                "tileplay",
+                "--mode",
+                "interior",
+                "--tavern",
+                "--actor",
+                "@traveler",
+                "--frames",
+                "16",
+                "--scale",
+                "1",
+                "-o",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    rig = json.loads((out / "traveler" / "rig.json").read_text())
+    assert "walk" in rig["clips"] and "head" in rig["joints"]
