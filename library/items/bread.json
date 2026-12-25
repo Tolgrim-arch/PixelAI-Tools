@@ -1,14 +1,14 @@
 {
   "name": "bread",
-  "aliases": ["bread", "pan"],
+  "aliases": ["bread", "pan", "toast", "tostada"],
   "color_key": "crust",
   "material_key": "crust",
-  "angle": -20,
-  "colors": {"crust": "#c9813c", "crumb": "#f2d08a"},
+  "angle": 0,
+  "colors": {"crumb": "#f0c98a", "crust": "#b8662c"},
   "parts": [
-    {"shape": "polygon", "points": [[3, 18], [5, 11], [12, 7], [21, 7], [28, 11], [30, 18], [28, 23.6], [22, 26], [10, 26], [4, 23.6]], "color": "crust", "form": "round", "finish": "matte", "id": "b", "smooth": true},
-    {"shape": "polygon", "points": [[8.6, 9.4], [11.4, 8.4], [13, 16], [10.2, 17]], "color": "crumb", "form": "bevel", "finish": "matte", "cast": false},
-    {"shape": "polygon", "points": [[14.6, 8], [17.4, 8], [19, 16], [16.2, 16.6]], "color": "crumb", "form": "bevel", "finish": "matte", "cast": false},
-    {"shape": "polygon", "points": [[20.6, 8.4], [23.4, 9.4], [25, 16], [22.2, 16.4]], "color": "crumb", "form": "bevel", "finish": "matte", "cast": false}
+    {"shape": "prism", "points": [[8, 3], [14, 1.6], [23, 2.6], [28, 6], [28.4, 11], [26, 13.6], [27.4, 28], [9.4, 27], [8.6, 13], [5.6, 9.6], [5.4, 5.6]], "depth": [-3.4, 2.6], "color": "crust", "material": "baked", "id": "b"},
+    {"shape": "inset", "of": "b.front", "by": 1.4, "color": "crumb", "material": "baked", "form": "round", "cast": false, "id": "c"},
+    {"shape": "ellipse", "cx": 13, "cy": 10, "rx": 1.4, "ry": 0.9, "tone": -1, "on": "c", "detail": true},
+    {"shape": "ellipse", "cx": 21, "cy": 18, "rx": 1.6, "ry": 0.9, "tone": -1, "on": "c", "detail": true}
   ]
 }

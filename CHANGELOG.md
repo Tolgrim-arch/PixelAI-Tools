@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
+- `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
+- `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.
+- `pixelai check` on large or long animated scenes builds a smaller review sheet instead of failing with "Preview too large".
+- `pixelai ui "sentence"`: a matching interface set (panels, buttons with five states, bars, liquid orbs, hearts, slots, tabs, banner, cursor) with editable `kit.json`, atlas, slice margins and a preview screen. `pixelai new` sends interface requests there; "barra de vida" no longer returns a heart.
+- `ui_part` op with four styles (metal, arcane, cozy, retro), nine frame materials and mixed-case lettering with Spanish accents. `docs/interfaces.md` explains the technique. `ui_rig` is unchanged.
+- `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
+- A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.
+- 18 new item recipes (ingot, crystal, rock, ore, magma, coal, crate, plank, orb, hat, pistol, flashlight, medkit, can, honey, beer, steak, loaf...) and the rest redrawn with materials: 65 in total.
+- Material words change the surface as well as the color ("wooden shield"); `pixelai items --materials` lists and previews them. "stone golem" no longer matches the rock.
 - `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
 - `cel_parts` op and `pixelai figures`: 15 editable characters and enemies at 48 to 128px, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
 - `prism` shape in `shaded_parts`: draw a front face, set `depth` and get lit top, front and side planes with a bright edge.

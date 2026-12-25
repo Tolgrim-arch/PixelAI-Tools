@@ -34,7 +34,7 @@ def test_versions_of_a_full_tile_share_their_border(ground):
     assert tiles[0] == paint_tile(ground, None, 16, seed=3)
 
 
-@pytest.mark.parametrize("upper,lower", [("grass", "water"), ("sand", "sea"), ("cobble", "dirt"), ("planks", "water"), ("snow", "ice")])
+@pytest.mark.parametrize("upper,lower", [("grass", "water"), ("sand", "sea"), ("cobble", "dirt"), ("planks", "water"), ("snow", "ice"), ("slabs", "dirt"), ("brick", "sand")])
 def test_joins_are_as_calm_as_the_inside_of_a_tile(upper, lower):
     """Mean color step across every legal left-right join, against the busiest column inside the tiles."""
     n = 16

@@ -26,6 +26,7 @@ NAMES = {
     "chest": 2,
     "cards": 2,
     "chair": 1,
+    "chair_left": 1,
     "plant": 1,
     "lute": 1,
     "feast": 3,
@@ -39,49 +40,45 @@ PLAN = [
     ("banner", 13, 1),
     ("window", 14, 1),
     ("window", 17, 1),
-    ("cask", 19, 1),
+    ("plant", 19, 1),
     ("counter", 1, 3),
-    ("cask", 1, 2),
-    ("cask", 1, 4),
     ("stool", 2, 4),
     ("stool", 4, 4),
     ("stool", 6, 4),
-    ("plant", 19, 3),
     ("chair", 15, 3),
     ("cards", 16, 3),
-    ("chair", 18, 3),
+    ("chair_left", 18, 3),
     ("lamp", 1, 6),
-    ("post", 7, 6),
-    ("post", 13, 6),
     ("lamp", 19, 6),
+    ("post", 8, 11),
+    ("post", 12, 11),
     ("bench", 3, 7),
     ("table", 3, 8),
-    ("bench", 4, 9),
+    ("bench", 3, 9),
+    ("chair_left", 6, 8),
     ("bench", 15, 7),
     ("feast", 15, 8),
-    ("bench", 16, 9),
+    ("bench", 15, 9),
+    ("chair", 14, 8),
+    ("cask", 1, 11),
     ("cask", 1, 10),
     ("cask", 2, 10),
-    ("chest", 1, 11),
-    ("plant", 6, 11),
-    ("lute", 17, 10),
-    ("stool", 16, 10),
-    ("chest", 18, 11),
-    ("plant", 14, 11),
-    ("lamp", 8, 11),
-    ("lamp", 12, 11),
+    ("chest", 4, 11),
+    ("stool", 17, 11),
+    ("lute", 18, 11),
+    ("plant", 19, 11),
 ]
 STOPS = [
     (10, 12),
     (10, 6),
     (5, 5),
-    (5, 2),
+    (6, 2),
     (8, 2),
     (10, 3),
     (14, 4),
     (18, 5),
     (18, 9),
-    (15, 10),
+    (17, 10),
     (10, 9),
     (6, 9),
     (3, 10),
@@ -121,13 +118,28 @@ def course(layout):
             if grid[y][u] != ".":
                 raise ValueError(f"Overlapping furniture at {u},{y}")
             grid[y][u] = "B"
+    # Orient side chairs even when reloading a layout saved before left-facing props.
+    dining = {
+        (u, y)
+        for name, x, y in items
+        if name in ("cards", "table", "feast")
+        for u in range(x, x + NAMES[name])
+    }
+    oriented = []
+    for name, x, y in items:
+        if name in ("chair", "chair_left"):
+            left = (x - 1, y) in dining
+            right = (x + 1, y) in dining
+            if left != right:
+                name = "chair_left" if left else "chair"
+        oriented.append((name, x, y))
     return (
         Course(
             "interior",
             16,
             dict(rows=["".join(row) for row in grid], stops=stops),
         ),
-        items,
+        oriented,
     )
 
 
@@ -137,49 +149,100 @@ def sprite(name, t):
     d = ImageDraw.Draw(im)
     R, L, E, P = d.rectangle, d.line, d.ellipse, d.polygon
 
+    # One shared ramp for staves, seating, fittings and small tableware.
+    def stamp(x, y, rows, extra=None, flip=False):
+        colors = {
+            "#": INK,
+            "d": "#502435",
+            "b": "#80402e",
+            "w": "#ac5933",
+            "h": "#df8946",
+            "g": "#f4bb65",
+            "s": "#494052",
+            "m": "#807180",
+            "l": "#cfb79b",
+            "f": IVORY,
+        }
+        colors.update(extra or {})
+        for j, row in enumerate(rows.split()):
+            for i, ch in enumerate(row[::-1] if flip else row):
+                if ch != ".":
+                    d.point((x + i, y + j), colors[ch])
+
     def wood(x, y, u, v):
         R((x, y, u, v), INK)
         R((x + 1, y + 1, u - 1, v - 1), OAK)
-        L((x + 1, y + 1, u - 1, y + 1), "#e38945")
-        L((x + 1, v - 2, u - 1, v - 2), "#5c2930")
-
-    def flame(x, y, k):
-        a = (0, 1, 0, -1)[(t + k) % 4]
-        P([(x - 2, y), (x + a, y - 6 - abs(a)), (x + 2, y), (x, y + 1)], "#ff7122")
-        L((x, y, x + a, y - 3), IVORY, 2)
+        L((x + 1, y + 1, u - 1, y + 1), "#df8946")
+        if v - y >= 4:
+            L((x + 1, v - 1, u - 1, v - 1), "#502435")
+        if u - x >= 4:
+            L((x + 1, y + 2, x + 1, v - 2), "#ac5933")
+        if u - x > 10:
+            for a in (x + 2, u - 2):
+                d.point((a, y + 2), DARK)
 
     def candle(x, y):
-        E((x - 3, y - 1, x + 3, y + 1), INK)
-        L((x, y, x, y - 5), IVORY, 2)
-        flame(x, y - 6, x)
+        stamp(x - 3, y - 6, "..###.. ..#fg#. ..#fg#. ..#gg#. .#hwwh# #hgggw# .#####.")
+        a = (0, 1, 0, -1)[(t + x) % 4]
+        L((x, y - 7, x + a, y - 10), "#ff9d27", 2)
+        L((x, y - 7, x, y - 8), IVORY)
 
     def bottle(x, y, k):
-        c = ["#369877", "#a83047", "#438199", "#d77a26"][k % 4]
-        R((x - 2, y - 5, x + 2, y), INK)
-        R((x - 1, y - 5, x + 1, y - 1), c)
-        L((x, y - 8, x, y - 5), c, 2)
-        L((x, y - 9, x + 1, y - 9), GOLD)
-        L((x - 1, y - 4, x - 1, y - 3), "#f4db9b")
+        body, shine = [
+            ("#246058", "#73b491"),
+            ("#893441", "#ea8261"),
+            ("#38517a", "#82a9bc"),
+            ("#974f28", "#efac46"),
+        ][k % 4]
+        stamp(
+            x - 2,
+            y - 9,
+            "..g.. .#a#. .#a#. .#a#. #vaa# #vaa# #aaa# #ggb# #aad# .###.",
+            {"a": body, "v": shine},
+        )
 
     def ale(x, y):
-        R((x - 3, y - 5, x + 4, y), INK)
-        R((x - 2, y - 4, x + 1, y - 1), "#df7521")
-        L((x + 3, y - 3, x + 3, y - 2), GOLD)
-        L((x - 2, y - 5, x + 1, y - 5), IVORY, 2)
-        d.point((x - 2, y - 3), IVORY)
+        stamp(
+            x - 3,
+            y - 6,
+            ".ff.f... fffff#.. #hwwb### #hwwb#.# #hwwb#g# #mbbs##. .####...",
+        )
 
     if name == "kegs":
         R((0, 3, 47, 46), INK)
-        for y in (4, 25):
+        for y in (4, 25, 41):
             wood(0, y, 47, y + 4)
         for x in (8, 23, 38):
-            E((x - 7, 9, x + 7, 24), "#959097", outline=INK)
-            E((x - 5, 11, x + 5, 22), "#964632", outline=DARK)
-            L((x - 3, 14, x + 3, 14), "#bb6938")
-            L((x, 19, x, 24), GOLD, 2)
+            stamp(
+                x - 7,
+                9,
+                """
+            ....#######....
+            ..##llmmmms##..
+            .#lm######sms#.
+            .#m#hhwhhwbdm#.
+            #l#wwbwwbwwbd##
+            #m#wwbwwbwwbdm#
+            #m#wwbwwbwwbdm#
+            #m#wwbwwbwwbdm#
+            #s#wwb###bwbdm#
+            #s#bbb#g#bbsds#
+            .#sdb#ggg#bds#.
+            .#ms##dg###ms#.
+            ..##sm#h#ms##..
+            ....###g###....
+            """,
+            )
             ale(x, 40)
-        wood(0, 41, 47, 46)
+        for x in (0, 45):
+            wood(x, 4, x + 2, 45)
     if name == "lute":
+        # A-frame instrument stand with a broad base and padded neck rest.
+        for x in (2, 13):
+            L((x, 46, 10, 24), INK, 3)
+            L((x, 46, 10, 24), OAK)
+        wood(0, 43, 15, 47)
+        L((6, 26, 13, 26), GOLD, 2)
         E((0, 31, 11, 45), INK)
         E((1, 32, 10, 43), "#d67930")
         E((2, 31, 10, 41), GOLD)
@@ -195,12 +258,13 @@ def sprite(name, t):
         for i in range(3):
             y = 17 + 12 * i
             wood(1, y, w - 2, y + 4)
-            for j in range(6):
-                x = 6 + 7 * j
-                if (j + i) % 4 == 1:
+            for j, x in enumerate((7, 13, 20, 27, 34, 40)):
+                if (i, j) in ((1, 1), (2, 4)):
+                    continue
+                if (i, j) in ((0, 3), (1, 4), (2, 0), (2, 1)):
                     ale(x, y - 1)
                 else:
-                    bottle(x, y - 1, j + 2 * i)
+                    bottle(x, y - 1, (j + i * 2) % 4)
         for x in (0, w - 4):
             wood(x, 5, x + 3, 46)
         wood(0, 2, w - 1, 7)
@@ -211,48 +275,96 @@ def sprite(name, t):
                 a, b = max(4, x), min(43, x + 8)
                 R((a, j * 6, b, j * 6 + 4), "#755063" if (j + x) % 3 else "#67465c")
                 L((a, j * 6, b, j * 6), "#aa7370")
-        E((8, 18, 39, 45), INK)
-        R((8, 29, 39, 45), INK)
-        for i in range(4):
-            R(
-                (9 + i * 2, 30 + i * 3, 38 - i * 2, 43),
-                ["#582336", "#98252d", "#e74319", "#ff9622"][i],
+        # A recessed opening with wedge-shaped stones and reflected firelight.
+        for inset, col in (
+            (0, INK),
+            (1, "#b47c68"),
+            (2, "#835058"),
+            (5, INK),
+            (6, "#492039"),
+        ):
+            E((4 + inset, 18 + inset, 43 - inset, 47 - inset), col)
+            R((4 + inset, 32, 43 - inset, 44), col)
+        for x, y, u, v in (
+            (8, 23, 13, 27),
+            (16, 19, 18, 24),
+            (31, 19, 29, 24),
+            (39, 23, 34, 27),
+        ):
+            L((x, y, u, v), DARK)
+        for x in (4, 38):
+            for y in (32, 38):
+                L((x, y, x + 5, y), INK)
+        for i in range(3):
+            E(
+                (10 + i * 2, 32 + i * 2, 37 - i * 2, 44),
+                ("#922633", "#cb3c1c", "#ff7922")[i],
             )
-        for i in range(6):
-            x = 13 + i * 4
-            a = (i * 7 + 3 * t) % 11
-            P(
-                [(x - 3, 41), (x + 1, 35), (x - 1, 26 + a), (x + 4, 33), (x + 3, 41)],
-                "#ff7b19",
-            )
-            P([(x - 2, 41), (x + 2, 32 + a // 2), (x + 3, 41)], "#ffeb65")
-        for x in (11, 23):
-            L((x, 40, x + 11, 42), "#572337", 3)
+        for i, x in enumerate((15, 23, 31)):
+            phase = (t + i) % 4
+            h = (9, 16, 10)[i] + (1, -2, 0, 2)[phase]
+            for j in range(h):
+                sway = round((j / h) * (-3, 2, 3, -2)[phase]) + (
+                    1 if j < h // 2 else -1
+                )
+                r = int(5 * (1 - j / h) ** 0.85)
+                a = x + sway
+                L((a - r, 40 - j, a + r, 40 - j), "#ff7922")
+                if r > 1:
+                    L((a - r + 2, 40 - j, a + r - 1, 40 - j), "#ffbd36")
+                if r >= 3:
+                    L((a - 1, 40 - j, a + 1, 40 - j), IVORY)
+            if i != 1:
+                d.point((x + phase, 27 - phase), GOLD)
+        for x, y, k in ((11, 39, 3), (23, 41, -3), (16, 40, 1)):
+            L((x, y, x + 12, y + k), INK, 4)
+            L((x, y - 1, x + 11, y + k - 1), "#a4422e", 2)
+            L((x + 2, y - 2, x + 6, y + k // 2 - 2), "#ff8730")
+        for x in (11, 35):
+            L((x, 38, x, 43), INK, 2)
         wood(0, 14, 47, 19)
-        # Carved stag head with antlers.
-        for s in (-1, 1):
-            L([(24, 10), (24 + s * 7, 6), (24 + s * 9, 1)], "#f4b568", 2)
-            L((24 + s * 6, 6, 24 + s * 5, 2), "#f4b568")
-        P([(19, 6), (28, 6), (25, 14), (22, 14)], "#c46a34")
-        L((23, 12, 25, 12), INK)
-        R((1, 44, 46, 47), "#633747")
-        L((1, 44, 46, 44), "#e38b51")
+        stamp(
+            12,
+            0,
+            """
+        ..g................g...
+        ..g..g..........g..g...
+        ..hg.h..........h.gh...
+        ...ghh..........hhg....
+        ....hh...####...hh.....
+        .....wh##hwhw##hw......
+        ...#hbbwhhhwwbbbwh#....
+        ....###whghwbb###......
+        .......#dwhwd#.........
+        .......#hwgwb#.........
+        ........#wgw#..........
+        ........#bwb#..........
+        .........###...........
+        """,
+        )
+        for x in (1, 12, 24, 36):
+            R((x, 43, x + 10, 47), INK)
+            R((x + 1, 44, x + 10, 46), "#815056")
+            L((x + 1, 44, x + 9, 44), "#ec9250")
     if name == "window":
-        E((2, 3, 29, 31), INK)
-        R((2, 15, 29, 44), INK)
-        E((5, 6, 26, 29), "#475cb1")
-        R((5, 16, 26, 38), "#556db5")
-        E((17, 10, 22, 15), "#ffefae")
-        for i in range(4):
-            x = 6 + 5 * i
-            P([(x - 2, 34), (x + 2, 18 + i % 3 * 4), (x + 5, 34)], "#223761")
-        for x in (10, 16, 22):
-            L((x, 8, x, 39), INK, 2)
-        for y in (16, 27):
-            L((4, y, 27, y), INK, 2)
+        # Leaded glass allows repeated arches without repeating a skyline.
+        for inset, c in enumerate((INK, "#b9693a", "#793638", DARK, INK, "#395077")):
+            E((1 + inset, 2 + inset, 30 - inset, 31 - inset), c)
+            R((1 + inset, 16, 30 - inset, 41), c)
+        for y in range(8, 38):
+            for x in range(6, 26):
+                if im.getpixel((x, y))[:3] != (57, 80, 119):
+                    continue
+                k = (x - 6) % 10
+                c = ("#495783", "#6478a0", "#7792ac")[(y - 8) // 10]
+                if (k + y) % 10 == 0 or (k - y) % 10 == 0:
+                    c = "#2c3151"
+                if k in (0, 1) or y == 20:
+                    c = INK
+                d.point((x, y), c)
         wood(0, 37, 31, 43)
-        for x in (1, 27):
-            R((x, 7, x + 3, 36), RED)
+        for x in (2, 26):
+            wood(x, 18, x + 3, 36)
     if name == "banner":
         P([(1, 5), (14, 5), (14, 33), (8, 42), (1, 33)], "#641638")
         P([(3, 6), (12, 6), (12, 32), (8, 38), (3, 32)], RED)
@@ -268,9 +380,16 @@ def sprite(name, t):
             for x in range(0, w, 8):
                 wood(x, 31, x + 7, 45)
             for x in range(3, w, 16):
-                R((x, 39, x + 2, 41), GOLD)
+                d.point((x, 41), GOLD)
             L((1, 44, w - 1, 44), DARK, 2)
-        wood(0, y, w - 1, y + (7 if bench else 11))
+        # Top planes have a narrow bevel and a darker vertical apron.
+        bottom = y + (8 if bench else 14)
+        wood(0, y, w - 1, bottom)
+        L((1, bottom - 2, w - 2, bottom - 2), DARK, 2)
+        L((1, bottom - 3, w - 2, bottom - 3), "#da8247")
+        if not bench:
+            for x in (3, w - 5):
+                d.point((x, bottom - 1), GOLD)
         for v in range(y + 2, y + (6 if bench else 10), 3):
             L((1, v, w - 2, v), "#bc6035", 2)
             for x in range(3, w - 5, 12):
@@ -279,9 +398,10 @@ def sprite(name, t):
             candle(6, y + 5)
             ale(w - 7, y + 8)
             if name == "cards":
-                for x in (11, 16, 20):
-                    R((x, y + 2, x + 3, y + 7), IVORY)
-                    d.point((x + 1, y + 4), RED)
+                for x, offset in ((11, 1), (16, 3), (21, 1)):
+                    R((x - 1, y + offset, x + 3, y + offset + 6), DARK)
+                    R((x, y + offset, x + 2, y + offset + 4), "#ffda90")
+                    d.point((x + 1, y + offset + 2), RED if offset == 1 else INK)
             else:
                 for x in range(17, w - 12, 32):
                     E((x - 5, y + 2, x + 5, y + 8), "#f3c282")
@@ -303,55 +423,169 @@ def sprite(name, t):
         d.line((27, 28, 32, 23), IVORY, 2)
         d.line((20, 33, 24, 33), "#75b246", 2)
         return im
-    if name in ("stool", "chair"):
-        if name == "chair":
-            wood(2, 24, 13, 38)
+    if name in ("chair", "chair_left"):
+        stamp(
+            0,
+            22,
+            """
+        ...####.........
+        .##hww#.........
+        #hhwbb#.........
+        #wwbdb#.........
+        #wbd#b#.........
+        #wb##b#.........
+        #wb##b#.........
+        #wb##b#.........
+        #wbd#b#.........
+        #wwbb#########..
+        #wb#hhhhhhhhhw#.
+        #wb#wwwbwwwwww#.
+        #wb#bbbbbbbbb##.
+        #wb#hhhhhhhhw#..
+        #wb#wwwwwwwwb#..
+        #wbhhhhhhhhhb#..
+        #wwbbbbbbbbbd#..
+        #wbdddddddddd#..
+        #wb########wb#..
+        #wb#.#b#..#wb#..
+        #wb#.#b#..#wb#..
+        #bb#.###..#bb#..
+        #bd#......#bd#..
+        ####......####..
+        """,
+            flip=name == "chair_left",
+        )
+    if name == "stool":
         for x in (3, 10):
             wood(x, 37, x + 3, 46)
         E((1, 31, 14, 41), INK)
-        E((2, 32, 13, 38), "#bf5536", outline=GOLD)
+        E((2, 32, 13, 39), OAK)
+        E((2, 32, 13, 37), "#b26943", outline="#d28a4b")
+        L((4, 34, 11, 34), "#955234")
     if name == "cask":
-        R((0, 28, 15, 43), INK)
-        E((0, 37, 15, 46), INK)
-        for x in range(2, 14, 3):
-            L((x, 30, x, 43), "#ae5833", 2)
-        for y in (33, 41):
-            L((1, y, 14, y), "#574457", 3)
-            L((2, y - 1, 12, y - 1), "#aea08b")
-        E((0, 23, 15, 32), "#71352a", outline=INK)
-        E((2, 25, 13, 30), outline="#ef9950")
-        d.point((9, 27), GOLD)
+        stamp(
+            0,
+            25,
+            """
+        ....########....
+        ..##ghhhhhww##..
+        .#hhbbbbbbbbww#.
+        .#wbbwwwwwbbdb#.
+        .#whhbbbbbbwwb#.
+        .#bwwhhhhwwbbd#.
+        .#llmmmmmmmsss#.
+        #mlmmsssssssss##
+        #s##bbbbbbbb##s#
+        #hwbhwwbwwbwbdd#
+        #hwbhwwbwwbwbdd#
+        #hwbhwwbwwbwbdd#
+        #hwbhwwbwwbwbdd#
+        #wwbwwbbwwbbbdd#
+        #mlmbbbbbbbbmsd#
+        .#smlmmmmmmsss#.
+        .#bssssssssssd#.
+        .#wbwwbwbbdbbd#.
+        .#bbbwbbbbbbdd#.
+        ..##dddddddd##..
+        ....########....
+        """,
+        )
     if name == "chest":
-        wood(2, 28, 29, 45)
-        wood(1, 26, 30, 35)
-        for x in (5, 24):
-            R((x, 27, x + 2, 44), "#444052")
-        R((13, 33, 18, 39), GOLD)
-        L((15, 35, 15, 37), INK)
-    if name == "lamp":
-        wood(4, 29, 11, 45)
-        wood(1, 41, 14, 46)
-        R((2, 18, 13, 32), INK)
-        R((4, 19, 11, 29), "#f78822")
-        flame(7, 28, 1)
-        P([(0, 18), (7, 11), (15, 18)], INK)
-        L((3, 17, 7, 13), "#c57942")
-        L((2, 30, 13, 30), GOLD)
-    if name == "post":
-        wood(4, 6, 11, 45)
-        for y in (4, 34, 41):
-            wood(1, y, 14, y + 5)
-        R((2, 15, 13, 30), INK)
-        R((4, 17, 11, 28), "#ee6e21")
-        R((5, 18, 10, 26), "#ffe266")
-        L((7, 19, 7, 25), IVORY, 2)
-        for y in (15, 29):
-            L((1, y, 14, y), GOLD)
+        R((2, 30, 29, 45), INK)
+        for y, c in enumerate(
+            (
+                "#df8946",
+                "#ac5933",
+                OAK,
+                DARK,
+                OAK,
+                "#ac5933",
+                OAK,
+                DARK,
+                INK,
+                "#ac5933",
+                OAK,
+                DARK,
+                OAK,
+                DARK,
+            )
+        ):
+            L((3, 31 + y, 28, 31 + y), c)
+        for x in (4, 23):
+            R((x, 31, x + 3, 44), INK)
+            L((x + 1, 31, x + 1, 43), "#807180", 2)
+            for y in (32, 37, 42):
+                d.point((x + 1, y), "#cfb79b")
+        stamp(
+            12,
+            35,
+            ".######. #ghhhhw# #hggggw# #hg##gw# #hg##gw# #hgg#gw# .#wwww#. ..####..",
+        )
+    if name in ("post", "lamp"):
+        if name == "post":
+            wood(2, 4, 13, 46)
+            L((5, 7, 5, 43), "#b46237")
+            for y in (3, 36, 42):
+                wood(0, y, 15, y + 5)
+        else:
+            wood(4, 25, 11, 45)
+            wood(1, 41, 14, 46)
+        stamp(
+            1,
+            13,
+            """
+        .....####.....
+        ....#mddm#....
+        .....#ss#.....
+        ....#mlms#....
+        ..##lmsssd##..
+        .#lmsssssssd#.
+        .############.
+        ..#mgwwwgms#..
+        ..#mgffggms#..
+        ..#mgffggms#..
+        ..#mgffggms#..
+        ..#mgffggms#..
+        ..#mgfgwwms#..
+        .#sssssssssd#.
+        .#llmmmmmmss#.
+        ..##########..
+        ....#sssd#....
+        .....####.....
+        """,
+        )
+        d.point((7 + (0, 1, 0, -1)[t], 20), IVORY)
     if name == "plant":
-        E((2, 31, 13, 45), "#c15a3a", outline=INK)
-        for i in range(-6, 7, 3):
-            P([(8, 35), (8 + i, 17 + abs(i)), (8 + i + 1, 30)], "#48835c")
-            L((8, 34, 8 + i, 21 + abs(i)), "#8eb450")
+        stamp(
+            0,
+            20,
+            """
+        .......##.......
+        ...##.#va#..##..
+        ..#va##va#.#va#.
+        ..#vvaaav##vaa#.
+        ...#vaavaaava#..
+        .##.#aavaava#...
+        #vva##avaaav###.
+        #avva#aavaavvva#
+        .#aava#avaaaa##.
+        ...##a#ava###...
+        .....#aaaa#.....
+        ..####aaaa####..
+        .#ghhhhhhhwwww#.
+        .#wwwwwwwwwbbb#.
+        .#bbbbbbbbbddd#.
+        ..#hhhhhhwwbb#..
+        ..#whhwwwwbbd#..
+        ..#whhwwwwbbd#..
+        ...#hwwwwbbd#...
+        ...#wwwwbbbd#...
+        ....#bbbbdd#....
+        ....#whhwbb#....
+        ....########....
+        """,
+            {"a": "#235346", "v": "#799757"},
+        )
     return im
 
 
@@ -362,22 +596,23 @@ def floor_tile(k):
     if k == 8:
         for y in (0, 8):
             for x in (0, 8):
-                d.rectangle((x, y, x + 6, y + 6), "#714853")
-                d.line((x, y, x + 6, y), "#986054")
+                d.rectangle((x, y, x + 6, y + 6), "#674450")
+                d.line((x, y, x + 6, y), "#815453")
     elif k == 9:
-        d.rectangle((0, 0, 15, 15), "#842339")
-        d.line([(7, 1), (14, 7), (7, 14), (1, 7), (7, 1)], "#c45b3e")
-        d.rectangle((6, 6, 8, 8), "#ed9850")
+        d.rectangle((0, 0, 15, 15), "#772237")
+        d.line([(7, 1), (14, 7), (7, 14), (1, 7), (7, 1)], "#92303b")
     else:
-        for y in range(0, 16, 4):
-            d.rectangle(
-                (0, y, 15, y + 2),
-                r.choice(["#8d4737", "#854137", "#904938", "#9a503c"]),
-            )
-            x = r.randrange(12)
-            d.line((x, y, x + 3, y), "#ac5c40")
-            if r.random() < 0.38:
-                d.line((x, y, x, y + 2), "#542834")
+        # Longer, quieter boards leave the value contrast for the furniture.
+        for y in (0, 8):
+            c = r.choice(["#754037", "#7e4538", "#804839", "#794135"])
+            d.rectangle((0, y, 15, y + 7), c)
+            d.line((0, y, 15, y), "#552f33")
+            d.line((0, y + 1, 15, y + 1), "#8f513a")
+            x = r.randrange(10)
+            d.line((x, y + 4, x + 5, y + 4), "#703835")
+            if r.random() < 0.45:
+                d.line((x, y, x, y + 7), "#552f33")
+                d.point((x + 2, y + 3), "#502c30")
     return tile
 
 
@@ -397,8 +632,8 @@ def build(c, items, t, out, grid):
                 or i in (0, 20)
                 or j == 12
                 and i not in range(9, 12)
-                or (j < 4 and 8 <= i <= 12)
-                else 9 if 9 <= i <= 11 and j >= 5 else r.randrange(8)
+                or (j < 3 and 8 <= i <= 12)
+                else 9 if 8 <= i <= 12 and 4 <= j <= 8 else r.randrange(8)
             )
             row.append(k)
             im.paste(base[k], (16 * i, 32 + 16 * j))
@@ -417,14 +652,60 @@ def build(c, items, t, out, grid):
         d.rectangle((0, y, 335, y + 6), INK)
         d.rectangle((1, y + 1, 334, y + 3), OAK)
         d.line((1, y + 1, 334, y + 1), "#bf7445")
-    for x in (145, 189):
-        for off, col in enumerate((DARK, GOLD, RED)):
-            d.line((x + off, 112, x + off, 239), col)
+    # Small woven hearth rug with fringe and the banner motif.
+    for a, col in enumerate((INK, "#95363a", "#c48143", "#6f2336", "#94373c")):
+        d.rectangle((128 + a, 96 + a, 207 - a, 175 - a), outline=col)
+    for x in range(130, 207, 3):
+        for y, s in ((96, -1), (175, 1)):
+            d.line((x, y + s, x, y + 3 * s), "#bd814e")
+    # Use the stag emblem from the mantel as a two-tone woven medallion.
+    for a, col in ((30, "#ac493d"), (27, "#d4954b"), (24, "#502038"), (21, "#661f32")):
+        d.polygon([(168, 135 - a), (168 + a, 135), (168, 135 + a), (168 - a, 135)], col)
+    for sign in (-1, 1):
+
+        def stitch(points, col, width):
+            d.line([(168 + sign * x, 135 + y) for x, y in points], col, width)
+
+        stitch([(1, 0), (11, -6), (11, -12)], "#e8aa52", 2)
+        stitch([(7, -4), (6, -12)], "#e8aa52", 2)
+        stitch([(11, -6), (14, -7), (15, -9)], "#e8aa52", 2)
+        stitch([(4, 1), (10, 0), (7, 3), (4, 3)], "#de8744", 2)
+    d.polygon([(163, 135), (168, 132), (173, 135), (170, 146), (166, 146)], "#edaa4e")
+    for x in (165, 171):
+        d.line((x, 137, x, 138), DARK)
+    d.rectangle((167, 143, 169, 144), DARK)
+    for x in (140, 195):
+        for y in (108, 163):
+            for a, col in ((6, "#bc633d"), (3, "#f1b34f")):
+                d.polygon([(x, y - a), (x + a, y), (x, y + a), (x - a, y)], col)
+    # Door sill and iron straps frame the open entrance.
+    for y in (225, 232):
+        d.rectangle((144, y, 191, y + 6), OAK, outline=INK)
+        d.line((145, y + 1, 190, y + 1), "#b56c42")
+    for x in (145, 186):
+        d.rectangle((x, 225, x + 3, 238), DARK)
+        for y in (227, 236):
+            d.point((x + 1, y), GOLD)
     for x in (1, 321):
         d.rectangle((x, 59, x + 13, 235), INK)
         for j in range(60, 230, 16):
             d.rectangle((x + 2, j, x + 11, j + 14), "#663442")
             d.line((x + 2, j, x + 11, j), "#ae5c45")
+    for x, u in ((0, 143), (192, 335)):
+        d.rectangle((x, 224, u, 239), INK)
+        for j in range(x + 1, u, 16):
+            d.rectangle((j, 226, j + 13, 235), "#532837")
+            d.line((j, 226, j + 13, 226), "#8f4937")
+        d.line((x, 237, u, 237), "#7e3931")
+    # Exposed timber joints tie the front posts into the sill.
+    for a, b in ((1, 143), (192, 334)):
+        wood_y = 226
+        d.rectangle((a, wood_y, b, 235), INK)
+        d.rectangle((a, 227, b, 231), OAK)
+        d.line((a, 227, b, 227), "#bf7743")
+        for x in range(a + 3, b, 24):
+            d.rectangle((x, 226, x + 3, 233), DARK)
+            d.point((x + 1, 228), "#cc9960")
     atlas = Image.new("RGBA", (128, 48 * len(NAMES)))
     meta = {}
     u = v = 0
@@ -451,11 +732,28 @@ def build(c, items, t, out, grid):
             json.dumps(dict(items=items, stops=c.stops, rects=meta, ids=ids), indent=2),
             encoding="utf8",
         )
+    # Window light falls onto the boards behind the seating.
+    daylight = ImageDraw.Draw(im, "RGBA")
+    for key, x, y in items:
+        if key == "window":
+            for j in range(3):
+                for i in range(4):
+                    u = x * 16 + 4 + 6 * i - j * 4
+                    v = y * 16 + 47 + 9 * j
+                    daylight.polygon(
+                        [(u, v), (u + 4, v), (u, v + 7), (u - 4, v + 7)],
+                        (112, 157, 205, 68 - 17 * j),
+                    )
+    windows = []
     lights = []
     for key, x, y in sorted(items, key=lambda item: item[2]):
         u, v, w, h = meta[key]
         obj = atlas.crop((u, v, u + w, v + h))
         a, b = x * 16, y * 16
+        if key == "lamp" and x in (1, 19):
+            u = 12 if x == 1 else 323
+            d.line((u, b + 32, a + 8, b + 39), INK, 5)
+            d.line((u, b + 31, a + 8, b + 38), OAK, 2)
         ImageDraw.Draw(im, "RGBA").ellipse(
             (a - 2, b + 37, a + w + 3, b + 49), (28, 12, 35, 144)
         )
@@ -465,20 +763,22 @@ def build(c, items, t, out, grid):
             (a, b, a + w, b + h),
             obj.getchannel("A"),
         )
+        if key == "window":
+            windows.append((a + 16, b + 20, 33))
         if key == "hearth":
-            lights.append((a + 24, b + 36, 68))
+            lights.append((a + 24, b + 36, 95))
         if key in ("post", "lamp"):
-            lights.append((a + 8, b + 22, 42))
+            lights.append((a + 8, b + 24, 52))
         if key in ("counter", "table", "cards", "feast"):
-            lights.append((a + 6, b + 22, 35))
+            lights.append((a + 6, b + 22, 49))
         if key == "counter":
             lights.append((a + 83, b + 18, 35))
-    shade = Image.new("L", im.size, 82)
+    shade = Image.new("L", im.size, 106)
     pen = ImageDraw.Draw(shade)
     for j in range(12, 0, -1):
-        for x, y, radius in lights:
+        for x, y, radius in windows + lights:
             a = radius * j // 12
-            pen.ellipse((x - a, y - a, x + a, y + a), round(82 * (j - 1) ** 2 / 144))
+            pen.ellipse((x - a, y - a, x + a, y + a), round(106 * (j - 1) ** 2 / 144))
     im.paste("#190e29", (0, 0, *im.size), shade)
     d = ImageDraw.Draw(im, "RGBA")
     for x, y, radius in lights:
@@ -486,7 +786,7 @@ def build(c, items, t, out, grid):
             a = max(
                 1, radius * j // 14 + (0, 1, 0, -1)[(t + x // 16 + 3 * (y // 16)) % 4]
             )
-            d.ellipse((x - a, y - a, x + a, y + a), (255, 128, 23, 15))
+            d.ellipse((x - a, y - a, x + a, y + a), (255, 128, 23, 9))
     if grid:
         for p in c.cells:
             x, y = c.point(p)
@@ -517,8 +817,12 @@ def create(args, out):
         image, depth = build(c, items, t, out, args.grid)
         scenes.append((course_light.grade(image, args.light), depth))
     scenes[0][0].save(out / "map.png")
-    args.slot = args.slot or 24
-    actor = load(args.actor, args, None)
+    args.slot = args.slot or 28
+    actor = (
+        traveler(out, args)
+        if args.actor == "@traveler"
+        else load(args.actor, args, None)
+    )
     course_light.actors(out, args.light, actor)
     poses = [c.pose(i / args.frames) for i in range(args.frames)]
     tile_trials.movie(out, args, scenes, actor, poses, args.hold)
@@ -534,3 +838,86 @@ def create(args, out):
         encoding="utf8",
     )
     return report
+
+
+def traveler(out, args):
+    """Dress a fresh articulated compact rig without changing the base mannequin."""
+    from pixelai.stack_compact import compact, PORCELAIN
+    from pixelai.stack_rig import export_articulated_rig
+    from pixelai.stack_map import jointed
+    from PIL import ImageColor
+
+    parts, motion = compact()
+    ramps = {
+        "linen": "593247 894348 b46246 d98654 eeae6b f8ce8b",
+        "wool": "1c2933 234146 345952 4b7965 8da877 caca89",
+        "hair": "261528 472238 753335 a34727 cc6a2e f6ac56",
+        "leather": "1c1623 2f1929 452433 603037 803d30 a65b35",
+        "brass": "603037 8c4528 b56826 d58a36 e9ad40 fbd674",
+    }
+    colors = {
+        k: [ImageColor.getcolor("#" + v, "RGBA") for v in row.split()]
+        for k, row in ramps.items()
+    }
+    for part in parts:
+        n = part.name
+        v = part.volume
+        for z in range(v.height):
+            for y in range(v.depth):
+                for x in range(v.width):
+                    pixel = v.get(x, y, z)
+                    if pixel is None:
+                        continue
+                    mat = "wool"
+                    if n == "head":
+                        # Continue the mantle around the head. Leave the face
+                        # exposed only inside the front opening of the hood.
+                        opening = y >= 10 and z < 12 and abs(x - 9) <= 5
+                        mat = "linen" if opening else "wool"
+                        if opening and (z >= 10 or abs(x - 9) == 5):
+                            mat = "hair"
+                        if not opening:
+                            v.set(
+                                x,
+                                y,
+                                z,
+                                colors[mat][min(4, max(1, PORCELAIN.index(pixel) - 1))],
+                            )
+                            continue
+                    elif n.endswith(("shin", "foot", "thigh")):
+                        mat = "leather"
+                    elif n.endswith("forearm") and z < 4:
+                        mat = "linen"
+                    elif n in ("breath", "spine"):
+                        mat = "brass" if y > 10 and abs(x - 9) < 2 else "leather"
+                    elif n == "neck" or n == "torso" and z >= 6:
+                        mat = "brass"
+                    v.set(x, y, z, colors[mat][PORCELAIN.index(pixel)])
+        # Scalloped wool mantle, with a short fall over the back of the tunic.
+        if n == "torso":
+            for z in range(10):
+                radius = 7 if z < 8 else 6
+                for dx in range(-radius, radius + 1):
+                    y = 2 + round(3 * (dx / radius) ** 2)
+                    color = colors["wool"][min(5, 2 + (dx + radius) // 5 + z // 7)]
+                    if z == 0:
+                        color = colors["brass"][3]
+                    for j in range(y, y + 3):
+                        v.set(9 + dx, j, z, color)
+
+    path = export_articulated_rig(
+        "traveler", parts, str(out / "traveler"), motion=motion
+    )["rig_json"]
+    return jointed(
+        [
+            "--from-manifest",
+            str(path),
+            "--face",
+            "anime",
+            "--iris",
+            "#50332c",
+            "--outline",
+            "warm",
+        ],
+        args,
+    )

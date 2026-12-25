@@ -109,3 +109,18 @@ def test_surface_pass_respects_imported_art(mode):
     assert render_field(c, tiles, 0, True, False)[0].tobytes() == painted.tobytes()
     assert render_field(c, tiles, 0, False, False)[0].tobytes() == raw.tobytes()
     assert before == [im.tobytes() for im in tiles]
+
+
+def test_palette_preserves_small_color_accents():
+    from pixelai.tile_trials import course_palette
+
+    bank = Image.new("RGB", (128, 128))
+    bank.putdata([(60 + i % 110, 25 + i % 59, 32 + i % 35) for i in range(128 * 128)])
+    accents = [(33, 70, 65), (103, 126, 79), (32, 195, 134)]
+    for x, c in enumerate(accents):
+        bank.putpixel((x, 0), c)
+    p = course_palette(bank)
+    result = bank.quantize(palette=p, dither=Image.Dither.NONE).convert("RGB")
+    for x, c in enumerate(accents):
+        assert max(abs(a - b) for a, b in zip(result.getpixel((x, 0)), c)) <= 8
+    assert p.getpalette() == course_palette(bank).getpalette()

@@ -6,9 +6,9 @@
   "angle": 40,
   "colors": {"wood": "#b8743a", "neck": "#6e422c", "dark": "#3a2a30", "string": "#efe2c0"},
   "parts": [
-    {"shape": "stroke", "points": [[16, 16], [16, 0]], "width": 3.4, "color": "neck", "form": "cylinder", "finish": "satin"},
-    {"shape": "polygon", "points": [[13.6, -6], [18.4, -6], [18.8, 0], [13.2, 0]], "color": "neck", "form": "bevel", "finish": "satin"},
-    {"shape": "ellipse", "cx": 16, "cy": 21, "rx": 8.6, "ry": 10, "color": "wood", "form": "round", "finish": "gloss", "id": "body"},
+    {"shape": "stroke", "points": [[16, 16], [16, 0]], "width": 3.4, "color": "neck", "form": "cylinder", "material": "wood"},
+    {"shape": "polygon", "points": [[13.6, -6], [18.4, -6], [18.8, 0], [13.2, 0]], "color": "neck", "form": "bevel", "material": "wood"},
+    {"shape": "ellipse", "cx": 16, "cy": 21, "rx": 8.6, "ry": 10, "color": "wood", "form": "round", "id": "body", "material": "wood"},
     {"shape": "ellipse", "cx": 16, "cy": 18, "rx": 2.8, "ry": 2.8, "color": "dark", "form": "flat", "finish": "satin", "cast": false},
     {"shape": "rect", "x": 12.6, "y": 25, "w": 6.8, "h": 1.8, "color": "neck", "form": "flat", "finish": "satin"},
     {"shape": "stroke", "points": [[16, 25], [16, 0]], "width": 1, "color": "string", "form": "flat", "finish": "satin", "cast": false}

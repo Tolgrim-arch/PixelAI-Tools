@@ -3,13 +3,16 @@
   "aliases": ["bow", "arco"],
   "color_key": "wood",
   "material_key": "wood",
-  "angle": 45,
-  "colors": {"wood": "#94603a", "string": "#d9d3c4", "grip": "#7a3f3a"},
-  "grip": [21.4, 16],
+  "angle": 35,
+  "colors": {"wood": "#a5683a", "string": "#e8dcc0", "grip": "#8a4b34"},
+  "grip": [11, 16],
   "parts": [
-    {"shape": "stroke", "points": [[10, 1], [10, 31]], "width": 0.9, "color": "string", "form": "flat", "finish": "satin"},
-    {"shape": "stroke", "points": [[9.4, 0], [12.4, 0.8], [18, 5], [21.2, 10.4], [22, 16]], "width": [2, 3.4], "color": "wood", "form": "round", "finish": "satin", "smooth": true},
-    {"shape": "stroke", "points": [[9.4, 32], [12.4, 31.2], [18, 27], [21.2, 21.6], [22, 16]], "width": [2, 3.4], "color": "wood", "form": "round", "finish": "satin", "smooth": true},
-    {"shape": "stroke", "points": [[22, 13], [22, 19]], "width": 3.8, "color": "grip", "form": "cylinder", "finish": "satin"}
+    {"shape": "stroke", "points": [[25, 2], [24.4, 30]], "width": 1, "color": "string", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[25, 1.6], [21, 4], [14, 8], [11, 16], [14, 24], [20.6, 28], [24.6, 30.6]], "width": 3.6, "color": "wood", "material": "wood", "smooth": true, "form": "round", "id": "b"},
+    {"shape": "stroke", "points": [[11.6, 12.4], [11, 16], [11.6, 19.6]], "width": 4.8, "color": "grip", "material": "leather", "smooth": true},
+    {"shape": "stroke", "points": [[9, 14.6], [14, 15]], "width": 1, "tone": -1},
+    {"shape": "stroke", "points": [[9, 17.4], [14, 17.8]], "width": 1, "tone": -1},
+    {"shape": "stroke", "points": [[23, 3], [26, 1.6]], "width": 2.4, "color": "grip", "material": "leather"},
+    {"shape": "stroke", "points": [[23, 29], [26, 30.6]], "width": 2.4, "color": "grip", "material": "leather"}
   ]
 }

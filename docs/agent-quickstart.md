@@ -16,6 +16,9 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `portrait` | A face or bust, already rendered. | Open `check.review`. Edit traits (`pixelai guide --op face`), then `pixelai expressions SPEC` for the set. |
 | `figure` | A character, creature or enemy recipe, already rendered. | Open `check.review`. Edit colors, `style`, `idle` or parts (`pixelai guide --op cel_parts`). |
 | `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
+| `tileset` | Two grounds with every border tile, for Tiled and Godot. | Open `files.preview`. Another `--seed` or `--color` ([terrain](terrain.md)). |
+| `scene` | A painted map with trees, rocks and fences ("bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops. |
+| `floor`, `prop`, `backdrop` | One seamless ground, one map prop, or a battle background. | Open `check.review`. Adjust `ops[0]` (`pixelai guide --op terrain`, `scenery`, `backdrop`). |
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
 | `draw` | Nothing covers it. The spec has an empty `ops[0].parts`. | Describe the subject as parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 

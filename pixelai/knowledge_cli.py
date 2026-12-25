@@ -30,6 +30,27 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read first for any new sprite: measured traits of professional icons, how to design, which construction to pick, passes.",
         "body": _shared_doc("art-direction.md"),
     },
+    "terrain": {
+        "title": "Terrain, Scenes and Battle Backgrounds",
+        "category": "craft",
+        "tags": ["tileset", "tiles", "map", "grass", "water", "sea", "sand", "stone", "tree", "backdrop", "godot", "tiled"],
+        "summary": "Tilesets, whole maps, props and battle backgrounds from one sentence, and why professional ground looks right.",
+        "body": _shared_doc("terrain.md"),
+    },
+    "interfaces": {
+        "title": "Interfaces: How Professional Game UI Is Built",
+        "category": "craft",
+        "tags": ["ui", "hud", "button", "bar", "panel", "slice", "bevel", "states"],
+        "summary": "Read before adding or judging interface parts: metal rings, fills, states, slices that repeat without seams.",
+        "body": _shared_doc("interfaces.md"),
+    },
+    "materials": {
+        "title": "Materials: What Makes Metal Metal and Bread Bread",
+        "category": "craft",
+        "tags": ["metal", "glass", "gem", "wood", "stone", "food", "plastic", "prism", "items"],
+        "summary": "Which material and form to give each part, how to build common objects, and why professional icons look alive.",
+        "body": _shared_doc("materials.md"),
+    },
     "core": {
         "title": "Core Pixel Art Principles",
         "category": "craft",

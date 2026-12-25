@@ -15,6 +15,7 @@ from pixelai.backdrop import draw_backdrop
 from pixelai.scenery import draw_scenery
 from pixelai.world_ops import FRAMES as WORLD_FRAMES, draw_terrain, moves
 from pixelai.shaded_parts import draw_shaded_parts
+from pixelai.ui_parts import draw_ui_part
 from pixelai.form_shading import shade_flat_canvas
 from pixelai.palettes import resolve_palette
 from pixelai.tone_ramp import check_outline_mode
@@ -26,7 +27,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 
 _GENERATOR_OPS = frozenset({
     "assembly",
-    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "greenery", "face", "cel_parts",
+    "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "greenery", "face", "cel_parts", "ui_part",
     "terrain", "scenery", "backdrop",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
@@ -410,6 +411,8 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             )
         elif kind == "material":
             materials.draw_material(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
+        elif kind == "ui_part":
+            draw_ui_part(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "ui_rig":
             ui.draw_ui_rig(
                 canvas,

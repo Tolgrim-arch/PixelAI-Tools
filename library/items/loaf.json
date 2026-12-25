@@ -1,0 +1,14 @@
+{
+  "name": "loaf",
+  "aliases": ["loaf", "hogaza", "barra_de_pan", "baguette"],
+  "color_key": "crust",
+  "material_key": "crust",
+  "angle": -20,
+  "colors": {"crust": "#c47a34", "crumb": "#f3d192"},
+  "parts": [
+    {"shape": "polygon", "points": [[3, 18], [5, 11], [12, 7], [21, 7], [28, 11], [30, 18], [28, 23.6], [22, 26], [10, 26], [4, 23.6]], "color": "crust", "material": "baked", "smooth": true, "id": "b"},
+    {"shape": "polygon", "points": [[7.6, 9.6], [10.6, 8.8], [12.2, 16.4], [9.4, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false},
+    {"shape": "polygon", "points": [[13.8, 8.6], [16.8, 7.800000000000001], [18.4, 16.4], [15.600000000000001, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false},
+    {"shape": "polygon", "points": [[20, 9.2], [23, 8.4], [24.6, 16.4], [21.8, 17.4]], "color": "crumb", "material": "baked", "form": "round", "cast": false}
+  ]
+}

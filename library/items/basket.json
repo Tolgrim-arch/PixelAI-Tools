@@ -6,13 +6,13 @@
   "angle": 0,
   "colors": {"wick": "#d09a48", "rim": "#a8662e", "red": "#e23c3c", "back": "#bc2c40", "leaf": "#58a848", "stem": "#6e4030"},
   "parts": [
-    {"shape": "stroke", "points": [[6, 17], [7, 8], [12, 3.5], [20, 3.5], [25, 8], [26, 17]], "width": 2.4, "color": "rim", "smooth": true, "form": "cylinder"},
-    {"shape": "ellipse", "cx": 10, "cy": 14, "rx": 4, "ry": 4, "color": "back", "finish": "gloss"},
-    {"shape": "ellipse", "cx": 22, "cy": 14, "rx": 4, "ry": 4, "color": "back", "finish": "gloss"},
-    {"shape": "ellipse", "cx": 16, "cy": 12.5, "rx": 4.5, "ry": 4.5, "color": "red", "finish": "gloss"},
+    {"shape": "stroke", "points": [[6, 17], [7, 8], [12, 3.5], [20, 3.5], [25, 8], [26, 17]], "width": 2.4, "color": "rim", "smooth": true, "form": "cylinder", "material": "wood"},
+    {"shape": "ellipse", "cx": 10, "cy": 14, "rx": 4, "ry": 4, "color": "back", "material": "fruit"},
+    {"shape": "ellipse", "cx": 22, "cy": 14, "rx": 4, "ry": 4, "color": "back", "material": "fruit"},
+    {"shape": "ellipse", "cx": 16, "cy": 12.5, "rx": 4.5, "ry": 4.5, "color": "red", "material": "fruit"},
     {"shape": "stroke", "points": [[16, 9], [17, 7]], "width": 1, "color": "stem", "form": "flat", "cast": false},
     {"shape": "polygon", "points": [[17, 8], [19, 6], [21, 6.5], [19.5, 8.5]], "color": "leaf", "form": "flat", "cast": false},
     {"shape": "polygon", "points": [[4, 17], [28, 17], [26, 27], [23, 29.5], [9, 29.5], [6, 27]], "color": "wick", "finish": "matte", "texture": "weave"},
-    {"shape": "rect", "x": 3, "y": 15.5, "w": 26, "h": 3, "color": "rim", "form": "cylinder", "axis": [[3, 17], [29, 17]]}
+    {"shape": "rect", "x": 3, "y": 15.5, "w": 26, "h": 3, "color": "rim", "form": "cylinder", "axis": [[3, 17], [29, 17]], "material": "wood"}
   ]
 }

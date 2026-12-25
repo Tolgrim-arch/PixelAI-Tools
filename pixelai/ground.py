@@ -378,6 +378,22 @@ def _blocks(dom: Domain, wide: int, tall: int, salt: int):
     return out
 
 
+def shape_blocks(dom: Domain, cover, edge: Edge, salt: int, wide: int, tall: int) -> list[float]:
+    """Slabs and bricks are whole or absent, so a path ends in steps of the bond."""
+    bed = region(dom, cover, edge, salt, stray=False)
+    out = []
+    for i, ((q, r), u, v, w, h) in enumerate(_blocks(dom, wide, tall, 0)):
+        left, top = i % dom.w - u, i // dom.w - v
+        x, y = left + w / 2, top + h / 2
+        if dom.period:  # a block cut by a side is judged on that side, where both tiles read the same border
+            x = 0 if left <= 0 else dom.w if left + w >= dom.w else x
+            y = 0 if top <= 0 else dom.h if top + h >= dom.h else y
+        kept = cover(x, y) > 0.22 * wide * (_hash2d(q, r, dom.seed * 131 + salt) - 0.5)
+        depth = min(u, v, w - 1 - u, h - 1 - v) + 0.5
+        out.append(max(bed[i], depth) if kept else min(bed[i], -depth))
+    return out
+
+
 def paint_slabs(scene: Scene, c: dict[str, RGBA], wide: int, tall: int, worn=True) -> list[RGBA]:
     dom, out = scene.dom, []
     for i, ((q, r), u, v, w, h) in enumerate(_blocks(dom, wide, tall, 0)):
@@ -401,7 +417,6 @@ def paint_slabs(scene: Scene, c: dict[str, RGBA], wide: int, tall: int, worn=Tru
 
 
 def _luck(q, r, code):
-    from pixelai.organic import _hash2d
     return lambda n: _hash2d(q + 57 * n, r + 13 * n, code)
 
 
@@ -462,9 +477,11 @@ GROUNDS: dict[str, Ground] = {
     "pebbles": Ground(4, {"base": "#cbc6b8", "lit": "#e4e2d6", "warm": "#e0b26f", "dark": "#8f93a6", "deep": "#6a6079",
                           "moss": "#a3ab7e", "plant": "#4a7a58"}, words="pebble pebbles gravel grava guijarros", **_paved(5.4)),
     "slabs": Ground(4, {"base": "#cbc5b3", "lit": "#e2e2da", "warm": "#bfb6a2", "dark": "#9296a8", "deep": "#776a80", "moss": "#a3ab7e"},
-                    lambda s, c: paint_slabs(s, c, 11, 8), PAVED, words="slab slabs tiles flagstone losa losas baldosa baldosas adoquin"),
+                    lambda s, c: paint_slabs(s, c, 11, 8), PAVED, words="slab slabs tiles flagstone losa losas baldosa baldosas adoquin",
+                    shape=lambda *a: shape_blocks(*a, 11, 8)),
     "brick": Ground(4, {"base": "#c98f62", "lit": "#e5b87c", "warm": "#b1735c", "dark": "#a9705a", "deep": "#8d5a55", "moss": "#e5b87c"},
-                    lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos"),
+                    lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos",
+                    shape=lambda *a: shape_blocks(*a, 8, 5)),
     "planks": Ground(4, {"base": "#b57a4b", "lit": "#cd975f", "warm": "#aa6e45", "dark": "#97603f", "deep": "#6d4238"}, paint_planks, PAVED,
                      words="planks wood boards madera tablas tablones", shape=shape_planks),
 }

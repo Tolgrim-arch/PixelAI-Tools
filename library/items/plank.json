@@ -1,0 +1,14 @@
+{
+  "name": "plank",
+  "aliases": ["plank", "planks", "tabla", "tablas", "tablon", "board"],
+  "color_key": "wood",
+  "material_key": "wood",
+  "angle": 0,
+  "colors": {"wood": "#b0733c"},
+  "parts": [
+    {"shape": "prism", "points": [[2, 15], [22, 2.6], [26.6, 6], [7, 19.4]], "depth": [0, 3.4], "color": "wood", "material": "wood", "facing": "top"},
+    {"shape": "prism", "points": [[6, 22.4], [25, 9.6], [30, 13.4], [11, 26.8]], "depth": [0, 3.6], "color": "wood", "material": "wood", "facing": "top", "id": "p", "seed": 5},
+    {"shape": "ellipse", "cx": 23, "cy": 14, "rx": 1.2, "ry": 0.9, "tone": -2, "on": "p.front", "detail": true},
+    {"shape": "ellipse", "cx": 12, "cy": 21.4, "rx": 1.2, "ry": 0.9, "tone": -2, "on": "p.front", "detail": true}
+  ]
+}

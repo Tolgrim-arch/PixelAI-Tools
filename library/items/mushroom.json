@@ -1,19 +1,18 @@
 {
   "name": "mushroom",
-  "aliases": ["mushroom", "hongo", "seta", "champinon"],
+  "aliases": ["mushroom", "seta", "hongo", "champinon", "toadstool"],
   "color_key": "cap",
   "material_key": "cap",
-  "angle": 0,
-  "colors": {"cap": "#cf4038", "stem": "#ecd9b8", "spot": "#fbf0dc"},
+  "angle": 8,
+  "colors": {"cap": "#cf2f34", "spot": "#f4e6c8", "stem": "#ecd2a8"},
   "parts": [
-    {"shape": "polygon", "points": [[12, 17], [20, 17], [20.4, 24], [23, 29], [16, 31], [9, 29], [11.6, 24]], "color": "stem", "form": "cylinder", "finish": "matte", "axis": [[16, 17], [16, 31]]},
-    {"shape": "polygon", "points": [[2, 18], [4, 10], [10, 4], [16, 2.6], [22, 4], [28, 10], [30, 18], [24, 20.6], [16, 21.4], [8, 20.6]], "color": "cap", "form": "round", "finish": "gloss", "id": "cap", "smooth": false},
-    {"shape": "ellipse", "cx": 11, "cy": 9.6, "rx": 2.7, "ry": 2.3, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
-    {"shape": "ellipse", "cx": 20.6, "cy": 8, "rx": 2, "ry": 1.8, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
-    {"shape": "ellipse", "cx": 18, "cy": 15, "rx": 2.6, "ry": 2.2, "color": "spot", "form": "flat", "finish": "satin", "cast": false, "id": "s1"},
-    {"shape": "ellipse", "cx": 25.4, "cy": 15.4, "rx": 1.7, "ry": 1.9, "color": "spot", "form": "flat", "finish": "satin", "cast": false, "id": "s2"},
-    {"shape": "ellipse", "cx": 7, "cy": 16, "rx": 1.7, "ry": 1.5, "color": "spot", "form": "flat", "finish": "satin", "cast": false},
-    {"shape": "ellipse", "cx": 18, "cy": 15, "rx": 3, "ry": 3, "tone": -1, "on": "s1"},
-    {"shape": "ellipse", "cx": 25.4, "cy": 15.4, "rx": 3, "ry": 3, "tone": -1, "on": "s2"}
+    {"shape": "polygon", "points": [[12, 17], [20, 17], [20.6, 24], [23, 29], [19, 31.4], [12, 31], [9.4, 28.6], [11.6, 24]], "color": "stem", "material": "bone", "smooth": true, "id": "s"},
+    {"shape": "polygon", "points": [[10, 18], [22, 18], [21, 20.4], [11, 20.4]], "tone": -2, "on": "s"},
+    {"shape": "polygon", "points": [[2, 17], [3.6, 9], [10, 3], [17, 1.6], [25, 5], [30, 13], [30, 18], [23, 20.4], [9, 20.4]], "color": "cap", "material": "fruit", "smooth": true, "id": "c"},
+    {"shape": "ellipse", "cx": 9, "cy": 11, "rx": 2.6, "ry": 2.6, "color": "spot", "material": "bone", "on": "c", "cast": false},
+    {"shape": "ellipse", "cx": 19.4, "cy": 6.4, "rx": 3, "ry": 2.2, "color": "spot", "material": "bone", "on": "c", "cast": false},
+    {"shape": "ellipse", "cx": 17.4, "cy": 14.4, "rx": 2.4, "ry": 2.2, "color": "spot", "material": "bone", "on": "c", "cast": false},
+    {"shape": "ellipse", "cx": 26, "cy": 13, "rx": 1.8, "ry": 2.4, "color": "spot", "material": "bone", "on": "c", "cast": false},
+    {"shape": "ellipse", "cx": 5, "cy": 17, "rx": 1.4, "ry": 1.4, "color": "spot", "material": "bone", "on": "c", "cast": false}
   ]
 }

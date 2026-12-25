@@ -1,0 +1,17 @@
+{
+  "name": "hat",
+  "aliases": ["hat", "sombrero", "gorro", "wizard_hat"],
+  "color_key": "cloth",
+  "material_key": "cloth",
+  "angle": 0,
+  "colors": {"cloth": "#3f56b8", "band": "#e0a030"},
+  "parts": [
+    {"shape": "ellipse", "cx": 16, "cy": 25, "rx": 15, "ry": 6, "color": "cloth", "material": "cloth", "form": "round", "id": "brim"},
+    {"shape": "ellipse", "cx": 16, "cy": 24, "rx": 10, "ry": 3.6, "tone": -1, "on": "brim"},
+    {"shape": "polygon", "points": [[7, 24], [10, 14], [12, 7], [17, 2], [25, 0.6], [29, 4.6], [23, 5.6], [22, 10], [23, 16], [25.4, 24], [16, 27.4]], "color": "cloth", "material": "cloth", "smooth": false, "id": "cone"},
+    {"shape": "stroke", "points": [[12.4, 12], [17, 13.6], [22, 12]], "width": 1.2, "tone": -1, "on": "cone", "smooth": true},
+    {"shape": "stroke", "points": [[11, 17.4], [15, 18.6]], "width": 1.2, "tone": -1, "on": "cone"},
+    {"shape": "polygon", "points": [[7.4, 20.6], [16, 24], [24.6, 20.6], [25.4, 24], [16, 27.6], [6.6, 24]], "color": "band", "material": "leather", "id": "b"},
+    {"shape": "prism", "points": [[13.4, 22.6], [18.6, 22.6], [18.6, 27], [13.4, 27]], "depth": [0.8, -0.8], "color": "band", "material": "metal"}
+  ]
+}

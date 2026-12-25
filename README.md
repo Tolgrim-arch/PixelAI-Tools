@@ -69,9 +69,9 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 ## Inventory items
 
-<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Thirty-five pixel art inventory items with warm light, cool shadows and local-color outlines" /></p>
+<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Sixty-five pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
-`pixelai new "iron sword" -o sword/` starts from an editable recipe. Choose `--outline neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
+`pixelai new "iron sword" -o sword/` starts from an editable recipe. Each part has a [material](docs/materials.md) with its own reflections, worn edges and grain. Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
 ## Quickstart
 

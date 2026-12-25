@@ -30,7 +30,7 @@ is a minimum, not an approval.
 - Objects with corners are a `prism` in 3/4 view: light top, mid front, dark side, bright edge. A flat front view looks like clip art.
 - No large area without a drawing on it. Smooth empty gradients read as plastic.
 - Two or three materials with different values, and one accent near the focal point.
-- Only `gloss` and `metal` shine. Wood, cloth, bread and stone do not.
+- Every part has a `material` ([materials](docs/materials.md)): it decides what shines, what glows and what has grain.
 - Shapes of three sizes. Never an even pattern, never detail everywhere.
 - `--outline ink` for icons; `neutral`, `warm` or `cool` for scenery. No dark lines inside the sprite, except the tinted ink that faces and figures draw themselves.
 - One light, from the upper left, one palette and one size across a set.
@@ -48,7 +48,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Enemies, monsters, bosses, mascots: `pixelai new "enemigo lobo oscuro" -o x/` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) |
 | Animals and creatures | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
 | Grass, trees, rocks, crops | [foliage](skills/pixelai-foliage-nature/SKILL.md) |
-| Tilesets and maps | [tilesets](skills/pixelai-tilesets/SKILL.md) |
+| Terrain, tilesets, maps, whole scenes, battle backgrounds: `pixelai tileset "hierba y agua" -o x/`, `pixelai new "bosque nevado" -o x/` | [tilesets](skills/pixelai-tilesets/SKILL.md) |
 | Buildings | [top-down](skills/pixelai-buildings-topdown/SKILL.md), [isometric](skills/pixelai-buildings-iso/SKILL.md) |
 | Bars, panels, buttons, hearts, slots | [interface](skills/pixelai-ui-hud/SKILL.md) |
 | Effects and animation | [effects](skills/pixelai-vfx-animations/SKILL.md), [articulated rig](skills/pixelai-articulated-rig/SKILL.md) |
@@ -61,6 +61,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 
 | Need | Command |
 | --- | --- |
+| A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Judge any finished PNG | `pixelai critique sprite.png` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
