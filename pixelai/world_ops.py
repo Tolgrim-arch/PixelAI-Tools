@@ -50,7 +50,7 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
     kind = op.get("kind", "tile")
     if kind not in KINDS:
         raise ValueError(f"terrain kind must be one of {', '.join(KINDS)}, not {kind!r}")
-    n, seed = _whole(op, "tile_size", 32, 16, 64), _whole(op, "seed", 0, -(2 ** 31), 2 ** 31)
+    n, seed = _whole(op, "tile_size", 16, 16, 32), _whole(op, "seed", 0, -(2 ** 31), 2 ** 31)
     if n not in SIZES:
         raise ValueError(f"terrain tile_size must be one of {', '.join(map(str, SIZES))}, not {n}")
     tones = {_ground(name, "colors"): tones_of(name, color, palette) for name, color in op.get("colors", {}).items()}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Map props are redrawn pixel by pixel at 16x16 (trees 32x32) with one shared wood: new trunks, a stump as wide as a trunk, slimmer fences, flower pots, rocks and a `bridge` made of boards. `scenery` no longer takes `w` and `h`, except for `bridge`.
+- Scenes and tilesets use 16x16 cells, 32x32 at most. Sand has wind ripples and shells; foam and wet sand keep their width on small cells.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.
