@@ -8,7 +8,7 @@ do not draw blades, dithering or shadows by hand.
 ## Ask for one
 
 ```sh
-pixelai new "arbusto rojo" -o bush/ --size 64     # English or Spanish; --size 32 is the default
+pixelai new "arbusto rojo" -o bush/               # English or Spanish; 16x16, or --size 32
 pixelai check bush/spec.json
 ```
 

@@ -40,7 +40,7 @@ def test_new_never_overwrites_a_spec(tmp_path, capsys):
 
 
 def test_fixed_size_generators_only_match_their_native_size(tmp_path, capsys):
-    _, result = _json(capsys, "new", "vaca", "-o", str(tmp_path), "--size", "64")
+    _, result = _json(capsys, "new", "vaca", "-o", str(tmp_path), "--size", "16")
     assert result["route"] == "draw" and "32x32" in result["reason"]
 
 

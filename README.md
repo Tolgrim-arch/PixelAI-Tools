@@ -59,7 +59,7 @@ Describe shapes and flat colors; the engine places shadows, lights and the outli
 
 <p align="center"><img src="samples/textures/sheet.png" width="720" alt="House, tower, well, dragon, barrel, basket, bear and log at 32x32 and 64x64" /></p>
 
-Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 64`.
+Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 32`.
 
 ## Grass, bushes and trees
 

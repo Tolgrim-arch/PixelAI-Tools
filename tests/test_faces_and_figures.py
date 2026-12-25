@@ -7,6 +7,7 @@ from pixelai.character_request import face_op, face_spec, figure_spec, figures
 from pixelai.cli import main
 from pixelai.face_parts import BROWS, EXPRESSIONS, EYES, IRISES, MARKS, MOUTHS
 from pixelai.runner import run_frames
+from pixelai.sizing import oversized
 
 
 def pixels(op, size=32, **spec):
@@ -47,6 +48,11 @@ def test_expressions_differ_and_leave_the_character_alone():
 def test_nothing_in_this_family_can_be_larger_than_32(op):
     with pytest.raises(ValueError, match="32x32"):
         pixels(op, 64)
+
+
+def test_only_the_drawn_size_counts_in_a_scene():
+    scene = {"width": 96, "height": 64, "ops": [{"op": "face", "width": 32, "height": 32}, figure_spec("bat", [])[0]["ops"][0]]}
+    assert oversized(scene) is None and oversized({"width": 64, "height": 64, "ops": [{"op": "face"}]})
 
 
 def test_a_portrait_can_sit_in_a_bigger_scene():
@@ -131,9 +137,9 @@ def test_new_routes_characters(tmp_path, capsys, text, route, style):
         assert json.loads((tmp_path / "x/spec.json").read_text())["ops"][0]["style"] == style
 
 
-@pytest.mark.parametrize("text, size, says", [("slime enemy", "64", "16"), ("retrato de maga", "64", "32x32"), ("retrato de maga", "16", "32x32")])
+@pytest.mark.parametrize("text, size, says", [("slime enemy 64x64", None, "16"), ("retrato de maga 64x64", None, "32x32"), ("retrato de maga", "16", "32x32")])
 def test_size_that_does_not_fit_is_explained(tmp_path, capsys, text, size, says):
-    code, result = run(capsys, "new", text, "-o", str(tmp_path / "x"), "--size", size, "--json")
+    code, result = run(capsys, "new", text, "-o", str(tmp_path / "x"), *(["--size", size] if size else []), "--json")
     assert code != 0 and says in json.dumps(result)
 
 
@@ -142,7 +148,7 @@ def test_creature_without_recipe_starts_as_a_small_figure(tmp_path, capsys):
         code, result = run(capsys, "new", "zorro mago", "-o", str(tmp_path / size), "--size", size)
         assert code == 0 and result["route"] == "draw" and op in result["next"]
         assert run(capsys, "check", str(tmp_path / size / "spec.json"))[0] == 0
-    assert run(capsys, "new", "zorro mago", "-o", str(tmp_path / "x"), "--size", "64", "--json")[0] != 0
+    assert run(capsys, "new", "zorro mago 64x64", "-o", str(tmp_path / "x"), "--json")[0] != 0
 
 
 def test_characters_start_at_16_and_portraits_at_32(tmp_path, capsys):

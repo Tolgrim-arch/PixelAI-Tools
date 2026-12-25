@@ -1,4 +1,4 @@
-# Original sprites at 16, 32 and 64 pixels
+# Original sprites at 16 and 32 pixels
 
 For a new individual sprite, start with a blank recipe. Never search sample,
 output, or rejected JSON files for a substitute subject. Do not copy their
@@ -11,7 +11,7 @@ material, and focal feature. Keep these concrete: an orc needs a heavy jaw,
 tusks and muscular proportions; green skin alone does not establish identity.
 If the requested design is outside a preset's anatomy, draw it with primitives.
 
-Use the `creation` contract in every new individual 16/32/64 sprite recipe:
+Use the `creation` contract in every new individual 16/32 sprite recipe:
 
 ```json
 {
@@ -37,7 +37,7 @@ same recipe. They must not hide copied geometry.
 | --- | --- | --- |
 | 16x16 | One recognizable silhouette, one identifying cue, 3–6 useful colors as a starting budget. Hands can be single clusters. | Eyes, fingers, texture or ornaments compete with the subject. |
 | 32x32 | Silhouette and pose first; distinguish major material planes with roughly 6–12 useful colors before extra detail. | Detail disguises unclear anatomy or all surfaces have the same contrast. |
-| 64x64 | Plan large masses, medium form clusters and sparse accents; start with roughly 8–16 useful colors. | The asset is merely a doubled 32px drawing or filled with uniform noise. |
+| Larger | Do not. Build it from 16 or 32 pieces on one grid. | A single sprite needs more than 32x32. |
 
 These color counts are design starting points, not automatic quantization or
 proof of quality. Draw each size on its own native grid. Do not shrink or enlarge

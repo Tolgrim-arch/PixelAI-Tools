@@ -18,7 +18,7 @@ pixelai new "war drum" -o drum/                # no recipe: describe it as parts
 
 | Option | Values | Use |
 | --- | --- | --- |
-| `--size` | 16, 32, 64 | Native size. Each size is drawn natively, not resized. |
+| `--size` | 16 (default), 32 | Native size. Each size is drawn natively, not resized. Use one size for the whole set; 32 only if 16 cannot hold what names the item. |
 | `--outline` | `ink` (default), `neutral`, `warm`, `cool`, `classic` | External 1px border. `ink` is near-black and opens on lit edges. The next three darken the color they touch; `classic` is one fixed dark. |
 | `--light` | `warm`, `cool`, `neutral` | Warm light gives cool shadows. Cool light gives warm shadows. |
 | `--angle` | degrees | 45 for the inventory diagonal, 0 upright, any other for an item in use. Light stays upper left. |

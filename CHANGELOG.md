@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs still render.
+- `pixelai new "iron sword 32x32"` takes the size from the request.
+- `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
+- `critique` judges 16x16 sprites, with a limit of tones for that size.
 - Characters, creatures and enemies are now 16x16 by default and 32x32 at most: the 64x64 versions looked deformed and plastic. New `pixel_figure` op (rows of letters with automatic shading ramps, outline, silhouette style and idle) and all 15 recipes redrawn by hand at 16x16 and at 32x32. `cel_parts` uses 32x32 coordinates and refuses bigger canvases.
 - `face` portraits are 32x32, with eyes, mouths and marks redrawn for that grid. Bigger `face` and `cel_parts` specs now fail with a message that says what to use.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.

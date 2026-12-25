@@ -30,6 +30,7 @@ from pixelai.inspect_tool import (
 from pixelai.palettes import list_palettes
 from pixelai.runner import resolve_spec_paths, run_frames, run_frames_with_spec, run_layers
 from pixelai.quality import assess_artifact, check_catalog_rejection, record_assessment, review_template
+from pixelai.sizing import oversized
 from pixelai.tone_ramp import OUTLINE_MODES
 from pixelai.schema import build_json_schema, format_op_guide, format_op_list
 
@@ -180,6 +181,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     warnings = _diagnostics(frames, names) + _diagnostics(
         [frame for _, frame in layers], [name for name, _ in layers]
     )
+    warnings += [note for note in (oversized(spec),) if note]
     print(json.dumps({"valid": True, "frame_count": len(frames), "warnings": warnings}))
     return 0
 
@@ -303,6 +305,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     warnings = _diagnostics(frames, names) + _diagnostics(
         [frame for _, frame in layers], [name for name, _ in layers]
     )
+    warnings += [note for note in (oversized(spec),) if note]
     for message in warnings:
         print(f"[WARN] {message}", file=sys.stderr)
 

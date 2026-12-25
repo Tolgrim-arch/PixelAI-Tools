@@ -9,10 +9,21 @@ You are the artist and the CLI is your hand. It lights, colors and outlines what
 you describe; the design is yours. If the command is missing, run
 `python -m pip install -e .` in the repository, or use `python -m pixelai`.
 
+## Size and scale: read this first
+
+- **A sprite is 16x16. Use 32x32, the maximum, only when 16 cannot hold what names the subject.** Never 48, 64 or more: every
+  extra pixel must be drawn, and what is left empty looks deformed and plastic. `new` defaults to 16 and `check` refuses more than 32.
+- When it looks wrong, **remove detail**; do not enlarge the canvas.
+- Bigger things (a boss, a house, a map, a tall tree) are pieces of 16 or 32 on one grid, with the same pixel density.
+- One size per set. Never resize a finished sprite: draw it again at the other size.
+- Things seen together keep believable proportions: a stump is no wider than the trunks, a pot is lower than a person. Check it with
+  `pixelai critique *.png --set world`, or `--set icons` for an inventory. `check` does it alone for `scenery` scenes.
+- Exceptions: interfaces and backdrops use the size of the screen; portraits are always 32. Pass `--allow-large` to `check` only when the user asks for a large sprite.
+
 ## One sprite from a request
 
 ```sh
-pixelai new "old anvil" -o anvil/        # spec, palette, brief; rendered if a recipe fits
+pixelai new "old anvil" -o anvil/        # 16x16; add --size 32, or say it: "anvil 32x32"
 pixelai check anvil/spec.json            # sprite.png, review.png and a measured critique
 ```
 
@@ -64,6 +75,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Judge any finished PNG | `pixelai critique sprite.png` |
+| Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
 | Pack for sale | `pixelai showcase DIR -o showcase.png --scale 4` |
 | Find a command and its flags | `pixelai commands --json`, then `pixelai commands NAME --json` |

@@ -11,7 +11,7 @@ import unicodedata
 
 from PIL import Image
 
-from pixelai.character_request import FACE_SIZES, FIGURE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
+from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
@@ -19,6 +19,7 @@ from pixelai.item_library import MATERIAL_SAMPLES, SUBSTANCES, COLOR_WORDS, blan
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import pair_in, route_of, world_spec
+from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 # word (lowercase, no accents) -> preset operation
@@ -150,11 +151,17 @@ def _review_scale(validation, rendered):
     return ["--zoom", "2", *(part for frame in picked for part in ("--frame", str(frame)))]
 
 
-def check_sprite(spec_path, output_dir=None, compare_outlines=False):
+def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large=False):
     """Validate, render and build the review sheet for one spec."""
     from pixelai.cli import _read_spec
 
     spec_path = Path(spec_path)
+    spec = _read_spec(str(spec_path))
+    placed = any(isinstance(op, dict) and op.get("op") in ("terrain", "backdrop") for op in spec.get("ops", []))
+    large = None if allow_large else oversized(spec)
+    if large and not placed:
+        raise ValueError(f"{large} Set width, height and size to {MAX_SIZE} or less (parts keep their coordinates). "
+                         "Only if the user asked for a bigger sprite in so many words: --allow-large.")
     directory = Path(output_dir) if output_dir else spec_path.resolve().parent
     validation = _run(["validate", str(spec_path), "--json"])
     animated = validation["frame_count"] > 1
@@ -168,7 +175,7 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
             warnings.append("The sprite is empty: add drawing ops to the spec.")
-    if any(op in (OP_SPECS["pixel_figure"]["example"], OP_SPECS["cel_parts"]["example"]) for op in _read_spec(str(spec_path)).get("ops", [])):
+    if any(op in (OP_SPECS["pixel_figure"]["example"], OP_SPECS["cel_parts"]["example"]) for op in spec.get("ops", [])):
         warnings.append("This is still the plain starting body: rewrite its rows or parts until the silhouette names the subject.")
     result = {
         "ok": True, "schema_version": 1, "command": "check",
@@ -181,12 +188,15 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     found = None if animated else _critique_image(sprite)
     if found:
         # Item limits ask for many tones and small planes; few-color figures and scenery are flat on purpose.
-        flat = any(op.get("op") in ("cel_parts", "pixel_figure", "scenery") for op in _read_spec(str(spec_path)).get("ops", []))
+        flat = any(op.get("op") in ("cel_parts", "pixel_figure", "scenery") for op in spec.get("ops", []))
         found["issues"] = [one for one in found["issues"] if not flat or one["measure"] in ("lone_pixels", "light_offset")]
         result["critique"] = found["issues"]
-        if found["issues"]:
-            result["next"] = (f"Open the review image, then fix critique[0] ({found['issues'][0]['measure']}) in the spec and "
-                              "run check again. Keep an issue only if the subject really is that plain or that noisy.")
+    scale = ([{"measure": "sprite_size", "problem": large, "fix": "Shrink the big props and set the ground to 16px tiles."}] if large else []) + scene_issues(spec)
+    if scale:
+        result["critique"] = scale + result.get("critique", [])
+    if result.get("critique"):
+        result["next"] = (f"Open the review image, then fix critique[0] ({result['critique'][0]['measure']}) in the spec and "
+                          "run check again. Keep an issue only if the subject really is that plain or that noisy.")
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
@@ -234,11 +244,23 @@ BRIEF = {
 }
 
 
+def size_in(description):
+    """Take "16x16" or "32 px" out of a request. Returns the remaining words and the size, or None."""
+    found = re.search(r"\b(\d+)\s*[x\u00d7]\s*(\d+)(?:\s*(?:px|pixels?|p[i\u00ed]xel(?:es)?))?\b|\b(\d+)\s*(?:px|pixels?|p[i\u00ed]xel(?:es)?)\b", description, re.IGNORECASE)
+    if not found:
+        return description, None
+    size = max(int(side) for side in found.groups() if side)
+    rest = " ".join((description[:found.start()] + " " + description[found.end():]).split())
+    return re.sub(r"\s+(?:a|at|de|of|en|in)$", "", rest), size
+
+
 def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
+    description, asked = size_in(description)
+    size = size or asked
     directory = Path(output_dir)
     spec_path = directory / "spec.json"
     if spec_path.exists():
@@ -256,7 +278,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, 32 if size is None else size)
+        result = make_tileset(*pair_in(_words(description)), directory, DEFAULT_SIZE if size is None else size)
         return {**result, "command": "new", "route": "tileset"}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
@@ -271,17 +293,17 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     elif character or word:
         world = None
     creature = not (original or character or word or world) and bool((FIGURE_WORDS | SPECIES) & set(_words(description)))
-    size = size or (16 if creature or character and character[0] == "figure" else 32)
-    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else FIGURE_SIZES if creature else (16, 32, 48, 64) if world else (16, 32, 64)
-    if (character or creature) and size not in allowed:
-        raise ValueError("Portraits are drawn at 32x32: 16 has no room for an expression and bigger faces look like plastic. Leave --size out" if character and character[0] == "face"
-                         else f"--size {size} does not fit a character: use 16 (default) or 32. Bigger figures look deformed; enlarge the finished PNG by a whole number instead")
+    # Animals have a least size and portraits a single one; everything else starts at the small one.
+    allowed = FACE_SIZES if character and character[0] == "face" else SPRITE_SIZES
+    size = size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
+    if size not in allowed and allowed is FACE_SIZES:
+        raise ValueError("Portraits are drawn at 32x32: 16 has no room for an expression and bigger faces look like plastic. Leave --size out")
     if size not in allowed:
-        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
+        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
-        skipped, word, creature = word, None, size in FIGURE_SIZES
+        skipped, word, creature = word, None, size in SPRITE_SIZES
     if character:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         route = "portrait" if character[0] == "face" else "figure"
@@ -417,7 +439,8 @@ def register(sub):
     new = sub.add_parser("new", help="Start a sprite from a short description (starter spec, palette, preview).")
     new.add_argument("description", help="What to draw, in English or Spanish, e.g. \"poción roja\".")
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
-    new.add_argument("--size", type=int, choices=(16, 32, 48, 64, 96, 128), default=None, help="Native canvas size (default: 32; characters and enemies: 16, or 32 at most; portraits: 32).")
+    new.add_argument("--size", type=int, choices=sorted({*SPRITE_SIZES, *FACE_SIZES}), default=None,
+                     help="Native canvas side: 16, or 32 when 16 cannot hold what names the subject (default: 16; animals and portraits: 32).")
     new.add_argument("--palette", choices=list_palettes(), default="cozy24")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
@@ -438,8 +461,11 @@ def register(sub):
                        help="Also write outlines.png: neutral, warm, cool and ink on three backgrounds.")
     check.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
+    check.add_argument("--allow-large", action="store_true",
+                       help="Accept a subject over 32px. Only when the user asked for that size in so many words.")
+
     def run_check(args: argparse.Namespace) -> int:
-        print(json.dumps(check_sprite(args.spec, args.output, args.compare_outlines)))
+        print(json.dumps(check_sprite(args.spec, args.output, args.compare_outlines, args.allow_large)))
         return 0
 
     check.set_defaults(func=run_check)
@@ -450,10 +476,18 @@ def register(sub):
     review.add_argument("image", nargs="+", help="PNG sprite at native size; several files are reported together.")
     review.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
+    review.add_argument("--set", choices=("icons", "world"), default=None,
+                        help="Also compare the files with each other: icons share one canvas size; world checks proportions "
+                             "between things named in the file names (tree, stump, fence, hero...; Spanish works too).")
+
     def run_critique(args: argparse.Namespace) -> int:
+        from pixelai.inspect_tool import load_png_as_canvas
+
         sprites = [{"image": path, **(_critique_image(path) or {"measures": None, "issues": [], "note":
-                    "Not measured: needs a sprite of at least 120 opaque pixels on a transparent background."})} for path in args.image]
-        print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites}))
+                    "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in args.image]
+        print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites,
+                          **({"set": set_issues([(Path(path).name, load_png_as_canvas(path)) for path in args.image], args.set == "world")}
+                             if args.set else {})}))
         return 0
 
     review.set_defaults(func=run_critique)
@@ -462,7 +496,7 @@ def register(sub):
     items.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every recipe.")
     items.add_argument("--materials", action="store_true",
                        help="List the materials instead, with a color that suits each; -o shows them on round, faceted and prism solids.")
-    items.add_argument("--size", type=int, choices=(16, 32, 64), default=32)
+    items.add_argument("--size", type=int, choices=SPRITE_SIZES, default=DEFAULT_SIZE)
     _add_look(items, "ink")
     items.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
