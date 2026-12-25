@@ -6,13 +6,13 @@ on a few clusters, so characters stay readable on top of it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import math
 from typing import Callable
 
 from pixelai.color import RGBA, parse_color
-from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, region, splat
-from pixelai.tone_ramp import _from_oklch, _to_oklch
+from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, _hash2d, region, splat, squared
+from pixelai.tone_ramp import _from_oklch, to_oklch
 
 
 @dataclass
@@ -49,7 +49,6 @@ class Ground:
     words: str = ""
     shape: Callable | None = None
     animated: bool = False
-    options: dict = field(default_factory=dict)
 
 
 # --- marks -------------------------------------------------------------------------------------------------------------
@@ -406,6 +405,13 @@ def _luck(q, r, code):
     return lambda n: _hash2d(q + 57 * n, r + 13 * n, code)
 
 
+def shape_planks(dom: Domain, cover, edge: Edge, salt: int) -> list[float]:
+    """Boards end square, some of them one pixel longer than the next."""
+    built, (count, tall) = squared(cover), dom._grid(6)
+    longer = [_hash2d(row % count if count else row, 5, dom.seed * 131 + salt) > 0.5 for row in range(math.ceil(dom.h / tall) + 1)]
+    return [built(x + 0.5, y + 0.5) + longer[int((y + 0.5) // tall)] for y in range(dom.h) for x in range(dom.w)]
+
+
 def paint_planks(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
     dom, out = scene.dom, []
     for i, ((q, r), u, v, w, h) in enumerate(_blocks(dom, 32 if not dom.period else dom.period, 6, 0)):
@@ -460,7 +466,7 @@ GROUNDS: dict[str, Ground] = {
     "brick": Ground(4, {"base": "#c98f62", "lit": "#e5b87c", "warm": "#b1735c", "dark": "#a9705a", "deep": "#8d5a55", "moss": "#e5b87c"},
                     lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos"),
     "planks": Ground(4, {"base": "#b57a4b", "lit": "#cd975f", "warm": "#aa6e45", "dark": "#97603f", "deep": "#6d4238"}, paint_planks, PAVED,
-                     words="planks wood boards madera tablas tablones"),
+                     words="planks wood boards madera tablas tablones", shape=shape_planks),
 }
 
 
@@ -469,11 +475,11 @@ def tones_of(name: str, color: str | None = None, palette=None) -> dict[str, RGB
     tones = {key: parse_color(value) for key, value in GROUNDS[name].tones.items()}
     if not color:
         return tones
-    old, new = _to_oklch(tones["base"]), _to_oklch(parse_color(color, palette))
+    old, new = to_oklch(tones["base"]), to_oklch(parse_color(color, palette))
     gain = min(2.5, new[1] / max(0.02, old[1]))
     moved = {}
     for key, tone in tones.items():
-        light, chroma, hue = _to_oklch(tone)
+        light, chroma, hue = to_oklch(tone)
         if key in ("flower", "heart", "foam", "plant"):
             moved[key] = tone
         else:

@@ -322,6 +322,33 @@ def _fence(b: _Brush, colors, light, links: int):
         b.rect(left + (wide - 2 * unit) // 2, foot, unit, n - foot, lit)
 
 
+def _snow(b: _Brush, gaps: set[RGBA], bare: set[RGBA], sunny: set[RGBA]):
+    """Lay snow on the top of the prop, on the ledges that start under a gap color, and on the sunny leaves.
+
+    Bare colors (a trunk under its crown) never catch any.
+    """
+    white, blue = parse_color("#f6fbfd"), parse_color("#bcd3ea")
+    deepest = max(1.6, b.h / 15)
+    caps = {}
+    for (x, y), color in b.paint.items():
+        above = b.paint.get((x, y - 1))
+        if color in sunny:
+            caps[x, y] = white if (x, y + 1) in b.paint and b.paint[x, y + 1] in sunny else blue
+        if color in gaps | bare or not (above is None or above in gaps):
+            continue
+        lobe = 0.5 + 0.5 * math.sin((x + 5 * b.luck(y // 5, 71)) * 1.9 / (1 + b.w / 30))
+        thick = round(deepest * (0.35 + 0.65 * lobe) * (1.0 if above is None else 0.75))
+        for step in range(thick + 1):
+            spot = (x, y + step)
+            if b.paint.get(spot) is None or b.paint[spot] in gaps:
+                break
+            tone = white if step < max(1, thick) else blue
+            if caps.get(spot) != white:
+                caps[spot] = tone
+    # A flake alone is noise: keep snow only where it is at least two pixels wide.
+    b.paint.update({(x, y): tone for (x, y), tone in caps.items() if (x - 1, y) in caps or (x + 1, y) in caps})
+
+
 _DRAW = {"tree": _tree, "pine": _pine, "bush": _bush, "rock": _rock, "pot": _pot, "fern": _fern, "flowers": _flowers, "stump": _stump}
 _SHADOWS = {"tree": 0.30, "pine": 0.34, "bush": 0.40, "rock": 0.42, "pot": 0.26, "stump": 0.40, "fern": 0.30}
 
@@ -348,10 +375,14 @@ def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
             raise ValueError("scenery links is a whole number from 0 to 15: add 1 north, 2 east, 4 south, 8 west")
         brush = _Brush(w, h, 0)
         _fence(brush, colors, light, links)
+        gaps, bare, sunny = set(), set(), set()
     else:
         lift = max(1, round(h / 16)) if op.get("shadow", True) and kind in _SHADOWS else 0
         brush = _Brush(w, h - lift, int(op.get("seed", 0)))
         _DRAW[kind](brush, colors, light)
+        gaps = set(_greens(colors[0], light)[3:]) if kind == "pine" else set()
+        bare = set(material_ramp(colors[1], light)) if kind in ("tree", "pine") else set()
+        sunny = {_greens(colors[0], light)[0]} if kind in ("tree", "bush", "flowers") else set()
         if lift:
             canvas.mark_shadow = True
             half = _SHADOWS[kind] * w
@@ -361,6 +392,8 @@ def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
                     if ((px + 0.5 - w / 2 - 0.04 * w) / half) ** 2 + ((py + 0.5 - h + lift + 1) / (lift + 1.2)) ** 2 < 1:
                         canvas.set_pixel(x + px, y + py, tone)
             canvas.mark_shadow = before[0]
+    if op.get("snow"):
+        _snow(brush, gaps, bare, sunny)
     for (px, py), color in brush.paint.items():
         if canvas.in_bounds(x + px, y + py):
             canvas.set_pixel(x + px, y + py, color)

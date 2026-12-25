@@ -1,0 +1,133 @@
+"""Terrain, scenery and backdrops: tiles must meet, requests must reach the right generator, exports must load."""
+
+import json
+import xml.etree.ElementTree as ET
+
+from PIL import Image
+import pytest
+
+from pixelai.backdrop import KINDS as BACKDROPS
+from pixelai.cli import main
+from pixelai.ground import GROUNDS
+from pixelai.ground_tiles import CORNERS, paint_map, paint_tile
+from pixelai.runner import run_spec
+from pixelai.scenery import KINDS as PROPS
+from pixelai.tone_ramp import to_oklch
+from pixelai.world_request import pair_in, route_of, world_spec
+
+
+def render(op, w, h):
+    canvas = run_spec({"width": w, "height": h, "style": "lineless", "auto_pad": False, "ops": [op]})
+    image = Image.new("RGBA", (w, h))
+    image.putdata([tuple(canvas.get_pixel(x, y)) for y in range(h) for x in range(w)])
+    return image
+
+
+def ring(tile, n):
+    return [tile[y * n + x] for y in range(n) for x in range(n) if min(x, y, n - 1 - x, n - 1 - y) == 0]
+
+
+@pytest.mark.parametrize("ground", sorted(GROUNDS))
+def test_versions_of_a_full_tile_share_their_border(ground):
+    tiles = [paint_tile(ground, None, 16, variant=v, seed=3) for v in range(4)]
+    assert all(ring(tile, 16) == ring(tiles[0], 16) for tile in tiles)
+    assert tiles[0] == paint_tile(ground, None, 16, seed=3)
+
+
+@pytest.mark.parametrize("upper,lower", [("grass", "water"), ("sand", "sea"), ("cobble", "dirt"), ("planks", "water"), ("snow", "ice")])
+def test_joins_are_as_calm_as_the_inside_of_a_tile(upper, lower):
+    """Mean color step across every legal left-right join, against the busiest column inside the tiles."""
+    n = 16
+    tiles = {mask: paint_tile(upper, lower, n, mask) for mask in range(16)}
+    has = lambda mask, k: bool(mask & CORNERS[k][0])  # noqa: E731
+
+    def step(a, b):
+        return sum(abs(p - q) for p, q in zip(a[:3], b[:3]))
+    across, inside = [], [0] * (n - 1)
+    for a, left in tiles.items():
+        for b, right in tiles.items():
+            if has(a, 1) == has(b, 0) and has(a, 2) == has(b, 3):
+                across += [step(left[y * n + n - 1], right[y * n]) for y in range(n)]
+        for x in range(n - 1):
+            inside[x] += sum(step(left[y * n + x], left[y * n + x + 1]) for y in range(n)) / (16 * n)
+    assert sum(across) / len(across) <= 1.1 * max(inside)
+
+
+def test_water_loops_and_dry_ground_stays():
+    rows = [["grass", "grass", "water"], ["grass", "water", "water"]]
+    first, w, h = paint_map(rows, 16)
+    later, *_ = paint_map(rows, 16, phase=0.5)
+    assert (w, h) == (48, 32) and first != later and first[:16] == later[:16]
+    assert paint_map(rows, 16, phase=0.0)[0] == first
+
+
+@pytest.mark.parametrize("kind", sorted(PROPS))
+def test_scenery_draws_inside_its_box_and_catches_snow(kind):
+    op = {"op": "scenery", "kind": kind, "w": 32, "h": 32}
+    plain, snowy = (render({**op, **extra}, 32, 32) for extra in ({}, {"snow": True}))
+    assert plain.getbbox() and plain.tobytes() != snowy.tobytes()
+
+
+@pytest.mark.parametrize("kind", sorted(BACKDROPS))
+def test_backdrops_stay_behind_the_characters(kind):
+    image = render({"op": "backdrop", "kind": kind}, 96, 64).convert("RGB")
+    colors = image.getcolors(64)
+    light = [to_oklch((*color, 255))[0] for _, color in colors]
+    assert 3 <= len(colors) <= 6 and max(light) - min(light) < 0.35
+
+
+ROUTES = {
+    "tileset de playa": "tileset", "tileset hierba y agua": "tileset", "grass and dirt tileset": "tileset",
+    "camino de piedra": "floor", "suelo de madera": "floor", "lava": "floor", "suelo de bosque": "floor",
+    "bosque nevado": "scene", "snowy village": "scene", "bosque de pinos": "scene", "escena de playa": "scene",
+    "battle background blue swirl": "backdrop", "fondo de combate": "backdrop",
+    "valla de madera": "prop", "maceta con flores rosas": "prop", "pine": "prop",
+    "ice sword": None, "stone golem": None, "golem de piedra": None, "village elder": None, "forest spirit": None, "beach ball": None,
+    "espada de hielo": None, "caballero con capa roja": None,
+}
+
+
+@pytest.mark.parametrize("text", sorted(ROUTES))
+def test_simple_requests_reach_the_right_generator(text):
+    assert route_of(text.split()) == ROUTES[text]
+
+
+def test_requests_keep_season_color_and_pair():
+    ops = world_spec("scene", ["bosque", "nevado"], 32)[0]["ops"]
+    assert any("n" in row for row in ops[0]["rows"]) and all(op["snow"] for op in ops[1:])
+    spec, missed = world_spec("prop", "maceta con flores rosas".split(), 32)
+    assert "accent" in spec["ops"][0] and "rosa" not in missed
+    assert pair_in("tileset de playa".split()) == ("sand", "sea")
+
+
+def test_tileset_command_writes_files_that_engines_read(tmp_path, capsys):
+    folder = tmp_path / "shore"
+    assert main(["tileset", "arena y mar", "-o", str(folder), "--tile-size", "16", "--animate", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert (result["upper"], result["lower"], result["frames"]) == ("sand", "sea", 8)
+    assert Image.open(folder / "tileset.png").size == (8 * 64, 96)
+    root = ET.parse(folder / "tileset.tsx").getroot()
+    ids = [int(tile.get("tileid")) for tile in root.iter("wangtile")]
+    assert len(ids) == len(set(ids)) == 22 and max(ids) < int(root.get("tilecount"))
+    assert all(set(tile.get("wangid").split(",")[1::2]) <= {"1", "2"} for tile in root.iter("wangtile"))
+    godot = (folder / "tileset.tres").read_text()
+    assert "terrain_set_0/mode = 1" in godot and godot.count("/terrain = ") == 22
+
+
+@pytest.mark.parametrize("op,words", [
+    ({"op": "terrain", "ground": "cheese"}, "grass"), ({"op": "terrain", "tile_size": 20}, "16, 24, 32"),
+    ({"op": "terrain", "kind": "atlas"}, "second ground"), ({"op": "terrain", "kind": "map", "rows": ["gg", "g"]}, "same length"),
+    ({"op": "scenery", "kind": "cloud"}, "pine"), ({"op": "backdrop", "kind": "cloud"}, "swirl"),
+])
+def test_errors_name_the_fix(op, words):
+    with pytest.raises(ValueError, match=words):
+        render(op, 64, 64)
+
+
+def test_a_large_animated_scene_gets_a_review_sheet(tmp_path, capsys):
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps({"width": 384, "height": 256, "style": "lineless", "auto_pad": False,
+                                "ops": [{"op": "backdrop", "kind": "ridges", "animate": True}]}))
+    assert main(["check", str(path)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["frame_count"] == 8 and Image.open(result["review"]).width > 384

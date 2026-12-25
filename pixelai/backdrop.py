@@ -7,13 +7,14 @@ kept away from the stage, where the fighters stand.
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import Domain, tidy
-from pixelai.tone_ramp import _from_oklch, _to_oklch
+from pixelai.tone_ramp import _from_oklch, to_oklch
 
 KINDS = {"flow": "#a02a56", "swirl": "#6f4a66", "rays": "#7a4d47", "ridges": "#5b7fa6"}
 FRAMES = 8
@@ -22,7 +23,7 @@ SPAN = 0.20  # widest lightness range of the four working tones at contrast 1
 
 def backdrop_ramp(color: RGBA, contrast: float = 0.6) -> tuple[RGBA, ...]:
     """Four close tones, dark to light, and an accent for thin streaks. Hue drifts more than lightness does."""
-    level, chroma, hue = _to_oklch(color)
+    level, chroma, hue = to_oklch(color)
     level = min(0.86, max(0.24, level))
     step = SPAN * contrast / 3
     tones = [_from_oklch(level + (k - 1) * step, chroma * (0.90 + 0.06 * k), hue + (k - 1) * 9 * contrast) for k in range(4)]
@@ -56,37 +57,39 @@ def _swirl(dom, u, v, x, y, turn):
 
 
 def _ridge(dom, x, k, turn):
-    return 0.34 + 0.135 * k + 0.17 * (dom.noise(x + 90 * k, 3.0, (0.62 - 0.09 * k) * dom.h, 20 + k) - 0.5) \
-        + 0.05 * (dom.noise(x + 40 * k, 9.0, 0.13 * dom.h, 30 + k) - 0.5)
+    """Height of the k-th range. Far ranges have sharp peaks, near ones are woods with pointed tops."""
+    def peak(gap, salt):
+        return 1 - abs(2 * dom.noise(x + 90 * k, 3.0, gap * dom.h, salt + k) - 1)
+    if k == 2:
+        spike = abs((x / (0.05 * dom.h) + 3 * dom.noise(x, 7.0, 0.2 * dom.h, 61)) % 1 - 0.5)
+        return 0.64 - 0.10 * dom.noise(x, 3.0, 0.5 * dom.h, 22) + 0.075 * spike
+    return 0.56 + 0.05 * k - 0.30 * (1 - 0.35 * k) * peak(0.44 - 0.08 * k, 20) ** 1.6 - 0.05 * peak(0.12, 30)
 
 
-def draw_backdrop(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = FRAMES) -> None:
-    kind = op.get("kind", "flow")
-    if kind not in KINDS:
-        raise ValueError(f"backdrop kind must be one of {', '.join(KINDS)}, not {kind!r}")
-    w, h = int(op.get("w", canvas.width - x)), int(op.get("h", canvas.height - y))
-    if not (32 <= w <= 640 and 32 <= h <= 480):
-        raise ValueError("backdrop needs w from 32 to 640 and h from 32 to 480 pixels")
-    contrast = op.get("contrast", 0.6)
-    if isinstance(contrast, bool) or not isinstance(contrast, (int, float)) or not 0.2 <= contrast <= 1:
-        raise ValueError(f"backdrop contrast must be a number from 0.2 to 1, not {contrast!r}")
-    ramp = backdrop_ramp(parse_color(op.get("color", KINDS[kind]), palette), contrast)
-    dom = Domain(w, h, int(op.get("seed", 0)))
-    turn = math.tau * (frame % frames) / frames if op.get("animate") else 0.0
+@lru_cache(maxsize=2 * FRAMES)
+def _paint(kind: str, ramp: tuple[RGBA, ...], w: int, h: int, seed: int, turn: float) -> tuple[RGBA, ...]:
+    """The pixels of one frame. Checking a spec renders it several times, so finished frames are kept."""
+    dom = Domain(w, h, seed)
     out: list[RGBA] = []
+    # A range is one height per column, so it is worked out once and not per pixel.
+    ranges = [[_ridge(dom, px, k, turn) for px in range(w)] for k in range(3)] if kind == "ridges" else []
     for py in range(h):
         for px in range(w):
             u, v = (px + 0.5) / w, (py + 0.5) / h
             calm = _stage(u, v)
             if kind == "ridges":
                 tone = 3
-                for k in range(4):
-                    if v > _ridge(dom, px, k, turn):
-                        tone = 3 - k if k < 3 else 0
-                if v > 0.80:  # the floor the fighters stand on
-                    tone = 1 if v > 0.80 + 0.02 * dom.noise(px, 5, 9, 41) else 2
-                if tone == 3 and v < 0.30 + 0.10 * _warp(dom, px, py * 3, 0.5 * h, 51, turn):
-                    tone = 4 if dom.noise(px + 0.1 * w * math.cos(turn), py * 3.2, 0.33 * h, 53) > 0.66 else 3
+                for k in range(3):
+                    if v > ranges[k][px]:
+                        tone = 2 - k
+                floor = 0.76 + 0.012 * dom.noise(px, 5, 0.07 * h, 41)  # the calm floor the fighters stand on
+                if v > floor:
+                    tone = 1
+                    if dom.noise(px / 3.5, py * 1.4, 0.05 * h, 43) > 0.74 + 0.25 * calm:
+                        tone = 0
+                cloud = dom.noise(px + 0.05 * w * math.cos(turn), py * 3.0, 0.36 * h, 53)
+                if tone == 3 and cloud > 0.62 and v < 0.40:
+                    tone = 4
                 out.append(ramp[tone])
                 continue
             if kind == "rays":
@@ -113,6 +116,22 @@ def draw_backdrop(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: 
                 tone = 2
             out.append(ramp[tone])
     tidy(out, w, h)
+    return tuple(out)
+
+
+def draw_backdrop(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = FRAMES) -> None:
+    kind = op.get("kind", "flow")
+    if kind not in KINDS:
+        raise ValueError(f"backdrop kind must be one of {', '.join(KINDS)}, not {kind!r}")
+    w, h = int(op.get("w", canvas.width - x)), int(op.get("h", canvas.height - y))
+    if not (32 <= w <= 640 and 32 <= h <= 480):
+        raise ValueError("backdrop needs w from 32 to 640 and h from 32 to 480 pixels")
+    contrast = op.get("contrast", 0.6)
+    if isinstance(contrast, bool) or not isinstance(contrast, (int, float)) or not 0.2 <= contrast <= 1:
+        raise ValueError(f"backdrop contrast must be a number from 0.2 to 1, not {contrast!r}")
+    ramp = backdrop_ramp(parse_color(op.get("color", KINDS[kind]), palette), contrast)
+    turn = math.tau * (frame % frames) / frames if op.get("animate") else 0.0
+    out = _paint(kind, tuple(ramp), w, h, int(op.get("seed", 0)), turn)
     before = canvas.mark_no_outline
     canvas.mark_no_outline = True
     for i, color in enumerate(out):

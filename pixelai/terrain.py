@@ -137,6 +137,7 @@ def bilinear(corners: Tile, n: int) -> Callable[[float, float], float]:
     def cover(x, y):
         u, v = min(1, max(0, x / n)), min(1, max(0, y / n))
         return ((nw + (ne - nw) * u) * (1 - v) + (sw + (se - sw) * u) * v - 0.5) * n
+    cover.lattice = (n, 0.0)
     return cover
 
 
@@ -153,7 +154,24 @@ def cells(rows: list[list[bool]], n: int) -> Callable[[float, float], float]:
             return rows[min(tall - 1, max(0, b))][min(wide - 1, max(0, a))]
         return ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v)
                 + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v - 0.5) * n
+    cover.lattice = (n, 0.5)
     return cover
+
+
+def squared(cover: Callable[[float, float], float], sharp: float = 3.0) -> Callable[[float, float], float]:
+    """The same border with straight sides and square corners, for things people build."""
+    n, shift = cover.lattice
+    full = 0.5 * n / sharp
+
+    def snap(value):
+        t = value / n - shift
+        cell = math.floor(t)
+        return (cell + shift + min(1, max(0, 0.5 + (t - cell - 0.5) * sharp))) * n
+
+    def built(x, y):
+        near = cover(snap(x), snap(y)) / sharp
+        return near if abs(near) < full - 0.01 else math.copysign(max(full, abs(cover(x, y))), near)
+    return built
 
 
 def splat(grid: list[float], dom: Domain, x: float, y: float, r: float, squash: float = 1.0) -> None:

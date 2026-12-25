@@ -16,6 +16,7 @@ from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import blank_spec, format_spec, item_spec, names_by_word, recipes
 from pixelai.palettes import list_palettes, resolve_palette
+from pixelai.world_request import pair_in, route_of, world_spec
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 # word (lowercase, no accents) -> preset operation
@@ -110,7 +111,8 @@ def _tiled_sheet(spec_path, sprite, path):
     """Repeat a seamless tile 3 times each way it closes, so a seam cannot hide."""
     from pixelai.cli import _read_spec
 
-    kinds = [op.get("kind", "") for op in _read_spec(str(spec_path)).get("ops", []) if op.get("op") == "greenery"]
+    ops = _read_spec(str(spec_path)).get("ops", [])
+    kinds = [op.get("kind", "") for op in ops if op.get("op") == "greenery" or (op.get("op") == "terrain" and len(ops) == 1)]
     path.unlink(missing_ok=True)
     if len(kinds) != 1 or ALIASES.get(kinds[0], kinds[0]) not in SEAMLESS:
         return False
@@ -133,6 +135,15 @@ def _critique_image(path):
     return critique(load_png_as_canvas(path))
 
 
+def _review_scale(validation, rendered):
+    """Scenes are large already: zoom them less, and show three moments of a loop instead of every frame."""
+    area, frames = rendered["width"] * rendered["height"], validation["frame_count"]
+    if area <= 160 * 160:
+        return []
+    picked = sorted({0, frames // 3, 2 * frames // 3})
+    return ["--zoom", "2", *(part for frame in picked for part in ("--frame", str(frame)))]
+
+
 def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     """Validate, render and build the review sheet for one spec."""
     spec_path = Path(spec_path)
@@ -144,7 +155,7 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
     directory.mkdir(parents=True, exist_ok=True)
     rendered = _run(["render", str(spec_path), "-o", str(sprite), "--json"])
     review.unlink(missing_ok=True)
-    _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json"])
+    _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
     warnings = list(rendered["warnings"])
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
@@ -161,8 +172,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False):
 
     found = None if animated else _critique_image(sprite)
     if found:
-        # Item limits ask for many tones and small planes; few-color figures are flat on purpose.
-        flat = any(op.get("op") == "cel_parts" for op in _read_spec(str(spec_path)).get("ops", []))
+        # Item limits ask for many tones and small planes; few-color figures and scenery are flat on purpose.
+        flat = any(op.get("op") in ("cel_parts", "scenery") for op in _read_spec(str(spec_path)).get("ops", []))
         found["issues"] = [one for one in found["issues"] if not flat or one["measure"] in ("lone_pixels", "light_offset")]
         result["critique"] = found["issues"]
         if found["issues"]:
@@ -224,6 +235,12 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     spec_path = directory / "spec.json"
     if spec_path.exists():
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
+    world = None if original else route_of(_words(description))
+    if world == "tileset":
+        from pixelai.tileset_cli import make_tileset
+
+        result = make_tileset(*pair_in(_words(description)), directory, 32 if size is None else size)
+        return {**result, "command": "new", "route": "tileset"}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
@@ -232,8 +249,12 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
     if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
         character = None  # "mushroom" alone is the item
+    if world in ("scene", "backdrop"):
+        character = word = None
+    elif character or word:
+        world = None
     size = size or (64 if character else 32)
-    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 64)
+    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 48, 64) if world else (16, 32, 64)
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
     skipped, ignored = None, []
@@ -255,6 +276,10 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     elif word:
         spec, route = _preset_spec(word, size, palette), "preset"
         ignored = [w for w in _words(description) if w not in _ARTICLES | _JOINERS and w != word]
+    elif world:
+        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+        spec, ignored = world_spec(world, words, size, palette=palette, light=light)
+        route = world
     elif original:
         spec, route = _original_spec(description, size, palette), "draw"
     else:
@@ -287,6 +312,15 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         result["next"] = (f"Open check.review{' and check.tiled' if 'tiled' in result['check'] else ''}. Change ops[0] "
                           f"(pixelai guide --op {op['op']}): color, and seed for another plant of the same kind. "
                           f"Then run: pixelai check {spec_path}")
+    elif route in ("floor", "prop", "scene", "backdrop"):
+        op = spec["ops"][0]
+        result["reason"] = f"Drawn by the {op['op']} op."
+        result["check"] = check_sprite(spec_path)
+        hint = {"floor": "For a game, `pixelai tileset` joins it to a second ground with borders and engine files.",
+                "prop": "Change seed for another one of the same kind, and w and h with the canvas for another size.",
+                "scene": "Redraw ops[0].rows for your own map and move the scenery ops, back to front.",
+                "backdrop": "Set animate to true for a loop, and put a character on top before you judge it."}[route]
+        result["next"] = f"Open check.review. {hint} Fields: pixelai guide --op {op['op']}. Then run: pixelai check {spec_path}"
     elif route == "preset":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} has a built-in generator ({op['op']})."

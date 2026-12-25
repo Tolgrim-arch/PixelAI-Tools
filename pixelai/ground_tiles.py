@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from functools import lru_cache
+
 from pixelai.color import RGBA
 from pixelai.ground import GROUNDS, WET, Scene, tones_of
 from pixelai.terrain import FAR, PAVED, Domain, Tile, bilinear, cells, region, tidy
@@ -9,6 +12,8 @@ from pixelai.terrain import FAR, PAVED, Domain, Tile, bilinear, cells, region, t
 CORNERS = ((1, 0, 0), (2, 1, 0), (4, 1, 1), (8, 0, 1))  # bit, x, y of NW, NE, SE, SW
 SIZES = (16, 24, 32, 48, 64)
 ALTERNATES = 4  # interchangeable versions of each full tile
+LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
+          "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "=": "planks"}
 
 
 def corners_of(mask: int) -> Tile:
@@ -57,25 +62,21 @@ def paint_tile(upper: str, lower: str | None, n: int, mask: int = 15, *, seed=0,
     return out
 
 
-def _outside(rows, name, x, y, n, slack=0.4) -> bool:
+def _outside(rows, name, x, y, n) -> bool:
     """True when no cell of ``name`` is within reach of a pixel."""
-    reach = slack * n
+    reach = 0.4 * n
     return all(rows[min(len(rows) - 1, max(0, int((y + b) // n)))][min(len(rows[0]) - 1, max(0, int((x + a) // n)))] != name
                for a in (-reach, 0, reach) for b in (-reach, 0, reach))
 
 
-def paint_map(rows: list[list[str]], n: int, *, seed=0, phase=0.0, tones=None) -> tuple[list[RGBA], int, int]:
-    """A whole map in one piece: marks and stones ignore the cells, so nothing repeats."""
-    tones = tones or {}
+@lru_cache(maxsize=4)
+def _plan(rows: tuple[tuple[str, ...], ...], n: int, seed: int):
+    """Borders of a map: for each ground, bottom to top, its distances, its neighbor below and what shows of it."""
     tall, wide = len(rows), len(rows[0])
     w, h = wide * n, tall * n
     dom = Domain(w, h, seed)
     names = sorted({name for row in rows for name in row}, key=lambda name: (GROUNDS[name].rank, name))
     far = [FAR] * (w * h)
-    if len(names) == 1:
-        out = GROUNDS[names[0]].paint(Scene(dom, far, far, phase=phase), tones.get(names[0]) or tones_of(names[0]))
-        tidy(out, w, h)
-        return out, w, h
     place = {name: k for k, name in enumerate(names)}
 
     def beside(x, y, name):
@@ -92,21 +93,48 @@ def paint_map(rows: list[list[str]], n: int, *, seed=0, phase=0.0, tones=None) -
         if name != names[-1]:  # but it may not surface away from its own cells
             shaped = [min(v, own(i % w + 0.5, i // w + 0.5) + slack) if v > 0 else v for i, v in enumerate(shaped)]
         grids[name] = shaped
-    for i in range(w * h):  # whatever no border claimed belongs to its own cell
+    for i in range(w * h if grids else 0):  # whatever no border claimed belongs to its own cell
         if all(grid[i] <= 0 for grid in grids.values()):
             token = rows[i // w // n][i % w // n]
-            if token in grids and max(grid[i] for grid in grids.values()) > -FAR and _outside(rows, names[0], i % w, i // w, n):
+            if token in grids and _outside(rows, names[0], i % w, i // w, n):
                 grids[token][i] = 0.5
-    out: list[RGBA] = []
+    layers = []
     for name in names:
         outside = [-max((grids[other][i] for other in names if place[other] > place[name]), default=-FAR) for i in range(w * h)]
         own = grids.get(name, far)
-        below = [other for other in names if place[other] < place[name]]
-        touching = [other for other in below if any(rows[y][x] == other and beside(x, y, name) for y in range(tall) for x in range(wide))]
+        touching = [other for other in names if place[other] < place[name]
+                    and any(rows[y][x] == other and beside(x, y, name) for y in range(tall) for x in range(wide))]
         # Water wins: its bank is the border that needs the extra drawing.
         neighbor = next((other for other in touching if other in WET), touching[0] if touching else "")
         seen = [a > 0 and b > 0 for a, b in zip(own, outside)]
-        layer = GROUNDS[name].paint(Scene(dom, own, outside, neighbor, phase, cover=covers.get(name), seen=seen), tones.get(name) or tones_of(name))
-        out = layer if not out else [a if v > 0 else b for a, b, v in zip(layer, out, own)]
+        layers.append((name, Scene(dom, own, outside, neighbor, cover=covers.get(name), seen=seen)))
+    return layers
+
+
+@lru_cache(maxsize=64)
+def _still(rows, n, seed, name, tones):
+    """Dry ground is the same in every frame of an animated map."""
+    scene = next(scene for other, scene in _plan(rows, n, seed) if other == name)
+    return GROUNDS[name].paint(scene, dict(tones))
+
+
+def paint_map(rows: list[list[str]], n: int, *, seed=0, phase=0.0, tones=None) -> tuple[list[RGBA], int, int]:
+    """A whole map in one piece: marks and stones ignore the cells, so nothing repeats."""
+    fixed = tuple(tuple(row) for row in rows)
+    pixels = _map_frame(fixed, n, seed, phase, tuple((name, tuple(colors.items())) for name, colors in sorted((tones or {}).items())))
+    return list(pixels), len(rows[0]) * n, len(rows) * n
+
+
+@lru_cache(maxsize=16)
+def _map_frame(fixed, n, seed, phase, own_tones) -> tuple[RGBA, ...]:
+    """One frame of a map. Checking a spec renders it several times, so finished frames are kept."""
+    tones = {name: dict(colors) for name, colors in own_tones}
+    w, h = len(fixed[0]) * n, len(fixed) * n
+    out: list[RGBA] = []
+    for name, scene in _plan(fixed, n, seed):
+        colors = tones.get(name) or tones_of(name)
+        layer = (GROUNDS[name].paint(replace(scene, phase=phase), colors) if GROUNDS[name].animated
+                 else _still(fixed, n, seed, name, tuple(colors.items())))
+        out = list(layer) if not out else [a if v > 0 else b for a, b, v in zip(layer, out, scene.inside)]
     tidy(out, w, h)
-    return out, w, h
+    return tuple(out)

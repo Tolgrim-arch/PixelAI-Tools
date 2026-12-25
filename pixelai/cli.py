@@ -1282,7 +1282,9 @@ def build_parser() -> argparse.ArgumentParser:
     register_doctor(sub)
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
+    from pixelai.tileset_cli import register as register_tileset
     register_sprite(sub)
+    register_tileset(sub)
     register_characters(sub)
     register_cli_discovery(sub, parser)
     add_universal_json(parser)
