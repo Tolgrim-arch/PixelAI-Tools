@@ -33,27 +33,30 @@ class Style:
     corner: int
     lip: int
     plates: bool
-    pattern: str
+    pattern: str  # behind button labels
+    panel_pattern: str
+    inlay: bool  # a quiet line that follows the inside of a panel
+    ornament: str  # small mark at both ends of a button
     volume: str  # glass, soft or flat: how a fill is modeled
     about: str
 
 
 STYLES = {
     "metal": Style("silver", "#3a3444", "#b3202c", ("ink", "rail", "rail", "well"), ("ink", "rail", "well"),
-                   2, 2, True, "none", "glass",
+                   2, 2, True, "none", "none", True, "stud", "glass",
                    "Beveled metal rails, corner plates with a stone, glassy fills. Fantasy, action RPG, gothic."),
     "arcane": Style("amethyst", "#5b4590", "#5f4a9c", ("ink", "line"), ("ink", "line"),
-                    0, 2, False, "clouds", "glass",
+                    0, 2, False, "clouds", "stars", False, "star", "glass",
                     "A bright line on a dark border, a thick colored lower edge and drifting shapes. Magic, night, dream."),
     "cozy": Style("navy", "#fbf3e4", "#fbc95c", ("ink", "line"), ("ink", "white"),
-                  2, 1, False, "none", "soft",
+                  2, 1, False, "none", "none", True, "none", "soft",
                   "Colored border, cream line, flat warm faces. Farming, puzzle, mobile, tools."),
     "retro": Style("ink", "#4d4150", "#dcc6a0", ("white", "rail", "trim", "well"), ("ink",),
-                   1, 0, False, "plaid", "flat",
+                   1, 0, False, "none", "plaid", False, "pointer", "flat",
                    "White outer line, stitched trim and flat buttons that invert when selected. Classic turn-based RPG."),
 }
 VOLUMES = ("glass", "soft", "flat")
-PATTERNS = ("none", "clouds", "plaid", "lattice")
+PATTERNS = ("none", "clouds", "stars", "plaid", "lattice")
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,7 @@ class Look:
     content: RGBA
     accent: RGBA
     pattern: str
+    panel_pattern: str
 
     def with_accent(self, color: RGBA) -> "Look":
         return replace(self, accent=color)
@@ -94,7 +98,7 @@ def make_look(style="metal", frame=None, content=None, accent=None, pattern=None
         raise ValueError(f"Unknown pattern {pattern!r}. Choose from {', '.join(PATTERNS)}")
     base = STYLES[style]
     return Look(base, _frame_ramp(frame or base.frame, palette), _opaque(parse_color(content or base.content, palette)),
-                _opaque(parse_color(accent or base.accent, palette)), pattern or base.pattern)
+                _opaque(parse_color(accent or base.accent, palette)), pattern or base.pattern, pattern or base.panel_pattern)
 
 
 def ramp(color: RGBA) -> tuple[RGBA, ...]:
