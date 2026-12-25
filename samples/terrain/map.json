@@ -1,5 +1,5 @@
-{"width": 256, "height": 192, "style": "lineless", "auto_pad": false, "ops": [
-  {"op": "terrain", "kind": "map", "tile_size": 32, "seed": 1,
+{"width": 128, "height": 96, "style": "lineless", "auto_pad": false, "ops": [
+  {"op": "terrain", "kind": "map", "tile_size": 16, "seed": 1,
    "rows": ["gggggggg", "gggggggg", "ddddgggg", "ddddddww", "ggggddww", "gggggwww"]},
-  {"op": "scenery", "kind": "pine", "x": 150, "y": 4, "w": 56, "h": 84, "seed": 1},
-  {"op": "scenery", "kind": "rock", "x": 60, "y": 140, "w": 32, "h": 28, "seed": 2}]}
+  {"op": "scenery", "kind": "pine", "x": 74, "y": 2, "seed": 1},
+  {"op": "scenery", "kind": "rock", "x": 30, "y": 70, "seed": 2}]}

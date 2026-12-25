@@ -10,7 +10,7 @@ from pixelai.ground import GROUNDS, WET, Scene, tones_of
 from pixelai.terrain import FAR, PAVED, Domain, Tile, bilinear, cells, region, tidy
 
 CORNERS = ((1, 0, 0), (2, 1, 0), (4, 1, 1), (8, 0, 1))  # bit, x, y of NW, NE, SE, SW
-SIZES = (16, 24, 32, 48, 64)
+SIZES = (16, 24, 32)
 ALTERNATES = 4  # interchangeable versions of each full tile
 LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
           "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "=": "planks"}

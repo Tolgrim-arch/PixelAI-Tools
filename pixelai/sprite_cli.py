@@ -252,7 +252,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, 32 if size is None else size)
+        result = make_tileset(*pair_in(_words(description)), directory, size)
         return {**result, "command": "new", "route": "tileset"}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
@@ -266,8 +266,10 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         character = word = None
     elif character or word:
         world = None
-    size = size or (64 if character else 32)
-    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32, 48, 64) if world else (16, 32, 64)
+    if world == "prop" and size:
+        raise ValueError("Map props have one native size (16x16 or 32x32): run it again without --size.")
+    size = size or (64 if character else 16 if world == "floor" else 32)
+    allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else (16, 32) if world else (16, 32, 64)
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}")
     skipped, ignored = None, []
@@ -330,7 +332,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         result["reason"] = f"Drawn by the {op['op']} op."
         result["check"] = check_sprite(spec_path)
         hint = {"floor": "For a game, `pixelai tileset` joins it to a second ground with borders and engine files.",
-                "prop": "Change seed for another one of the same kind, and w and h with the canvas for another size.",
+                "prop": "Change seed for another one of the same kind. Its size is the right one for a 16x16 map: do not scale it.",
                 "scene": "Redraw ops[0].rows for your own map and move the scenery ops, back to front.",
                 "backdrop": "Set animate to true for a loop, and put a character on top before you judge it."}[route]
         result["next"] = f"Open check.review. {hint} Fields: pixelai guide --op {op['op']}. Then run: pixelai check {spec_path}"

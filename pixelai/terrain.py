@@ -124,7 +124,7 @@ class Edge:
     stray: float = 0.0
 
 
-LEAFY = Edge(4.6, (1.7, 3.9), 2.0, 0.10)
+LEAFY = Edge(4.6, (1.7, 3.9), 2.0, 0.04)
 CRUMBLED = Edge(5.4, (2.0, 4.4), 2.6, 0.07)
 DUNE = Edge(10.0, (0.0, 0.0), 5.5)  # no lobes: one slow curve
 PAVED = Edge(5.0, (2.2, 3.6), 1.2)
@@ -141,9 +141,21 @@ def bilinear(corners: Tile, n: int) -> Callable[[float, float], float]:
     return cover
 
 
+def _steps(rows: list[list[bool]]) -> list[list[float]]:
+    """For each cell, how many cells away the other ground begins: positive inside, negative outside."""
+    tall, wide, reach = len(rows), len(rows[0]), 3
+
+    def measure(a, b):
+        found = [math.hypot(x - a, y - b) for y in range(max(0, b - reach), min(tall, b + reach + 1))
+                 for x in range(max(0, a - reach), min(wide, a + reach + 1)) if rows[y][x] != rows[b][a]]
+        return (min(found, default=reach + 1) - 0.5) * (1 if rows[b][a] else -1)
+    return [[measure(a, b) for a in range(wide)] for b in range(tall)]
+
+
 def cells(rows: list[list[bool]], n: int) -> Callable[[float, float], float]:
-    """Signed distance to the border of a painted map, one value per cell."""
-    tall, wide = len(rows), len(rows[0])
+    """Signed distance to the border of a painted map, one value per cell. It keeps growing away from the border,
+    so foam and wet sand measured in pixels stay on the shore however small the cells are."""
+    tall, wide, steps = len(rows), len(rows[0]), _steps(rows)
 
     def cover(x, y):
         fx, fy = x / n - 0.5, y / n - 0.5
@@ -151,9 +163,9 @@ def cells(rows: list[list[bool]], n: int) -> Callable[[float, float], float]:
         u, v = fx - i, fy - j
 
         def at(a, b):
-            return rows[min(tall - 1, max(0, b))][min(wide - 1, max(0, a))]
+            return steps[min(tall - 1, max(0, b))][min(wide - 1, max(0, a))]
         return ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v)
-                + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v - 0.5) * n
+                + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v) * n
     cover.lattice = (n, 0.5)
     return cover
 
