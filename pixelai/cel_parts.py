@@ -14,7 +14,7 @@ from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
 
-GRID = 64  # recipes are authored on a 64x64 canvas with the feet near y=59
+GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet near y=29
 STYLES = ("cel", "ink")
 SHAPES = ("polygon", "ellipse", "limb", "stamp")
 FIELDS = {"id", "shape", "color", "points", "smooth", "cx", "cy", "rx", "ry", "angle", "width", "root", "peak", "tip", "rows", "map", "at",
@@ -60,7 +60,7 @@ class _Place:
         return (x + self.shift[0]) * self.scale, (point[1] + self.shift[1]) * self.scale
 
 
-def _luma(color):
+def luma(color):
     return (54 * color[0] + 183 * color[1] + 19 * color[2]) / 256
 
 
@@ -76,7 +76,7 @@ def _ramp(color, part, style, tones):
     if part.get("glow"):
         return ramp[1], ramp[2], ramp[3], ramp[5]
     if style == "ink":
-        base = max(0, min(2, (0 if _luma(color) < 70 else 1 if _luma(color) < 165 else 2) - dark))
+        base = max(0, min(2, (0 if luma(color) < 70 else 1 if luma(color) < 165 else 2) - dark))
         if part.get("color") == "skin":  # a face in shadow, so the eyes carry the expression
             base = 0
         return tones[0], tones[max(0, base - 1)], tones[base], tones[base + 1]
@@ -111,9 +111,9 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     if style not in STYLES:
         raise ValueError(f"cel_parts: unknown style {style!r}. Choose from {', '.join(STYLES)}")
     size = int(op.get("size", min(canvas.width, canvas.height)))
-    if size < 24:
-        raise ValueError("cel_parts needs a size of at least 24; below that, place the pixels by hand")
-    scale, axis = size / GRID, float(op.get("axis", 32))
+    if not 24 <= size <= GRID:
+        raise ValueError("cel_parts draws at 24 to 32 pixels: use pixel_figure for 16x16, and never draw a figure larger than 32x32")
+    scale, axis = size / GRID, float(op.get("axis", GRID / 2))
     colors = op.get("colors", {})
     accent = op.get("accent")
 
@@ -144,10 +144,10 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
                         if char not in ".":
                             tone = color(accent if accent and part["map"][char] == "glow" else part["map"][char])
                             if style == "ink" and part.get("burn"):  # eyes light up in a dark figure
-                                core = len(set("".join(rows)) - {"."}) > 1 and _luma(tone) > 225
+                                core = len(set("".join(rows)) - {"."}) > 1 and luma(tone) > 225
                                 tone = hair_ramp(color(accent or "#ff4060"))[5 if core else 3]
                             elif style == "ink" and not part.get("glow"):
-                                tone = tones[0 if _luma(tone) < 60 else 1 if _luma(tone) < 120 else 2 if _luma(tone) < 200 else 3]
+                                tone = tones[0 if luma(tone) < 60 else 1 if luma(tone) < 120 else 2 if luma(tone) < 200 else 3]
                             pixels[x0 + c, y0 + r] = tone
                             owner[x0 + c, y0 + r] = number
                 lines[number] = tones[0] if style == "ink" else line_color or tones[0]
@@ -179,11 +179,11 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
             if part.get("id"):
                 groups.setdefault(part["id"], set()).update(mask)
 
-    ground = op.get("shadow", True)
+    ground = op.get("shadow", False)
     if ground is not False and pixels:
         feet = [k for k in pixels if k[1] >= max(j[1] for j in pixels) - max(2, size // 16)]
         left, right = min(k[0] for k in feet), max(k[0] for k in feet)
-        base_y = round(59.5 * scale)
+        base_y = round(29.7 * scale)
         half = max((right - left) / 2 + size * .05, size * .16)
         tone = color(ground) if isinstance(ground, str) else parse_color("#2c2850", palette)
         for px, py in polygon_mask([((left + right + 1) / 2 + half * math.cos(a), base_y + size * .035 * math.sin(a)) for a in (i / 32 * math.tau for i in range(32))]):

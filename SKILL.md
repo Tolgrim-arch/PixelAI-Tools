@@ -19,7 +19,7 @@ you describe; the design is yours. If the command is missing, run
 - One size per set. Never resize a finished sprite: draw it again at the other size.
 - Things seen together keep believable proportions: a stump is no wider than the trunks, a pot is lower than a person. Check it with
   `pixelai critique *.png --set world`, or `--set icons` for an inventory. `check` does it alone for `scenery` scenes.
-- Exceptions: interfaces and backdrops use the size of the screen; portraits are 48 until `face` reads at 32. Pass `--allow-large` to `check` only when the user asks for a large sprite.
+- Exceptions: interfaces and backdrops use the size of the screen; portraits are always 32. Pass `--allow-large` to `check` only when the user asks for a large sprite.
 
 ## One sprite from a request
 

@@ -6,6 +6,8 @@
 - `pixelai new "iron sword 32x32"` takes the size from the request.
 - `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
 - `critique` judges 16x16 sprites, with a limit of tones for that size.
+- Characters, creatures and enemies are now 16x16 by default and 32x32 at most: the 64x64 versions looked deformed and plastic. New `pixel_figure` op (rows of letters with automatic shading ramps, outline, silhouette style and idle) and all 15 recipes redrawn by hand at 16x16 and at 32x32. `cel_parts` uses 32x32 coordinates and refuses bigger canvases.
+- `face` portraits are 32x32, with eyes, mouths and marks redrawn for that grid. Bigger `face` and `cel_parts` specs now fail with a message that says what to use.
 - `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
 - At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.
 - Map props are redrawn pixel by pixel at 16x16 (trees 32x32) with one shared wood: new trunks, a stump as wide as a trunk, slimmer fences, flower pots, rocks and a `bridge` made of boards. `scenery` no longer takes `w` and `h`, except for `bridge`.
@@ -21,8 +23,8 @@
 - A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.
 - 18 new item recipes (ingot, crystal, rock, ore, magma, coal, crate, plank, orb, hat, pistol, flashlight, medkit, can, honey, beer, steak, loaf...) and the rest redrawn with materials: 65 in total.
 - Material words change the surface as well as the color ("wooden shield"); `pixelai items --materials` lists and previews them. "stone golem" no longer matches the rock.
-- `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
-- `cel_parts` op and `pixelai figures`: 15 editable characters and enemies at 48 to 128px, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
+- `face` op and `pixelai expressions`: tilted three-quarter faces with lock-by-lock hair, 26 expressions on one 32x32 character, outfits, gear and color variants. `pixelai new "retrato de ..."` reads hair, eyes, role and mood from the request.
+- `cel_parts` op and `pixelai figures`: 15 editable characters and enemies, in color or as black silhouettes with glowing eyes, with an optional idle loop. `pixelai new "wolf enemy"` starts from them.
 - `prism` shape in `shaded_parts`: draw a front face, set `depth` and get lit top, front and side planes with a bright edge.
 - `ink` outline: near-black, tinted, open on lit edges. It is the default of `pixelai new` for items and drawn subjects and of `pixelai items`; existing specs keep theirs.
 - `pixelai critique` and the `critique` field of `pixelai check`: measured weaknesses with their place and fix, limits taken from 154 professional icons.

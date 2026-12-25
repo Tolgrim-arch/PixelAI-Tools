@@ -3,13 +3,32 @@
   "aliases": ["ghost", "fantasma", "espectro", "alma", "spirit"],
   "color_key": "sheet",
   "colors": {"sheet": "#dfe6f5", "inside": "#3a3560", "glow": "#8fd8ff"},
-  "shadow": "#5a5c86",
+  "tiny": {
+    "map": {"a": "sheet+1", "b": "sheet", "c": "sheet-1", "K": "inside", "G": "glow"},
+    "idle_kind": "hover",
+    "rows": [
+      "....aaaaaa....",
+      "...abbbbbbc...",
+      "..abbbbbbbbc..",
+      "..abKKbbKKbc..",
+      "..abKGbbKGbc..",
+      "..abKKbbKKbc..",
+      "a.abbbbbbbbc..",
+      "aabbbbKKbbbbcc",
+      ".bbbbbKKbbbb.c",
+      "...bbbbbbbbc..",
+      "...bbbbbbbcc..",
+      "...bbcbbbcbc..",
+      "...b..bb..c...",
+      "......b......."
+    ]
+  },
   "parts": [
-    {"shape": "limb", "points": [[22, 34], [13, 36], [9, 30]], "width": 7, "color": "sheet", "root": 0.9, "tip": 0.6, "move": [0, 1.4]},
-    {"shape": "limb", "points": [[42, 34], [51, 37], [56, 43]], "width": 7, "color": "sheet", "root": 0.9, "tip": 0.6, "move": [0, -1.4]},
-    {"shape": "polygon", "points": [[32, 8], [43, 12], [47, 23], [47, 40], [50, 53], [44, 50], [41, 57], [36, 51], [30, 58], [27, 51], [20, 55], [20, 47], [14, 49], [17, 38], [17, 23], [21, 12]], "color": "sheet", "id": "sheet", "smooth": true, "shade": 0.22, "lit": 2, "move": [0, -1]},
-    {"shape": "ellipse", "cx": 26, "cy": 25, "rx": 3.6, "ry": 5.2, "color": "inside", "line": false, "shade": 0, "lit": 0, "mirror": true, "move": [0, -1]},
-    {"shape": "ellipse", "cx": 32, "cy": 35.5, "rx": 4, "ry": 5, "color": "inside", "line": false, "shade": 0, "lit": 0, "move": [0, -1]},
-    {"shape": "stamp", "at": [26, 26.5], "rows": ["GG", "GW"], "map": {"G": "glow", "W": "#ffffff"}, "mirror": true, "glow": true, "move": [0, -1]}
+    {"shape": "limb", "points": [[11.0, 17.0], [6.5, 18.0], [4.5, 15.0]], "width": 3.5, "color": "sheet", "root": 0.9, "tip": 0.6, "move": [0, 1.4]},
+    {"shape": "limb", "points": [[21.0, 17.0], [25.5, 18.5], [28.0, 21.5]], "width": 3.5, "color": "sheet", "root": 0.9, "tip": 0.6, "move": [0, -1.4]},
+    {"shape": "polygon", "points": [[16.0, 4.0], [21.5, 6.0], [23.5, 11.5], [23.5, 20.0], [25.0, 26.5], [22.0, 25.0], [20.5, 28.5], [18.0, 25.5], [15.0, 29.0], [13.5, 25.5], [10.0, 27.5], [10.0, 23.5], [7.0, 24.5], [8.5, 19.0], [8.5, 11.5], [10.5, 6.0]], "color": "sheet", "id": "sheet", "smooth": true, "shade": 0.22, "lit": 2, "move": [0, -1]},
+    {"shape": "ellipse", "cx": 13.0, "cy": 12.5, "rx": 1.8, "ry": 2.6, "color": "inside", "line": false, "shade": 0, "lit": 0, "mirror": true, "move": [0, -1]},
+    {"shape": "ellipse", "cx": 16.0, "cy": 17.75, "rx": 2.0, "ry": 2.5, "color": "inside", "line": false, "shade": 0, "lit": 0, "move": [0, -1]},
+    {"shape": "stamp", "at": [13, 13.4], "rows": ["G", "G"], "map": {"G": "glow"}, "mirror": true, "glow": true, "move": [0, -1]}
   ]
 }

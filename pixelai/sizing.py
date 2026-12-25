@@ -18,7 +18,7 @@ DEFAULT_SIZE = 16
 MAX_SIZE = 32
 RULE = ("Sprites are 16x16, or 32x32 at most. Simplify the design instead of enlarging the canvas, and build bigger "
         "things from pieces of 16 or 32 on one grid.")
-# Ops that draw one subject. Portraits are left out: their op does not frame a face under 48px yet.
+# Ops that draw one subject.
 SUBJECT_OPS = {"shaded_parts", "cel_parts", "item_rig", "animal_rig", "char_rig", "nature_rig", "tone_rows"}
 
 # name: (words in file names, least and greatest height, where a standing adult is 1)
@@ -46,6 +46,11 @@ def subject_size(spec) -> int:
         if kind in SUBJECT_OPS:
             size = op.get("size")
             sides.append(size if isinstance(size, int) else canvas)
+        elif kind == "pixel_figure":
+            rows = op.get("rows") or [""]
+            sides.append(max(len(rows), len(rows[0])) + 2)  # the outline adds a pixel on each side
+        elif kind == "face":
+            sides.append(max(int(op.get("width", canvas)), int(op.get("height", canvas))))
         elif kind == "greenery" and ALIASES.get(op.get("kind", "tile"), op.get("kind", "tile")) not in SEAMLESS:
             sides.append(max(int(op.get("w", canvas)), int(op.get("h", canvas))))
     return max(sides)

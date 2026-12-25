@@ -30,7 +30,7 @@ def test_request_reaches_a_reviewable_image(tmp_path, capsys, description, route
     code, checked = _json(capsys, "check", result["spec"], "--json")
     assert code == 0 and checked["frame_count"] == 1
     assert (tmp_path / "review.png").is_file() and (tmp_path / "sprite.png").is_file()
-    assert any("empty" in w for w in checked["warnings"]) == (route == "draw")
+    assert any("empty" in w or "starting body" in w for w in checked["warnings"]) == (route == "draw")
 
 
 def test_new_never_overwrites_a_spec(tmp_path, capsys):
