@@ -8,11 +8,12 @@ description: Paint terrain (grass, sand, sea, water, stone paths, snow, lava...)
 ## Start here: one sentence
 ```sh
 pixelai tileset "hierba y agua" -o lake/            # border tiles for a game: PNG, Tiled .tsx, Godot .tres, preview
-pixelai tileset "arena y mar" -o shore/ --animate   # 8-frame water; --tile-size 16 (default)|24|32, --seed, --color grass=#c9a24a
+pixelai tileset "arena y mar" -o shore/ --animate   # 8-frame water; --tile-size 16|24|32, --seed, --color grass=#c9a24a
 pixelai new "bosque nevado" -o snow/                # a finished scene: playa, pradera, bosque, pantano, pueblo; add nevado or otoño
 pixelai new "camino de piedra" -o floor/            # one seamless ground
 pixelai new "fondo de combate remolino azul" -o bg/ # battle background: flow, swirl, rays or ridges
 ```
+Cells are 16x16, props 16x16 and trees 32x32: never larger. For a bigger scene add cells and props.
 Then open the preview or the review sheet. To design your own map, edit the letters in `ops[0].rows` of a scene
 (`pixelai guide --op terrain`) and place `scenery` props back to front (`pixelai guide --op scenery`).
 Technique, design rules and Godot steps: [docs/terrain.md](../../docs/terrain.md). Use the older `autotile` and `tilemap` ops

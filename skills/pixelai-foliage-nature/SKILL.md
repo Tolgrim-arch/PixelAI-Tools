@@ -23,8 +23,8 @@ Sprites are 16x16, or 32x32 at most. A stump is never wider than the trunks of i
 `pixelai critique tree.png stump.png hero.png --set world`.
 
 ## Props for a painted map: `scenery`
-On `terrain` ground use `scenery`: tree, pine, bush, rock, pot, fern, flowers, stump and fence without an outline, with `snow: true` for
-winter (`pixelai new "pino" -o pine/`, `pixelai guide --op scenery`, [docs/terrain.md](../../docs/terrain.md)).
+On `terrain` ground use `scenery`: tree, pine, bush, rock, pot, fern, flowers, stump, fence and bridge without an outline, at one native
+size each (16x16, trees 32x32), with `snow: true` for winter (`pixelai new "pino" -o pine/`, `pixelai guide --op scenery`, [docs/terrain.md](../../docs/terrain.md)).
 
 ## Start with `greenery`
 For grass, bushes, hedges, islands and trees run `pixelai new "arbusto rojo" -o bush/` and adjust `color` and `seed` in the spec

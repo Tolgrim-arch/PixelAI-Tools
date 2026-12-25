@@ -290,7 +290,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, DEFAULT_SIZE if size is None else size)
+        result = make_tileset(*pair_in(_words(description)), directory, size)
         return {**result, "command": "new", "route": "tileset"}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
@@ -306,7 +306,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         world = None
     # Figures, animals and portraits have a least size; everything else starts at the small one.
     allowed = {"face": FACE_SIZES, "figure": FIGURE_SIZES}[character[0]] if character else SPRITE_SIZES
-    size = size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
+    asked, size = size, size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
@@ -332,6 +332,9 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = world_spec(world, words, size, palette=palette, light=light)
         route = world
+        native = max(spec["ops"][0].get("w", 0), spec["height"])
+        if world == "prop" and asked not in (None, native):
+            ignored = [*ignored, f"size {asked} (this map prop is always {native}px)"]
     elif original:
         spec, route = _original_spec(description, size, palette), "draw"
     else:
@@ -372,7 +375,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         result["reason"] = f"Drawn by the {op['op']} op."
         result["check"] = check_sprite(spec_path)
         hint = {"floor": "For a game, `pixelai tileset` joins it to a second ground with borders and engine files.",
-                "prop": "Change seed for another one of the same kind, and w and h with the canvas for another size.",
+                "prop": "Change seed for another one of the same kind. Its size is the right one for a 16x16 map: do not scale it.",
                 "scene": "Redraw ops[0].rows for your own map and move the scenery ops, back to front.",
                 "backdrop": "Set animate to true for a loop, and put a character on top before you judge it."}[route]
         result["next"] = f"Open check.review. {hint} Fields: pixelai guide --op {op['op']}. Then run: pixelai check {spec_path}"

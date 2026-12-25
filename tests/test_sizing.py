@@ -32,7 +32,7 @@ def test_size_written_in_the_request(words, size, rest):
     assert size_in(words) == (rest, size)
 
 
-@pytest.mark.parametrize("words", ["poción roja", "máquina extraña", "arbusto", "valla", "camino de piedra"])
+@pytest.mark.parametrize("words", ["poción roja", "máquina extraña", "arbusto", "maceta", "camino de piedra"])
 def test_a_sprite_is_16_unless_told_otherwise(words, tmp_path):
     new_sprite(words, tmp_path / "small")
     made = json.loads((tmp_path / "small/spec.json").read_text(encoding="utf-8"))
@@ -61,7 +61,7 @@ def test_check_refuses_a_large_subject_unless_it_was_asked_for(tmp_path, capsys)
 def test_tiles_maps_and_interfaces_are_not_subjects():
     assert subject_size({"width": 96, "height": 96, "ops": [{"op": "greenery", "kind": "tile"}, {"op": "terrain", "kind": "map"}]}) == 0
     assert oversized({"width": 200, "height": 100, "ops": [{"op": "shaded_parts", "size": 32, "parts": []}]}) is None
-    assert oversized({"width": 200, "height": 100, "ops": [{"op": "scenery", "kind": "tree", "w": 64, "h": 80}]})
+    assert oversized({"width": 200, "height": 100, "ops": [{"op": "greenery", "kind": "bush", "w": 64, "h": 80}]})
 
 
 def test_a_stump_wider_than_every_trunk_is_reported():
@@ -72,11 +72,20 @@ def test_a_stump_wider_than_every_trunk_is_reported():
     assert set_issues([("oak_tree.png", tree), ("tocon.png", slim)], world=True) == []
 
 
-def test_a_scene_spec_reports_its_own_proportions():
-    def scene(stump):
-        return {"width": 128, "height": 96, "ops": [{"op": "scenery", "kind": "tree", "x": 0, "y": 0, "w": 32, "h": 32},
-                                                    {"op": "scenery", "kind": "stump", "x": 40, "y": 40, "w": stump, "h": stump}]}
-    assert "stump_and_trunk" in [one["measure"] for one in scene_issues(scene(30))]
+@pytest.mark.parametrize("theme", ("pradera", "bosque", "playa", "pueblo", "pantano"))
+def test_our_own_scenes_keep_their_proportions(theme):
+    from pixelai.world_request import world_spec
+    assert scene_issues(world_spec("scene", [theme], 16)[0]) == []
+
+
+def test_a_scene_reports_a_prop_out_of_proportion():
+    ops = [{"op": "scenery", "kind": "pine", "x": 0, "y": 0}, {"op": "greenery", "kind": "bush", "x": 40, "y": 0, "w": 60, "h": 60}]
+    assert [one["measure"] for one in scene_issues({"width": 128, "height": 96, "ops": ops})] == ["relative_height"]
+
+
+def test_a_map_prop_keeps_its_size_and_says_so(tmp_path):
+    assert "size 32" in new_sprite("maceta 32x32", tmp_path / "pot")["warnings"][0]
+    assert "warnings" not in new_sprite("maceta 16x16", tmp_path / "small")
 
 
 def test_relative_height_and_names():
@@ -108,11 +117,8 @@ def test_set_command(tmp_path, capsys):
     assert "relative_height" in [one["measure"] for one in json.loads(capsys.readouterr().out)["set"]]
 
 
-def test_older_maps_keep_their_tile_size_but_new_tilesets_stop_at_32(tmp_path):
-    from pixelai.runner import run_frames
+def test_new_tilesets_stop_at_32(tmp_path):
     from pixelai.tileset_cli import make_tileset
-    old = {"width": 64, "height": 64, "style": "lineless", "auto_pad": False, "ops": [{"op": "terrain", "kind": "tile", "tile_size": 64}]}
-    assert run_frames(old)[0][0].width == 64
     with pytest.raises(ValueError, match="16, 24, 32$"):
         make_tileset("grass", "dirt", tmp_path / "set", 64)
 

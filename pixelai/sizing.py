@@ -46,7 +46,7 @@ def subject_size(spec) -> int:
         if kind in SUBJECT_OPS:
             size = op.get("size")
             sides.append(size if isinstance(size, int) else canvas)
-        elif kind == "scenery" or (kind == "greenery" and ALIASES.get(op.get("kind", "tile"), op.get("kind", "tile")) not in SEAMLESS):
+        elif kind == "greenery" and ALIASES.get(op.get("kind", "tile"), op.get("kind", "tile")) not in SEAMLESS:
             sides.append(max(int(op.get("w", canvas)), int(op.get("h", canvas))))
     return max(sides)
 
@@ -102,10 +102,10 @@ def _world_issues(things):
     if trunks:
         wide, tree = max(trunks)
         for label, name, rows in known:
-            cut = max(rows[:max(1, len(rows) // 2)])
+            cut = median(rows[:max(1, len(rows) // 2)])  # one loose splinter does not make it wide
             if name == "stump" and cut > max(1.35 * wide, wide + 2):
                 issues.append(_issue("stump_and_trunk", [label, tree],
-                                     f"{label} is {cut}px wide and the thickest trunk, in {tree}, is {wide}px: no tree of this set left that stump.",
+                                     f"{label} is {cut:g}px wide and the thickest trunk, in {tree}, is {wide}px: no tree of this set left that stump.",
                                      "Thicken the trunks, narrow the stump, or both, until they match."))
     return issues
 
@@ -146,13 +146,16 @@ def set_issues(sprites, world=False):
 def scene_issues(spec):
     """Proportions between the props that one scene spec places, each measured as it is drawn."""
     from pixelai.runner import run_frames
+    from pixelai.scenery import KINDS
 
     seen, things = set(), []
     for op in spec.get("ops", []):
-        if not isinstance(op, dict) or op.get("op") not in ("scenery", "greenery") or not {"w", "h"} <= set(op):
+        if not isinstance(op, dict) or op.get("op") not in ("scenery", "greenery"):
             continue
-        kind, w, h = str(op.get("kind", "tree")), int(op["w"]), int(op["h"])
-        if (kind, w, h) in seen or not world_name(kind):
+        kind = str(op.get("kind", "tree"))
+        native = KINDS[kind][0] if op["op"] == "scenery" and kind in KINDS else (0, 0)
+        w, h = int(op.get("w", native[0])), int(op.get("h", native[1]))
+        if not w or not h or (kind, w, h) in seen or not world_name(kind):
             continue
         seen.add((kind, w, h))
         alone = {**{key: spec[key] for key in ("palette", "colors") if key in spec}, "width": w, "height": h, "style": "lineless", "auto_pad": False,

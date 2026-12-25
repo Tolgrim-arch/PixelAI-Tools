@@ -2,17 +2,20 @@
 
 ## Unreleased
 
-- Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs still render.
+- Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs of single sprites still render.
 - `pixelai new "iron sword 32x32"` takes the size from the request.
 - `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
 - `critique` judges 16x16 sprites, with a limit of tones for that size.
 - `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
 - At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.
+- Map props are redrawn pixel by pixel at 16x16 (trees 32x32) with one shared wood: new trunks, a stump as wide as a trunk, slimmer fences, flower pots, rocks and a `bridge` made of boards. `scenery` no longer takes `w` and `h`, except for `bridge`.
+- Scenes and tilesets use 16x16 cells, 32x32 at most. Sand has wind ripples and shells; foam and wet sand keep their width on small cells.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.
 - `pixelai check` on large or long animated scenes builds a smaller review sheet instead of failing with "Preview too large".
 - `pixelai ui "sentence"`: a matching interface set (panels, buttons with five states, bars, liquid orbs, hearts, slots, tabs, banner, cursor) with editable `kit.json`, atlas, slice margins and a preview screen. `pixelai new` sends interface requests there; "barra de vida" no longer returns a heart.
+- Interface polish: engraved line inside panels, stars behind arcane panels, studs and a selection arrow on buttons, stitched banners, `"on": "panel"` text and `stars` pattern. Orbs in a kit are 32px.
 - `ui_part` op with four styles (metal, arcane, cozy, retro), nine frame materials and mixed-case lettering with Spanish accents. `docs/interfaces.md` explains the technique. `ui_rig` is unchanged.
 - `material` on parts and on `form_shade` colors: metal, glass, liquid, gem, crystal, wood, stone, leather, cloth, paper, fruit, baked, meat and bone. Each one has its own order of tones, worn edges, reflected light, glints and grain, instead of one smooth shading in another color.
 - A `prism` with a material gets its reflections, grain and worn corners, and accepts `taper` and `facing: top`. New forms `facets`, `shard` and `face`, and glowing cracks with `vein`.

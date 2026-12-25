@@ -11,7 +11,7 @@ from PIL import Image
 
 from pixelai.cli import main
 from pixelai.tone_ramp import to_oklch
-from pixelai.ui_kit import _sized, build_kit, complete_look, is_interface, parse_request, part_image, slice_image
+from pixelai.ui_kit import GROUPS, RESOURCES, kit_parts, _sized, build_kit, complete_look, is_interface, parse_request, part_image, slice_image
 from pixelai.ui_look import FRAMES, PATTERNS, STYLES
 from pixelai.ui_parts import BUTTON_STATES, ICONS, PART_STATES, PARTS, paint_part
 from pixelai.ui_shapes import SHAPES
@@ -88,6 +88,18 @@ class PartTest(unittest.TestCase):
         for style in STYLES:
             sizes = {paint_part({"part": "button", "style": style, "state": s, "label": "Sí"})[1:3] for s in BUTTON_STATES}
             self.assertEqual(sizes, {(56, 20)})
+
+    def test_kit_pieces_stay_small_and_only_long_ones_pass_32_pixels(self):
+        for name, op in kit_parts(GROUPS, list(RESOURCES), [], RESOURCES).items():
+            _, w, h, _ = paint_part(_sized(op, complete_look({"style": "metal"})))
+            self.assertLessEqual(h, 32 if op["part"] != "panel" else 64, name)
+            if op["part"] not in ("panel", "bar", "button", "tab", "banner", "crest", "divider"):
+                self.assertLessEqual(w, 32, name)
+
+    def test_text_inside_a_panel_has_no_outline(self):
+        plain = paint_part({"part": "label", "style": "cozy", "label": "Sonido", "on": "panel"})[0]
+        self.assertEqual(len(set(plain.values())), 1)
+        self.assertEqual(len(plain), len(text_pixels("Sonido")[0]))
 
     def test_errors_say_what_to_do(self):
         for op, words in (({"part": "button", "w": 30, "label": "Continuar"}, "wider"), ({"part": "slider"}, "Choose from"),
