@@ -19,5 +19,24 @@
     {"shape": "rect", "x": 17.2, "y": 26.8, "w": 0.7, "h": 0.8, "color": "gold", "form": "flat", "cast": false, "detail": true},
     {"shape": "rect", "x": 8, "y": 12, "w": 16, "h": 2.5, "color": "trim", "form": "cylinder", "axis": [[16, 12], [16, 15]], "material": "stone"},
     {"shape": "polygon", "points": [[16, 2.5], [18.5, 6], [22, 9.5], [26, 12.5], [6, 12.5], [10, 9.5], [13.5, 6]], "color": "roof", "form": "cylinder", "axis": [[16, 2], [16, 13]], "finish": "matte", "texture": "shingles"}
-  ]
+  ],
+  "small": {
+    "tones": {"stone": "12345", "roof": "abcde", "flag": "vwxyz", "timber": "ABCDE"},
+    "rows": [
+      ".....yyy....",
+      ".....y......",
+      "....dc......",
+      "...ddcb.....",
+      "..dddccb....",
+      ".ddddccbb...",
+      ".aaaaaaaa...",
+      "..444332....",
+      "..44#332....",
+      "..44#332....",
+      "..444322....",
+      "..443332....",
+      ".443BB3222..",
+      ".443BA3222.."
+    ]
+  }
 }

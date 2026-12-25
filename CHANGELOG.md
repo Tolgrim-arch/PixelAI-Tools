@@ -6,7 +6,8 @@
 - `pixelai new "iron sword 32x32"` takes the size from the request.
 - `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.
 - `critique` judges 16x16 sprites, with a limit of tones for that size.
-
+- `tone_rows` op: items at 16x16 are typed pixel by pixel, one letter per tone of a material. All 65 item recipes have their own 16x16 drawing instead of a reduced 32px one, and `pixelai new` starts unlisted items the same way. Guide: `pixelai knowledge get small-items`.
+- At 32px and below, materials in `shaded_parts` join crumbs of grain into the area around them. Boots, coin, grimoire and helmet have simpler 32px designs.
 - `pixelai tileset "arena y mar" -o shore/`: all border tiles between two of 16 grounds, four versions of each full ground, a preview built only from those tiles, and files for Tiled and Godot 4. `--animate` loops the water.
 - `terrain`, `scenery` and `backdrop` ops: painted ground with uneven borders, map props without outline (with optional snow) and quiet battle backgrounds. See `docs/terrain.md`.
 - `pixelai new "bosque nevado"`, `"playa"`, `"camino de piedra"`, `"valla de madera"` or `"fondo de combate azul"` start from them.

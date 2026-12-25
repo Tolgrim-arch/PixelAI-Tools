@@ -14,5 +14,20 @@
     {"shape": "stroke", "points": [[26.4, 14.2], [26.6, 14.4]], "width": 1.8, "color": "eye", "form": "flat", "finish": "satin", "cast": false},
     {"shape": "stroke", "points": [[16, 13], [17, 15.4], [16, 18]], "width": 1, "tone": -1, "on": "b", "detail": true},
     {"shape": "stroke", "points": [[12, 14], [13, 16], [12, 18]], "width": 1, "tone": -1, "on": "b", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"body": "12345", "fin": "abcde", "belly": "vwxyz"},
+    "colors": {"belly": "#e8d8b8"},
+    "rows": [
+      "......ddcb....",
+      "....33333322..",
+      "c...444333332.",
+      "dc.44444333332",
+      ".d444444443#32",
+      ".c333444433333",
+      "db.22xxx33332.",
+      "c...2xxxxx22..",
+      "......bb......"
+    ]
+  }
 }

@@ -425,6 +425,31 @@ def shade_surface(mask, size, material, form, *, values, side, along, direction,
     return levels
 
 
+def settle(levels, smallest=4):
+    """Give crumbs of tone to the area around them. At 32px and below, grain made of single pixels reads as dirt."""
+    left = {key for key, tone in levels.items() if tone not in (LEVELS - 1, VEIN, VEIN_CORE)}
+    crumbs = []
+    while left:
+        stack, area = [left.pop()], []
+        while stack:
+            x, y = stack.pop()
+            area.append((x, y))
+            for dx, dy in _NEAR:
+                key = (x + dx, y + dy)
+                if key in left and levels[key] == levels[area[0]]:
+                    left.discard(key)
+                    stack.append(key)
+        if len(area) < smallest:
+            crumbs.append(sorted(area))
+    for area in sorted(crumbs, key=lambda one: (len(one), one)):
+        own = set(area)
+        around = [levels[key] for x, y in area for dx, dy in _NEAR
+                  if (key := (x + dx, y + dy)) in levels and key not in own and levels[key] < LEVELS - 1]
+        if around:
+            levels.update(dict.fromkeys(area, max(sorted(set(around)), key=around.count)))
+    return levels
+
+
 def worn_seams(faces, levels, material, size, seed=0):
     """Bright line where the planes of one solid meet: the detail that turns three flat tones into a block."""
     own = material_named(material)

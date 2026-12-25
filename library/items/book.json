@@ -20,5 +20,23 @@
     {"shape": "polygon", "points": [[10.4, 15], [14, 13.6], [19, 16.2], [14.6, 19.4]], "color": "trim", "material": "metal", "form": "face", "on": "c.front"},
     {"shape": "ellipse", "cx": 16.4, "cy": 10, "rx": 3.6, "ry": 2.4, "color": "trim", "material": "metal"},
     {"shape": "ellipse", "cx": 16.4, "cy": 9.8, "rx": 2, "ry": 1.3, "color": "gem", "material": "gem", "form": "round"}
-  ]
+  ],
+  "small": {
+    "tones": {"cover": "12345", "pages": "abcde", "trim": "vwxyz"},
+    "rows": [
+      "..444444443.",
+      ".2433333333.",
+      ".243yyyyx33.",
+      ".243y333x33.",
+      ".243y3z3x33.",
+      ".243y333x33.",
+      ".243yxxxx33.",
+      ".2433333333.",
+      ".2433333332.",
+      ".2422222222.",
+      ".2dddddddcc.",
+      ".1cdcdcdcdb.",
+      "..222222222."
+    ]
+  }
 }

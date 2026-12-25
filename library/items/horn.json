@@ -11,5 +11,20 @@
     {"shape": "stroke", "points": [[6.8, 16.4], [10.2, 13.6]], "width": 2.2, "color": "band", "form": "bevel", "material": "metal"},
     {"shape": "ellipse", "cx": 28.6, "cy": 19.6, "rx": 3.4, "ry": 6.4, "color": "band", "form": "bevel", "id": "mouth", "material": "metal"},
     {"shape": "inset", "of": "mouth", "by": 1.4, "color": "dark", "form": "flat", "finish": "satin"}
-  ]
+  ],
+  "small": {
+    "tones": {"horn": "12345", "band": "abcde", "strap": "vwxyz"},
+    "rows": [
+      "...yxxxxw.....",
+      "..yw....xw....",
+      ".45......xw...",
+      "454......dcb..",
+      "443.....d###b.",
+      "444....4d###b.",
+      "444444444dccb.",
+      ".44444333222..",
+      "..3333322221..",
+      "....222221...."
+    ]
+  }
 }

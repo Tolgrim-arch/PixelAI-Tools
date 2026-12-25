@@ -19,7 +19,9 @@ _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
 LIMITS = {"value_range": (0.33, 0.55), "tones": (9, 21), "largest_area": (0.30, 0.10),
           "clusters_per_100px": (12, 24), "lone_pixels": (0.50, 0.23), "outline_lightness": (0.36, 0.15),
           "fill": (0.80, 0.94)}
-SMALL_TONES = 16  # chosen by eye on our own 16px recipes: those above it were the muddy ones
+SMALL_TONES = 16  # these three were chosen by eye on our own 16px recipes: those beyond them were the muddy ones
+SMALL_VALUES = 0.24
+SMALL_LONE = 0.30  # single pixels with no diagonal neighbor of their tone
 
 
 def _lab(color):
@@ -98,7 +100,8 @@ def measure(canvas: Canvas):
         "outline_lightness": round(_at([light[solid[key]] for key in edge], 0.5), 2),
         "fill": round(max(right - left + 1, bottom - top + 1) / max(canvas.width, canvas.height), 2),
         "light_offset": [round((bx - sx) / (right - left + 1), 2), round((by - sy) / (bottom - top + 1), 2)],
-        "_inside": len(inside),
+        "_specks": sum(not any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+                       for (x, y), tone in tones.items()) / len(inside),
         "_flat": {"color": "#%02x%02x%02x" % tones[biggest[0]][:3], "pixels": len(biggest),
                   "box": [min(x for x, _ in biggest), min(y for _, y in biggest),
                           max(x for x, _ in biggest), max(y for _, y in biggest)]},
@@ -110,7 +113,7 @@ def critique(canvas: Canvas):
     found = measure(canvas)
     if found is None:
         return None
-    flat, inside = found.pop("_flat"), found.pop("_inside")
+    flat, specks = found.pop("_flat"), found.pop("_specks")
     issues = []
 
     def report(name, problem, fix, limit=None):
@@ -118,10 +121,14 @@ def critique(canvas: Canvas):
                        "professional_median_at_32px": LIMITS[name][1], "problem": problem, "fix": fix})
 
     small = max(canvas.width, canvas.height) < 24  # icons this small live on three or four tones
-    if found["value_range"] < LIMITS["value_range"][0]:
+    if small:  # the stripes of a small diagonal blade touch only at their corners: lines, not noise
+        found["lone_pixels"] = round(specks, 2)
+    narrow = SMALL_VALUES if small else LIMITS["value_range"][0]
+    noisy = SMALL_LONE if small else LIMITS["lone_pixels"][0]
+    if found["value_range"] < narrow:
         report("value_range", "Lights and shadows are too close: the sprite looks washed out and flat.",
                "Give each plane its own value: a light top, a mid front and a dark side (shape prism does it), or use "
-               "finish gloss or metal. Push the darkest part with a tone -2 mark where parts overlap.")
+               "finish gloss or metal. Push the darkest part with a tone -2 mark where parts overlap.", narrow)
     if found["largest_area"] > LIMITS["largest_area"][0] and not small:
         report("largest_area", f"{flat['pixels']} connected pixels of {flat['color']} inside box {flat['box']} have no "
                "drawing in them: this is what reads as plastic.",
@@ -139,8 +146,6 @@ def critique(canvas: Canvas):
         issues.append({"measure": "tones", "value": found["tones"], "limit": SMALL_TONES, "problem": "Too many tones for a sprite this "
                        "small: details blur into each other.",
                        "fix": "Remove details until two or three materials remain, with three tones each. Keep the one that names the subject."})
-    # On a thin weapon every pixel touches the border, so lone pixels only mean noise on a wide body.
-    noisy = 0.35 if small and inside >= 60 else 1 if small else LIMITS["lone_pixels"][0]
     if found["lone_pixels"] > noisy:
         report("lone_pixels", "Many single pixels: the surface reads as noise.",
                "Drop the texture, or replace dots by strokes of 2 to 4 pixels.", noisy)

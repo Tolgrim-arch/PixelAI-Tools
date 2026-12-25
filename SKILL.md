@@ -13,6 +13,7 @@ you describe; the design is yours. If the command is missing, run
 
 - **A sprite is 16x16. Use 32x32, the maximum, only when 16 cannot hold what names the subject.** Never 48, 64 or more: every
   extra pixel must be drawn, and what is left empty looks deformed and plastic. `new` defaults to 16 and `check` refuses more than 32.
+- At 16 an item is typed pixel by pixel with `tone_rows`: read [small items](docs/small-items.md) (`pixelai knowledge get small-items`). Parts (`shaded_parts`) are for 32.
 - When it looks wrong, **remove detail**; do not enlarge the canvas.
 - Bigger things (a boss, a house, a map, a tall tree) are pieces of 16 or 32 on one grid, with the same pixel density.
 - One size per set. Never resize a finished sprite: draw it again at the other size.
@@ -28,7 +29,7 @@ pixelai check anvil/spec.json            # sprite.png, review.png and a measured
 ```
 
 1. **Design first.** Read [art direction](docs/art-direction.md) once per session (`pixelai knowledge get art-direction`). Decide what names the subject, its view, its materials and one sign of use. Do not ask the user for technical settings: pick defaults and show a sprite.
-2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you describe the subject as parts, starting from `brief.build_with`.
+2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you make it: at 16 type `ops[0].rows` following `brief.letters`; at 32 describe parts from `brief.build_with`.
 3. **Mass, then planes, then structure, then one accent.** Run `check` after each pass and open `review.png` every time.
 4. **Fix every entry of `critique`** or say why the subject should stay that way.
 5. **Look again at 1x.** Would someone name it without the title? Would it stand next to a paid pack? If not, change the design, not the rendering options. Three to six rounds are normal.

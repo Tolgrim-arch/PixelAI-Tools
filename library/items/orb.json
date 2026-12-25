@@ -10,5 +10,23 @@
     {"shape": "stroke", "points": [[8, 18], [12, 21], [18, 21], [22, 18]], "width": 1.4, "tone": 1, "on": "o", "smooth": true, "detail": true},
     {"shape": "polygon", "points": [[7, 21.4], [12, 24.6], [20, 24.6], [25, 21.4], [27, 27], [24, 31], [8, 31], [5, 27]], "color": "stand", "material": "metal", "id": "s"},
     {"shape": "polygon", "points": [[13.6, 25.6], [18.4, 25.6], [17.4, 29.4], [14.6, 29.4]], "color": "orb", "material": "gem", "form": "facets", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"orb": "12345", "stand": "abcde"},
+    "rows": [
+      "....4443....",
+      "..44444332..",
+      ".4554443332.",
+      ".4554433332.",
+      "444443333322",
+      "444433333322",
+      "444333333442",
+      ".3333333442.",
+      "..32233442..",
+      "..ddcccccb..",
+      ".dccccccbbb.",
+      ".cbbbbbbbba.",
+      ".bb......bb."
+    ]
+  }
 }

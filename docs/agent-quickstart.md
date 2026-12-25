@@ -20,7 +20,7 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `scene` | A painted map with trees, rocks and fences ("bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops. |
 | `floor`, `prop`, `backdrop` | One seamless ground, one map prop, or a battle background. | Open `check.review`. Adjust `ops[0]` (`pixelai guide --op terrain`, `scenery`, `backdrop`). |
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
-| `draw` | Nothing covers it. The spec has an empty `ops[0].parts`. | Describe the subject as parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
+| `draw` | Nothing covers it. The spec has empty `ops[0].rows` (16) or `ops[0].parts` (32). | At 16 type the rows ([small items](small-items.md)). At 32 describe parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 
 You describe shapes and mid-tone colors; the engine adds the shading. `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`
 set the look; items and drawn subjects default to `ink`, the near-black border of commercial icons, and plants to `neutral`. `pixelai items` lists the recipes.

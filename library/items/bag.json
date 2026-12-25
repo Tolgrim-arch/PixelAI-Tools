@@ -14,5 +14,23 @@
     {"shape": "stroke", "points": [[20, 10], [22.6, 14]], "width": 1.6, "color": "rope", "form": "flat", "finish": "satin"},
     {"shape": "ellipse", "cx": 16, "cy": 22, "rx": 4.2, "ry": 4.2, "color": "coin", "form": "bevel", "id": "c", "material": "metal"},
     {"shape": "inset", "of": "c", "by": 1.4, "tone": -1, "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"cloth": "12345", "coin": "abcde"},
+    "rows": [
+      "...44.343....",
+      "...444332....",
+      "....dccb.....",
+      "....4332.....",
+      "...443332....",
+      "..44433332...",
+      ".4443333332..",
+      "44443dc33332.",
+      "4443dccb3332.",
+      "4443dcbb3322.",
+      "44433cb33322.",
+      ".33333333221.",
+      "..222222211.."
+    ]
+  }
 }

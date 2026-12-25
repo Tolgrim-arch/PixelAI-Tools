@@ -12,5 +12,24 @@
     {"shape": "ellipse", "cx": 16, "cy": 18, "rx": 2.8, "ry": 2.8, "color": "dark", "form": "flat", "finish": "satin", "cast": false},
     {"shape": "rect", "x": 12.6, "y": 25, "w": 6.8, "h": 1.8, "color": "neck", "form": "flat", "finish": "satin"},
     {"shape": "stroke", "points": [[16, 25], [16, 0]], "width": 1, "color": "string", "form": "flat", "finish": "satin", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"wood": "12345", "neck": "abcde", "string": "vwxyz"},
+    "rows": [
+      "...........cb.",
+      "..........cbdb",
+      ".........ccbb.",
+      ".........ycb..",
+      "........ycb...",
+      "...4444ycb....",
+      "..4444ycb.....",
+      ".4544y##32....",
+      ".454y###32....",
+      ".44y4##332....",
+      ".443333332....",
+      ".34333332.....",
+      "..333322......",
+      "...222........"
+    ]
+  }
 }

@@ -13,5 +13,22 @@
     {"shape": "polygon", "points": [[10, 14], [14, 14.6], [14, 18], [17.4, 18.6], [17.4, 22.6], [14, 22], [14, 25.8], [10, 25.2], [10, 21.4], [6.6, 20.8], [6.6, 16.8], [10, 17.4]], "color": "cross", "material": "bone", "form": "face", "on": "b.front"},
     {"shape": "stroke", "points": [[24, 13.6], [24, 27]], "width": 1.8, "color": "strap", "material": "leather", "on": "b.right"},
     {"shape": "stroke", "points": [[24, 13.8], [14, 9]], "width": 1.8, "color": "strap", "material": "leather", "on": "b.top"}
-  ]
+  ],
+  "small": {
+    "tones": {"case": "12345", "strap": "abcde", "cross": "vwxyz"},
+    "rows": [
+      "....dcccb....",
+      "....d...b....",
+      ".44444444433.",
+      "4544444443332",
+      "4444444333332",
+      "44444zzz33332",
+      "44444zzz33332",
+      "444zzzzzzz332",
+      "444zzzzyyy332",
+      "44443zyy33322",
+      "43333zyy33322",
+      ".22222222221."
+    ]
+  }
 }

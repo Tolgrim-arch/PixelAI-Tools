@@ -20,5 +20,23 @@
     {"shape": "ellipse", "cx": 29, "cy": 26, "rx": 1.8, "ry": 2.6, "color": "rod", "material": "wood"},
     {"shape": "polygon", "points": [[19, 20.4], [23, 20.4], [23.4, 27], [21, 25], [18.8, 27.4]], "color": "seal", "material": "cloth", "form": "face"},
     {"shape": "ellipse", "cx": 21, "cy": 20, "rx": 3, "ry": 3, "color": "seal", "material": "fruit", "form": "round"}
-  ]
+  ],
+  "small": {
+    "tones": {"paper": "12345", "ink": "abcde", "seal": "vwxyz"},
+    "rows": [
+      ".44444444443.",
+      "3244444444432",
+      "2133333333321",
+      "..444444433..",
+      "..4bbbb4b33..",
+      "..444444433..",
+      "..4bb4bbb33..",
+      "..44444yx33..",
+      "..4bbbyxxw3..",
+      "..44444xw33..",
+      ".44444444443.",
+      "3244444444432",
+      "2133333333321"
+    ]
+  }
 }
