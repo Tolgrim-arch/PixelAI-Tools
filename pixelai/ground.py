@@ -13,6 +13,7 @@ from typing import Callable
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, _hash2d, region, splat, squared
 from pixelai.tone_ramp import shift_family
+from pixelai.turf import paint_snow, paint_turf, shape_turf
 
 
 @dataclass
@@ -107,43 +108,6 @@ def _scatter(scene: Scene, out, gap, salt, chance, motifs, tones):
 
 
 # --- soft grounds ------------------------------------------------------------------------------------------------------
-
-_BLADES = (("d.d", "ddd"), ("d..", "dd."), (".d", "dd"), ("d.d.", ".dd."))
-_SPROUTS = (("l.l", ".l."), (".l.", "l.l", "lll"), ("ll",), ("l..l", ".ll."))
-_FLOWERS = ((".f.", "fcf", ".f."), ("f.", "ff"), ("ff",))
-
-
-def paint_turf(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
-    dom = scene.dom
-    none = [-FAR] * (dom.w * dom.h)
-    # Alternative tiles take turns: a sunny patch, a shaded one, flowers alone.
-    lit = _patches(scene, 6.4, 11, 0.36, (3.2, 5.6)) if not dom.period or dom.variant % 3 == 1 else none
-    deep = _patches(scene, 6.4, 23, 0.24, (3.0, 5.4)) if not dom.period or dom.variant % 3 == 2 else none
-    out = [c["base"]] * len(lit)
-    for i in range(len(out)):
-        if deep[i] > 0 and scene.inside[i] > 2:
-            out[i] = c["dark"]
-        if lit[i] > 0 and scene.inside[i] > 2:
-            out[i] = c["lit"]
-    tones = {"d": c["dark"], "l": c["lit"], "f": c["flower"], "c": c["heart"]}
-    _scatter(scene, out, 12, 31, 0.36, _BLADES, tones)
-    _scatter(scene, out, 13, 37, 0.40, _SPROUTS, tones)
-    if scene.rich:
-        _scatter(scene, out, 17, 41, 0.24, _FLOWERS, tones)
-    for y in range(dom.h):  # the turf has thickness: its front edge turns away from the light
-        run: list[int] = []
-        for x in range(dom.w + 1):
-            i = y * dom.w + x
-            if x < dom.w and scene.inside[i] > 0 >= scene.under(scene.inside, x, y, 2):
-                run.append(i)
-                continue
-            whole = len(run) > 2 or (run and dom.period and (run[0] % dom.w == 0 or x == dom.w))
-            for spot in run if whole else ():  # shorter runs are the sides of lobes, not a front
-                wet = scene.below in WET and scene.under(scene.inside, spot % dom.w, y, 1) <= 0
-                out[spot] = c["deep"] if wet else c["dark"]
-            run = []
-    return out
-
 
 def _ripples(scene: Scene, out: list[RGBA], c: dict[str, RGBA]) -> None:
     """Wind marks: two or three short waves, one under the other, dark above and sunlit below."""
@@ -490,14 +454,14 @@ GROUNDS: dict[str, Ground] = {
                    words="sand beach desert arena playa desierto"),
     "dirt": Ground(3, {"base": "#bd8a60", "lit": "#d8ad7c", "dark": "#9c6b52", "stone": "#cfc6b4"}, paint_dirt, CRUMBLED,
                    words="dirt path soil earth tierra camino sendero barro"),
-    "autumn": Ground(6, {"base": "#cf7f3b", "lit": "#e6ab55", "dark": "#a35a3c", "deep": "#74404a", "flower": "#c74a3a", "heart": "#f0c86a"},
-                     paint_turf, words="autumn otono"),
-    "grass": Ground(6, {"base": "#6fae4b", "lit": "#9dc653", "dark": "#458c50", "deep": "#2f6658", "flower": "#f7efd2", "heart": "#eeb94d"},
-                    paint_turf, words="grass meadow lawn hierba pasto cesped pradera prado"),
-    "forest": Ground(5, {"base": "#3d7a5a", "lit": "#5f9c55", "dark": "#2f6257", "deep": "#25494f", "flower": "#e6dfa8", "heart": "#d99a4e"},
-                     paint_turf, words="forest woodland bosque"),
-    "snow": Ground(7, {"base": "#e6f0f5", "lit": "#ffffff", "dark": "#bfd4e8", "deep": "#8ea9cc", "flower": "#d3e3f0", "heart": "#ffffff"},
-                   paint_turf, DUNE, words="snow nieve"),
+    "autumn": Ground(6, {"base": "#cc8140", "lit": "#dc9a4c", "mid": "#b86c3c", "dark": "#965139", "deep": "#6b3c43", "flower": "#c74a3a", "heart": "#f0c86a"},
+                     paint_turf, words="autumn otono", shape=shape_turf),
+    "grass": Ground(6, {"base": "#6fae4b", "lit": "#8cbe50", "mid": "#5a9f4d", "dark": "#40834f", "deep": "#2c5f55", "flower": "#f7efd2", "heart": "#eeb94d"},
+                    paint_turf, words="grass meadow lawn hierba pasto cesped pradera prado", shape=shape_turf),
+    "forest": Ground(5, {"base": "#3f7d59", "lit": "#528f58", "mid": "#366f58", "dark": "#2c5c54", "deep": "#23464c", "flower": "#e6dfa8", "heart": "#d99a4e"},
+                     paint_turf, words="forest woodland bosque", shape=shape_turf),
+    "snow": Ground(7, {"base": "#e6f0f5", "lit": "#f8fcfd", "mid": "#d3e2ef", "dark": "#b9cfe6", "deep": "#8ea9cc"},
+                   paint_snow, DUNE, words="snow nieve"),
     "cobble": Ground(4, {"base": "#c9c4b4", "lit": "#e4e2d6", "warm": "#bdb39f", "dark": "#8f93a6", "deep": "#6a6079",
                          "moss": "#a3ab7e", "plant": "#4a7a58"}, words="cobble cobblestone stone rock piedra piedras empedrado roca", **_paved(10.7)),
     "pebbles": Ground(4, {"base": "#cbc6b8", "lit": "#e4e2d6", "warm": "#e0b26f", "dark": "#8f93a6", "deep": "#6a6079",

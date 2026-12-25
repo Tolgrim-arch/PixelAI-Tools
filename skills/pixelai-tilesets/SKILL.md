@@ -30,7 +30,8 @@ Use the following design choices to interpret the brief. Use sensible defaults f
 3. **Terrenos y bordes:** ¿Qué materiales se conectan (ej. agua con pasto, camino de tierra sobre pasto, adoquín con musgo) y de qué tamaño son los cuadros del mapa (ej. 16x16 o 32x32)?
 
 ## Grass ground
-`{"op": "greenery", "kind": "tile", "w": 32, "h": 32, "calm": 0.7}` is a seamless lawn; `"kind": "edge"` is turf that hangs over a dirt or
+`{"op": "terrain", "ground": "grass", "tile_size": 16}` is a seamless lawn, the same turf as tilesets and maps.
+In `greenery`, `"kind": "edge"` is turf that hangs over a dirt or
 stone tile, and `"kind": "fade"` runs from light to shade. `pixelai check` writes `tiled.png` to inspect the seams.
 
 ## `autotile` & `tilemap` Reference

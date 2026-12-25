@@ -117,6 +117,10 @@ def test_form_shade_leaves_no_flat_rim_around_a_crown():
 ])
 @pytest.mark.parametrize("size", (16, 32))
 def test_one_phrase_gives_the_plant(words, kind, extra, size, tmp_path):
+    if kind == "tile" and not extra and size > 32:
+        with pytest.raises(ValueError, match="choose 16 or 32"):
+            new_sprite(words, tmp_path / "plant", size)
+        return
     result = new_sprite(words, tmp_path / "plant", size)
     op = json.loads((tmp_path / "plant/spec.json").read_text(encoding="utf-8"))["ops"][0]
     assert result["route"] == "greenery" and op["kind"] == kind and extra.items() <= op.items()

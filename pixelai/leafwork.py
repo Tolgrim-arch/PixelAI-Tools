@@ -277,7 +277,9 @@ def clumps(mask: set[Point], light: Light, blade: Blade, *, seed: int = 0, sway:
         count = max(1, round(2 * half / (unit * 3.4)) + 1 - row % 2)
         for col in range(count):
             code = row * 31 + col
-            x = left + w / 2 + (0 if count == 1 else half * (2 * col / (count - 1) - 1))
+            # A lone cluster centered under a pair reads as a face, so it always hangs to one side.
+            alone = 0.85 * half * (1 if _hash(row, 27, seed) < 0.5 else -1) if rows > 1 else 0
+            x = left + w / 2 + (alone if count == 1 else half * (2 * col / (count - 1) - 1))
             anchors.append((x + unit * 0.6 * (_hash(code, 21, seed) - 0.5), y + unit * 0.6 * (_hash(code, 22, seed) - 0.5), code))
 
     def same(x, y):

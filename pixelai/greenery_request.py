@@ -38,6 +38,12 @@ def greenery_spec(word: str, words: list[str], size: int, *, palette="cozy24", o
     if kind == "tree":
         op = {"op": "shaded_parts", "size": size, "light": light,
               "colors": {"bark": "#80583c", "leaf": green.get("color", "#66bb3c")}, "parts": [dict(part) for part in _TREE]}
+    elif kind == "tile" and not _LEAF_WORDS & set(words):  # a floor: the same turf as tilesets and maps
+        if size > 32:
+            raise ValueError(f"--size {size} is too big for a grass tile; choose 16 or 32. Blades stay small and the tile repeats")
+        op = {"op": "terrain", "kind": "tile", "ground": "grass", "tile_size": size, "seed": 0}
+        if color:
+            op["colors"] = {"grass": COLOR_WORDS[color]}
     else:
         op = {"op": "greenery", "kind": "tile" if kind == "leaves" else kind, "light": light, "seed": 0, **green}
         if op["kind"] in ("tile", "fade", "edge"):

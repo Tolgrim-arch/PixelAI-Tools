@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Grass redrawn for 16px cells. Terrain turf (grass, forest, autumn) is made of small tufts in close tones, its patches thin out tuft by tuft instead of ending in blobs, and its front edge hangs in blades over paths and water. Snow has smooth soft drifts. The base tile is no longer bare.
+- `pixelai new "hierba"` returns that same turf. The `greenery` weave tile has closer tones, and tufts have fewer, broader blades that read at 16px.
 - Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs of single sprites still render.
 - `pixelai new "iron sword 32x32"` takes the size from the request.
 - `pixelai critique *.png --set icons|world` compares sprites that go together: canvas size, enlarged pixels, border, level of detail, relative heights, and stumps wider than every trunk. `check` compares the props of a scene.

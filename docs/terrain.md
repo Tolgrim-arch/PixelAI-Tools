@@ -59,6 +59,8 @@ Measured on professional terrain sheets, after recovering their native pixel gri
 2. **Borders are lobes.** Discs of 2 to 4 pixels joined into a ragged line, with a few loose clumps. Never noise pixel by pixel.
 3. **Everything thick has a foot.** Turf drops a dark line on what lies below it; stones have a bluish-purple shadow under them.
 4. **Stones are whole or absent.** A path ends where a stone ends. What people build (planks) has straight sides and square corners.
+   In turf, every tone change is made of whole tufts of 3 to 5 pixels, in neighboring tones; the strong contrast waits for the front edge
+   (`turf.py`). A bigger tile holds more grass, not bigger grass. The size to design for is 16px.
 5. **Ponds are quiet, the sea is not.** Pond net: thin and close to the base in lightness. Sea foam: white, thin, thicker at the knots, over cells lit
    from one side. Next to it, a band of wet sand.
 6. **Crowns are masses.** Eight or nine clumps of leaves, each over its own shade, a darker lower half, sun on a few leaves of the upper left.
