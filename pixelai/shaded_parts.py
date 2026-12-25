@@ -15,7 +15,7 @@ from pixelai.color import RGBA, parse_color
 from pixelai.form_shading import (
     _LIGHT, _NEAR, Mask, check_material, is_leafy, leafy_mask, leafy_ramp, material_mask, paint, paint_textured, ramp_for, shade_mask,
 )
-from pixelai.material_shading import shift, surface_ramp, worn_seams
+from pixelai.material_shading import settle, shift, surface_ramp, worn_seams
 from pixelai.solids import expand_prism
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
@@ -309,11 +309,13 @@ def _least_size(part) -> int:
 def _material_tones(part, mask, faces, size, axis, vein, index):
     options = {"seed": int(part.get("seed", 0)) + index, "scale": float(part.get("facets", 1)), "vein": vein}
     if not faces:
-        return material_mask(mask, size, part["material"], part.get("form"), axis, **options)
+        levels = material_mask(mask, size, part["material"], part.get("form"), axis, **options)
+        return settle(levels) if size <= 32 and len(mask) >= 60 and part.get("form") != "cylinder" else levels
     levels, shown = {}, [face & mask for _, _, face in faces]
     for (_, tilt, _), area in zip(faces, shown):
         if area:  # a face is a plane unless the author asks for a rough one
-            levels.update(material_mask(area, size, part["material"], part.get("form", "face"), axis, tilt=tilt, **options))
+            face = material_mask(area, size, part["material"], part.get("form", "face"), axis, tilt=tilt, **options)
+            levels.update(settle(face) if size <= 32 and len(area) >= 30 else face)
     worn_seams(shown, levels, part["material"], size, options["seed"])
     return levels
 

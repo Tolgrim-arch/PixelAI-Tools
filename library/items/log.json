@@ -18,5 +18,18 @@
     {"shape": "polygon", "points": [[13, 11], [14, 9], [15.5, 8.4], [17, 9], [18, 11]], "color": "cap", "material": "fruit"},
     {"shape": "rect", "x": 8, "y": 6, "w": 1, "h": 1, "color": "stalk", "form": "flat", "cast": false},
     {"shape": "rect", "x": 11, "y": 7, "w": 1, "h": 1, "color": "stalk", "form": "flat", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"bark": "12345", "cut": "abcde"},
+    "rows": [
+      "..44444444dd..",
+      ".44344434dccd.",
+      "44444444dcddcb",
+      "43444344dcbccb",
+      "33333333dcddcb",
+      "32333233dccccb",
+      ".2322223.cbbb.",
+      "..222222......"
+    ]
+  }
 }

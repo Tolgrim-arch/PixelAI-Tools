@@ -29,5 +29,24 @@
     {"shape": "rect", "x": 11, "y": 9, "w": 2, "h": 4, "color": "ink", "form": "flat", "cast": false},
     {"shape": "rect", "x": 11, "y": 9, "w": 1, "h": 1.5, "color": "glint", "form": "flat", "cast": false},
     {"shape": "rect", "x": 4.5, "y": 12, "w": 1, "h": 0.5, "color": "ink", "form": "flat", "cast": false}
-  ]
+  ],
+  "small": {
+    "tones": {"skin": "12345", "belly": "abcde", "wing": "vwxyz"},
+    "rows": [
+      "....d.d.......",
+      "...4d4d3......",
+      "..4444433..y..",
+      ".444#4433.yyx.",
+      "444444433yyxx.",
+      "43444433.yxxxw",
+      ".2222433yyxwxw",
+      "...dd433yx.w..",
+      "..4ddc4333....",
+      "..3ddc44333..3",
+      ".44dd4433332.3",
+      ".3.ddc4333322.",
+      "..44333443221.",
+      ".4443.4443...."
+    ]
+  }
 }

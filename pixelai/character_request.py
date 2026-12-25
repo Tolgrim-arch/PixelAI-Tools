@@ -20,7 +20,7 @@ SPECIES = set("fox zorro zorra cat gato gata rabbit conejo bear oso frog rana mo
               "cow vaca pig cerdo sheep oveja chicken gallina duck pato turtle tortuga snake serpiente spider arana crab cangrejo fish pez "
               "shark tiburon monkey mono owl buho lizard lagarto deer ciervo robot elephant elefante panda goblin orc orco troll".split())
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
-FIGURE_SIZES, FACE_SIZES = (48, 64, 96, 128), (48, 64, 96)
+FIGURE_SIZES, FACE_SIZES = (32,), (48,)  # the size rule is in sizing.py; a face does not frame under 48 yet
 
 HAIR_COLORS = {"white": "#dfe0ec", "black": "#3d3752", "red": "#c9403c", "green": "#4a9a62", "blue": "#3f7fc0", "yellow": "#e8c468",
                "orange": "#e0803f", "purple": "#7a4fc0", "pink": "#ee7fae", "brown": "#7a4a30", "gray": "#9aa0ae", "cyan": "#4fb6c4"}
@@ -197,12 +197,12 @@ def face_op(words):
             [w for i, w in enumerate(words) if i not in used and w not in skip])
 
 
-def face_spec(words, size=64):
+def face_spec(words, size=48):
     op, ignored = face_op(words)
     return {"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]}, ignored
 
 
-def figure_spec(name, words, size=64, *, style=None):
+def figure_spec(name, words, size=32, *, style=None):
     recipe = figures()[name]
     known = set(recipe["aliases"]) | FIGURE_WORDS | INK_WORDS | _FILLER
     if style is None:

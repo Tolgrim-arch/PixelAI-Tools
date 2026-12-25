@@ -13,5 +13,21 @@
     {"shape": "polygon", "points": [[2, 9], [4, 4.6], [9, 3.4], [11, 6], [10, 12], [4, 14]], "color": "plate", "form": "round", "mirror": true, "material": "metal"},
     {"shape": "stroke", "points": [[11.4, 3.4], [13.2, 8.4], [18.8, 8.4], [20.6, 3.4]], "width": 1.8, "color": "trim", "form": "round", "material": "metal"},
     {"shape": "stroke", "points": [[8.2, 26.4], [16, 28.6], [23.8, 26.4]], "width": 2, "color": "trim", "form": "bevel", "material": "metal"}
-  ]
+  ],
+  "small": {
+    "tones": {"plate": "12345", "trim": "abcde"},
+    "rows": [
+      ".444d####c332.",
+      "45543d##c33322",
+      "44443dccb33222",
+      "33.44433322.21",
+      "...45443322...",
+      "...44443322...",
+      "...dddccccb...",
+      "...24433221...",
+      "...44433322...",
+      "..4443223322..",
+      "..443.22.322.."
+    ]
+  }
 }

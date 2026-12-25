@@ -43,5 +43,23 @@
     {"shape": "rect", "x": 6, "y": 4.5, "w": 20, "h": 1.5, "color": "ridge", "form": "bevel", "material": "leather"},
     {"shape": "rect", "x": 20.5, "y": 2.5, "w": 4.5, "h": 7, "color": "stone", "form": "bevel", "texture": "brick"},
     {"shape": "rect", "x": 20, "y": 1.5, "w": 5.5, "h": 1.5, "color": "stone", "form": "bevel", "material": "stone"}
-  ]
+  ],
+  "small": {
+    "tones": {"roof": "12345", "plaster": "abcde", "timber": "vwxyz", "stone": "ABCDE", "glass": "VWXYZ"},
+    "rows": [
+      "..........DC..",
+      "...444444.CB..",
+      "..44444433CB..",
+      ".4434434332...",
+      ".44444433332..",
+      "44344343333322",
+      "22222222222222",
+      ".ddddddddccb..",
+      ".dZZdwwwdYYb..",
+      ".dZYdywwdYYb..",
+      ".dccdyxwcccb..",
+      ".ccccyxwcccb..",
+      ".DDDDyxwCCCB.."
+    ]
+  }
 }

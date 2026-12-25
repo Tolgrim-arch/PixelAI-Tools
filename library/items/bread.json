@@ -10,5 +10,21 @@
     {"shape": "inset", "of": "b.front", "by": 1.4, "color": "crumb", "material": "baked", "form": "round", "cast": false, "id": "c"},
     {"shape": "ellipse", "cx": 13, "cy": 10, "rx": 1.4, "ry": 0.9, "tone": -1, "on": "c", "detail": true},
     {"shape": "ellipse", "cx": 21, "cy": 18, "rx": 1.6, "ry": 0.9, "tone": -1, "on": "c", "detail": true}
-  ]
+  ],
+  "small": {
+    "tones": {"crust": "12345", "crumb": "abcde"},
+    "rows": [
+      "..44444433..",
+      ".4ddddddcc3.",
+      "4dedddddcc32",
+      "4dddddddcc32",
+      ".4dddddcc32.",
+      ".4ddddccc32.",
+      ".4dcdddcc32.",
+      ".4ddddccc32.",
+      ".4dddccbc32.",
+      ".3cccccccb2.",
+      ".2222222221."
+    ]
+  }
 }

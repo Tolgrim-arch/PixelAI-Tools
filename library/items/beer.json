@@ -14,5 +14,23 @@
     {"shape": "polygon", "points": [[4, 12.6], [23, 12.6], [23, 15.4], [4, 15.4]], "color": "iron", "material": "metal", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]]},
     {"shape": "polygon", "points": [[4.6, 25], [22.4, 25], [22.4, 28], [4.6, 28]], "color": "iron", "material": "metal", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]]},
     {"shape": "polygon", "points": [[2.6, 8], [4, 4], [8, 3.6], [11, 1.4], [16, 1.6], [19, 3.6], [23.4, 4], [24.6, 8], [22, 10.4], [18, 9.4], [14, 11], [11, 13.6], [8.6, 10], [4.6, 10.6]], "color": "foam", "material": "bone", "smooth": true}
-  ]
+  ],
+  "small": {
+    "tones": {"drink": "12345", "foam": "abcde", "iron": "vwxyz"},
+    "colors": {"drink": "#e8982c"},
+    "rows": [
+      "..eeddde.....",
+      ".eddddddddc..",
+      ".ddeddddccc..",
+      ".dd4dd3dcyyy.",
+      ".d443d332y.xw",
+      ".454433322..x",
+      ".454433322..x",
+      ".454434322..x",
+      ".454433322.xw",
+      ".443433322xw.",
+      ".444333322...",
+      ".yyxxxxxww..."
+    ]
+  }
 }

@@ -7,7 +7,7 @@ description: Generate pixel art battle characters, enemies, monsters, bosses and
 
 ```sh
 pixelai figures                               # recipes and the words that select them
-pixelai new "enemigo lobo oscuro" -o lobo/    # 64x64; --size 48, 96 or 128
+pixelai new "enemigo lobo oscuro" -o lobo/    # 32x32
 pixelai check lobo/spec.json                  # after every edit; open review.png
 ```
 

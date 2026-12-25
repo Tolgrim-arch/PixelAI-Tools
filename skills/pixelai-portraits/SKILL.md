@@ -6,7 +6,7 @@ description: Generate pixel art dialogue portraits, faces, busts and full expres
 # pixelai-portraits
 
 ```sh
-pixelai new "retrato de elfa de pelo blanco y ojos verdes" -o elfa/   # 64x64 bust; --size 48 close-up, 96 half body
+pixelai new "retrato de elfa de pelo blanco y ojos verdes" -o elfa/   # 48x48 close-up
 pixelai check elfa/spec.json                                          # after editing traits
 pixelai expressions elfa/spec.json                                    # every expression: PNGs, sheet and JSON rects
 pixelai expressions elfa/spec.json --only smile,angry,sad --variant "night:hair=#3d3752,eye_color=#d8344a"
