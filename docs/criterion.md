@@ -87,6 +87,10 @@ come from comparing 120 professional 24-34px icons with our library:
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 
+A measure can be wrong for a subject: a heart or a round shield is symmetrical. Only then,
+write why in `keep` inside `answers.json`, in a sentence of four words or more. An empty or
+shorter reason leaves the block in place. "It looks fine" is not a reason; redraw instead.
+
 ## 5. What this user has already rejected and approved
 
 This is the most reliable evidence there is. **Add a row for each new verdict.**
