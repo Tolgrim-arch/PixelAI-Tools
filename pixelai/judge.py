@@ -9,6 +9,7 @@ a sprite only passes when honest attempts to beat it have failed.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -93,6 +94,19 @@ def _read(path):
     return data
 
 
+def _learned_causes(state):
+    """Summarize recurring, recorded defects so later rounds target known weaknesses."""
+    rounds = Counter()
+    for entry in state.get("history", []):
+        if not isinstance(entry, dict):
+            continue
+        defects = entry.get("defects")
+        causes = {one.get("cause") for one in defects if isinstance(one, dict)} if isinstance(defects, list) else set(entry.get("causes", []))
+        rounds.update(cause for cause in causes if cause in CAUSES)
+    return [{"cause": cause, "rounds": count, "usual_fix": CAUSES[cause][2]}
+            for cause, count in rounds.most_common()]
+
+
 # --- before drawing ---------------------------------------------------------
 
 def plan_sprite(subject, directory, size=None):
@@ -154,11 +168,22 @@ def judge_sprite(directory):
         raise ValueError(f"{what}. A sprite is decided before it is drawn: pixelai plan \"SUBJECT\" -o {directory}")
     work = directory / "judge"
     state = _read(work / "state.json") if (work / "state.json").exists() else {"round": 0, "defenses": 0, "history": []}
+    if state.get("open"):
+        raise ValueError(f"Round {state.get('round', 0) + 1} is still open. Finish it with: pixelai judge {directory} --answers {work / 'answers.json'}")
     sprite, measured = _measured(directory)
     now = _load(sprite)
     best = _load(work / "best.png") if (work / "best.png").exists() else None
     if best and _digest(best) == _digest(now):
         raise ValueError("This is the version already judged. Change the drawing first: attack open_defects in judge/state.json.")
+    seen = state.get("seen_versions", [])
+    if not isinstance(seen, list) or not all(isinstance(value, str) for value in seen):
+        raise ValueError(f"{work / 'state.json'} has an invalid seen_versions list.")
+    if best and _digest(best) not in seen:
+        seen.append(_digest(best))
+    digest = _digest(now)
+    if digest in seen:
+        raise ValueError("This exact drawing was already reviewed. It cannot count as another distinct version; make a meaningful change.")
+    learned = _learned_causes(state)
     zoom = max(1, 256 // max(now.size))
     form = {"reads_as": "", "could_be": ""}
     if best:
@@ -174,6 +199,7 @@ def judge_sprite(directory):
     shutil.copyfile(sprite, work / "now.png")
     shutil.copyfile(directory / "spec.json", work / "now.json")
     state["measured"] = [{"measure": one["measure"], "fix": one.get("fix", "")} for one in measured]
+    state["seen_versions"] = [*seen, digest]
     state["open"] = True
     _write(work / "state.json", state)
     return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "reason": "Not judged yet.", "round": state["round"] + 1,
@@ -183,6 +209,7 @@ def judge_sprite(directory):
                      + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
                      + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "
                      + ("keep: leave the reasons empty unless a measure is wrong for this subject (a heart is symmetrical), then say why in a sentence. " if measured else "")
+                     + (f"Prior rounds repeatedly found {', '.join(one['cause'] for one in learned[:3])}; check and fix these before polishing anything else. " if learned else "")
                      + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")}
 
 
@@ -249,19 +276,26 @@ def close_round(directory, answers):
     else:
         state["defenses"] += 1
     state["open"], state["open_defects"] = False, defects
-    state["history"].append({"round": state["round"], "new_version_won": won, "reads_as": form["reads_as"], "causes": tally(one["cause"] for one in defects)})
+    selected = now if won else best
+    state["history"].append({"round": state["round"], "new_version_won": won, "reads_as": form["reads_as"],
+                             "candidate_sha256": _digest(now), "selected_sha256": _digest(selected),
+                             "causes": tally(one["cause"] for one in defects), "defects": defects})
     blocking = [one for one in defects if CAUSES[one["cause"]][0]]
     reasons = []
     if not _named(form["reads_as"], plan["subject"]):
         reasons.append(f"It reads as {form['reads_as']!r}, not as {plan['subject']!r}. Go back to the silhouette (pixelai plan -o {directory}).")
     reasons += [f"{one['cause']} at {one['where']}: {one['see']}" for one in blocking]
     reasons += [f"measured {one['measure']}: {one['fix']}" for one in state.get("best_measured", [])]
+    versions_reviewed = len(state.get("seen_versions", []))
+    if versions_reviewed < 3:
+        reasons.append(f"Only {versions_reviewed} distinct versions have been reviewed; compare at least three before a candidate verdict.")
     if state["defenses"] < DEFENSES:
         reasons.append(f"The best version has beaten {state['defenses']} of the {DEFENSES} challengers it needs.")
     verdict = "reject" if reasons else "candidate"
     state["verdict"] = verdict
     _write(work / "state.json", state)
     result = {"ok": True, "schema_version": 1, "command": "judge", "verdict": verdict, "round": state["round"], "new_version_won": won if best else None,
+              "versions_reviewed": versions_reviewed, "learned_causes": _learned_causes(state),
               "defenses": state["defenses"], "reasons": reasons, "work_on": [{**one, "usual_fix": CAUSES[one["cause"]][2]} for one in
               sorted(defects, key=lambda one: not CAUSES[one["cause"]][0])], "best": str((work / "best.png").resolve())}
     if verdict == "candidate":
@@ -339,8 +373,8 @@ def register(sub):
 
     plan.set_defaults(func=run_plan)
 
-    judge = sub.add_parser("judge", help="Judge a sprite blind against its best version, or rank a set. Rejects until two challengers lose.",
-                           description="Give the directory of one sprite, or four or more PNG files to rank as a set. Then fill the answers file and pass it with --answers.")
+    judge = sub.add_parser("judge", help="Compare at least three distinct sprite versions blind, or rank a set.",
+                           description="Give one sprite directory and review at least three distinct rendered versions before it can become a candidate, or give four or more PNG files to rank as a set. Fill the answers file and pass it with --answers.")
     judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json, or several PNG files.")
     judge.add_argument("--answers", default=None, help="The filled form: closes the round and returns the verdict.")
     judge.add_argument("-o", "--output", default="judge-set", help="Directory for the sheet of a set (default: judge-set).")

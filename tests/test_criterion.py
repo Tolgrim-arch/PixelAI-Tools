@@ -107,6 +107,7 @@ def test_only_two_failed_challengers_make_a_candidate(sword, tmp_path):
     assert judge_sprite(sword)["verdict"] == "reject"
     first = close_round(sword, answers(tmp_path))
     assert first["verdict"] == "reject" and first["defenses"] == 0
+    assert first["versions_reviewed"] == 1
     with pytest.raises(ValueError, match="already judged"):
         judge_sprite(sword)
     for color, wins, defenses, verdict in (("#b8c4d6", True, 0, "reject"), ("#606a7c", False, 1, "reject"), ("#c04040", False, 2, "candidate")):
@@ -114,8 +115,23 @@ def test_only_two_failed_challengers_make_a_candidate(sword, tmp_path):
         judge_sprite(sword)
         closed = close_round(sword, answers(tmp_path, pick=letter(sword, wins)))
         assert (closed["new_version_won"], closed["defenses"], closed["verdict"]) == (wins, defenses, verdict), closed["reasons"]
+    assert closed["versions_reviewed"] == 4
+    assert len(json.loads((sword / "judge/state.json").read_text())["seen_versions"]) == 4
     assert json.loads((sword / "judge/best.json").read_text())["ops"][0]["colors"]["blade"] == "#b8c4d6"
     assert "Only the user approves" in closed["next"]
+
+
+def test_rejected_drafts_cannot_be_reused_and_feedback_carries_forward(sword, tmp_path):
+    draw(sword, "#8f9bb0")
+    judge_sprite(sword)
+    close_round(sword, answers(tmp_path))
+    draw(sword, "#b8c4d6")
+    opened = judge_sprite(sword)
+    assert "even" in opened["next"]
+    close_round(sword, answers(tmp_path, pick=letter(sword, True)))
+    draw(sword, "#8f9bb0")
+    with pytest.raises(ValueError, match="already reviewed"):
+        judge_sprite(sword)
 
 
 @pytest.mark.parametrize("changes, message", [

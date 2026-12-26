@@ -4,7 +4,9 @@ Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
 
 The default verdict is **reject**. A sprite is a candidate only after two honest
-attempts to beat it have failed, and only the user approves.
+attempts to beat it have failed, and only the user approves. Those attempts must
+be different rendered drawings: review at least three distinct versions in
+total. Reopening an old draft cannot count as a new challenger.
 
 ## Why you cannot trust your first opinion
 
@@ -51,6 +53,14 @@ Look in this order, and stop at the first failure. Do not polish what fails earl
 Then pick A or B if there are two versions, and name three defects of the winner.
 Change **one bold thing** for each round. An ornament that dirties the outline
 usually loses, however nice the idea was. When two changes in a row lose, polishing is over: try another thumbnail.
+
+The judge saves each reviewed version's pixel identity and the selected defects
+in `judge/state.json`. It refuses an exact repeat and carries recurring defect
+causes into the next round, so the review can target known weaknesses instead
+of starting from zero. This is a persistent critique trail for that sprite
+project, not model-weight training; it does not learn across unrelated output
+folders. Reusable lessons still belong in this criterion or the relevant
+family guide after a human verifies them.
 
 For a set, `pixelai judge */sprite.png -o review/` mixes the sprites and hides
 their names. You name each one and order them from worst to best. The misread ones and the
