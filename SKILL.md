@@ -82,6 +82,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Measure any finished PNG | `pixelai critique sprite.png` |
 | Rank a set and find what to redraw | `pixelai judge */sprite.png -o review/` |
+| Learn from a pack the user attaches | `pixelai calibrate pack.zip --sheet` (measures only; never copy it) |
 | Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
 | Pack for sale | `pixelai showcase DIR -o showcase.png --scale 4` |

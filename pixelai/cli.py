@@ -1290,6 +1290,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_sprite(sub)
     from pixelai.judge import register as register_judge
     register_judge(sub)
+    from pixelai.calibrate import register as register_calibrate
+    register_calibrate(sub)
     register_tileset(sub)
     from pixelai.ui_kit import register as register_ui_kit
     register_ui_kit(sub)

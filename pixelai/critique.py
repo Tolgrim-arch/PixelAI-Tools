@@ -19,12 +19,28 @@ _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
 LIMITS = {"value_range": (0.33, 0.55), "tones": (9, 21), "largest_area": (0.30, 0.10),
           "clusters_per_100px": (12, 24), "lone_pixels": (0.50, 0.23), "outline_lightness": (0.36, 0.15),
           "fill": (0.80, 0.94)}
-SMALL_TONES = 16  # these three were chosen by eye on our own 16px recipes: those beyond them were the muddy ones
+# Under 24px, checked against 113 hand-made 16px icons with `pixelai calibrate` (docs/criterion.md). Those
+# icons are a floor, not a goal: a limit stays stricter than they are when the ones beyond it look worse.
+SMALL_TONES = 16
 SMALL_VALUES = 0.24
+SMALL_FILL = 0.69  # nine in ten reach it. An apple or a key is drawn smaller than a sword
 GLOOM = 0.77  # share of dark, nearly gray pixels; by eye on our own sprites, where wings, fur and body melted together above it
 MIRROR = 0.95  # 2 of 120 professional 24-34px icons are more symmetrical than this
 PILLOW = 0.55  # 118 of the same 120 stay under it
 SMALL_LONE = 0.30  # single pixels with no diagonal neighbor of their tone
+
+
+def limits(side):
+    """measure: ("min" or "max", limit) for every limit applied to a sprite of that side."""
+    if side < 24:
+        return {"value_range": ("min", SMALL_VALUES), "tones": ("max", SMALL_TONES), "lone_pixels": ("max", SMALL_LONE),
+                "outline_lightness": ("max", LIMITS["outline_lightness"][0]), "fill": ("min", SMALL_FILL),
+                "pillow": ("max", PILLOW), "dark_mass": ("max", GLOOM)}
+    return {"value_range": ("min", LIMITS["value_range"][0]), "tones": ("min", LIMITS["tones"][0]),
+            "largest_area": ("max", LIMITS["largest_area"][0]),
+            "clusters_per_100px": ("min", round(LIMITS["clusters_per_100px"][0] * min(1.0, 34 / side), 1)),
+            "lone_pixels": ("max", LIMITS["lone_pixels"][0]), "outline_lightness": ("max", LIMITS["outline_lightness"][0]),
+            "fill": ("min", LIMITS["fill"][0]), "mirror": ("max", MIRROR), "pillow": ("max", PILLOW), "dark_mass": ("max", GLOOM)}
 
 
 def _lab(color):
@@ -185,9 +201,10 @@ def critique(canvas: Canvas):
     if found["outline_lightness"] > LIMITS["outline_lightness"][0]:
         report("outline_lightness", "The border is pale and the sprite will sink into a mid-tone background.",
                'Set "outline": "ink" for icons that must stand out; keep neutral, warm or cool for scenery that should blend in.')
-    if found["fill"] < LIMITS["fill"][0]:
+    empty = SMALL_FILL if small else LIMITS["fill"][0]
+    if found["fill"] < empty:
         report("fill", "The subject leaves much of the canvas empty.",
-               "Leave fit on, or enlarge the silhouette until its longest side reaches the margin.")
+               "Leave fit on, or enlarge the silhouette until its longest side reaches the margin.", empty)
     if found["mirror"] > MIRROR and not small:
         issues.append({"measure": "mirror", "value": found["mirror"], "limit": MIRROR, "problem": "The outline is the same on both sides, like clip "
                        "art: almost no professional icon of this size is.",
