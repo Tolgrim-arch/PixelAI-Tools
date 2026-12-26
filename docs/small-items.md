@@ -87,7 +87,7 @@ the border.
 | Dirt | Single pixels of tone | Join them into patches or delete them |
 | A different object (a horn that looks like a bird) | The outline is shared with something more common | Turn it or add its telling part: the strap, the ring, the teeth |
 | Thin parts vanish | One pixel wide, close in value to the border | Two pixels wide with a light letter on the lit side |
-| It looks bigger than the rest of the set | It fills 14x14 with one block | Leave air: small objects take 10 to 12 pixels |
+| It looks bigger than the rest of the set | It fills 14x14 with one block | Leave air: draw small objects 10 to 12 pixels long; the border adds two |
 
 ## At 32x32
 

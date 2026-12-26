@@ -82,7 +82,7 @@ Buyers add that they must recognize every icon and be able to combine the whole 
 `critique` runs inside `judge`, and a measured failure blocks a candidate. Two of its limits
 come from comparing 120 professional 24-34px icons with our library:
 
-- **`mirror`**: 2 of the 120 are nearly symmetrical. At 32px, 20 of our 65 items were. It is the clearest difference between a pack and clip art. Under 24px it is not applied, because we have no professional sprites of that size to measure.
+- **`mirror`**: 2 of the 120 are nearly symmetrical. At 32px, 20 of our 65 items were. It is the clearest difference between a pack and clip art. Under 24px it is not applied: 36% of the 16px icons we measured are nearly symmetrical, and so are bottles, shields and armor in general.
 - **`pillow`**: 118 of 120 stay under the limit.
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
@@ -90,6 +90,42 @@ Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the 
 A measure can be wrong for a subject: a heart or a round shield is symmetrical. Only then,
 write why in `keep` inside `answers.json`, in a sentence of four words or more. An empty or
 shorter reason leaves the block in place. "It looks fine" is not a reason; redraw instead.
+
+### At 16x16
+
+Measured on 113 different shapes (248 icons, recolors counted once) from Luanti / Minetest Game and its mods
+ethereal, xdecor, 3d_armor, mobs_redo, basic_materials, nether, moreores and throwing_arrows, in the Ubuntu
+packages `minetest-data` and `minetest-mod-*`. They are free licenses (CC BY-SA, MIT, WTFPL, zlib, MPL). No picture is stored here.
+
+| Measure | Limit | References (10%, half, 90%) | Our 65 items | Beyond the limit | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `value_range` | at least 0.24 | 0.12, 0.37, 0.65 | 0.32, 0.49, 0.73 | 27% | Keep. Those beyond it look washed out |
+| `tones` | at most 16 | 3, 6, 17 | 5, 8, 11 | 12% | Keep. Most are fish with one-pixel shading. Aim for 6 to 9 |
+| `lone_pixels` | at most 0.30 | 0.01, 0.14, 0.45 | 0.01, 0.03, 0.09 | 20% | Keep. Those beyond it are the noisy ones |
+| `outline_lightness` | at most 0.36 | 0.22, 0.48, 0.73 | 0.17, 0.17, 0.17 | 69% | Keep. They use a border of the local color; ours is ink so an icon stands out on any ground |
+| `fill` | at least 0.69, was 0.80 | 0.69, 0.88, 1.00 | 0.88, 1.00, 1.00 | 5% | Changed. The old limit rejected a 10px drawing plus its border, which the 16px guide asks for |
+| `pillow`, `dark_mass` | 0.55, 0.77 | up to 0.36, 0.74 | up to 0.12, 0.31 | 4%, 10% | Keep |
+
+**These icons are a floor, not a goal.** They are hand-made and shipped in a real game, but by volunteers, and side by side most
+of our recipes have more volume. Passing these limits means "not broken". For how good a sprite must be, use the
+references of the user and `judge`. A set by a professional at 16px is still missing.
+
+What they do better than us: an apple, a key or a lump of coal is drawn small next to a sword, so a full inventory
+has rhythm. Ours nearly all fill the canvas.
+
+### Calibrating with another pack
+
+```sh
+pixelai calibrate pack.zip --sheet --gap 1      # files, folders or zip; --size 32 for bigger icons
+```
+
+It says which share of the references is beyond each limit, with names to open. Loosen a limit only when the sprites
+beyond it look better than ours at 1x, never to make more sprites pass.
+
+Where to get packs: opengameart.org forbids AI agents in its `robots.txt` and kenney.nl answers 403 to them (December 2026).
+Opening the network does not change that, so do not download from them or disguise the client. Ask the user to download the pack and
+attach the zip, or use what package registries distribute (`apt-get download`, npm, PyPI). Check the license of each
+work, keep the files out of the repository, and never trace or recolor them: our sprites are sold.
 
 ## 5. What this user has already rejected and approved
 
