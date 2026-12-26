@@ -1,0 +1,360 @@
+"""A judge that rejects by default.
+
+Agents are poor judges of their own pictures: they praise, they explain defects
+as choices, and a score they give today changes tomorrow. Comparing two images
+without knowing which is which is far more reliable. So nothing here is scored:
+a sprite only passes when honest attempts to beat it have failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+from PIL import Image, ImageDraw
+
+from pixelai.criterion import CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+
+DEFECTS = 3  # each round names at least this many
+DEFENSES = 2  # versions that must lose against the best one before it is a candidate
+GROUNDS = ("#6aa84f", "#2b2a3a", "#d9cfb4")  # grass, dungeon, parchment
+_PAPER, _INK = "#8b8f97", "#14141c"
+_PRAISE = plain_words("good great nice beautiful perfect excellent fine correct lovely none nothing bien bueno buena bonito perfecto excelente correcto nada ninguno")
+
+
+def _load(path) -> Image.Image:
+    with Image.open(path) as image:
+        return image.convert("RGBA")
+
+
+def _digest(image: Image.Image) -> str:
+    return hashlib.sha256(f"{image.size}".encode() + image.tobytes()).hexdigest()
+
+
+def _on(image, color):
+    paper = Image.new("RGBA", image.size, color)
+    paper.alpha_composite(image)
+    return paper
+
+
+def _shape(image):
+    solid = image.getchannel("A").point(lambda alpha: 255 if alpha == 255 else 0)
+    paper = Image.new("RGBA", image.size, "#e8e6e0")
+    paper.paste(Image.new("RGBA", image.size, _INK), (0, 0), solid)
+    return paper
+
+
+def _gray(image):
+    return _on(image, _PAPER).convert("L").convert("RGBA")
+
+
+def _views(image, zoom):
+    """1x on three grounds, then the shape, the values and the color enlarged."""
+    w, h = image.size
+    big = [view.resize((w * zoom, h * zoom), Image.Resampling.NEAREST) for view in (_shape(image), _gray(image), _on(image, _PAPER))]
+    row = Image.new("RGBA", (w + 8 + sum(view.width + 8 for view in big), max(h * zoom, 3 * (h + 6))), "#3a3b42")
+    for k, ground in enumerate(GROUNDS):
+        row.alpha_composite(_on(image, ground), (0, k * (h + 6)))
+    x = w + 8
+    for view in big:
+        row.alpha_composite(view, (x, 0))
+        x += view.width + 8
+    return row
+
+
+def _sheet(rows, path):
+    """``rows`` is a list of (label, image)."""
+    wide, tall = max(image.width for _, image in rows) + 28, sum(image.height + 10 for _, image in rows) + 10
+    sheet = Image.new("RGBA", (wide, tall), "#3a3b42")
+    draw, y = ImageDraw.Draw(sheet), 10
+    for label, image in rows:
+        draw.text((8, y), label, fill="white")
+        sheet.alpha_composite(image, (24, y))
+        y += image.height + 10
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.convert("RGB").save(path)
+
+
+def _write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _read(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path} is not valid JSON: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must hold a JSON object")
+    return data
+
+
+# --- before drawing ---------------------------------------------------------
+
+def plan_sprite(subject, directory, size=None):
+    directory = Path(directory)
+    path = directory / "plan.json"
+    if not path.exists():
+        if not subject:
+            raise ValueError('No plan here yet. Start one: pixelai plan "old anvil" -o anvil/')
+        _write(path, blank_plan(subject, size or 16))
+        return {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), "ready": False, "stops": [], "doubts": [],
+                "next": f"Fill every field of the plan (`help` explains each one), then run: pixelai plan -o {directory}"}
+    plan = _read(path)
+    if subject and plan.get("subject") != subject:
+        raise ValueError(f"{path} already plans {plan.get('subject')!r}. Use another directory.")
+    found = check_plan(plan)
+    rows = []
+    for number, idea in enumerate(plan.get("ideas") or [], 1):
+        mask = mask_of(idea.get("rows") or []) if isinstance(idea, dict) else ()
+        if mask:
+            thumb = Image.new("RGBA", (16, 16), "#e8e6e0")
+            for x, y in mask:
+                if x < 15 and y < 15:
+                    thumb.putpixel((x + 1, y + 1), (20, 20, 28, 255))
+            row = Image.new("RGBA", (16 + 8 + 128, 128), "#3a3b42")
+            row.alpha_composite(thumb, (0, 0))
+            row.alpha_composite(thumb.resize((128, 128), Image.Resampling.NEAREST), (24, 0))
+            rows.append((str(number), row))
+    result = {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), **found}
+    if rows:
+        _sheet(rows, directory / "plan.png")
+        result["sheet"] = str((directory / "plan.png").resolve())
+    result["next"] = (f"Open the sheet and check at 1x that the chosen shape names the subject. Then draw it, starting from that shape, and run: pixelai judge {directory}"
+                      if found["ready"] else f"Fix stops[0] ({found['stops'][0]['field']}) and run plan again. Do not draw yet.")
+    return result
+
+
+# --- one sprite -------------------------------------------------------------
+
+def _measured(directory):
+    from pixelai.sprite_cli import check_sprite
+
+    result = check_sprite(directory / "spec.json")
+    return Path(result["sprite"]), result.get("critique") or []
+
+
+def _pair(first, second):
+    """A and B in an order that depends only on the pixels, so it says nothing about which is newer."""
+    return (first, second) if int(_digest(first)[:8], 16) < int(_digest(second)[:8], 16) else (second, first)
+
+
+def judge_sprite(directory):
+    """Open a round: measure the sprite, set it against the best version so far and leave a form to fill."""
+    directory = Path(directory)
+    if not (directory / "spec.json").exists():
+        raise ValueError(f"{directory} has no spec.json. Use the directory of pixelai new, or several PNG files to rank a set.")
+    plan = check_plan(_read(directory / "plan.json")) if (directory / "plan.json").exists() else None
+    if not plan or not plan["ready"]:
+        what = "It has no plan" if not plan else f"Its plan is not ready ({plan['stops'][0]['field']}: {plan['stops'][0]['problem']})"
+        raise ValueError(f"{what}. A sprite is decided before it is drawn: pixelai plan \"SUBJECT\" -o {directory}")
+    work = directory / "judge"
+    state = _read(work / "state.json") if (work / "state.json").exists() else {"round": 0, "defenses": 0, "history": []}
+    sprite, measured = _measured(directory)
+    now = _load(sprite)
+    best = _load(work / "best.png") if (work / "best.png").exists() else None
+    if best and _digest(best) == _digest(now):
+        raise ValueError("This is the version already judged. Change the drawing first: attack open_defects in judge/state.json.")
+    zoom = max(1, 256 // max(now.size))
+    form = {"reads_as": "", "could_be": ""}
+    if best:
+        rows = [(label, _views(image, zoom)) for label, image in zip("AB", _pair(best, now))]
+        form["pick"] = ""
+    else:
+        rows = [("", _views(now, zoom))]
+    if measured:
+        form["keep"] = {one["measure"]: "" for one in measured}
+    form["defects"] = [{"cause": "", "where": [0, 0, 0, 0], "see": "", "change": ""} for _ in range(DEFECTS)]
+    _sheet(rows, work / "sheet.png")
+    _write(work / "answers.json", form)
+    shutil.copyfile(sprite, work / "now.png")
+    shutil.copyfile(directory / "spec.json", work / "now.json")
+    state["measured"] = [{"measure": one["measure"], "fix": one.get("fix", "")} for one in measured]
+    state["open"] = True
+    _write(work / "state.json", state)
+    return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "reason": "Not judged yet.", "round": state["round"] + 1,
+            "sheet": str((work / "sheet.png").resolve()), "answers": str((work / "answers.json").resolve()), "critique": measured,
+            "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in CAUSES.items()},
+            "next": ("Open the sheet, left column first (1x). Fill answers.json: reads_as (what you see, not what you meant), could_be (another thing it could be), "
+                     + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
+                     + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "
+                     + ("keep: leave the reasons empty unless a measure is wrong for this subject (a heart is symmetrical), then say why in a sentence. " if measured else "")
+                     + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")}
+
+
+def _defects(entries, size, needed=DEFECTS):
+    """Validate the defects: placed, concrete and not compliments."""
+    if not isinstance(entries, list) or len(entries) < needed:
+        raise ValueError(f"Name at least {needed} defects. Every sprite has them: compare it with the best pack you know, not with an empty canvas.")
+    seen = set()
+    for k, one in enumerate(entries):
+        at = f"defects[{k}]"
+        if not isinstance(one, dict) or one.get("cause") not in CAUSES:
+            raise ValueError(f"{at}.cause must be one of {', '.join(CAUSES)}")
+        box = one.get("where")
+        if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, int) for v in box) and 0 <= box[0] <= box[2] < size[0]
+                and 0 <= box[1] <= box[3] < size[1]) or box == [0, 0, 0, 0]:
+            raise ValueError(f"{at}.where must be [x0, y0, x1, y1] inside the {size[0]}x{size[1]} sprite")
+        for field in ("see", "change"):
+            words = plain_words(one.get(field, ""))
+            if len(words) < 3 or words & _PRAISE and len(words - _PRAISE) < 3:
+                raise ValueError(f"{at}.{field} is empty or vague. Name the part and what is wrong with it, or the exact edit.")
+        key = (one["cause"], tuple(box))
+        if key in seen:
+            raise ValueError(f"{at} repeats another defect")
+        seen.add(key)
+    return entries
+
+
+def _named(reading, subject) -> bool:
+    """Whether the reading names the subject, in any language the recipes know."""
+    from pixelai.item_library import recipes
+
+    words = plain_words(subject)
+    for recipe in recipes().values():
+        aliases = plain_words(" ".join(recipe["aliases"]))
+        if aliases & words:
+            words |= aliases
+    return bool(words & plain_words(reading))
+
+
+def close_round(directory, answers):
+    """Turn the filled form into a verdict. Only two failed challenges make a candidate."""
+    directory, work = Path(directory), Path(directory) / "judge"
+    if not (work / "state.json").exists() or not _read(work / "state.json").get("open"):
+        raise ValueError(f"No open round. Start one: pixelai judge {directory}")
+    state, form = _read(work / "state.json"), _read(answers)
+    plan = _read(directory / "plan.json")
+    now, best = _load(work / "now.png"), _load(work / "best.png") if (work / "best.png").exists() else None
+    for field in ("reads_as", "could_be"):
+        if not plain_words(form.get(field, "")):
+            raise ValueError(f"{field} is empty")
+    won = True
+    if best:
+        if form.get("pick") not in ("A", "B"):
+            raise ValueError("pick must be A or B. There are no ties: if they look the same, the change was too small.")
+        won = _digest(_pair(best, now)["AB".index(form["pick"])]) == _digest(now)
+    defects = _defects(form.get("defects"), (now if won else best).size)
+    state["round"] += 1
+    if won:
+        shutil.copyfile(work / "now.png", work / "best.png")
+        shutil.copyfile(work / "now.json", work / "best.json")
+        keep = form.get("keep") if isinstance(form.get("keep"), dict) else {}
+        state["kept"] = {name: why for name, why in keep.items() if len(plain_words(why)) >= 4}
+        state["defenses"], state["best_measured"] = 0, [one for one in state["measured"] if one["measure"] not in state["kept"]]
+    else:
+        state["defenses"] += 1
+    state["open"], state["open_defects"] = False, defects
+    state["history"].append({"round": state["round"], "new_version_won": won, "reads_as": form["reads_as"], "causes": tally(one["cause"] for one in defects)})
+    blocking = [one for one in defects if CAUSES[one["cause"]][0]]
+    reasons = []
+    if not _named(form["reads_as"], plan["subject"]):
+        reasons.append(f"It reads as {form['reads_as']!r}, not as {plan['subject']!r}. Go back to the silhouette (pixelai plan -o {directory}).")
+    reasons += [f"{one['cause']} at {one['where']}: {one['see']}" for one in blocking]
+    reasons += [f"measured {one['measure']}: {one['fix']}" for one in state.get("best_measured", [])]
+    if state["defenses"] < DEFENSES:
+        reasons.append(f"The best version has beaten {state['defenses']} of the {DEFENSES} challengers it needs.")
+    verdict = "reject" if reasons else "candidate"
+    state["verdict"] = verdict
+    _write(work / "state.json", state)
+    result = {"ok": True, "schema_version": 1, "command": "judge", "verdict": verdict, "round": state["round"], "new_version_won": won if best else None,
+              "defenses": state["defenses"], "reasons": reasons, "work_on": [{**one, "usual_fix": CAUSES[one["cause"]][2]} for one in
+              sorted(defects, key=lambda one: not CAUSES[one["cause"]][0])], "best": str((work / "best.png").resolve())}
+    if verdict == "candidate":
+        result["next"] = f"This is the best of {state['round']} versions, not an approved sprite. Copy judge/best.json over spec.json if it is not the current one, and show it. Only the user approves."
+    else:
+        back = "" if won else "The new version lost: start again from judge/best.json. "
+        redraw = "Two changes in a row lost: stop polishing and try another idea of the plan. " if state["defenses"] >= DEFENSES else ""
+        result["next"] = f"{back}{redraw}Make one bold change that removes work_on[0], render, look, and run: pixelai judge {directory}"
+    return result
+
+
+# --- a set ------------------------------------------------------------------
+
+def judge_set(images, output):
+    """Mix the sprites and hide their names: read each one, then order them from worst to best."""
+    output = Path(output)
+    paths = sorted({Path(path).resolve() for path in images}, key=lambda path: hashlib.sha256(_load(path).tobytes()).hexdigest())
+    if len(paths) < 4:
+        raise ValueError("A ranking needs at least 4 sprites; for one sprite pass its directory instead")
+    loaded = [_load(path) for path in paths]
+    side = max(max(image.size) for image in loaded)
+    zoom, columns = max(2, 96 // side), 8
+    cell = side * zoom + 12
+    height = side + side * zoom + 34
+    sheet = Image.new("RGBA", (columns * cell, -(-len(paths) // columns) * height), "#3a3b42")
+    draw = ImageDraw.Draw(sheet)
+    for k, image in enumerate(loaded):
+        x, y = k % columns * cell + 6, k // columns * height + 4
+        draw.text((x, y), str(k + 1), fill="white")
+        sheet.alpha_composite(_on(image, GROUNDS[0]), (x + 20, y))
+        sheet.alpha_composite(_shape(image), (x + 26 + side, y))
+        big = _on(image, _PAPER)
+        sheet.alpha_composite(big.resize((big.width * zoom, big.height * zoom), Image.Resampling.NEAREST), (x, y + side + 12))
+    output.mkdir(parents=True, exist_ok=True)
+    sheet.convert("RGB").save(output / "lineup.png")
+    _write(output / "lineup-key.json", {str(k): str(path) for k, path in enumerate(paths, 1)})
+    _write(output / "lineup-answers.json", {"reads_as": {str(k): "" for k in range(1, len(paths) + 1)}, "worst_first": []})
+    return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "reason": "Not judged yet.", "sheet": str((output / "lineup.png").resolve()),
+            "answers": str((output / "lineup-answers.json").resolve()),
+            "next": "Open the sheet without opening the key. Name each number from its small view, then list the numbers from worst to best in worst_first, no ties. "
+                    f"Fresh eyes judge better: if another agent or person can see the sheet, let them fill it. Then run: pixelai judge --answers {output / 'lineup-answers.json'}"}
+
+
+def close_set(answers):
+    answers = Path(answers)
+    form, key = _read(answers), _read(answers.with_name("lineup-key.json"))
+    order, reads = [str(one) for one in form.get("worst_first") or []], form.get("reads_as") or {}
+    if sorted(order) != sorted(key):
+        raise ValueError(f"worst_first must list each number from 1 to {len(key)} once")
+    if any(not plain_words(reads.get(number, "")) for number in key):
+        raise ValueError("reads_as needs a name for every number")
+    names = {number: " ".join(plain_words(Path(path).stem)) or Path(path).stem for number, path in key.items()}
+    if any(names[number] in ("sprite", "best", "now") for number in key):  # the usual layout is NAME/sprite.png
+        names = {number: Path(path).parent.name for number, path in key.items()}
+    misread = [{"sprite": key[number], "is": names[number], "reads_as": reads[number]} for number in order if not _named(reads[number], names[number])]
+    worst = order[:max(1, len(order) // 4)]
+    redo = list(dict.fromkeys([one["sprite"] for one in misread] + [key[number] for number in worst]))
+    return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "misread": misread, "worst_quarter": [key[number] for number in worst], "redo": redo,
+            "best": key[order[-1]],
+            "next": "Redraw everything in redo: misread ones from a new plan, the rest until they stand next to the best one. Then rank the set again. "
+                    "There is always a worst quarter: stop when a round no longer improves it, and let the user decide."}
+
+
+def register(sub):
+    plan = sub.add_parser("plan", help="Decide a sprite before drawing it: three silhouettes, the feature that names it, separated values.",
+                          description="Run once with a subject to get plan.json, fill it, then run again without the subject to check it.")
+    plan.add_argument("subject", nargs="?", default=None, help='What the sprite is, e.g. "old anvil".')
+    plan.add_argument("-o", "--output", required=True, help="Directory of the sprite; the same one you give to new.")
+    plan.add_argument("--size", type=int, choices=(16, 32), default=None, help="Native size of the sprite (default: 16).")
+    plan.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
+
+    def run_plan(args: argparse.Namespace) -> int:
+        print(json.dumps(plan_sprite(args.subject, args.output, args.size), ensure_ascii=False))
+        return 0
+
+    plan.set_defaults(func=run_plan)
+
+    judge = sub.add_parser("judge", help="Judge a sprite blind against its best version, or rank a set. Rejects until two challengers lose.",
+                           description="Give the directory of one sprite, or four or more PNG files to rank as a set. Then fill the answers file and pass it with --answers.")
+    judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json, or several PNG files.")
+    judge.add_argument("--answers", default=None, help="The filled form: closes the round and returns the verdict.")
+    judge.add_argument("-o", "--output", default="judge-set", help="Directory for the sheet of a set (default: judge-set).")
+    judge.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
+
+    def run_judge(args: argparse.Namespace) -> int:
+        single = len(args.target) == 1 and Path(args.target[0]).is_dir()
+        if args.answers:
+            result = close_round(args.target[0], args.answers) if single else close_set(args.answers)
+        elif single:
+            result = judge_sprite(args.target[0])
+        else:
+            result = judge_set(args.target, args.output)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    judge.set_defaults(func=run_judge)

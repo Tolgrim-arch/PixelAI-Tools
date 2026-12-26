@@ -183,7 +183,7 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         "width": rendered["width"], "height": rendered["height"],
         "frame_count": rendered["frame_count"], "warnings": warnings,
         "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
-                "flattest and the emptiest area. A passing check is not visual approval: edit and check again.",
+                "flattest and the emptiest area. A passing check is not visual approval: pixelai judge compares versions blind and rejects by default.",
     }
     found = None if animated else _critique_image(sprite)
     if found:

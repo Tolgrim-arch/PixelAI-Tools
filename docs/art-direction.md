@@ -32,6 +32,8 @@ Sprites are 16x16, or 32x32 at most. This page helps most at 32; to draw at 16 r
 
 ## Design before you type coordinates
 
+`pixelai plan "SUBJECT" -o DIR/` turns these decisions into a file and checks them. See [criterion](criterion.md).
+
 Answer these in one line each. They decide more than any rendering option.
 
 1. **What names it?** The one feature that tells it apart at 1x: the horn of an anvil, the pages of a book.

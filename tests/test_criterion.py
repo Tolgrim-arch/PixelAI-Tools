@@ -1,0 +1,178 @@
+"""The plan blocks vague ideas and the judge rejects by default."""
+
+import json
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from pixelai.canvas import Canvas
+from pixelai.cli import main
+from pixelai.criterion import CAUSES, HELP, blank_plan, check_plan, lookalikes, mask_of, overlap
+from pixelai.critique import critique
+from pixelai.item_library import item_spec, recipes
+from pixelai.judge import _digest, close_round, close_set, judge_set, judge_sprite, plan_sprite
+
+SWORD = recipes()["sword"]["small"]["rows"]
+TALL = ["..##.."] * 9 + ["######", "..##..", "..##.."]
+WIDE = ["#" * 12, "#" * 12, "....####...."]
+
+
+def ready_plan(subject="iron sword"):
+    plan = blank_plan(subject, 16)
+    plan.update(
+        seen_as="icon", names_it={"feature": "long blade", "share": 0.7},
+        mistaken_for=[{"thing": "key", "told_apart_by": "no teeth at the end"}, {"thing": "torch", "told_apart_by": "crossguard wider than handle"}],
+        gesture="blade leans to the right", ideas=[{"note": "diagonal", "rows": SWORD}, {"note": "upright", "rows": TALL}, {"note": "lying", "rows": WIDE}],
+        chosen=1, why="diagonal gives the longest blade", materials=[{"name": "steel", "color": "#aeb8c8", "share": 0.7}, {"name": "leather", "color": "#6e422c", "share": 0.3}],
+        focal="tip of the blade", rest="middle of the blade", left_out=["rivets", "engraving"])
+    return plan
+
+
+def fields(plan):
+    return {one["field"] for one in check_plan(plan)["stops"]}
+
+
+def answers(tmp_path, **changes):
+    form = {"reads_as": "a sword", "could_be": "a key", "defects": [
+        {"cause": "even", "where": [k, 1, k + 3, 5], "see": "blade tones have equal width", "change": "widen the light tone row"} for k in range(1, 4)]}
+    path = tmp_path / "filled.json"
+    path.write_text(json.dumps({**form, **changes}), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def sword(tmp_path):
+    folder = tmp_path / "sword"
+    folder.mkdir()
+    (folder / "plan.json").write_text(json.dumps(ready_plan()), encoding="utf-8")
+    return folder
+
+
+def draw(folder, color):
+    spec = item_spec("sword", [], 16, outline="ink")[0]
+    spec["ops"][0]["colors"]["blade"] = color
+    (folder / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
+
+
+def letter(folder, new):
+    """Which of A and B is the new version. Only the test may know."""
+    now, best = (Image.open(folder / "judge" / name).convert("RGBA") for name in ("now.png", "best.png"))
+    first = min((now, best), key=lambda image: int(_digest(image)[:8], 16))
+    return "A" if (_digest(first) == _digest(now)) == new else "B"
+
+
+def test_an_empty_plan_is_never_ready_and_a_full_one_is():
+    assert fields(blank_plan("sword", 16)) >= set(HELP) - {"help"}
+    assert check_plan(ready_plan())["ready"]
+
+
+@pytest.mark.parametrize("field, value", [
+    ("size", 64), ("names_it", {"feature": "blade", "share": 0.1}), ("focal", "very nice"), ("left_out", ["rivets"]), ("chosen", 4),
+    ("mistaken_for", [{"thing": "key", "told_apart_by": "no teeth at the end"}]),
+    ("ideas", [{"rows": SWORD}, {"rows": SWORD}, {"rows": WIDE}]),
+    ("materials", [{"name": "red", "color": "#a04040", "share": 0.6}, {"name": "green", "color": "#406b40", "share": 0.4}]),
+    ("materials", [{"name": "steel", "color": "#aeb8c8", "share": 1}]),
+])
+def test_the_plan_stops_each_weak_decision(field, value):
+    assert field in fields({**ready_plan(), field: value})
+
+
+def test_a_thumbnail_is_compared_with_known_shapes():
+    assert overlap(mask_of(SWORD), mask_of(SWORD)) == 1
+    coin = mask_of(recipes()["coin"]["small"]["rows"])
+    assert "coin" in [name for name, _ in lookalikes(coin, "round shield")]
+    assert "coin" not in [name for name, _ in lookalikes(coin, "gold coin")]
+
+
+def test_plan_command_writes_checks_and_draws(tmp_path, capsys):
+    folder = tmp_path / "x"
+    assert main(["plan", "old anvil", "-o", str(folder)]) == 0
+    assert not json.loads(capsys.readouterr().out)["ready"]
+    (folder / "plan.json").write_text(json.dumps(ready_plan()), encoding="utf-8")
+    result = plan_sprite(None, folder)
+    assert result["ready"] and Path(result["sheet"]).exists()
+    with pytest.raises(ValueError, match="already plans"):
+        plan_sprite("apple", folder)
+
+
+def test_a_sprite_without_a_plan_is_not_judged(tmp_path):
+    draw(tmp_path, "#8f9bb0")
+    with pytest.raises(ValueError, match="no plan"):
+        judge_sprite(tmp_path)
+
+
+def test_only_two_failed_challengers_make_a_candidate(sword, tmp_path):
+    draw(sword, "#8f9bb0")
+    assert judge_sprite(sword)["verdict"] == "reject"
+    first = close_round(sword, answers(tmp_path))
+    assert first["verdict"] == "reject" and first["defenses"] == 0
+    with pytest.raises(ValueError, match="already judged"):
+        judge_sprite(sword)
+    for color, wins, defenses, verdict in (("#b8c4d6", True, 0, "reject"), ("#606a7c", False, 1, "reject"), ("#c04040", False, 2, "candidate")):
+        draw(sword, color)
+        judge_sprite(sword)
+        closed = close_round(sword, answers(tmp_path, pick=letter(sword, wins)))
+        assert (closed["new_version_won"], closed["defenses"], closed["verdict"]) == (wins, defenses, verdict), closed["reasons"]
+    assert json.loads((sword / "judge/best.json").read_text())["ops"][0]["colors"]["blade"] == "#b8c4d6"
+    assert "Only the user approves" in closed["next"]
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"reads_as": ""}, "reads_as"), ({"defects": []}, "at least 3"),
+    ({"defects": [{"cause": "even", "where": [1, 1, 40, 5], "see": "a b c", "change": "x"}] * 3}, "inside"),
+    ({"defects": [{"cause": "even", "where": [1, 1, 4, 5], "see": "looks very good", "change": "nothing"}] * 3}, "vague"),
+    ({"defects": [{"cause": "ugly", "where": [1, 1, 4, 5], "see": "x", "change": "x"}] * 3}, "must be one of"),
+])
+def test_lazy_answers_are_refused(sword, tmp_path, changes, message):
+    draw(sword, "#8f9bb0")
+    judge_sprite(sword)
+    with pytest.raises(ValueError, match=message):
+        close_round(sword, answers(tmp_path, **changes))
+
+
+def test_a_misread_or_blocking_defect_is_a_reason(sword, tmp_path):
+    draw(sword, "#8f9bb0")
+    judge_sprite(sword)
+    defects = json.loads(answers(tmp_path).read_text())["defects"]
+    defects[1]["cause"] = "plastic"
+    closed = close_round(sword, answers(tmp_path, reads_as="a rubber duck", defects=defects))
+    assert "rubber duck" in closed["reasons"][0] and "plastic" in closed["reasons"][1]
+    assert closed["work_on"][0]["cause"] == "plastic" and closed["work_on"][0]["usual_fix"] == CAUSES["plastic"][2]
+
+
+def test_a_set_hides_the_names_and_redraws_the_worst(tmp_path):
+    paths = []
+    for name, color in (("sword", "red"), ("apple", "green"), ("coin", "gold"), ("key", "blue")):
+        path = tmp_path / f"{name}.png"
+        image = Image.new("RGBA", (16, 16))
+        image.paste(color, (3, 3, 12, 12))
+        image.save(path)
+        paths.append(path)
+    opened = judge_set(paths, tmp_path / "out")
+    assert "sword" not in json.dumps(opened).replace(str(tmp_path), "")
+    key = {Path(path).stem: number for number, path in json.loads((tmp_path / "out/lineup-key.json").read_text()).items()}
+    form = {"reads_as": {key["sword"]: "sword", key["apple"]: "manzana", key["coin"]: "button", key["key"]: "key"},
+            "worst_first": [key["key"], key["coin"], key["sword"], key["apple"]]}
+    Path(opened["answers"]).write_text(json.dumps(form))
+    closed = close_set(opened["answers"])
+    assert [Path(one["sprite"]).stem for one in closed["misread"]] == ["coin"]
+    assert {Path(one).stem for one in closed["redo"]} == {"coin", "key"} and Path(closed["best"]).stem == "apple"
+    form["worst_first"].pop()
+    Path(opened["answers"]).write_text(json.dumps(form))
+    with pytest.raises(ValueError, match="once"):
+        close_set(opened["answers"])
+
+
+def test_critique_finds_mirrored_outlines_and_pillow_shading():
+    canvas = Canvas(32, 32)
+    for ring in range(6):
+        shade = 40 + 36 * ring
+        canvas.draw_rect(3 + 2 * ring, 3 + 2 * ring, 26 - 4 * ring, 26 - 4 * ring, (shade, shade // 2, 30, 255))
+    assert {"mirror", "pillow"} <= {one["measure"] for one in critique(canvas)["issues"]}
+    lit = Canvas(32, 32)
+    for y in range(3, 29):
+        for x in range(3, 24 + y // 6):
+            shade = 230 - 4 * (x + y) + (x * y % 5) * 6
+            lit.set_pixel(x, y, (max(20, shade), max(10, shade // 2), 30, 255))
+    assert not {"mirror", "pillow"} & {one["measure"] for one in critique(lit)["issues"]}

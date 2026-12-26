@@ -2,6 +2,10 @@
 
 One route for a request such as "make me a red potion sprite".
 
+## 0. Decide
+
+For anything you will deliver, run `pixelai plan "red potion" -o potion/` first and fill the plan. Read [criterion](criterion.md): a sprite is rejected until two attempts to beat it fail.
+
 ## 1. Start
 
 ```sh

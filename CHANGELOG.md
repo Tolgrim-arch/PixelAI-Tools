@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `pixelai plan`: a sprite is decided before it is drawn. It asks for three black thumbnails, the feature that names the subject, what it could be mistaken for and materials with different values, and lists what is missing.
+- `pixelai judge`: rejects by default. It compares the new version blind with the best one, asks for three defects with place and repair, and calls a sprite a candidate only after two challengers lose. With several PNG files it ranks a set with the names hidden.
+- `critique` finds mirrored outlines and pillow shading, with limits from 120 professional icons.
+- `docs/criterion.md` (`pixelai knowledge get criterion`): research on what separates excellent pixel art, why agents overrate their own work, and the verdicts of the user.
+- Horn, backpack, axe, arrow, steak and magma redrawn at 16x16 because they could be mistaken for something else. The 32x32 frog has a gesture instead of a mirrored outline.
+
 - Grass redrawn for 16px cells. Terrain turf (grass, forest, autumn) is made of small tufts in close tones, its patches thin out tuft by tuft instead of ending in blobs, and its front edge hangs in blades over paths and water. Snow has smooth soft drifts. The base tile is no longer bare.
 - `pixelai new "hierba"` returns that same turf. The `greenery` weave tile has closer tones, and tufts have fewer, broader blades that read at 16px.
 - Sprites are 16x16 by default and 32x32 at most. `new`, `items`, `figures`, `tileset` and the recipes use those sizes, `check` refuses a larger subject (`--allow-large` to insist) and `validate` and `render` warn. Existing specs of single sprites still render.

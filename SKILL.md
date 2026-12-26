@@ -23,16 +23,21 @@ you describe; the design is yours. If the command is missing, run
 
 ## One sprite from a request
 
+The default verdict is **reject**. Read [criterion](docs/criterion.md) once per session (`pixelai knowledge get criterion`): why you
+overrate your own sprites, what this user has rejected, and how to judge blind.
+
 ```sh
+pixelai plan "old anvil" -o anvil/       # decide first: three silhouettes, one feature, separated values
 pixelai new "old anvil" -o anvil/        # 16x16; add --size 32, or say it: "anvil 32x32"
 pixelai check anvil/spec.json            # sprite.png, review.png and a measured critique
+pixelai judge anvil/                     # blind against your best version; candidate only after two challengers lose
 ```
 
-1. **Design first.** Read [art direction](docs/art-direction.md) once per session (`pixelai knowledge get art-direction`). Decide what names the subject, its view, its materials and one sign of use. Do not ask the user for technical settings: pick defaults and show a sprite.
+1. **Design first.** Fill `plan.json` until `plan` says `ready`, and draw from the chosen silhouette. [Art direction](docs/art-direction.md) (`pixelai knowledge get art-direction`) helps you choose. Do not ask the user for technical settings: pick defaults and show a sprite.
 2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you make it: at 16 type `ops[0].rows` following `brief.letters`; at 32 describe parts from `brief.build_with`.
 3. **Mass, then planes, then structure, then one accent.** Run `check` after each pass and open `review.png` every time.
 4. **Fix every entry of `critique`** or say why the subject should stay that way.
-5. **Look again at 1x.** Would someone name it without the title? Would it stand next to a paid pack? If not, change the design, not the rendering options. Three to six rounds are normal.
+5. **Judge.** Name what you see, pick A or B without checking which is new, and write three defects. Make one bold change for each round. When two changes in a row lose, try another silhouette. A recipe that is already drawn is judged the same way.
 
 Never deliver a first render, or an image you have not opened. An empty critique
 is a minimum, not an approval.
@@ -75,7 +80,8 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | --- | --- |
 | A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
-| Judge any finished PNG | `pixelai critique sprite.png` |
+| Measure any finished PNG | `pixelai critique sprite.png` |
+| Rank a set and find what to redraw | `pixelai judge */sprite.png -o review/` |
 | Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
 | Pack for sale | `pixelai showcase DIR -o showcase.png --scale 4` |
