@@ -18,6 +18,7 @@ import shutil
 from PIL import Image, ImageDraw
 
 from pixelai.criterion import CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+from pixelai.quality import assess_artifact, record_assessment, review_template
 
 DEFECTS = 3  # each round names at least this many
 DEFENSES = 2  # versions that must lose against the best one before it is a candidate
@@ -250,7 +251,7 @@ def _named(reading, subject) -> bool:
 
 
 def close_round(directory, answers):
-    """Turn the filled form into a verdict. Only two failed challenges make a candidate."""
+    """Turn the filled form into a verdict. Independent commercial review is a separate final gate."""
     directory, work = Path(directory), Path(directory) / "judge"
     if not (work / "state.json").exists() or not _read(work / "state.json").get("open"):
         raise ValueError(f"No open round. Start one: pixelai judge {directory}")
@@ -291,19 +292,59 @@ def close_round(directory, answers):
         reasons.append(f"Only {versions_reviewed} distinct versions have been reviewed; compare at least three before a candidate verdict.")
     if state["defenses"] < DEFENSES:
         reasons.append(f"The best version has beaten {state['defenses']} of the {DEFENSES} challengers it needs.")
-    verdict = "reject" if reasons else "candidate"
+    verdict = "reject" if reasons else "needs_commercial_review"
     state["verdict"] = verdict
+    best_digest = _digest(_load(work / "best.png"))
+    commercial_review_path = work / f"commercial-review-{best_digest[:12]}.json"
+    if verdict == "needs_commercial_review" and not commercial_review_path.exists():
+        _write(commercial_review_path, review_template(work / "best.png"))
     _write(work / "state.json", state)
     result = {"ok": True, "schema_version": 1, "command": "judge", "verdict": verdict, "round": state["round"], "new_version_won": won if best else None,
               "versions_reviewed": versions_reviewed, "learned_causes": _learned_causes(state),
               "defenses": state["defenses"], "reasons": reasons, "work_on": [{**one, "usual_fix": CAUSES[one["cause"]][2]} for one in
               sorted(defects, key=lambda one: not CAUSES[one["cause"]][0])], "best": str((work / "best.png").resolve())}
-    if verdict == "candidate":
-        result["next"] = f"This is the best of {state['round']} versions, not an approved sprite. Copy judge/best.json over spec.json if it is not the current one, and show it. Only the user approves."
+    if verdict == "needs_commercial_review":
+        result["commercial_review"] = str(commercial_review_path.resolve())
+        result["next"] = (f"The blind rounds are only a shortlist, not commercial approval. Have someone other than the generator inspect judge/best.png at native size and integer zoom, "
+                          f"complete all eleven criteria and the named-reference/delivery contract in {commercial_review_path}, then run: "
+                          f"pixelai judge {directory} --commercial-review {commercial_review_path}")
     else:
         back = "" if won else "The new version lost: start again from judge/best.json. "
         redraw = "Two changes in a row lost: stop polishing and try another idea of the plan. " if state["defenses"] >= DEFENSES else ""
         result["next"] = f"{back}{redraw}Make one bold change that removes work_on[0], render, look, and run: pixelai judge {directory}"
+    return result
+
+
+def close_commercial_review(directory, review_path, catalog_path=None):
+    """Require independent, evidence-backed QA before calling a shortlist commercial-ready."""
+    directory, work = Path(directory), Path(directory) / "judge"
+    state_path = work / "state.json"
+    if not state_path.exists():
+        raise ValueError(f"No blind-judged sprite is ready for commercial review: {directory}")
+    state = _read(state_path)
+    if state.get("open") or state.get("verdict") != "needs_commercial_review" or not (work / "best.png").exists():
+        raise ValueError("Finish the blind challenge rounds first; only their shortlist can enter commercial review.")
+    review = _read(review_path)
+    catalog = None
+    if catalog_path:
+        catalog = _read(catalog_path)
+    assessment = assess_artifact(work / "best.png", review, catalog)
+    if assessment["status"] == "approved" and catalog_path:
+        record_assessment(catalog_path, work / "best.png", assessment)
+    state["commercial_assessment"] = assessment
+    state["verdict"] = "candidate" if assessment["commercial_ready"] else (
+        "reject" if assessment["status"] == "rejected" else "needs_commercial_review"
+    )
+    _write(state_path, state)
+    result = {"ok": True, "schema_version": 1, "command": "judge",
+              "verdict": state["verdict"], "commercial_ready": assessment["commercial_ready"],
+              "assessment": assessment, "best": str((work / "best.png").resolve())}
+    if assessment["status"] == "needs_review":
+        result["next"] = "Complete all pending review evidence, then rerun the same --commercial-review command."
+    elif assessment["status"] == "rejected":
+        result["next"] = "Do not ship this art. Fix the cited failures, render a new distinct version, and restart blind judging."
+    else:
+        result["next"] = "Independent commercial review passed. This is still only a candidate; the user makes the final approval."
     return result
 
 
@@ -373,16 +414,24 @@ def register(sub):
 
     plan.set_defaults(func=run_plan)
 
-    judge = sub.add_parser("judge", help="Compare at least three distinct sprite versions blind, or rank a set.",
-                           description="Give one sprite directory and review at least three distinct rendered versions before it can become a candidate, or give four or more PNG files to rank as a set. Fill the answers file and pass it with --answers.")
+    judge = sub.add_parser("judge", help="Compare distinct sprite versions blind, then require independent commercial review.",
+                           description="Give one sprite directory and review at least three distinct rendered versions blind. The shortlist is not commercially ready until an independent reviewer completes all eleven QA criteria. Or give four or more PNG files to rank as a set.")
     judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json, or several PNG files.")
     judge.add_argument("--answers", default=None, help="The filled form: closes the round and returns the verdict.")
+    judge.add_argument("--commercial-review", default=None, help="Independent QA review JSON for the blind-judged shortlist.")
+    judge.add_argument("--catalog", default=None, help="Optional rejection/approval catalog used by the commercial review.")
     judge.add_argument("-o", "--output", default="judge-set", help="Directory for the sheet of a set (default: judge-set).")
     judge.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_judge(args: argparse.Namespace) -> int:
         single = len(args.target) == 1 and Path(args.target[0]).is_dir()
-        if args.answers:
+        if args.commercial_review:
+            if not single or args.answers:
+                raise ValueError("--commercial-review requires one sprite directory and cannot be combined with --answers")
+            result = close_commercial_review(args.target[0], args.commercial_review, args.catalog)
+        elif args.catalog:
+            raise ValueError("--catalog requires --commercial-review")
+        elif args.answers:
             result = close_round(args.target[0], args.answers) if single else close_set(args.answers)
         elif single:
             result = judge_sprite(args.target[0])

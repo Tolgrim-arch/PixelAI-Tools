@@ -37,7 +37,7 @@ pixelai judge anvil/                     # compare at least three distinct rende
 2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you make it: at 16 type `ops[0].rows` following `brief.letters`; at 32 describe parts from `brief.build_with`.
 3. **Mass, then planes, then structure, then one accent.** Run `check` after each pass and open `review.png` every time.
 4. **Fix every entry of `critique`** or say why the subject should stay that way.
-5. **Judge at least three distinct rendered versions.** Name what you see, pick A or B without checking which is new, and write three defects. Make one bold change for each round; exact repeats do not count. When two changes in a row lose, try another silhouette. `judge/state.json` carries recurring defects forward within this project; it is a critique record, not model-weight training. A recipe that is already drawn is judged the same way.
+5. **Judge at least three distinct rendered versions.** Name what you see, pick A or B without checking which is new, and write three defects. Make one bold change for each round; exact repeats do not count. When two changes in a row lose, try another silhouette. `judge/state.json` carries recurring defects forward within this project; it is a critique record, not model-weight training. A shortlist is not commercial-ready: complete the independent eleven-criterion QA review `judge` generates with a reviewer other than the generator. A recipe that is already drawn is judged the same way.
 
 Never deliver a first render, or an image you have not opened. An empty critique
 is a minimum, not an approval.
