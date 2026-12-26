@@ -12,6 +12,7 @@ from pixelai.criterion import CAUSES, HELP, blank_plan, check_plan, lookalikes, 
 from pixelai.critique import critique
 from pixelai.item_library import item_spec, recipes
 from pixelai.judge import _digest, close_round, close_set, judge_set, judge_sprite, plan_sprite
+from pixelai.quality import CRITERIA
 
 SWORD = recipes()["sword"]["small"]["rows"]
 TALL = ["..##.."] * 9 + ["######", "..##..", "..##.."]
@@ -62,6 +63,23 @@ def letter(folder, new):
     return "A" if (_digest(first) == _digest(now)) == new else "B"
 
 
+def complete_commercial_review(review_path):
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    review["generated_by"], review["reviewed_by"] = "sprite-generator", "independent-reviewer"
+    review["comparison_reference"] = {
+        "name": "Synthetic test reference",
+        "url": "https://example.com/reference",
+        "notes": "Synthetic evidence for automated workflow testing only",
+    }
+    review["inspection"] = {"native_resolution": True, "integer_zoom": 3}
+    for criterion in CRITERIA:
+        review["criteria"][criterion] = {
+            "decision": "pass",
+            "evidence": f"Synthetic test evidence for criterion {criterion}; not real art approval",
+        }
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+
+
 def test_an_empty_plan_is_never_ready_and_a_full_one_is():
     assert fields(blank_plan("sword", 16)) >= set(HELP) - {"help"}
     assert check_plan(ready_plan())["ready"]
@@ -102,20 +120,52 @@ def test_a_sprite_without_a_plan_is_not_judged(tmp_path):
         judge_sprite(tmp_path)
 
 
-def test_only_two_failed_challengers_make_a_candidate(sword, tmp_path):
+def test_shortlist_requires_three_versions_and_independent_commercial_review(sword, tmp_path, capsys):
     draw(sword, "#8f9bb0")
     assert judge_sprite(sword)["verdict"] == "reject"
     first = close_round(sword, answers(tmp_path))
     assert first["verdict"] == "reject" and first["defenses"] == 0
+    assert first["versions_reviewed"] == 1
     with pytest.raises(ValueError, match="already judged"):
         judge_sprite(sword)
-    for color, wins, defenses, verdict in (("#b8c4d6", True, 0, "reject"), ("#606a7c", False, 1, "reject"), ("#c04040", False, 2, "candidate")):
+    for color, wins, defenses, verdict in (("#b8c4d6", True, 0, "reject"), ("#606a7c", False, 1, "reject"),
+                                            ("#c04040", False, 2, "needs_commercial_review")):
         draw(sword, color)
         judge_sprite(sword)
         closed = close_round(sword, answers(tmp_path, pick=letter(sword, wins)))
         assert (closed["new_version_won"], closed["defenses"], closed["verdict"]) == (wins, defenses, verdict), closed["reasons"]
+    assert closed["versions_reviewed"] == 4
+    assert len(json.loads((sword / "judge/state.json").read_text())["seen_versions"]) == 4
     assert json.loads((sword / "judge/best.json").read_text())["ops"][0]["colors"]["blade"] == "#b8c4d6"
-    assert "Only the user approves" in closed["next"]
+    assert closed["verdict"] == "needs_commercial_review" and not closed.get("commercial_ready", False)
+    review_path = Path(closed["commercial_review"])
+    assert review_path.exists()
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    review["contract"]["minimum_margin"] = 0  # Synthetic crop fixture intentionally touches the canvas.
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+    assert main(["judge", str(sword), "--commercial-review", str(review_path)]) == 0
+    waiting = json.loads(capsys.readouterr().out)
+    assert waiting["verdict"] == "needs_commercial_review", (
+        waiting["assessment"]["failures"], waiting["assessment"]["pending"])
+    assert waiting["assessment"]["pending"]
+    complete_commercial_review(review_path)
+    assert main(["judge", str(sword), "--commercial-review", str(review_path)]) == 0
+    approved = json.loads(capsys.readouterr().out)
+    assert approved["verdict"] == "candidate" and approved["commercial_ready"]
+    assert "user makes the final approval" in approved["next"]
+
+
+def test_rejected_drafts_cannot_be_reused_and_feedback_carries_forward(sword, tmp_path):
+    draw(sword, "#8f9bb0")
+    judge_sprite(sword)
+    close_round(sword, answers(tmp_path))
+    draw(sword, "#b8c4d6")
+    opened = judge_sprite(sword)
+    assert "even" in opened["next"]
+    close_round(sword, answers(tmp_path, pick=letter(sword, True)))
+    draw(sword, "#8f9bb0")
+    with pytest.raises(ValueError, match="already reviewed"):
+        judge_sprite(sword)
 
 
 @pytest.mark.parametrize("changes, message", [

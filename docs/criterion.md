@@ -3,8 +3,11 @@
 Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
 
-The default verdict is **reject**. A sprite is a candidate only after two honest
-attempts to beat it have failed, and only the user approves.
+The default verdict is **reject**. Two honest blind challenges losing only make
+a shortlist, never commercial approval. Review at least three distinct rendered
+drawings; reopening an old draft cannot count as a new challenger. A shortlist
+becomes a candidate only after a reviewer other than the generator passes the
+independent commercial QA gate. Only the user approves delivery.
 
 ## Why you cannot trust your first opinion
 
@@ -51,6 +54,29 @@ Look in this order, and stop at the first failure. Do not polish what fails earl
 Then pick A or B if there are two versions, and name three defects of the winner.
 Change **one bold thing** for each round. An ornament that dirties the outline
 usually loses, however nice the idea was. When two changes in a row lose, polishing is over: try another thumbnail.
+
+The judge saves each reviewed version's pixel identity and the selected defects
+in `judge/state.json`. It refuses an exact repeat and carries recurring defect
+causes into the next round, so the review can target known weaknesses instead
+of starting from zero. This is a persistent critique trail for that sprite
+project, not model-weight training; it does not learn across unrelated output
+folders. Reusable lessons still belong in this criterion or the relevant
+family guide after a human verifies them.
+
+After the blind rounds, `judge` writes a review template tied to the exact
+shortlisted pixels. A reviewer must inspect the art at native size and integer
+zoom, cite a professional comparison, define the delivery contract, and provide
+evidence for all eleven commercial criteria. Complete that form and run:
+
+```sh
+pixelai judge anvil/ --commercial-review anvil/judge/commercial-review-abcdef012345.json
+```
+
+Replace the example hash with the exact path printed by the previous `judge`
+command. An incomplete review remains pending; a failed criterion rejects the shortlist.
+If the artifact changes, its review is stale. An optional `--catalog` checks
+past rejections and records the result. Passing this independent gate still
+does not promise a particular sale price or replace the user's final approval.
 
 For a set, `pixelai judge */sprite.png -o review/` mixes the sprites and hides
 their names. You name each one and order them from worst to best. The misread ones and the
