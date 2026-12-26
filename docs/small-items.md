@@ -50,11 +50,12 @@ the border.
 ## How to draw one
 
 1. **Name the feature.** A key is a ring and teeth. A frog is two eyes above a wide mouth. Draw that feature larger than it is and leave out what does not help to name the object.
-2. **Type the outline first**, filled with the base letter of each material. Render it. If the black shape in the review does not name the object, no shading will.
-3. **Shade by side, not by ring.** Light letters on the upper left, base in the middle, shadow on the lower right. Rings of tone that follow the outline make a pillow, which is the plastic look.
-4. **Keep tones in patches of three pixels or more.** Single pixels are for eyes, glints and rivets.
-5. **Change the order of the letters with the material**, as in the table below.
-6. **Stop.** Two or three materials, one accent, one to three glints.
+2. **Draw three outlines** in `pixelai plan` and pick one at 1x ([criterion](criterion.md)).
+3. **Type the outline first**, filled with the base letter of each material. Render it. If the black shape in the review does not name the object, no shading will.
+4. **Shade by side, not by ring.** Light letters on the upper left, base in the middle, shadow on the lower right. Rings of tone that follow the outline make a pillow, which is the plastic look.
+5. **Keep tones in patches of three pixels or more.** Single pixels are for eyes, glints and rivets.
+6. **Change the order of the letters with the material**, as in the table below.
+7. **Stop.** Two or three materials, one accent, one to three glints.
 
 | Material | Rows across the form, lit side first | Mark |
 | --- | --- | --- |

@@ -23,6 +23,13 @@ def _shared_doc(name: str) -> str:
 
 
 KNOWLEDGE_TOPICS: Dict[str, dict] = {
+    "criterion": {
+        "title": "Criterion: How to Decide, Judge and Reject a Sprite",
+        "category": "craft",
+        "tags": ["judge", "plan", "reject", "review", "quality", "critique", "blind", "readability", "silhouette", "pillow", "banding", "noise"],
+        "summary": "Read once per session before drawing: why agents overrate their sprites, the plan, the blind judge and what the user has rejected.",
+        "body": _shared_doc("criterion.md"),
+    },
     "art-direction": {
         "title": "Art Direction: From a Request to a Sprite Worth Selling",
         "category": "craft",

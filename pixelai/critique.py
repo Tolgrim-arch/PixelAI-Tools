@@ -22,6 +22,8 @@ LIMITS = {"value_range": (0.33, 0.55), "tones": (9, 21), "largest_area": (0.30, 
 SMALL_TONES = 16  # these three were chosen by eye on our own 16px recipes: those beyond them were the muddy ones
 SMALL_VALUES = 0.24
 GLOOM = 0.77  # share of dark, nearly gray pixels; by eye on our own sprites, where wings, fur and body melted together above it
+MIRROR = 0.95  # 2 of 120 professional 24-34px icons are more symmetrical than this
+PILLOW = 0.55  # 118 of the same 120 stay under it
 SMALL_LONE = 0.30  # single pixels with no diagonal neighbor of their tone
 
 
@@ -70,6 +72,23 @@ def _center(keys):
     return sum(x for x, _ in keys) / len(keys), sum(y for _, y in keys) / len(keys)
 
 
+def _together(one, other):
+    """Correlation of two lists; 0 when one of them never changes."""
+    a, b = sum(one) / len(one), sum(other) / len(other)
+    spread = math.sqrt(sum((x - a) ** 2 for x in one) * sum((y - b) ** 2 for y in other))
+    return sum((x - a) * (y - b) for x, y in zip(one, other)) / spread if spread > 1e-9 else 0.0
+
+
+def _depths(solid):
+    """Steps from each pixel to the outside, up to 6."""
+    depth, layer = {}, set(solid)
+    for step in range(1, 7):
+        rim = {(x, y) for x, y in layer if any((x + dx, y + dy) not in layer for dx, dy in _NEAR)}
+        depth.update(dict.fromkeys(rim if step < 6 else layer, step))
+        layer -= rim
+    return depth
+
+
 def measure(canvas: Canvas):
     """Measures of one still sprite on transparency, or None when they do not apply."""
     skip = canvas.shadow_pixels | canvas.no_outline
@@ -92,6 +111,9 @@ def measure(canvas: Canvas):
     dim = [key for key, color in inside.items() if light[color] <= _at(values, 0.15)]
     (bx, by), (sx, sy) = _center(bright), _center(dim)
     biggest = areas[0]
+    keys, depth = list(inside), _depths(solid)
+    shades = [light[inside[key]] for key in keys]
+    rings, slope = _together(shades, [depth[key] for key in keys]), _together(shades, [-x - y for x, y in keys])
     gloomy = {key: color for key, color in inside.items() if to_oklch(color)[0] < 0.55 and to_oklch(color)[1] < 0.06}
     return {
         "value_range": round(high - low, 2),
@@ -104,6 +126,8 @@ def measure(canvas: Canvas):
         "light_offset": [round((bx - sx) / (right - left + 1), 2), round((by - sy) / (bottom - top + 1), 2)],
         "_specks": sum(not any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
                        for (x, y), tone in tones.items()) / len(inside),
+        "mirror": round(sum((left + right - x, y) in solid for x, y in solid) / len(solid), 2),
+        "pillow": round(rings, 2) if slope < 0.2 else 0.0,
         "dark_mass": round(len(gloomy) / len(inside), 2),
         "_dark": ["#%02x%02x%02x" % color[:3] for color, _ in Counter(gloomy.values()).most_common(3)],
         "_flat": {"color": "#%02x%02x%02x" % tones[biggest[0]][:3], "pixels": len(biggest),
@@ -164,6 +188,14 @@ def critique(canvas: Canvas):
     if found["fill"] < LIMITS["fill"][0]:
         report("fill", "The subject leaves much of the canvas empty.",
                "Leave fit on, or enlarge the silhouette until its longest side reaches the margin.")
+    if found["mirror"] > MIRROR and not small:
+        issues.append({"measure": "mirror", "value": found["mirror"], "limit": MIRROR, "problem": "The outline is the same on both sides, like clip "
+                       "art: almost no professional icon of this size is.",
+                       "fix": "Turn it to 3/4, tilt it, or break one side with a part that sticks out. Keep it only for a heart or a crest."})
+    if found["pillow"] > PILLOW:
+        issues.append({"measure": "pillow", "value": found["pillow"], "limit": PILLOW, "problem": "Tones get lighter toward the middle and ignore "
+                       "the light: pillow shading.",
+                       "fix": "Light the upper left planes and leave the lower right dark. Ignore it only for things that glow from inside."})
     dx, dy = found["light_offset"]
     if dx > 0.15 and dy > 0.15:
         issues.append({"measure": "light_offset", "value": [dx, dy], "problem": "The light gathers at the lower right, "
