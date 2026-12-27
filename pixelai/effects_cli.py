@@ -35,18 +35,18 @@ def _take(request, size):
     return request.name, run_frames(spec)[0], spec["durations_ms"]
 
 
-def board(takes, path) -> Path:
+def board(takes, path, columns: int = 8, zoom: int = 3, ground: str | None = None) -> Path:
     """Every effect playing at its own pace on one GIF: the picture that sells a pack."""
     from PIL import Image
 
     from pixelai.exporter import _canvas_to_image
-    from pixelai.showcase import showcase
+    from pixelai.showcase import GROUND, showcase
 
     ready = []
     for _, frames, durations, loop in takes:
         pictures = [_canvas_to_image(frame) for frame in frames]
         ready.append((pictures, durations) if loop else ([*pictures, Image.new("RGBA", pictures[0].size)], [*durations, _REST]))
-    return Path(showcase(ready, path, scale=3, columns=8)["image"])
+    return Path(showcase(ready, path, scale=zoom, columns=columns, ground=ground or GROUND)["image"])
 
 
 def export(requests, folder, size: int) -> list[str]:

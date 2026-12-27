@@ -1,0 +1,45 @@
+{
+  "commercial": {
+    "name": "Commercial use, no resale",
+    "short": "Use it in free and commercial projects. Credit is welcome, not required. Do not resell or redistribute the files.",
+    "text": [
+      "YOU MAY",
+      "- Use these assets in any number of personal and commercial projects.",
+      "- Edit them, recolor them and combine them with other art for those projects.",
+      "- Distribute them as part of a finished game, app, video or printed work.",
+      "",
+      "YOU MAY NOT",
+      "- Resell, share or give away the files on their own or in another asset pack, edited or not.",
+      "- Claim that you made the original assets.",
+      "",
+      "Credit is welcome but not required: \"Pixel art by {author}\"."
+    ]
+  },
+  "credit": {
+    "name": "Commercial use with credit, no resale",
+    "short": "Use it in free and commercial projects if you credit the author. Do not resell or redistribute the files.",
+    "text": [
+      "YOU MAY",
+      "- Use these assets in any number of personal and commercial projects.",
+      "- Edit them, recolor them and combine them with other art for those projects.",
+      "- Distribute them as part of a finished game, app, video or printed work.",
+      "",
+      "YOU MUST",
+      "- Credit the author where players can read it: \"Pixel art by {author}\".",
+      "",
+      "YOU MAY NOT",
+      "- Resell, share or give away the files on their own or in another asset pack, edited or not.",
+      "- Claim that you made the original assets."
+    ]
+  },
+  "cc0": {
+    "name": "CC0 1.0 Universal (public domain)",
+    "short": "Public domain (CC0 1.0). Use it for anything, no credit needed.",
+    "text": [
+      "To the extent possible under law, {author} has waived all copyright and related",
+      "rights to these assets under CC0 1.0 Universal.",
+      "",
+      "Legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode"
+    ]
+  }
+}

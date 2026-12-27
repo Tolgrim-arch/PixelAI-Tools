@@ -75,7 +75,8 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | A place seen from the side, parallax, battle ground, title screen: `pixelai landscape "montañas al atardecer" -o x/` | [landscapes](docs/landscapes.md) |
 | Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
 | A mood or a console look | [palettes](skills/pixelai-vibe-palettes/SKILL.md) |
-| Export, Godot, itch.io, final review | [export](skills/pixelai-export-qa/SKILL.md) |
+| Export, Godot, final review | [export](skills/pixelai-export-qa/SKILL.md) |
+| Sell a pack on itch.io | [release](docs/release.md) (`pixelai knowledge get release`) |
 | Everything else: managed projects, references, rigs, layers | [capabilities](docs/capabilities.md) |
 
 ## Commands you will use most
@@ -94,6 +95,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Give a finished pack one palette, before packing it | `pixelai palette share items/ -o pack/ --colors 64` |
 | The same shine, float or flash for a whole finished set | `pixelai fx pack/ -e sheen_sweep -o animated/`: strips, times, GIFs and Godot files |
 | The picture that sells a pack | `pixelai showcase animated/ -o cover.gif --fit 630x500` (the cover of itch.io); without `--fit`, a sheet at `--scale 4` |
+| Pack for sale on itch.io: ZIP, license, cover, page text | `pixelai release preview DIR -o look.png`, then `approve` with the user's words, then `build` ([release](docs/release.md)) |
 | Find a command and its flags | `pixelai commands --json`, then `pixelai commands NAME --json` |
 
 Every command accepts `--json`; errors then arrive as JSON on stderr.

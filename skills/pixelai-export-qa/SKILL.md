@@ -1,6 +1,6 @@
 ---
 name: pixelai-export-qa
-description: Export pixelai-tools spritesheets, JSON metadata, Godot 4 SpriteFrames (.tres), Itch.io showcase banners, and perform mandatory visual/metric QA inspection (pixelai inspect, pixelai extract, pixelai showcase). Use whenever the user asks to export to Godot 4, pack spritesheets, inspect or fix pixel art defects (clipped outlines, island artifacts, duplicate frames), extract embedded specs from PNGs, or generate showcase contact sheets. DO NOT trigger for creating brand-new sprites from scratch without export/QA tasks.
+description: Export pixelai-tools spritesheets, JSON metadata, Godot 4 SpriteFrames (.tres), Itch.io packs ready to sell (pixelai release), showcase banners, and perform mandatory visual/metric QA inspection (pixelai inspect, pixelai extract, pixelai showcase). Use whenever the user asks to export to Godot 4, pack spritesheets, inspect or fix pixel art defects (clipped outlines, island artifacts, duplicate frames), extract embedded specs from PNGs, or generate showcase contact sheets. DO NOT trigger for creating brand-new sprites from scratch without export/QA tasks.
 ---
 
 # pixelai-export-qa
@@ -39,6 +39,15 @@ Record every rejected commercial candidate in the catalog before iteration.
 Changing filename, metadata, or transparent padding does not make rejected pixels
 new. Preserve the failed image/spec with a `_before` suffix when it is useful for
 root-cause comparison. Never overwrite review evidence.
+
+## A pack to sell on itch.io
+Do not assemble it by hand. `pixelai release` writes the ZIP, license, cover, screenshots and page text, and refuses sprites the user has not approved:
+```sh
+pixelai release preview sprites/ -o look.png              # show it to the user, ask which numbers they approve
+pixelai release approve sprites/sword --said "their words"  # never approve your own work
+pixelai release build sprites/sword --title "Iron Tools" -o release/
+```
+Read `pixelai knowledge get release` first.
 
 ## Export Commands
 - **Spritesheet + JSON Metadata + Godot 4 `SpriteFrames` (`.tres`):**
