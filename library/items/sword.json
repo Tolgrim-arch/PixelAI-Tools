@@ -1,6 +1,6 @@
 {
   "name": "sword",
-  "aliases": ["sword", "espada"],
+  "aliases": ["sword", "espada", "longsword", "long_sword", "shortsword", "short_sword", "broadsword", "espada_larga", "espada_corta"],
   "color_key": "blade",
   "material_key": "blade",
   "charge": "blade",

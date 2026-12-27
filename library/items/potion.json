@@ -1,6 +1,6 @@
 {
   "name": "potion",
-  "aliases": ["potion", "pocion", "elixir", "frasco", "flask"],
+  "aliases": ["potion", "pocion", "elixir", "frasco", "flask", "tonic", "tonico", "brebaje", "brew"],
   "color_key": "liquid",
   "material_key": "liquid",
   "charge": "liquid",

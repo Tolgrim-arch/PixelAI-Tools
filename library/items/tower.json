@@ -1,12 +1,12 @@
 {
   "name": "tower",
   "aliases": ["tower", "torre"],
-  "color_key": "roof",
+  "color_key": "stone",
   "material_key": "stone",
   "angle": 0,
-  "colors": {"stone": "#8a93b0", "trim": "#a9b0c6", "roof": "#4468b8", "door": "#8a4c30", "glass": "#ffd860", "gold": "#f0bd48", "flag": "#d8434a", "leaf": "#4f9a4a"},
+  "colors": {"stone": "#8a93b0", "trim": "#a9b0c6", "roof": "#4468b8", "door": "#8a4c30", "glass": "#ffd860", "tip": "#f0bd48", "flag": "#d8434a", "leaf": "#4f9a4a"},
   "parts": [
-    {"shape": "stroke", "points": [[12.6, 4], [12.6, 0.4]], "width": 1, "color": "gold", "form": "flat"},
+    {"shape": "stroke", "points": [[12.6, 4], [12.6, 0.4]], "width": 1, "color": "tip", "form": "flat"},
     {"shape": "polygon", "points": [[13, 0.4], [19, 1.6], [17.6, 2.8], [19, 4], [13, 4]], "color": "flag", "material": "cloth"},
     {"shape": "drum", "id": "t2", "foot": [23.6, 29], "top": [23.6, 17.4], "r": 3.6, "open": 0.25, "color": "stone", "finish": "matte", "texture": "stone"},
     {"shape": "polygon", "points": [[23.6, 9.4], [25.6, 13], [29.4, 18], [18.4, 18]], "color": "roof", "form": "cylinder", "axis": [[23.6, 9], [23.6, 18]], "finish": "matte", "texture": "shingles"},

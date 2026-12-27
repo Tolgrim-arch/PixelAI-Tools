@@ -1,6 +1,6 @@
 {
   "name": "crown",
-  "aliases": ["crown", "corona", "diadem", "diadema", "tiara"],
+  "aliases": ["crown", "corona", "diadem", "diadema", "tiara", "royal_crown", "corona_de_rey", "corona_de_reina", "corona_real"],
   "color_key": "gem",
   "material_key": "gold",
   "charge": "gold",

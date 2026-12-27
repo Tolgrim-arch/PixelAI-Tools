@@ -1,6 +1,6 @@
 {
   "name": "shield",
-  "aliases": ["shield", "escudo"],
+  "aliases": ["shield", "escudo", "buckler", "rodela"],
   "color_key": "field",
   "material_key": "field",
   "charge": "field",

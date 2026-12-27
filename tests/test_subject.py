@@ -24,7 +24,8 @@ def subject(text):
     ("mushroom house", "house"), ("casa hongo", "house"), ("a dragon sword", "sword"), ("una espada dragón", "sword"), ("espada y escudo", "sword"),
     # Names of several words.
     ("barra de pan", "loaf"), ("loaf of bread", "loaf"), ("barra de oro", "ingot"), ("crystal ball", "orb"), ("bola de cristal", "orb"), ("wizard hat", "hat"),
-    ("first aid kit", "medkit"), ("frasco de miel", "honey"), ("frasco de poción", "potion"),
+    ("first aid kit", "medkit"), ("frasco de miel", "honey"), ("frasco de poción", "potion"), ("huevo de dragón", "dragon_egg"), ("dragon egg", "dragon_egg"),
+    ("chicken egg", "egg"), ("pata de pollo", "meat"), ("sombrero de mago", "hat"), ("hierba venenosa", "herb"), ("poison herb", "herb"),
     # Words that present, count or hold the thing.
     ("icon of a sword", "sword"), ("dibuja una espada", "sword"), ("set de pociones", "potion"), ("un par de botas", "boots"), ("slice of bread", "bread"),
     ("botella de poción", "potion"), ("potion bottle", "potion"), ("pile of coins", "coin"), ("icono para un videojuego de una llave", "key"),
@@ -37,7 +38,7 @@ def test_the_noun_that_names_the_thing(text, name):
 
 
 @pytest.mark.parametrize("text", (
-    "huevo de dragón", "dragon egg", "escama de dragón", "dragon scale", "piel de oso", "wolf pelt", "pata de pollo", "tarta de manzana", "apple pie",
+    "garra de dragón", "dragon claw", "escama de dragón", "dragon scale", "piel de oso", "wolf pelt", "pata de oso", "tarta de manzana", "apple pie",
     "sopa de pescado", "fish soup", "telaraña", "spider web", "estatua de un caballero", "knight statue", "bear trap", "cat food", "honey cake", "pantalones",
 ))
 def test_a_thing_without_a_recipe_is_not_its_owner(text):

@@ -11,6 +11,7 @@ the object becomes one gray dot.
 
 ```sh
 pixelai new "red potion" -o potion/        # a recipe, already drawn: edit rows or colors
+pixelai new "espada azul con mango negro" -o sword/   # a color goes to the part that it describes
 pixelai new "compass" -o compass/          # no recipe: an empty 14x14 drawing and a brief
 pixelai items --size 16 -o sheet.png       # all recipes, to match their look
 ```
@@ -78,6 +79,40 @@ the border.
 | Crate, box | Turned to 3/4: a lit top of three rows, the front with a pale frame, a dark inside and one brace, and a side three pixels wide |
 | Rock, ore, coal, loaf | Wider than tall, flat base, highest point off center |
 | Animal | Big head, `#` eyes with one glint above or beside, body smaller than the head |
+| Skull | Eye sockets two or three pixels wide with ink inside, a nose of two, teeth cut by short dark lines. Brow, cheekbones and forehead are light |
+| Crown, egg, glove | Never a mirror of itself: turn a crown and an egg a little, and light one side of the glove |
+| Scales | At 16, a net of one step darker laid in diagonals. Lone dark pixels turn a dragon egg into a strawberry. At 32, rows of pointed edges, each one half a scale to the side |
+| Leaves of a herb | Pointed, in a fan, told apart by tone. Gaps between them fill with border and become black sticks |
+| Glove | A cuff narrower than the hand, or it looks like a stand. A color that is neither skin nor barrel |
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "The problems here are in construction, lighting, and texturing, not the colours" | [eishiya](https://pixeljoint.com/forum/printer_friendly_posts.asp?TID=26374), to somebody who asked for help with a first set of items | Do not repaint an icon that looks wrong. Thin the edge of the axe, put a shadow on the sides of the shield, turn the ring and make it small |
+| "the brows, cheekbones, and forehead highlighted to give the skull some noticeable form" | [imonk](https://itch.io/t/1835395/pixel-tutorial-skeleton-heads) | Decide the expression with the sockets, then light the bones that stick out |
+| "one must strike a balance between necessary information and implied details" | [Raymond Schlitter](https://www.slynyrd.com/blog/2023/11/26/pixelblog-47-tiny-pixels) | Draw the two or three scales, planks or strings that the light touches. The eye adds the others |
+
+## One drawing, many items
+
+<p align="center"><img src="../samples/items/named-parts.png" width="760" alt="Five items in six colors each: swords, shields, helmets, spell books and potions whose parts were named in the request" /></p>
+
+Name the part and its color, in English or in Spanish:
+
+```sh
+pixelai new "espada de oro con mango negro y gema roja" -o a/
+pixelai new "dark green shield with a wooden rim and a golden emblem" -o b/
+pixelai new "casco de hierro negro con penacho blanco" -o c/
+```
+
+- A color paints what it describes, the word after it in English and the word before it in Spanish. The rest keeps its own colors.
+- The usual names work: grip, hilt or handle (mango, empuñadura), guard, gem, rim or border (borde), emblem, plume, strap, sole, cuff, cork, string, pages, spots, roof... `pixelai items` lists the colors of every recipe.
+- "With gold" and "con rubíes" go to the trim and to the gems. In "red and gold sword" the second color goes to the trim. "Dark blue", "verde claro" and "red leather" work too.
+- A part can hold an element: "espada con gema de fuego" ([enchanted items](enchanted-items.md)).
+- What the drawing does not have is said in `warnings` and paints nothing. At 16 a sword has no gem: add it to the rows.
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| Start from a finished weapon: "swap around the colors, maybe add or remove some parts" | cheddar29, [Fire Emblem Universe](https://feuniverse.us/t/item-icons-how/20341) | One approved recipe gives a whole shelf. Change the blade, the guard and the grip, and not only the hue of everything |
+| A simple color swap serves for items of one family, as with power-ups | [Raymond Schlitter](https://www.slynyrd.com/blog/2019/12/21/pixelblog-24-items) | Use it for tiers and for elements. Two items with different uses need two silhouettes |
 
 ## A set of icons
 

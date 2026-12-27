@@ -1,6 +1,6 @@
 {
   "name": "pickaxe",
-  "aliases": ["pickaxe", "pico"],
+  "aliases": ["pickaxe", "pico", "pick_axe"],
   "color_key": "head",
   "material_key": "head",
   "charge": "head",

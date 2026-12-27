@@ -16,7 +16,7 @@ from pixelai.item_library import COLOR_WORDS, SPANISH_SUBSTANCES, SUBSTANCES
 
 ARTICLES = {"a", "an", "the", "un", "una", "unas", "unos", "el", "la", "los", "las"}
 JOINERS = {"de", "del", "of", "para", "for", "y", "and", "con", "with"}
-_LINKS = {"de", "del", "of", "para", "for"}  # what comes after them describes what came before
+LINKS = {"de", "del", "of", "para", "for"}  # what comes after them describes what came before
 _ASIDE = {"con", "with", "en", "in", "on", "sobre", "under", "bajo"}  # an accessory or a place, never the subject
 _AND = {"y", "and"}
 _ENGLISH = {"the", "an", "of", "with", "and", "for", "in", "on"}
@@ -25,10 +25,11 @@ _SPANISH = {*ARTICLES - {"a", "an", "the"}, "de", "del", "con", "y", "para", "en
 PRESENTING = set("""sprite sprites icon icons icono iconos item items objeto objetos object objects dibujo dibujos drawing imagen image picture pixel
 pixelart art arte color juego videojuego game videogame rpg draw make create generate need want dibuja dibujame crea haz hazme genera quiero necesito
 mi my me""".split())
-# They count or hold the thing: "slice of bread", "par de botas", "botella de poción".
-_MEASURES = set("""par pares pair pairs trozo trozos pedazo pedazos pieza piece rebanada slice porcion portion monton montones pile stack heap punado handful
-grupo group set conjunto coleccion collection tipo type clase kind version bottle botella vial phial tile tiles texture textura""".split())
-_QUALITIES = set("""gran grande grandes big large huge enorme gigante giant pequeno pequena pequenos pequenas small tiny mini little viejo vieja old antiguo
+# They hold or count the thing: "slice of bread", "par de botas", "botella de poción". The others ask for several, and a sprite holds one.
+ONE_OF = set("""par pares pair pairs trozo trozos pedazo pedazos pieza piece rebanada slice porcion portion tipo type clase kind version bottle botella vial phial tile
+tiles texture textura""".split())
+_MEASURES = ONE_OF | set("monton montones pile stack heap punado handful grupo group set conjunto coleccion collection".split())
+QUALITIES = set("""gran grande grandes big large huge enorme gigante giant pequeno pequena pequenos pequenas small tiny mini little viejo vieja old antiguo
 antigua ancient nuevo nueva new magico magica magic magical legendario legendaria legendary epico epica epic raro rara rare comun common roto rota
 broken""".split())
 # English says whose it is before what it is, so these end the name of a thing even when no recipe draws it: "wolf pelt", "apple pie", "spider web".
@@ -53,8 +54,8 @@ def words_of(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", plain.lower())
 
 
-def _form(word: str, known) -> str:
-    """The word as the recipes know it, or its singular: "espadas", "pociones"."""
+def known_form(word: str, known) -> str:
+    """The word as a table knows it, or its singular: "espadas", "pociones", "azules"."""
     return next((form for form in (word, word[:-1] if word.endswith("s") else word, word[:-2] if word.endswith("es") else word) if form in known), word)
 
 
@@ -78,12 +79,12 @@ def _main_group(words: list[str], known) -> list[str]:
         main.append(word)
     groups: list[list[str]] = [[]]
     for word in main:
-        if word in _LINKS:
+        if word in LINKS:
             groups.append([])
         elif word not in PRESENTING:
             groups[-1].append(word)
     full = [one for one in groups if one]
-    group = next((one for one in full if not set(one) <= _MEASURES | _QUALITIES), full[0] if full else main)
+    group = next((one for one in full if not set(one) <= _MEASURES | QUALITIES), full[0] if full else main)
     return [word for word in group if word not in _MEASURES] or group
 
 
@@ -102,13 +103,13 @@ def read_subject(text: str, known) -> Subject:
         group = group[-1:]
     for link in [word for word in group if word in _AND][:1]:  # "espada y escudo": one sprite holds one thing
         first = group[:group.index(link)]
-        group = first if any(_form(word, known) in known for word in first) else [word for word in group if word != link]
-    names = {word: _form(word, known) for word in group}
+        group = first if any(known_form(word, known) in known for word in first) else [word for word in group if word != link]
+    names = {word: known_form(word, known) for word in group}
     things = [word for word in group if names[word] in known and names[word] not in SUBSTANCES]
     if things:
         found = things[0] if len(things) > 1 and _spanish(words, names[things[0]], known) else things[-1]
     else:  # "stone golem" is a golem even if nobody can draw one; "mossy rock" and "piedra gris" are rocks
-        rest = [word for word in group if word not in {*COLOR_WORDS, *_QUALITIES} or word in SUBSTANCES]
+        rest = [word for word in group if word not in {*COLOR_WORDS, *QUALITIES} or word in SUBSTANCES]
         made = [word for word in rest if names[word] in known]
         alone = all(names[word] in SUBSTANCES for word in rest)
         found = next((word for word in reversed(made) if alone or word == (rest[0] if names[word] in SPANISH_SUBSTANCES else rest[-1])), None)

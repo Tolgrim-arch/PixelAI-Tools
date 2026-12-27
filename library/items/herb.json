@@ -1,6 +1,6 @@
 {
   "name": "herb",
-  "aliases": ["herb", "herbs", "hierba_medicinal", "hierba_curativa", "hierbas_medicinales", "medicinal_herb", "healing_herb", "planta_medicinal"],
+  "aliases": ["herb", "herbs", "hierba_medicinal", "hierba_curativa", "hierbas_medicinales", "medicinal_herb", "healing_herb", "planta_medicinal", "hierbas", "hierba_venenosa", "hierba_magica", "hierba_sanadora", "hierba_curandera", "hierba_de_vida"],
   "color_key": "leaf",
   "material_key": "leaf",
   "charge": "leaf",

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A request paints the part that it names: `"espada con empuñadura roja"`, `"silver crown with blue gems"`, `"escudo azul con borde dorado"`, `"red and gold sword"`, `"dark blue potion with a golden cork"`. The color used to fall on the whole item: a red grip gave a red blade. A part that the drawing does not have is reported and paints nothing.
+- Nine new items at 16 and 32px: crown, skull, egg, dragon egg, feather, medicinal herb, gloves, shovel and crossbow. Forty more names for the old ones, such as wizard hat, longsword, war hammer, treasure chest or "pata de pollo".
+- Plurals ("botas rojas", "guantes azules") and dark or light colors ("azul oscuro", "light green") are read, and 13 more color names (crimson, teal, navy, lilac, "granate", "marfil"...). `"Casa azul"`, `"blue helmet"` and `"golden staff"` color the walls, the steel and the shaft instead of a detail.
 - Items hold an element: `pixelai new "espada de fuego"`, `"poisoned dagger"`, `"escudo de hielo"` or `"blue fire axe"` put one of 14 elements on 36 items, at 16 and 32px, as a still or as a loop of 8 drawings (`"animada"`). Flames climb and let go, venom drips, lightning jumps, frost grows. `"Poción de maná"` and other powers color what a vessel holds. These words used to be ignored.
 - `pixelai fx sprite.png -e enchant:element=fire` does the same on finished sprites of any origin, or on a whole folder. It finds the part that holds the element, keeps wood, leather and gold, and adds the air that the flames need. `matter` names another part by its color.
 - `docs/enchanted-items.md` (`pixelai knowledge get enchanted-items`): what each element does, rules with sources, and repairs.

@@ -1,6 +1,6 @@
 {
   "name": "bag",
-  "aliases": ["bag", "bolsa", "saco", "pouch", "sack"],
+  "aliases": ["bag", "bolsa", "saco", "pouch", "sack", "money_bag", "coin_bag", "coin_pouch"],
   "color_key": "cloth",
   "material_key": "cloth",
   "charge": "cloth",
