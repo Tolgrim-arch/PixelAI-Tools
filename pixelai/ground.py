@@ -13,7 +13,7 @@ from typing import Callable
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, _hash2d, region, splat, squared
 from pixelai.tone_ramp import shift_family
-from pixelai.turf import paint_snow, paint_turf, shape_turf
+from pixelai.turf import drift, of, paint_snow, paint_turf, shape_turf, sow
 
 
 @dataclass
@@ -27,6 +27,7 @@ class Scene:
     phase: float = 0.0
     plain: bool = False
     seen: list[bool] | None = None  # pixels this ground will show; the rest need no work
+    turf_below: list[bool] | None = None  # pixels where the ground under this one is grass too
     cover: Callable[[float, float], float] | None = None
 
     @property
@@ -149,20 +150,47 @@ def paint_sand(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
     return out
 
 
+_CRUMBS = (("xx.", ".xx"), (".xx", "xxx"), ("xx", "xx"), ("xxx",), ("x.x", "xx."))
+
+
 def paint_dirt(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
+    """Trodden soil: paler where feet pass, darker in a few hollows, and both of them crumble at the border."""
     dom = scene.dom
-    dark = _patches(scene, 5.0, 17, 0.30, (1.8, 3.6))
-    out = [c["dark"] if v > 0 else c["base"] for v in dark]
+    out = [c["base"]] * (dom.w * dom.h)
+    if not dom.period:
+        worn, damp = drift(dom, 61), drift(dom, 67)
+        for salt, field, tone, start, margin in ((71, worn, "worn", 0.56, 7), (73, damp, "mid", 0.65, 3)):
+            for y in range(dom.h):
+                for x in range(dom.w):
+                    i = y * dom.w + x
+                    if scene.inside[i] > margin and field(x, y) > start:
+                        out[i] = c[tone]
+            sow(scene, out, 4.2, salt, lambda x, y, luck, field=field, start=start: (
+                of(_CRUMBS, luck, 6) if start + 0.012 > field(x, y) > start - 0.07 * luck(5) else None), {"x": c[tone]}, margin=margin - 1)
     for x, y, luck, inner in dom.sites(5.0, 19, 4):  # crumbs along the border, where feet and roots break the soil
         i = min(dom.h - 1, max(0, int(y))) * dom.w + min(dom.w - 1, max(0, int(x)))
         if (inner or not dom.period) and 1.5 < scene.inside[i] < 7 and luck(4) < 0.55:
-            _stamp(scene, out, x, y, (("dd.", ".dd"), (".dd.", "dddd"), ("dd",))[int(luck(6) * 3)], {"d": c["dark"]}, margin=1)
-    tones = {"d": c["dark"], "l": c["lit"], "s": c["stone"]}
-    _scatter(scene, out, 9, 31, 0.40, (("ll", "ll"), ("ll",), ("l.l",)), tones)
-    _scatter(scene, out, 12, 37, 0.45, (("dd", ".d"), ("ddd",), ("d.dd",)), tones)
-    if scene.rich:
-        _scatter(scene, out, 14, 43, 0.40, (("ss.", "sss", ".dd"), ("ss", "dd")), tones)
+            _stamp(scene, out, x, y, (("dd.", ".dd"), (".dd.", "dddd"), ("dd",))[int(luck(6) * 3)], {"d": c["mid"]}, margin=1)
+    tones = {"d": c["dark"], "l": c["lit"], "s": c["stone"], "m": c["mid"], "x": c["worn"]}
+    sow(scene, out, 6.2, 31, lambda x, y, luck: of(_GRIT, luck, 6) if luck(4) < (0.42 if dom.period else 0.22) else None, tones)
+    if not dom.period:
+        _scatter(scene, out, 15, 43, 0.42, _PEBBLES, tones)
+    elif scene.rich:
+        kind = dom.variant % 3
+        _heart(scene, out, 5.0, 45, (_PEBBLES, _CRUMBS, tuple(tuple(row.replace("x", "m") for row in rows) for rows in _CRUMBS))[kind],
+               (0.40, 0.9, 0.9)[kind], tones)
     return out
+
+
+_GRIT = (("mm",), ("m",), ("l",), ("ll",), ("m.", ".m"), ("mmm",))
+_PEBBLES = ((".ss", "sss", "dd."), ("ss", "dd"), ("s", "d"))  # lit above, with their shade below
+
+
+def _heart(scene: Scene, out, cell: float, salt: int, motifs, chance: float, tones) -> None:
+    """Marks in the middle of an alternative tile, clear of its sides."""
+    n = scene.dom.period
+    sow(scene, out, cell, salt, lambda x, y, luck: of(motifs, luck, 6) if luck(4) < chance and math.hypot(x - n / 2, (y - n / 2) / 0.8) < n * (0.22 + 0.16 * luck(8)) else None,
+        tones, inner_only=True, reach=3)
 
 
 # --- water -------------------------------------------------------------------------------------------------------------
@@ -221,8 +249,58 @@ def _drift_gap(dom: Domain, gap: float) -> float:
     return gap if not dom.period else dom.period / max(2, round(dom.period / gap))
 
 
+_RIPPLES = ((".nnnn.", "n....n"), (".nnn", "n..."), ("nnn.", "...n"), ("nnnn",), (".nn.", "n..n"))
+
+
 def paint_pond(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
-    """Quiet water: one tone, a thin broken net of light, a bright uneven rim."""
+    """Still water: one tone, deeper far from the shore, short ripples that come and go, and the shade of the bank."""
+    dom = scene.dom
+    size = min(1.0, dom.period / 32) if dom.period else 1.0
+    wave = math.sin(math.tau * scene.phase)
+    out = []
+    for y in range(dom.h):
+        for x in range(dom.w):
+            i = y * dom.w + x
+            shore = scene.outside[i]
+            tone = "base"
+            if not scene.hidden(i):
+                if not dom.period and shore > 8 + 12 * dom.noise(x, y, 19, 61) + 4 * dom.noise(x, y, 5, 62):
+                    tone = "dark"
+                if scene.under(scene.outside, x, y, -3) <= 0 < shore:
+                    tone = "dark"  # the bank shades the water under it
+                elif shore < (1.0 + 1.5 * dom.noise(x, y, 6, 73) + 0.4 * wave) * size + 0.3:
+                    tone = "lit"
+                elif 0 < shore - (3.6 + 1.3 * dom.noise(x, y, 9, 79) + 0.8 * wave) * size < 1.0 and dom.noise(x, y, 8, 83) > 0.52:
+                    tone = "net"  # a second line runs along the shore, broken in pieces
+            out.append(c[tone])
+
+    def ripple(x, y, luck):  # each one lives for a part of the loop, at its own time
+        age = (scene.phase + luck(8)) % 1
+        return of(_RIPPLES, luck, 6) if luck(4) < (0.42 if scene.rich else 0.26) and age < 0.72 else None
+    sow_water(scene, out, 9.5, 87, ripple, {"n": c["net"]})
+    if not dom.period:
+        sow_water(scene, out, 21.0, 89, lambda x, y, luck: (("nn",), ("nnn",))[luck(6) > 0.5] if luck(4) < 0.45 and (scene.phase + luck(8)) % 1 < 0.45 else None,
+                  {"n": c["lit"]})
+    return out
+
+
+def sow_water(scene: Scene, out: list[RGBA], gap: float, salt: int, pick, tones: dict[str, RGBA]) -> None:
+    """Marks on open water. Those that cross the side of a tile are cut there and go on in the next one."""
+    dom = scene.dom
+    for x, y, luck, _ in dom.sites(gap, salt, 4, 0.62, 0.8, stagger=True):
+        rows = pick(x, y, luck)
+        if not rows:
+            continue
+        left, top = round(x - len(rows[0]) / 2), round(y - len(rows) / 2)
+        spots = [((top + dy) * dom.w + left + dx, tones[mark]) for dy, row in enumerate(rows) for dx, mark in enumerate(row)
+                 if mark != "." and 0 <= left + dx < dom.w and 0 <= top + dy < dom.h]
+        if all(scene.outside[i] > 5 * min(1.0, (dom.period or 32) / 32) for i, _ in spots):
+            for i, tone in spots:
+                out[i] = tone
+
+
+def paint_plates(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
+    """Ice and lava: plates with a thin broken net of light between them and a bright uneven rim."""
     dom = scene.dom
     size = min(1.0, dom.period / 32) if dom.period else 1.0
     net = cellular(dom, _drift_gap(dom, 15), 61, squash=0.8, jitter=0.95, phase=scene.phase, soft=0.5, bend=0.55, seen=scene.seen)
@@ -325,7 +403,7 @@ def paint_cobble(scene: Scene, c: dict[str, RGBA], gap: float) -> list[RGBA]:
                 mark = luck(13) if inner or not dom.period else 0.4 + 0.45 * luck(13)  # stones that repeat stay plain
                 color = c["base"] if mark < 0.80 else c["warm"]
                 worn = math.hypot(x + 0.5 - px + 0.12 * gap, (y + 0.5 - py + 0.12 * gap) / 0.8) / gap
-                if gap > 7 and mark < 0.34 and worn < 0.20 + 0.10 * luck(14):
+                if gap > 7 and mark < 0.16 and worn < 0.20 + 0.10 * luck(14):  # few: a square is a floor, not the subject
                     color = c["lit"]
                 elif gap > 7 and mark > 0.86 and worn < 0.24:
                     color = c["moss"]
@@ -447,12 +525,12 @@ GROUNDS: dict[str, Ground] = {
     "water": Ground(0, {"base": "#3fa3d0", "lit": "#7fdfe4", "net": "#5fc3dc", "dark": "#3286bd"}, paint_pond,
                     words="water river lake pond agua rio lago estanque", animated=True),
     "swamp": Ground(0, {"base": "#56805f", "lit": "#93b56a", "net": "#6b9464", "dark": "#416a5a"}, paint_pond, words="swamp pantano cienaga", animated=True),
-    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_pond, words="lava magma", animated=True),
-    "ice": Ground(0, {"base": "#a9d8ec", "lit": "#e6f8fb", "net": "#c8eaf5", "dark": "#84bfe0"}, paint_pond, words="ice hielo"),
+    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_plates, words="lava magma", animated=True),
+    "ice": Ground(0, {"base": "#a9d8ec", "lit": "#e6f8fb", "net": "#c8eaf5", "dark": "#84bfe0"}, paint_plates, words="ice hielo"),
     "sand": Ground(2, {"base": "#edcf93", "lit": "#f3dba4", "glow": "#f9e9bf", "ripple": "#dfb980", "dark": "#dba873", "deep": "#b98560",
                         "shell": "#eda58f", "pearl": "#fdf3e0"}, paint_sand, DUNE,
                    words="sand beach desert arena playa desierto"),
-    "dirt": Ground(3, {"base": "#bd8a60", "lit": "#d8ad7c", "dark": "#9c6b52", "stone": "#cfc6b4"}, paint_dirt, CRUMBLED,
+    "dirt": Ground(3, {"base": "#bd8a60", "lit": "#d8ad7c", "dark": "#9c6b52", "stone": "#cfc6b4", "mid": "#ae7b59", "worn": "#c7966b"}, paint_dirt, CRUMBLED,
                    words="dirt path soil earth tierra camino sendero barro"),
     "autumn": Ground(6, {"base": "#cc8140", "lit": "#dc9a4c", "mid": "#b86c3c", "dark": "#965139", "deep": "#6b3c43", "flower": "#c74a3a", "heart": "#f0c86a"},
                      paint_turf, words="autumn otono", shape=shape_turf),

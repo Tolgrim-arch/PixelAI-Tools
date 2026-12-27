@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
 from pixelai.item_library import COLOR_WORDS
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.mood import split_mood
+from pixelai.scene_library import GOLD, PLACES as LIBRARY, place_spec
 from pixelai.scenery import KINDS as PROP_KINDS
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
@@ -23,43 +26,34 @@ FIGHT_FLOOR = 0.36  # share of a battle picture that is ground: two rows of figh
 BACKS = set("fondo backdrop background battleback".split())
 _BACK_WORDS = {"flow": "flujo flow marmol fuego fire sueno dream", "swirl": "remolino espiral swirl spiral vortice vortex magia magic",
                "rays": "rayos rays sunburst jefe boss duelo duel"}
-_PROP_WORDS = {"pine": "pino pinos pine pines abeto abetos fir conifera", "fence": "valla cerca fence vallado", "pot": "maceta macetas flowerpot",
-               "rock": "roca rocas rock rocks boulder penasco", "fern": "helecho fern agave planta plant", "flowers": "flores flowers flor flower",
-               "stump": "tocon stump", "bridge": "puente bridge muelle dock pier embarcadero"}
+_PROP_WORDS = {
+    "tree": "arbol arboles tree trees roble robles oak oaks", "pine": "pino pinos pine pines abeto abetos fir firs conifera coniferas",
+    "palm": "palmera palmeras palm palms cocotero cocoteros", "willow": "sauce sauces willow willows", "bare": "arbolseco",
+    "bush": "arbusto arbustos bush bushes matorral matorrales shrub shrubs", "fern": "helecho helechos fern ferns agave planta plant",
+    "flowers": "flores flowers flor flower", "reeds": "juncos juncal totora totoras reeds cattail cattails", "lily": "nenufar nenufares lilypad lilypads",
+    "mushrooms": "hongos setas mushrooms toadstools", "rock": "roca rocas rock rocks boulder boulders penasco", "stump": "tocon tocones stump stumps",
+    "pot": "maceta macetas flowerpot flowerpots", "fence": "valla vallas cerca fence fences vallado", "bridge": "puente bridge muelle dock pier embarcadero",
+    "sign": "cartel letrero sign signpost", "lamp": "farola farolas streetlamp streetlamps lamppost", "tent": "carpa carpas tent tents",
+    "boat": "bote botes barca barcas boat boats rowboat"}
 PROPS = {word: kind for kind, words in _PROP_WORDS.items() for word in words.split()}
+# An icon owns these words, so a request must say that it wants the prop: "casa para mapa".
+_SHARED_WORDS = {"house": "casa casas house houses cabana cabin cottage", "well": "pozo well", "barrel": "barril barriles barrel barrels",
+                 "crate": "caja cajas crate crates", "log": "tronco troncos log logs", "lamp": "farol faroles lamp", "campfire": "fogata hoguera campfire bonfire"}
+SHARED_PROPS = {word: kind for kind, words in _SHARED_WORDS.items() for word in words.split()}
+MAP_TALK = set("mapa map prop props topdown cenital overworld".split())
+# Two words that name one thing. The first ones lose their usual meaning.
+_PHRASES = tuple((re.compile(rf"\b{pattern}\b"), word) for pattern, word in (
+    ("tiendas? (?:de )?campana", "carpa"), ("palm trees?", "palm"), ("(?:pine|fir) trees?", "pine"), ("willow trees?", "willow"), ("oak trees?", "tree"),
+    ("(?:dead|bare|leafless) trees?", "arbolseco"), ("arbol(?:es)? (?:secos?|muertos?|pelados?)", "arbolseco"), ("(?:street|post) lamps?", "streetlamp"),
+    ("farol(?:es)? (?:de )?calle", "farola"), ("lily pads?", "lilypad"), ("(?:row|rowing|fishing) boats?", "boat"), ("top down", "topdown")))
 MOVING = {"animado", "animada", "animated"}
-_FILLER = SETS | FLOORS | SCENES | BACKS | SIDE | FIGHT | set("rpg juego videojuego game animado animated vista view capas layers".split())
+_FILLER = SETS | FLOORS | SCENES | BACKS | SIDE | FIGHT | MAP_TALK | set("rpg juego videojuego game animado animated vista view capas layers".split())
 
-# Two cells of 16 pixels is the narrowest path or river that keeps its shape. Letters: see terrain in pixelai guide.
-# Layout: trees frame the view and overlap in groups, one place catches the eye, the middle stays open to walk.
-_SCENES = {
-    "beach": (["ggggggggggggggg", "ggggggggggggggg", "gsssggggggsssgg", "sssssssssssssss", "sssssssssssssss", "sssssssssssssss",
-               "~~ssssssssss~~~", "~~~~sssss~~~~~~", "~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~"],
-              [("tree", -6, -8), ("tree", 18, -14), ("tree", 192, -10), ("tree", 214, 2), ("bush", 50, 8), ("bush", 172, 10), ("flowers", 118, 10),
-               ("fern", 74, 30), ("fern", 150, 34), ("rock", 6, 76), ("rock", 222, 74), ("fern", 206, 64), ("bridge", 164, 82, 32, 64)]),
-    "meadow": (["ggggggggggggwww", "gggggggggggwwww", "ggggggggggwwwww", "ddddddggggwwwww", "dddddddgggwwwgg", "gggggdddggggggg", "gggggdddddggggg",
-                "ggggggddddggggg", "gggggggddgggggg", "gggggggddgggggg"],
-               [("pine", -4, -2), ("pine", 18, -10), ("pine", 40, 2), ("tree", 104, -8), ("tree", 128, 2), ("bush", 84, 24), ("flowers", 112, 52),
-                ("rock", 148, 66), ("fern", 166, 70), ("fence", 0, 84), ("fence", 16, 84), ("fence", 32, 84), ("fence", 48, 84), ("stump", 18, 112), ("flowers", 40, 124),
-                ("flowers", 172, 96), ("tree", 184, 84), ("tree", 208, 98), ("bush", 168, 126), ("rock", 62, 136)]),
-    "forest": (["fffffffffffffff", "fffffffffffffff", "ffffffgggggffff", "ffffggggggggfff", "dddddgggggggggg", "ddddddddggggggg", "ffggddddddddddd",
-                "fffgggggddddddd", "ffffggggggfffff", "fffffffffffffff"],
-               [("pine", -8, -6), ("pine", 12, -12), ("pine", 32, -4), ("pine", 56, -12), ("tree", 80, -10), ("pine", 134, -12), ("tree", 158, -8), ("pine", 184, -10),
-                ("pine", 206, -2), ("pine", 0, 22), ("bush", 66, 26), ("stump", 118, 46), ("fern", 100, 40), ("flowers", 146, 50), ("rock", 186, 42), ("tree", 214, 34),
-                ("fern", 34, 108), ("pine", -4, 108), ("pine", 18, 124), ("bush", 58, 120), ("rock", 90, 122), ("tree", 150, 124), ("pine", 178, 118), ("pine", 204, 126)]),
-    "village": (["ggggggggggggggg", "ggggggggggggggg", "gggggcccccggggg", "ggggcccccccgggg", "ddddcccccccdddd", "ddddcccccccdddd", "ggggcccccccgggg",
-                 "gggggcccccggggg", "ggggggdddgggggg", "ggggggdddgggggg"],
-                [("tree", 2, -6), ("tree", 26, 4), ("tree", 184, -2), ("tree", 208, 6), ("pot", 68, 20), ("pot", 156, 20), ("bush", 100, 4), ("bush", 120, 6),
-                 ("flowers", 48, 44), ("flowers", 184, 42), ("fence", 0, 98), ("fence", 16, 98), ("fence", 32, 98), ("fence", 48, 98), ("fence", 176, 98), ("fence", 192, 98),
-                 ("fence", 208, 98), ("fence", 224, 98), ("pot", 66, 104), ("pot", 158, 104), ("tree", 8, 112), ("stump", 52, 128), ("bush", 164, 134), ("tree", 200, 116)]),
-}
-_THEMES = {"beach": "playa beach costa coast mar sea isla", "forest": "bosque forest woodland otono autumn nieve snow nevado pantano swamp invierno winter",
-           "village": "pueblo village plaza aldea town square", "meadow": "pradera meadow campo rio river lago lake field"}
+THEMES = {word: name for name, place in LIBRARY.items() for word in place.words.split()}
 # A place named alone is a scene: "bosque nevado". A river or a sea alone is a ground.
-PLACES = set("playa beach costa coast bosque forest woodland pantano swamp pueblo village plaza aldea town pradera meadow".split())
+PLACES = {word for place in LIBRARY.values() for word in place.alone.split()}
 WINTER = set("nieve snow nevado nevada nevados nevadas snowy invierno winter wintry".split())
 FALL = set("otono otonal otonales autumn autumnal fall".split())
-THEMES = {word: name for name, words in _THEMES.items() for word in words.split()}
 BIOME_WORDS = {word: name for name, biome in BIOMES.items() for word in biome.words.split()}
 
 
@@ -67,37 +61,67 @@ _JOIN = set("de del of y and con with the a an el la los las un una en in para f
 _GROUND_TALK = _FILLER | set(GROUND_WORDS) | _JOIN | {"madera", "wood", "wooden", "seamless"}
 
 
-def _themed(rows, words):
-    """Swap grounds for a season: the drawing of the map stays the same."""
-    swap, tint = {}, None
-    if WINTER & words:
-        swap, tint = {"f": "n", "g": "n"}, None
-    elif FALL & words:
-        swap, tint = {"f": "a", "g": "a"}, "#d98a3a"
-    elif {"pantano", "swamp"} & words:
-        swap, tint = {"d": "m", "g": "f"}, None
-    return ["".join(swap.get(mark, mark) for mark in row) for row in rows], tint
+def season_in(words) -> str | None:
+    said = set(words)
+    return "winter" if WINTER & said else "autumn" if FALL & said else None
+
+
+def place_in(words) -> str | None:
+    """The place of the scene library that a request names. A season without a place is a wood."""
+    found = [word for word in words if word in THEMES]
+    if found:
+        return THEMES[min(found, key=lambda word: word not in PLACES)]
+    return "forest" if season_in(words) else None
 
 
 # English puts the noun last: "stone golem" is not a stone. Spanish puts it first: "piedra gris" is.
 _ENGLISH = set("""sea ocean water river lake pond swamp lava magma ice sand beach desert arena dirt path soil earth autumn grass meadow lawn
 forest woodland snow cobble cobblestone stone rock pebble pebbles gravel slab slabs tiles flagstone brick bricks planks wood boards tile floor
-ground road scene map landscape level atlas terrain pine fir fence flowerpot boulder fern plant flowers flower stump rocks""".split())
+ground road scene map landscape level atlas terrain pine fir fence flowerpot boulder fern plant flowers flower stump rocks tree oak palm willow
+bush shrub reeds cattail lilypad sign signpost streetlamp lamppost tent boat rowboat toadstools house cabin cottage well barrel crate log lamp
+campfire bonfire""".split())
+
+
+def merged(words: list[str]) -> list[str]:
+    """Join the names of two words: "tienda de campaña" is a tent, and "palm tree" is not any tree."""
+    text = " ".join(words)
+    for pattern, word in _PHRASES:
+        text = pattern.sub(word, text)
+    return text.split()
+
+
+def props_in(words: list[str]) -> dict[str, str]:
+    """The words that mean a map prop in this request."""
+    return {**PROPS, **SHARED_PROPS} if MAP_TALK & set(words) else PROPS
+
+
+_NOT_A_NAME = {"un", "una", "el", "la", "a", "an", "the"} | MOVING | MAP_TALK - SCENES
 
 
 def heads(words: list[str]) -> tuple[str, ...]:
     """Words that can name the subject: the first one ("valla de madera") and the last one ("wooden fence")."""
     main = []
     for word in words:
-        if word in ("con", "with"):
+        if word in ("con", "with", "para", "for"):
             break
-        if word not in {"un", "una", "el", "la", "a", "an", "the"} | MOVING:
-            main.append(word)
+        if word in _NOT_A_NAME or not main and word in ("de", "del", "of"):
+            continue
+        main.append(word)
     if not main:
         return ()
     if {"de", "del", "of"} & set(main):
         return (main[0],)
     return (main[-1],) if main[0] in _ENGLISH else (main[0], main[-1])
+
+
+def is_map_prop(words: list[str], size: int | None) -> bool:
+    """Whether the prop that ``route_of`` found comes before an icon or a plant of the same name.
+
+    Only a loose rock is an icon first, and a tree of 16 pixels, because a map tree needs 32.
+    """
+    words = merged(words)
+    kind = next((PROPS[word] for word in heads(words) if word in PROPS), None)
+    return bool(MAP_TALK & set(words)) or kind not in (None, "rock") and not (kind == "tree" and size == 16)
 
 
 def grounds_in(words: list[str]) -> list[str]:
@@ -125,7 +149,7 @@ def landscape_in(words: list[str]) -> tuple[dict, list[str]]:
     """The fields of the landscape op that a request names, and the words it cannot draw."""
     words, hour = split_mood(words)
     said = set(words)
-    season = "winter" if WINTER & said else "autumn" if FALL & said else None
+    season = season_in(words)
     biome = next((BIOME_WORDS[word] for word in words if word in BIOME_WORDS), "mountains" if season == "winter" else None)
     found = {"biome": biome, "hour": hour if hour in AIRS else None, "season": season, "floor": FIGHT_FLOOR if FIGHT & said else None}
     known = _FILLER | set(BIOME_WORDS) | WINTER | FALL | MOVING | _JOIN
@@ -143,7 +167,7 @@ def _is_landscape(words: list[str], names: set[str], hour: str | None) -> bool:
 
 def route_of(words: list[str]) -> str | None:
     """tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
-    words, hour = split_mood(words)
+    words, hour = split_mood(merged(words))
     names = set(heads(words))
     stop = next((k for k, word in enumerate(words) if word in ("con", "with")), len(words))
     if _is_landscape(words[:stop], names, hour):
@@ -152,11 +176,11 @@ def route_of(words: list[str]) -> str | None:
         return "backdrop"
     if names & SETS and grounds_in(words):
         return "tileset"
-    if names & SCENES and set(words) & set(THEMES):
+    if names & SCENES and place_in(words) and not names & set(props_in(words)):
         return "scene"
     if names & PLACES and not set(words[:stop]) & FLOORS and set(words[:stop]) <= _GROUND_TALK | set(THEMES) | set(PROPS) | WINTER | FALL | MOVING:
         return "scene"
-    if names & set(PROPS):
+    if names & set(props_in(words)):
         return "prop"
     if (names & FLOORS or names & set(GROUND_WORDS)) and grounds_in(words) and set(words) <= _GROUND_TALK | set(COLOR_WORDS):
         return "floor"
@@ -165,7 +189,7 @@ def route_of(words: list[str]) -> str | None:
 
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
-    words, hour = split_mood(words)
+    words, hour = split_mood(merged(words))
     words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
     known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"}
@@ -178,32 +202,28 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
         op = {"op": "backdrop", "kind": kind, "color": COLOR_WORDS.get(color, BACKDROPS[kind]), "contrast": 0.6, "seed": 0, "animate": moving}
         spec, known = {"width": 240, "height": 136, **base, "ops": [op]}, known | set(kinds)
     elif route == "scene":
-        rows, props = _SCENES[THEMES[min((word for word in words if word in THEMES), key=lambda word: word not in PLACES)]]
-        rows, tint = _themed(rows, set(words))
-        winter = any("n" in row for row in rows)
-        ops = [{"op": "terrain", "kind": "map", "tile_size": 16, "rows": rows, "seed": 1, "animate": moving}]
-        for seed, (kind, x, y, *box) in enumerate(sorted(props, key=lambda prop: (prop[0] != "bridge", prop[2] + PROP_KINDS[prop[0]][0][1]))):
-            if winter:  # no green crowns in a winter map: conifers and bare ground
-                kind = {"tree": "pine", "fern": "rock", "flowers": "rock"}.get(kind, kind)
-            prop = {"op": "scenery", "kind": kind, "x": x, "y": y, "seed": seed, **dict(zip("wh", box))}
-            if kind == "fence":
-                prop["links"] = 10
-            if winter and kind != "bridge":
-                prop["snow"] = True
-            if tint and kind in ("tree", "bush"):
-                prop["color"] = tint
-            ops.append(prop)
-        spec, known = {"width": 16 * len(rows[0]), "height": 16 * len(rows), **base, "ops": ops}, known | set(THEMES) | WINTER | FALL
+        spec = {**base, **place_spec(place_in(words), season_in(words), moving)}
+        drawn = {op["kind"] for op in spec["ops"][1:]}
+        known |= set(THEMES) | WINTER | FALL | {word for word, kind in (*PROPS.items(), *SHARED_PROPS.items()) if kind in drawn}
     elif route == "prop":
-        word = next(name for name in heads(words) if name in PROPS)
-        wide, tall = PROP_KINDS[PROPS[word]][0]
-        op = {"op": "scenery", "kind": PROPS[word], "light": light, "seed": 0}
+        names = props_in(words)
+        kind = next(names[name] for name in (*heads(words), *words) if name in names)
+        wide, tall = PROP_KINDS[kind].size
+        op = {"op": "scenery", "kind": kind, "light": light, "seed": 0}
         if color:
-            op["accent" if PROPS[word] in ("pot", "flowers") else "color"] = COLOR_WORDS[color]
+            op["accent" if kind in ("pot", "flowers", "lily", "boat") else "color"] = COLOR_WORDS[color]
+        elif FALL & set(words) and kind in ("tree", "bush"):
+            op["color"] = GOLD[0]
+        if WINTER & set(words):
+            op["snow"] = True
+        if moving and kind == "campfire":
+            op["animate"] = True
         ops = [op]
-        if PROPS[word] == "fence":  # a short run says fence; one post alone does not
+        if kind == "fence":  # a short run says fence; one post alone does not
             ops = [{**op, "x": 16 * k, "links": links} for k, links in enumerate((2, 10, 8))]
-        spec, known = {"width": wide if len(ops) == 1 else 16 * len(ops), "height": tall, **base, "ops": ops}, known | set(PROPS)
+        spec = {"width": wide if len(ops) == 1 else 16 * len(ops), "height": tall, **base, "ops": ops}
+        shown = {kind, "flowers"} if kind == "pot" else {kind}
+        known |= {name for name in names if names[name] in shown} | WINTER | (FALL if kind in ("tree", "bush") else set())
     else:
         found = grounds_in(words)
         op = {"op": "terrain", "kind": "tile", "ground": found[0], "tile_size": size, "variant": int(found[0] != "planks"), "seed": 0, "animate": moving}
