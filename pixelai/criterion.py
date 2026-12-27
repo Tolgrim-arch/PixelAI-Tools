@@ -22,6 +22,7 @@ APART = 0.12  # OKLab lightness between two materials before shading
 TWINS = 0.85  # overlap from which two thumbnails are the same idea
 LOOKALIKE = 0.88  # overlap from which a thumbnail could be another known object
 SOLIDS = ("box", "cylinder", "ball", "cone", "wedge", "ring", "slab", "sheet")
+GRAY, ONE_HUE = 0.05, 60  # chroma under which a color has no hue, and degrees within which two hues are one family
 SPOT = 0.10  # an accent smaller than this may share a value with something else
 _VAGUE = set("nice good great beautiful cool detailed realistic professional quality pretty perfect amazing awesome epic high clean standard normal typical "
              "bonito bueno buena genial detallado realista profesional calidad perfecto increible limpio normal tipico".split())
@@ -183,6 +184,11 @@ def check_plan(plan: dict) -> dict:
             if abs(light - value) < APART and min(share, part) >= SPOT:
                 stop("materials", f"{name} and {other} have the same value ({light:.2f} and {value:.2f}). In gray they are one blob: "
                      f"move one until they are {APART} apart.")
+    hues = [to_oklch(parse_color(one["color"]))[1:] for one in plan.get("materials") or [] if len(materials) == len(plan["materials"])]
+    vivid = [hue for chroma, hue in hues if chroma > GRAY]
+    if len(materials) >= 2 and all(abs((a - b + 180) % 360 - 180) < ONE_HUE for a in vivid for b in vivid):
+        doubts.append({"field": "materials", "problem": "Everything is one hue family. Consider a small accent (under 0.1) from the other side of the "
+                       "wheel near the focal point, such as a teal grip on brown wood. Leave it out if the subject is one material."})
     return {"ready": not stops, "stops": stops, "doubts": doubts}
 
 

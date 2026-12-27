@@ -46,7 +46,8 @@ is a minimum, not an approval.
 
 - Objects with corners are a `prism` in 3/4 view: light top, mid front, dark side, bright edge. A flat front view looks like clip art.
 - No large area without a drawing on it. Smooth empty gradients read as plastic.
-- Two or three materials with different values, and one accent near the focal point.
+- Two or three materials with different values, and one accent near the focal point, in a hue opposite to the rest (a teal grip on brown wood).
+- Few colors, shared: `"color_limit": 16` is in every new item. Reuse a color name for two parts before you add another brown.
 - Every part has a `material` ([materials](docs/materials.md)): it decides what shines, what glows and what has grain.
 - Shapes of three sizes. Never an even pattern, never detail everywhere.
 - `--outline ink` for icons; `neutral`, `warm` or `cool` for scenery. No dark lines inside the sprite, except the tinted ink that faces and figures draw themselves.
@@ -85,6 +86,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Measure a pack the user approves as the goal | `pixelai calibrate pack.zip --sheet` (measures only; never copy it) |
 | Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
+| Give a finished pack one palette, before packing it | `pixelai palette share */sprite.png -o pack/ --colors 64` |
 | Pack for sale | `pixelai showcase DIR -o showcase.png --scale 4` |
 | Find a command and its flags | `pixelai commands --json`, then `pixelai commands NAME --json` |
 

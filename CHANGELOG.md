@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `color_limit` in a spec keeps the finished sprite (all frames) under a number of colors by making materials share tones. New items use 16, like the console sprites of the artists studied; they had up to 44.
+- `pixelai palette share *.png -o out/ --colors 64` gives a finished pack one palette, saved as `.hex` and `.gpl`.
+- Eleven one-color items (axe, pickaxe, bow, boots, key, lute, drumstick, loaf, rock, coal, plank) get one small accent in an opposite hue. `plan` warns when every material has the same hue.
+- `docs/criterion.md` adds eleven artists: iLKke, Jinn, Syosa, Gas13, Adarias, a3um, Vierbit, Yacht Club Games, Yuuta Toyoi, Susan Kare and Cyangmou.
 - 21 items redrawn at 32x32 (barrel, can, honey, lantern, orb, basket, crate, amulet, armor, shield, gem, heart, book, bag, bear, magma, cheese, loaf, house, tower, well): turned to 3/4 or given a gesture and one surprise. All 65 pass `critique` at 32px.
 - New shapes for `shaded_parts`: `drum` (cans, jars, barrels, towers in 3/4) and `ring` (hoops and labels that follow a drum).
 - The criterion now comes from artists explaining their own work (Shibuya, Nieborg, Derek Yu, Medeiros, Arne and others), with sources in `docs/criterion.md`, and describes the style the user wants. Limits taken from volunteer packs are gone.
