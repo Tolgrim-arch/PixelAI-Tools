@@ -1,10 +1,12 @@
-"""Turn "tileset de playa", "camino de piedra" or "fondo de combate" into a terrain, prop, scene or backdrop spec."""
+"""Turn "tileset de playa", "camino de piedra" or "fondo de montañas" into a terrain, prop, scene, landscape or backdrop spec."""
 
 from __future__ import annotations
 
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
 from pixelai.item_library import COLOR_WORDS
+from pixelai.landscape_biomes import BIOMES
+from pixelai.landscape_sky import AIRS
 from pixelai.mood import split_mood
 from pixelai.scenery import KINDS as PROP_KINDS
 
@@ -14,16 +16,19 @@ PARTNER = {"sea": "sand", "water": "grass", "swamp": "forest", "lava": "dirt", "
            "grass": "dirt", "forest": "dirt", "autumn": "dirt", "dirt": "grass"}
 SETS = set("tileset tilesets autotile atlas transicion transition terreno terrain".split())
 FLOORS = set("suelo piso floor ground tile tiles baldosa textura texture camino sendero path road".split())
-SCENES = set("escena scene escenario mapa map paisaje landscape nivel level".split())
+SCENES = set("escena scene escenario mapa map nivel level".split())
+SIDE = set("paisaje landscape panorama panoramica parallax horizonte horizon lateral plataformas platformer".split())
+FIGHT = set("combate batalla battle pelea fight lucha duelo duel".split())
+FIGHT_FLOOR = 0.36  # share of a battle picture that is ground: two rows of fighters fit
 BACKS = set("fondo backdrop background battleback".split())
 _BACK_WORDS = {"flow": "flujo flow marmol fuego fire sueno dream", "swirl": "remolino espiral swirl spiral vortice vortex magia magic",
-               "rays": "rayos rays sunburst jefe boss duelo duel", "ridges": "montana montanas mountains hills colinas exterior outdoors bosque forest"}
+               "rays": "rayos rays sunburst jefe boss duelo duel"}
 _PROP_WORDS = {"pine": "pino pinos pine pines abeto abetos fir conifera", "fence": "valla cerca fence vallado", "pot": "maceta macetas flowerpot",
                "rock": "roca rocas rock rocks boulder penasco", "fern": "helecho fern agave planta plant", "flowers": "flores flowers flor flower",
                "stump": "tocon stump", "bridge": "puente bridge muelle dock pier embarcadero"}
 PROPS = {word: kind for kind, words in _PROP_WORDS.items() for word in words.split()}
 MOVING = {"animado", "animada", "animated"}
-_FILLER = SETS | FLOORS | SCENES | BACKS | set("combate battle rpg juego game animado animated pelea fight".split())
+_FILLER = SETS | FLOORS | SCENES | BACKS | SIDE | FIGHT | set("rpg juego videojuego game animado animated vista view capas layers".split())
 
 # Two cells of 16 pixels is the narrowest path or river that keeps its shape. Letters: see terrain in pixelai guide.
 # Layout: trees frame the view and overlap in groups, one place catches the eye, the middle stays open to walk.
@@ -52,12 +57,14 @@ _THEMES = {"beach": "playa beach costa coast mar sea isla", "forest": "bosque fo
            "village": "pueblo village plaza aldea town square", "meadow": "pradera meadow campo rio river lago lake field"}
 # A place named alone is a scene: "bosque nevado". A river or a sea alone is a ground.
 PLACES = set("playa beach costa coast bosque forest woodland pantano swamp pueblo village plaza aldea town pradera meadow".split())
-WINTER = set("nieve snow nevado nevada snowy invierno winter".split())
-FALL = set("otono otonal autumn autumnal".split())
+WINTER = set("nieve snow nevado nevada nevados nevadas snowy invierno winter wintry".split())
+FALL = set("otono otonal otonales autumn autumnal fall".split())
 THEMES = {word: name for name, words in _THEMES.items() for word in words.split()}
+BIOME_WORDS = {word: name for name, biome in BIOMES.items() for word in biome.words.split()}
 
 
-_GROUND_TALK = _FILLER | set(GROUND_WORDS) | set("de del of y and con with the a el la un una madera wood wooden seamless animated".split())
+_JOIN = set("de del of y and con with the a an el la los las un una en in para for al".split())
+_GROUND_TALK = _FILLER | set(GROUND_WORDS) | _JOIN | {"madera", "wood", "wooden", "seamless"}
 
 
 def _themed(rows, words):
@@ -114,18 +121,40 @@ def pair_in(words: list[str]) -> tuple[str, str] | None:
     return (found[0], found[1]) if len(found) > 1 else (found[0], PARTNER.get(found[0], "grass"))
 
 
+def landscape_in(words: list[str]) -> tuple[dict, list[str]]:
+    """The fields of the landscape op that a request names, and the words it cannot draw."""
+    words, hour = split_mood(words)
+    said = set(words)
+    season = "winter" if WINTER & said else "autumn" if FALL & said else None
+    biome = next((BIOME_WORDS[word] for word in words if word in BIOME_WORDS), "mountains" if season == "winter" else None)
+    found = {"biome": biome, "hour": hour if hour in AIRS else None, "season": season, "floor": FIGHT_FLOOR if FIGHT & said else None}
+    known = _FILLER | set(BIOME_WORDS) | WINTER | FALL | MOVING | _JOIN
+    return {key: value for key, value in found.items() if value is not None}, [word for word in words if word not in known]
+
+
+def _is_landscape(words: list[str], names: set[str], hour: str | None) -> bool:
+    """A background or a side view of a place outdoors. Places that also have a map from above need one of those words."""
+    said, fields = set(words), landscape_in(words)[0]
+    if said & (SIDE | BACKS):
+        return "biome" in fields
+    alone = [word for word in names if word in BIOME_WORDS and not BIOMES[BIOME_WORDS[word]].shared]
+    return bool(alone) and said <= _GROUND_TALK | set(BIOME_WORDS) | WINTER | FALL | MOVING and (hour is not None or not grounds_in(words))
+
+
 def route_of(words: list[str]) -> str | None:
-    """tileset, floor, scene, backdrop, prop or None when the request is about something else."""
-    words = split_mood(words)[0]
+    """tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
+    words, hour = split_mood(words)
     names = set(heads(words))
     stop = next((k for k, word in enumerate(words) if word in ("con", "with")), len(words))
+    if _is_landscape(words[:stop], names, hour):
+        return "landscape"
     if set(words[:stop]) & BACKS:
         return "backdrop"
     if names & SETS and grounds_in(words):
         return "tileset"
     if names & SCENES and set(words) & set(THEMES):
         return "scene"
-    if names & PLACES and not set(words) & FLOORS and set(words) <= _GROUND_TALK | set(THEMES) | set(PROPS) | WINTER | FALL | MOVING:
+    if names & PLACES and not set(words[:stop]) & FLOORS and set(words[:stop]) <= _GROUND_TALK | set(THEMES) | set(PROPS) | WINTER | FALL | MOVING:
         return "scene"
     if names & set(PROPS):
         return "prop"

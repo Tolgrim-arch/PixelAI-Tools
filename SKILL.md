@@ -72,6 +72,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Effects: explosions, fire, magic, hits, status loops: `pixelai new "explosión de hielo" -o x/` | [effects](skills/pixelai-vfx-animations/SKILL.md) (`pixelai knowledge get effects`) |
 | Other animation | [articulated rig](skills/pixelai-articulated-rig/SKILL.md), [keyframes and layers](skills/pixelai-vfx-animations/SKILL.md) |
 | Fake 3D and rotations | [sprite stacks](skills/pixelai-sprite-stack/SKILL.md), [3D shapes](skills/pixelai-sdf-3d/SKILL.md) |
+| A place seen from the side, parallax, battle ground, title screen: `pixelai landscape "montañas al atardecer" -o x/` | [landscapes](docs/landscapes.md) |
 | Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
 | A mood or a console look | [palettes](skills/pixelai-vibe-palettes/SKILL.md) |
 | Export, Godot, itch.io, final review | [export](skills/pixelai-export-qa/SKILL.md) |

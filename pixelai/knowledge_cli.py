@@ -58,6 +58,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Tilesets, whole maps, props and battle backgrounds from one sentence, and why professional ground looks right.",
         "body": _shared_doc("terrain.md"),
     },
+    "landscapes": {
+        "title": "Side-View Landscapes and Parallax",
+        "category": "craft",
+        "tags": ["landscape", "parallax", "background", "platformer", "battle", "mountains", "forest", "sky", "clouds", "haze", "layers", "godot"],
+        "summary": "Places in planes with air between them, their speeds, how to use them in an engine, how to judge them and how to add one.",
+        "body": _shared_doc("landscapes.md"),
+    },
     "interfaces": {
         "title": "Interfaces: How Professional Game UI Is Built",
         "category": "craft",

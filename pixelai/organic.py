@@ -38,6 +38,16 @@ def _hash2d(a: int, b: int, seed: int = 0) -> float:
     return h / 4294967296.0
 
 
+def leafy_mass(brush, cx, cy, rx, ry, color, code, leaf=2.0, only=None) -> None:
+    """An ellipse whose border is a row of leaves of uneven size. ``brush`` has ``disc`` and ``luck``."""
+    brush.disc(cx, cy, rx, ry, color, only)
+    count = max(5, round(math.pi * (rx + ry) / (1.75 * leaf)))
+    for k in range(count):
+        turn = math.tau * (k + 0.55 * brush.luck(code + k, 3)) / count
+        r = leaf * (0.65 + 0.6 * brush.luck(code + k, 4))
+        brush.disc(cx + (rx - 0.2 * leaf) * math.cos(turn), cy + (ry - 0.2 * leaf) * math.sin(turn), r, r * 0.9, color, only)
+
+
 def value_noise(x: float, y: float, seed: int = 0) -> float:
     """Deterministic smooth 2D value noise in [0, 1]."""
     ix = math.floor(x)

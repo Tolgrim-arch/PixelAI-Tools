@@ -11,7 +11,8 @@
 | A finished scene | `pixelai new "bosque nevado" -o snow/` (playa, pradera, bosque, pantano, pueblo; nevado, otoño, animado) |
 | One seamless ground | `pixelai new "camino de piedra" -o path/` |
 | One prop | `pixelai new "valla de madera" -o fence/` (árbol en escena, pino, tocón, roca, maceta, helecho, puente) |
-| A battle background | `pixelai new "fondo de combate remolino azul" -o bg/` |
+| A battle background in one color | `pixelai new "fondo de combate remolino azul" -o bg/` |
+| A place seen from the side, in planes for parallax | `pixelai landscape "montañas al atardecer" -o sierra/` ([landscapes](landscapes.md)) |
 
 English works too. Grounds: grass, forest, autumn, snow, sand, dirt, cobble, pebbles, slabs, brick, planks, water, sea, swamp, lava, ice.
 
@@ -78,7 +79,7 @@ Measured on professional terrain sheets, after recovering their native pixel gri
 | `pixelai/ground.py` | The grounds: tones, painter and border of each. Add one entry to `GROUNDS` and it works everywhere |
 | `pixelai/ground_tiles.py` | One tile, or a whole map in one piece |
 | `pixelai/scenery_art.py`, `pixelai/scenery.py` | Props: their pixels as letters, and how they are colored, shaded and snowed on |
-| `pixelai/backdrop.py` | Battle backgrounds |
+| `pixelai/backdrop.py` | Battle backgrounds in one color. Real places are in [landscapes](landscapes.md) |
 | `pixelai/world_request.py` | Which words lead to which generator, and the scene layouts |
 | `pixelai/tileset_cli.py` | Sheets, preview, Tiled and Godot files |
 
