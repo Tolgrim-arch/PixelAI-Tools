@@ -11,7 +11,7 @@ from pixelai.ground_tiles import ALTERNATES, LEGEND, SIZES, order, paint_map, pa
 
 KINDS = ("tile", "atlas", "map")
 FRAMES = 8  # one loop of water or of a moving backdrop
-LOOPS = {"terrain": FRAMES, "backdrop": FRAMES, "landscape": 24}  # a camera needs more steps than water
+LOOPS = {"terrain": FRAMES, "scenery": FRAMES, "backdrop": FRAMES, "landscape": 24}  # a camera needs more steps than water
 MAX_MAP = 640
 
 
@@ -83,6 +83,12 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
 
 def place(canvas: Canvas, x: int, y: int, pixels, w: int) -> None:
     """Paint finished rows of pixels. None leaves what is behind."""
+    if (x, y, w, len(pixels)) == (0, 0, canvas.width, len(canvas.pixels)) and canvas.is_plain() and None not in pixels:
+        canvas.pixels[:] = pixels  # a whole picture at once: a scene of eight frames would spend a second here
+        canvas.no_outline.update(range(len(pixels)))
+        canvas.shadow_pixels.clear()
+        canvas.shaded.clear()
+        return
     before = canvas.mark_no_outline
     canvas.mark_no_outline = True  # ground meets ground: an outline would draw the grid
     for i, color in enumerate(pixels):

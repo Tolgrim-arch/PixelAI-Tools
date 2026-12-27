@@ -113,7 +113,7 @@ def test_form_shade_leaves_no_flat_rim_around_a_crown():
 @pytest.mark.parametrize("words,kind,extra", [
     ("hierba", "tile", {}), ("tile de hierba", "tile", {}), ("grass tile", "tile", {}), ("hojas", "tile", {"leaf": "leaves"}),
     ("isla de hierba", "island", {}), ("grass edge", "edge", {}), ("mata de hierba", "tuft", {}),
-    ("arbusto rojo", "bush", {"color": "#d13b3b"}), ("bush", "bush", {}),
+    ("seto rojo", "bush", {"color": "#d13b3b"}), ("hedge", "bush", {}),
 ])
 @pytest.mark.parametrize("size", (16, 32))
 def test_one_phrase_gives_the_plant(words, kind, extra, size, tmp_path):
@@ -129,11 +129,15 @@ def test_one_phrase_gives_the_plant(words, kind, extra, size, tmp_path):
     assert ("tiled" in result["check"]) == (kind in SEAMLESS)
 
 
-def test_a_tree_is_an_editable_recipe_and_unknown_words_are_reported(tmp_path):
-    result = new_sprite("árbol naranja gigante", tmp_path / "tree", 32)
-    op = json.loads((tmp_path / "tree/spec.json").read_text(encoding="utf-8"))["ops"][0]
-    assert op["op"] == "shaded_parts" and op["colors"]["leaf"] == "#e8843a"
-    assert "gigante" in result["warnings"][0]
+def test_a_small_tree_is_an_icon_and_a_large_one_belongs_to_the_map(tmp_path):
+    def made(size, folder):
+        result = new_sprite("árbol naranja gigante", tmp_path / folder, size)
+        return result, json.loads((tmp_path / folder / "spec.json").read_text(encoding="utf-8"))["ops"][0]
+    result, op = made(16, "icon")
+    assert op["op"] == "shaded_parts" and op["colors"]["leaf"] == "#e8843a" and "gigante" in result["warnings"][0]
+    for size, folder in ((None, "map"), (32, "same")):
+        result, op = made(size, folder)
+        assert (op["op"], op["kind"], op["color"]) == ("scenery", "tree", "#e8843a") and "gigante" in result["warnings"][0]
 
 
 @pytest.mark.parametrize("op,message", [

@@ -24,12 +24,12 @@ SUBJECT_OPS = {"shaded_parts", "cel_parts", "item_rig", "animal_rig", "char_rig"
 # name: (words in file names, least and greatest height, where a standing adult is 1)
 WORLD = {
     "person": ("person hero heroe player jugador character personaje knight caballero mage mago witch bruja farmer npc", 1.0, 1.0),
-    "tree": ("tree arbol oak roble birch abedul palm palmera", 1.8, 5), "pine": ("pine pino fir abeto conifer", 1.8, 6),
+    "tree": ("tree arbol oak roble birch abedul palm palmera willow sauce", 1.8, 5), "pine": ("pine pino fir abeto conifer", 1.8, 6),
     "bush": ("bush arbusto shrub", 0.4, 1.0), "rock": ("rock roca stone piedra boulder", 0.2, 1.0),
     "pot": ("pot maceta flowerpot", 0.3, 0.8), "fern": ("fern helecho", 0.3, 0.7), "flowers": ("flowers flores flower flor", 0.15, 0.5),
     "stump": ("stump tocon", 0.2, 0.6), "log": ("log tronco", 0.2, 0.6), "fence": ("fence valla cerca cerco", 0.5, 0.9),
     "barrel": ("barrel barril", 0.5, 0.9), "crate": ("crate caja", 0.4, 0.9), "chest": ("chest cofre", 0.4, 0.8),
-    "well": ("well pozo", 1.0, 1.8), "house": ("house casa cottage cabin", 2.0, 6), "tower": ("tower torre", 3.0, 9),
+    "well": ("well pozo", 1.0, 1.8), "tent": ("tent carpa", 1.0, 2.0), "house": ("house casa cottage cabin", 2.0, 6), "tower": ("tower torre", 3.0, 9),
 }
 _NAMES = {word: name for name, (words, _, _) in WORLD.items() for word in words.split()}
 SLACK = 1.6  # games exaggerate small props so they read; beyond this they look wrong

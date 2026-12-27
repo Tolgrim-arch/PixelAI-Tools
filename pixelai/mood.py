@@ -69,6 +69,7 @@ WARMTH = (0.0, 0.26, 0.60, 1.0)  # how far each level goes from the hour to the 
 # Colors that give light: flames, windows and lanterns are drawn with these and stay as they are at any hour.
 GLOW = ("#fff3c4", "#ffd36b", "#ff9a3d")
 LOOKALIKE = 0.02  # OKLab distance under which two tones of one picture are the same tone
+OPPOSED = 0.35  # share of a color that a light of the opposite hue takes away
 FLAT = 0.78  # a round pool of light seen from above at an angle
 
 
@@ -141,8 +142,10 @@ def _graded(color: RGBA, mood: Mood) -> RGBA:
     # A red roof under a blue moon loses more light than a blue one: half of that difference stays.
     light = dark + (bright - dark) * max(0.0, 0.55 * level + 0.45 * seen) ** mood.gamma
     (lit_a, lit_b), (low_a, low_b) = _direction(mood.key), _direction(mood.shade)
-    a = a * mood.color + mood.pull * (lit_a * near + low_a * (1 - near))
-    b = b * mood.color + mood.pull * (lit_b * near + low_b * (1 - near))
+    way_a, way_b = lit_a * near + low_a * (1 - near), lit_b * near + low_b * (1 - near)
+    against = min(0.0, a * way_a + b * way_b) * OPPOSED * mood.force  # sand cannot stay yellow under a blue moon: it would end in gray
+    a = a * mood.color + (mood.pull - against) * way_a
+    b = b * mood.color + (mood.pull - against) * way_b
     chroma = math.hypot(a, b)
     if chroma > mood.cap:
         held = (mood.cap + 0.3 * (chroma - mood.cap)) / chroma
