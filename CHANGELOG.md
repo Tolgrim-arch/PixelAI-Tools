@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `pixelai release`: packs approved sprites for itch.io. `preview` draws a numbered sheet, `approve` freezes what the user accepted with their words, and `build` writes a ZIP (sheets, Aseprite-style JSON, Godot 4, palette, readme, license), a 630x500 cover, screenshots and the page text. It refuses anything not approved or edited later, and strips the recipe that renders embed in their PNG. Guide: `docs/release.md`.
+- The interface font leaves a gap under the tilde of ñ; it used to close the letter.
 - Maps seen from above are drawn again. `pixelai new "pueblo de noche"`, `"bosque en otoño"`, `"campamento"`, `"oasis"`, `"pantano nevado"`: six places composed by hand at 320x192, each with one focal point, framed by groups of trees, in 64 colors.
 - New map props: palm, willow, bare tree, log, barrel, crate, sign, mushrooms, reeds, lily, campfire, lamp, well, tent, boat, and a house built from cells with walls of plaster, logs or stone. `"casa para mapa"` or `"palm tree"` ask for one; `"árbol"` and `"arbusto"` give the map prop instead of a flat icon.
 - `"shadow": "cast"` on a prop lays its shadow on the ground, to the side that belongs to the hour of `mood`. It has the color of that ground and never darkens it twice. Windows, lamps and campfires light up after sunset, and `"animate": true` moves the fire.

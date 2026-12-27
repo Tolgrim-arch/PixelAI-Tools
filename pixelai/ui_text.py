@@ -49,6 +49,8 @@ def _glyph(char: str) -> tuple[set[tuple[int, int]], int]:
         span = max(x for x, _ in shape) + 1
         shift = max(0, (width - span + 1) // 2)
         top = (2 if base in _LOWER else 0) - 2
+        if mark == "\u0303" and base in _LOWER:
+            top -= 1  # a tilde lies flat: without a gap it closes the letter
         pixels |= {(x + shift, y + top) for x, y in shape}
         width = max(width, shift + span)
     return pixels, width
