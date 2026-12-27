@@ -7,7 +7,6 @@ import io
 import json
 from pathlib import Path
 import re
-import unicodedata
 
 from PIL import Image
 
@@ -16,12 +15,13 @@ from pixelai.critique import critique
 from pixelai import effect_library
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
+from pixelai.subject import ARTICLES, JOINERS, PRESENTING, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 # word (lowercase, no accents) -> preset operation
@@ -32,34 +32,7 @@ PRESETS = {
     }.items() for word in words.split()},
 }
 
-_ARTICLES = {"a", "an", "the", "un", "una", "unas", "unos", "el", "la", "los", "las"}
-_JOINERS = {"de", "del", "of", "para", "for", "y", "and", "color", "sprite", "icon", "icono", "item", "con", "with"}
-
-
-def _words(text):
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.findall(r"[a-z0-9]+", plain.lower())
-
-
-def match_subject(description, known):
-    """Return the known word only when it names the subject, not an accessory of it."""
-    words = _words(description)
-    head = []
-    for word in words:
-        if word in ("con", "with"):
-            break
-        if word not in _ARTICLES:
-            head.append(word)
-    if not head:
-        return None
-    # "espada de oro" leads with the noun; "gold sword" ends with it.
-    leads = any(word in ("de", "del", "of") for word in head)
-    ends = (head[0], head[-1]) if leads else (head[-1], head[0])
-    if head[0] in SUBSTANCES and not leads and any(word not in SUBSTANCES and word not in COLOR_WORDS for word in head[1:]):
-        ends = (head[-1],)  # "stone golem" is a golem, not a stone
-    elif leads and head[-1] in SUBSTANCES:
-        ends = (head[0],)  # and so is "golem de piedra"
-    return next((word for word in ends if word in known), None)
+ANIMALS = {word: op["species"] for word, op in PRESETS.items()}
 
 
 def _preset_spec(word, size, palette):
@@ -230,13 +203,12 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     return result
 
 
-def _character(description):
+def _character(words, subject):
     """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
-    words = _words(description)
     if PORTRAIT_WORDS & set(words):
         return "face", None
     known = figures_by_word()
-    head = match_subject(description, known)
+    head = subject if subject in known else None
     if head is None and FIGURE_WORDS & set(words):  # "enemigo lobo oscuro", "slime enemy"
         head = next((word for word in words if word in known), None)
     if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
@@ -334,36 +306,39 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
             if size:
                 result.setdefault("warnings", []).append("--size does not apply to an interface: set w and h per part in the kit file.")
             return result
-    world = None if original else route_of(_words(description))
+    said = words_of(description)
+    world = None if original else route_of(said)
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, size, mood=split_mood(_words(description))[1])
+        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1])
         return {**result, "command": "new", "route": "tileset"}
     if world == "landscape":
         from pixelai.landscape_cli import make_landscape, picture_size
 
-        fields, ignored = landscape_in(_words(picture_size(request)[0]))
+        fields, ignored = landscape_in(words_of(picture_size(request)[0]))
         result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1])
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
-    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(_words(description), size)
-    effect = None if original or on_map else effect_library.read(_words(description))
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size)
+    effect = None if original or on_map else effect_library.read(said)
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    character = None if original else _character(description)
-    word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
-    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
+    things = {**ANIMALS, **items, **{plant: plant for plant in GREENERY_WORDS}}
+    subject = read_subject(description, {**figures_by_word(), **things})
+    character = None if original else _character(said, subject.name)
+    word = subject.name if subject.name in things and not original else None
+    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(said):
         character = None  # "mushroom" alone is the item
     if on_map:
         character = word = None
     elif character or word:
         world = None
-    creature = not (original or character or word or world) and bool((FIGURE_WORDS | SPECIES) & set(_words(description)))
+    creature = not (original or character or word or world) and bool((FIGURE_WORDS | SPECIES) & set(subject.group))  # a dragon egg is not one
     # Animals have a least size and portraits a single one; everything else starts at the small one.
     allowed = FACE_SIZES if character and character[0] == "face" else SPRITE_SIZES
     asked, size = size, size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
@@ -372,26 +347,23 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
+    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING]
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word, creature = word, None, size in SPRITE_SIZES
     if character:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         route = "portrait" if character[0] == "face" else "figure"
         spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
     elif word in items:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
     elif word in GREENERY_WORDS:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
         route = "greenery"
     elif word:
         spec, route = _preset_spec(word, size, palette), "preset"
-        ignored = [w for w in _words(description) if w not in _ARTICLES | _JOINERS and w != word]
+        ignored = words
     elif world:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = world_spec(world, words, size, palette=palette, light=light)
         route = world
         native = max(spec["ops"][0].get("w", 0), spec["height"])
@@ -477,6 +449,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
                               "pixelai items --materials shows them), or texture on walls, roofs, wicker, scales, fur and leaves: a bare "
                               "color looks like plastic. "
                               f"Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+    ignored = [one for one in ignored if one not in subject.said]
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result

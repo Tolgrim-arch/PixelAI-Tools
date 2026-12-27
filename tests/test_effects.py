@@ -10,7 +10,8 @@ from pixelai.cli import main
 from pixelai.effect_library import Request, effect_spec, format_effect, ramps_from, ramps_of, read, recipes, themes
 from pixelai.effect_review import critique
 from pixelai.runner import run_frames
-from pixelai.sprite_cli import _words, new_sprite
+from pixelai.sprite_cli import new_sprite
+from pixelai.subject import words_of
 from pixelai.tone_ramp import to_oklch
 
 FLASH = {"mark": "star", "born": 0, "life": 1, "r": 12, "heat": 5}
@@ -73,7 +74,7 @@ def test_recipes_and_elements_agree():
     ("efecto de escudo mágico", "barrier", "arcane"), ("sword effect", "slash", None), ("viento", "gust", None), ("fuegos artificiales", "firework", None),
 ))
 def test_a_sentence_names_an_effect(text, name, look):
-    found = read(_words(text))
+    found = read(words_of(text))
     assert (found.name, found.theme or found.color, found.exact) == (name, look, True)
 
 
@@ -83,7 +84,7 @@ def test_a_sentence_names_an_effect(text, name, look):
     "bosque con fuego", "espada con efecto de fuego", "hielo", "estrella", "bomba",
 ))
 def test_things_made_of_an_element_are_not_effects(text):
-    assert read(_words(text)) is None
+    assert read(words_of(text)) is None
 
 
 def test_an_unknown_effect_starts_from_a_burst_and_says_so(tmp_path):

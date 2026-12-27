@@ -234,12 +234,12 @@ def register(sub) -> None:
     parser.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run(args: argparse.Namespace) -> int:
-        from pixelai.sprite_cli import _words
+        from pixelai.subject import words_of
 
-        pair = pair_in(_words(args.description))
+        pair = pair_in(words_of(args.description))
         if pair is None:
             raise ValueError(f"No ground named in {args.description!r}. Known grounds: {', '.join(GROUNDS)}")
-        mood = mood_name(args.mood) if args.mood else split_mood(_words(args.description))[1]
+        mood = mood_name(args.mood) if args.mood else split_mood(words_of(args.description))[1]
         print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color), mood=mood)))
         return 0
 

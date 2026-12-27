@@ -11,7 +11,7 @@ from PIL import Image
 
 from pixelai.color import parse_color, rgba_to_hex
 from pixelai.item_library import COLOR_WORDS, item_spec, recipes
-from pixelai.sprite_cli import _words as words_of
+from pixelai.subject import words_of
 from pixelai.ui_look import FRAMES, PATTERNS, STYLES, ramp
 from pixelai.ui_parts import BUTTON_STATES, PATTERN_TILE, SLOT_STATES, paint_part
 from pixelai.ui_text import text_pixels

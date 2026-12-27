@@ -7,7 +7,8 @@ import pytest
 from pixelai.cli import build_parser, main
 from pixelai.color import parse_color
 from pixelai.item_library import names_by_word
-from pixelai.sprite_cli import PRESETS, match_subject
+from pixelai.sprite_cli import ANIMALS
+from pixelai.subject import match_subject
 
 # Ten requests used to measure friction; the second value is the expected route.
 REQUESTS = [
@@ -45,7 +46,7 @@ def test_fixed_size_generators_only_match_their_native_size(tmp_path, capsys):
 
 
 def test_preset_words_match_the_subject_not_an_accessory():
-    known = {**PRESETS, **names_by_word()}
+    known = {**ANIMALS, **names_by_word()}
     assert match_subject("a red potion", known) == "potion"
     assert match_subject("caballero con espada", known) is None
     assert match_subject("ruby ring", known) == "ring"
