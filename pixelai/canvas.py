@@ -4,6 +4,7 @@ from collections import deque
 import math
 import random
 from pixelai.color import RGBA, TRANSPARENT, bayer2_threshold, bayer_threshold, brighten, darken, dither_band_index
+from pixelai.tone_ramp import in_shade
 from pixelai.lineart import bezier_samples, line_points, stable_path, stroke_points, thin_corners
 
 
@@ -28,6 +29,8 @@ class Canvas:
         self.clipped_pixels: int = 0
         self.warnings: list[str] = []
         self.attachments: list[dict] = []
+        self.hour: str | None = None  # the mood of the spec: it decides where shadows fall and which windows are lit
+        self.shaded: set[int] = set()  # painted ground that already lies in a cast shadow
         # pixel index -> (painted color, color the adaptive border should darken)
         self.outline_sources: dict[int, tuple[RGBA, RGBA]] = {}
 
@@ -45,6 +48,8 @@ class Canvas:
         out.last_chimney = self.last_chimney
         out.clipped_pixels = self.clipped_pixels
         out.warnings = self.warnings.copy()
+        out.hour = self.hour
+        out.shaded = self.shaded.copy()
         from copy import deepcopy
         out.attachments = deepcopy(self.attachments)
         out.outline_sources = dict(self.outline_sources)
@@ -75,6 +80,10 @@ class Canvas:
             return TRANSPARENT
         return self.pixels[y * self.width + x]
 
+    def is_plain(self) -> bool:
+        """Whether a pixel is written as it comes: no depth, no clipping and no shadow being painted."""
+        return self.current_z is None and not self.clip_to_opaque and not self.mark_shadow
+
     def _can_write(self, idx, alpha, z):
         if self.clip_to_opaque and (not self.pixels[idx][3] or idx in self.no_outline):
             return False
@@ -94,6 +103,7 @@ class Canvas:
                 self.pixels[idx] = (*(round(u + (c - u) * color[3] / 255) for u, c in zip(under[:3], color)), 255)
                 return
             self.pixels[idx] = color
+            self.shaded.discard(idx)
             if color[3] == 0:
                 self.no_outline.discard(idx)
                 self.shadow_pixels.discard(idx)
@@ -108,6 +118,22 @@ class Canvas:
                     self.shadow_pixels.discard(idx)
         elif color[3] > 0 and not self.clip_to_opaque:
             self.clipped_pixels += 1
+
+    def cast_shadow(self, x: int, y: int, loose: RGBA) -> None:
+        """Darken one pixel of painted ground, and only once: two shadows on one spot are still one shadow.
+
+        Where nothing is painted yet, the shadow is the translucent color ``loose``.
+        """
+        if not self.in_bounds(x, y):
+            return
+        idx = y * self.width + x
+        if self.pixels[idx][3] < 255:
+            before, self.mark_shadow = self.mark_shadow, True
+            self.set_pixel(x, y, loose)
+            self.mark_shadow = before
+        elif idx not in self.shaded:
+            self.pixels[idx] = in_shade(self.pixels[idx])
+            self.shaded.add(idx)
 
     def draw_line(
         self, x0: int, y0: int, x1: int, y1: int, color: RGBA, width: int = 1

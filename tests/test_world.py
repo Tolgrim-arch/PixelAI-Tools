@@ -68,7 +68,7 @@ def test_scenery_has_one_small_size_and_catches_snow(kind):
     size = PROPS[kind][0]
     plain, snowy = (render({"op": "scenery", "kind": kind, **extra}, *size) for extra in ({}, {"snow": True}))
     assert plain.getbbox() and plain.tobytes() != snowy.tobytes()
-    if kind != "bridge":
+    if kind not in ("bridge", "house"):  # those two are built from cells
         assert max(size) <= 32
         with pytest.raises(ValueError, match="leave out w and h"):
             render({"op": "scenery", "kind": kind, "w": 64, "h": 64}, 64, 64)

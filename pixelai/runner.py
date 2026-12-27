@@ -17,6 +17,7 @@ from pixelai.greenery import draw_greenery
 from pixelai.backdrop import draw_backdrop
 from pixelai.scenery import draw_scenery
 from pixelai.landscape import draw_landscape
+from pixelai.mood import apply_mood, read_mood
 from pixelai.world_ops import draw_terrain, loop_frames
 from pixelai.shaded_parts import draw_shaded_parts
 from pixelai.ui_parts import draw_ui_part
@@ -397,7 +398,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
         elif kind == "terrain":
             draw_terrain(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)), total_frames)
         elif kind == "scenery":
-            draw_scenery(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
+            draw_scenery(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)), total_frames)
         elif kind == "backdrop":
             draw_backdrop(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)), total_frames)
         elif kind == "landscape":
@@ -1345,8 +1346,6 @@ def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
 def _finish_colors(frames, spec, palette):
     """The hour comes first and the limit last, so the limit counts the colors that are really seen."""
     if spec.get("mood") is not None:
-        from pixelai.mood import apply_mood
-
         apply_mood(frames, spec["mood"], palette)
     if spec.get("color_limit") is not None:
         from pixelai.color_economy import limit_frames
@@ -1361,6 +1360,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     height = int(spec["height"])
     palette = resolve_palette(spec.get("palette"), spec.get("palette_ext"))
     bg = parse_color(spec["background"], palette) if "background" in spec else TRANSPARENT
+    hour = read_mood(spec["mood"])["hour"] if spec.get("mood") is not None else None
 
     defs: dict[str, Canvas] = {}
     for name, dspec in spec.get("defs", {}).items():
@@ -1411,6 +1411,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
 
     if not raw_frames:
         canvas = Canvas(width, height, fill=bg)
+        canvas.hour = hour
         _execute_ops(canvas, _merge_frame_ops_into_base([], base_ops), palette, defs, frame_idx=0, total_frames=1,
                      stroke_review=stroke_review if stroke_review is not None and stroke_review.selects(0) else None)
         attach_runtime(canvas, spec, 0, 1)
@@ -1435,6 +1436,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     names: list[str] = []
     for idx, fspec in enumerate(raw_frames):
         canvas = Canvas(width, height, fill=bg)
+        canvas.hour = hour
         effective_ops = (
             _merge_frame_ops_into_base(base_ops, fspec.get("ops", []))
             if fspec.get("inherit_base", True)

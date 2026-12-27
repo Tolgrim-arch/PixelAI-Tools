@@ -1292,6 +1292,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_effects(sub)
     from pixelai.judge import register as register_judge
     register_judge(sub)
+    from pixelai.release_cli import register as register_release
+    register_release(sub)
     from pixelai.calibrate import register as register_calibrate
     register_calibrate(sub)
     register_tileset(sub)

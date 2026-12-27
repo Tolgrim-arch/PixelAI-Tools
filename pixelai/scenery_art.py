@@ -1,7 +1,8 @@
 """Small map props placed pixel by pixel. Letters are tones of a few shared ramps, so every prop belongs to the same world.
 
 Wood: K darkest, D dark, B base, L lit, C cut wood, R ring of the cut. Stone: 1 darkest to 5 lightest. Leaves: v deep, s shade,
-m middle, g base, y sun. Clay: q dark, c base, h lit. Petals: p shade, f base, w light. A dot is transparent.
+m middle, g base, y sun. Clay: q dark, c base, h lit. Petals: p shade, f base, w light. Cloth: t shade, u base, n light.
+Iron: i dark, j lit. Fire: X white, Y yellow, Z orange; those three give light and stay as they are at night. A dot is transparent.
 """
 
 from __future__ import annotations
@@ -169,3 +170,231 @@ BUSHES = ((
 
 # One cell of fence: a post in the middle and rails that reach the sides where another fence follows.
 POST = ("CLL", "LBD", "LBD", "LBD", "LBD", "LBD", "LBD", "LBD", "LBD", "BDK", "BDK", "DKK")
+
+BARREL = (
+    "...LCCCL...",
+    ".LCRRRRRCL.",
+    ".CRBRRBRRC.",
+    ".LCRRRRRCD.",
+    "LBLCCCCCDDK",
+    "jjjjiiiiiii",
+    "LCBLBBDBDDK",
+    "LCBLBBDBDDK",
+    "LCBLBBDBDDK",
+    "jjjjiiiiiii",
+    ".CBLBBDBDK.",
+    ".LBLBBDBDK.",
+    "..jjiiiii..",
+)
+
+CRATE = (
+    "LCCCCCCCCCCL",
+    "CLRLLLRLLLLC",
+    "CRLLLRLLLLRC",
+    "LCCCCCCCCCCL",
+    "LBBBBBBBBBBD",
+    "BLDDDDDDDLKD",
+    "BKLBBBBBLBKD",
+    "BDKLBBBLBBKD",
+    "BDBKLBLBBBKD",
+    "BDBBLKLBBBKD",
+    "BDBLBBKLBBKD",
+    "BLLKKKKKLLKD",
+    "DDDDDDDDDDDK",
+)
+
+SIGN = (
+    ".CCCCCCCCCC.",
+    "LLLLLLLLLLLB",
+    "LKKLKKKLKKLB",
+    "LLLLLLLLLLLB",
+    "LLKKKKLKKLLB",
+    ".BDDDDDDDDD.",
+    "....LBDK....",
+    ".....BDK....",
+    ".....LDK....",
+    ".....BDK....",
+    "....yBDKg...",
+    "...gsBDKsm..",
+)
+
+MUSHROOMS = ((
+    "...nnnu......",
+    "..nwnnuut....",
+    ".nnnuwuut....",
+    ".uuwuuutt.nu.",
+    "..ttttttt.nwu",
+    "...5443..nuut",
+    "...5442...54.",
+    ".y.5442.y.54.",
+    ".gs4432sgs43s",
+), (
+    ".......nnu...",
+    "......nwnuut.",
+    ".nnu..nnuwut.",
+    "nwnut.uuuuut.",
+    "uuuut..ttttt.",
+    ".54....5442..",
+    ".54.y..5442.y",
+    "s43gs.g4432gs",
+))
+
+REEDS = ((
+    "....D......D..",
+    "....B..D...B..",
+    ".D..B..B...B..",
+    ".B..B..B...D..",
+    ".B..D..B...g.y",
+    ".B..g..D.y.gyg",
+    ".Dy.g..g.yggg.",
+    "yggyg.yg.ggsg.",
+    ".ggyg.ygsgg.g.",
+    ".gsgg.ggsgsyg.",
+    "..gsggsggssgs.",
+    "..ssgssgssgs..",
+    "...svsssvsv...",
+), (
+    "..D.....D.....",
+    "..B..D..B.....",
+    "..B..B..B..D..",
+    "..B..B..D..B..",
+    "..D..B..g..B..",
+    "y.g..D..g..B..",
+    "ygg.yg.yg..Dy.",
+    ".gg.yg.ygy.gg.",
+    ".sgygg.ggygsg.",
+    ".gsggsgsggsgg.",
+    "..gsgssgsgsg..",
+    "..ssgsgssgss..",
+    "...vsssvsv....",
+))
+
+LILY = ((
+    "....ggggg.......",
+    "..ygggggggg.....",
+    ".yggggggg...w...",
+    ".gggggg.gg.wfw..",
+    ".ggggggggmwpfpw.",
+    "..mgggggmmspwps.",
+    "...mmmmmmyggss..",
+    "........yggggg..",
+    ".........gg.gm..",
+    "..........mmm...",
+), (
+    "......gggg......",
+    "....ygggggg.....",
+    "....ggg..ggm....",
+    "....ggggggmm....",
+    ".ygg.mmmmm......",
+    "ygg.gg..yggg....",
+    "gggggm.ygggggg..",
+    ".mmmm..ggg.gggm.",
+    "........mggggm..",
+    "..........mm....",
+))
+
+LOG = (
+    ".......y....yy................",
+    ".LLLCLLgyLLgggyLCLLLLLL.CCC...",
+    "LBBBBLBBgBBBgBBBBBBLBBBCRRCC..",
+    "BBDBBBBBBBDBBBBBDDBBBBCRCCRCC.",
+    "BDDDBBDDBBBBBDDBBBBBBBCRCRCRC.",
+    "DBBBBDBBBBDBBBBBBDDBBBCRCCRCC.",
+    "KDDDDDBBDDDDDBBDDDDDDDBCRRCC..",
+    ".KKDDDDKDDDDKDDDDDKDDD.BCCB...",
+    "..KKKKgsKKKKKKKKgsKKKKKKBB....",
+)
+
+FIRE_PIT = (
+    "...54.....54...",
+    ".543.LD.BD.432.",
+    ".32.LBDBDBK.21.",
+    "54.LBDKKKBDK.54",
+    "432BDKKKKKDBK32",
+    ".21.KKKKKKKK21.",
+    ".543.54.543.4..",
+    "..21432.4324321",
+    "....21..21..21.",
+)
+
+LAMP = (
+    "....ii....",
+    "...iiii...",
+    "..jiiiii..",
+    "..iYXYZi..",
+    "..iXXXYi..",
+    "..iXXXYi..",
+    "..iYXYZi..",
+    "..jiiiii..",
+    "...jii....",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "...jiii...",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "....ji....",
+    "...jiii...",
+    "...jjii...",
+    "..333222..",
+    ".34333221.",
+)
+
+# A tree that lost its leaves, for swamps, graveyards and winter.
+BARE = ((
+    "..........................",
+    "....L..........L..........",
+    ".L...L....L....B..L.......",
+    "..B..B....B...BL..B...L...",
+    "...B.BL...B...B..BL..B....",
+    "L..BD.B..LB..BB..B..BL....",
+    ".BB.BDBL..BD.B..BD.BB...L.",
+    "...B.BDB..BDBB.BBDBB..LB..",
+    "....BBBBD..BBDBBDBD..BB...",
+    "L.....BBBD.BBDBDBD.BBD....",
+    ".BB....BBBDBBDDBDBBBD.....",
+    "...BB...BBBDBBDBBBBD......",
+    ".....BB..BBBBBBBBBD.......",
+    ".......BBLBBBBBBBD........",
+    ".........LLBBBBDK.........",
+    "...........LBBDK..........",
+    "...........LBBDK..........",
+    "...........LBDDK..........",
+    "...........BBBDK..........",
+    "...........LBBDK..........",
+    "...........LBDDK..........",
+    "..........LLBBDK..........",
+    "..........LBBDDKK.........",
+    "........LLBBBBDDKK........",
+    ".......LBB.BBD.BDDK.......",
+), (
+    "......L...................",
+    "......B.......L...........",
+    "..L...BL....L.B......L....",
+    "...B..B.....B.B..L..B.....",
+    "...B.BB..L..BB...B..B...L.",
+    "....BB...B..BD...BL.B..B..",
+    ".L..BBD..B.BB..L.BBBBBB...",
+    "..BB.BD..BBBD..B.BBD......",
+    "....BBBD..BBD.BBBBD.......",
+    "......BBD.BBDBBBD.........",
+    ".......BBDBBBBBD....L.....",
+    "........BBBBBBD....B......",
+    "...L.....BBBBD..BBB.......",
+    "....BB...LBBBDBBBD........",
+    "......BBBLBBBBBD..........",
+    "........BBBBBDK...........",
+    "..........LBBDK...........",
+    "..........LBBDK...........",
+    "..........LBDDK...........",
+    "..........LBBDK...........",
+    "..........BBBDK...........",
+    ".........LLBBDK...........",
+    ".........LBBBDKK..........",
+    ".......LLBBBBDDKK.........",
+    "......LBB.BBD.BDDK........",
+))

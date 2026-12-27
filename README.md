@@ -61,17 +61,27 @@ Describe shapes and flat colors; the engine places shadows, lights and the outli
 
 Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scales, fur, leaves or grass. Blocks follow the curve of the form and take its light one by one, and part of the surface stays plain so it reads at 32x32. The subjects above are recipes: `pixelai new "house" -o house/ --size 32`.
 
+## Maps and landscapes
+
+<p align="center"><img src="samples/terrain/sheet.png" width="720" alt="Pixel art maps seen from above: a village at noon and at night, a meadow at sunset, an autumn wood, a beach, a camp, an oasis and a frozen swamp" /></p>
+
+`pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
+
 ## Grass, bushes and trees
 
 <p align="center"><img src="samples/greenery/sheet.png" width="720" alt="Pixel art trees, bushes, a floating grass island, a seamless grass tile, hanging turf and a grass tuft" /></p>
 
-`pixelai new "grass" -o grass/` gives a seamless tile; `"arbusto rojo"`, `"grass island"` or `"pink tree"` give the plant. See [greenery](docs/greenery.md).
+`pixelai new "grass" -o grass/` gives a seamless tile; `"seto rojo"`, `"grass island"` or `"mata de hierba"` give the plant. See [greenery](docs/greenery.md).
 
 ## Inventory items
 
 <p align="center"><img src="samples/items/warm-light.png" width="720" alt="Sixty-five pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
+
+## Sell a pack
+
+`pixelai release build sprites/ --title "Iron Tools" -o release/` writes a ZIP for itch.io with its license, cover, screenshots and page text. It only packs what the user approved. See [release](docs/release.md).
 
 ## Effects
 

@@ -25,7 +25,7 @@ from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
-from pixelai.world_request import landscape_in, pair_in, route_of, world_spec
+from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
@@ -384,7 +384,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     character = None if original else _character(description)
     animal = None if original or character else _animal(description)
     acts = acts_in(_words(description)) if character and character[0] == "figure" and not effect_library.asked(_words(description)) else []
-    effect = None if original or acts or animal or world in ("scene", "backdrop") else effect_library.read(_words(description))
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(_words(description), size)
+    effect = None if original or acts or animal or on_map else effect_library.read(_words(description))
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
@@ -394,7 +395,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     word = None if original else animal or match_subject(description, _known())
     if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(_words(description)):
         character = None  # "mushroom" alone is the item
-    if world in ("scene", "backdrop"):
+    if on_map:
         character = word = None
     elif character or word:
         world = None
@@ -457,6 +458,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
                           f"(pixelai guide --op {kind}), then run: pixelai check {spec_path}")
         if angle is not None and size <= SMALL:
             ignored = [*ignored, "--angle (a 16px item is drawn at one angle: retype its rows)"]
+        if word in SHARED_PROPS:
+            result["next"] += f'. This is an icon. For the prop that stands on a map: pixelai new "{word} para mapa" -o DIR'
     elif route in ("portrait", "figure"):
         op = spec["ops"][0]
         result["check"] = check_sprite(spec_path)
