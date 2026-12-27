@@ -16,6 +16,7 @@ from pixelai import effect_library
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_elements import MOVING, charge_in, enchant_item
 from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
@@ -110,11 +111,18 @@ def _tiled_sheet(spec_path, sprite, path):
     return True
 
 
-def _critique_image(path):
-    """Measured art critique of one PNG on transparency; None for tiles and very small drawings."""
-    from pixelai.inspect_tool import load_png_as_canvas
+def _critique_still(spec, sprite, animated):
+    """Measured art critique of one drawing on transparency; None for tiles, very small drawings and animations.
 
-    return critique(load_png_as_canvas(path))
+    With fx it judges the drawing under them: flames, sparks and a shine are not planes or borders of the item.
+    """
+    from pixelai.inspect_tool import load_png_as_canvas
+    from pixelai.runner import run_frames
+
+    if spec.get("fx") and not spec.get("frames"):
+        frames = run_frames({key: value for key, value in spec.items() if key not in ("fx", "frame_count", "fps", "durations_ms", "clips")})[0]
+        return critique(frames[0]) if len(frames) == 1 else None
+    return None if animated else critique(load_png_as_canvas(sprite))
 
 
 def _review_scale(validation, rendered):
@@ -175,7 +183,7 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
                 "flattest and the emptiest area. A passing check is not visual approval: pixelai judge compares versions blind and rejects by default.",
     }
-    found = None if animated else _critique_image(sprite)
+    found = _critique_still(spec, sprite, animated)
     if found:
         # Item limits ask for many tones and small planes; few-color figures and scenery are flat on purpose.
         flat = any(op.get("op") in ("cel_parts", "pixel_figure", "scenery") for op in spec.get("ops", []))
@@ -286,6 +294,19 @@ def _new_effect(request, spec_path, size):
     return result
 
 
+def _item(name, said, words, size, look):
+    """An item with its element and its loop, when the request names them: "espada de fuego animada"."""
+    recipe, moving = recipes()[name], bool(MOVING & set(said))
+    charge = charge_in(said, recipe)
+    left = [word for word in words if word not in MOVING and not (charge and word in charge.said)]
+    spec, ignored = item_spec(name, left, size, **look)
+    if charge:
+        enchant_item(spec, charge, recipe, moving)
+    if moving and "fx" not in spec:
+        spec["fx"] = [{"type": "sheen_sweep"}]
+    return spec, ignored
+
+
 def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
@@ -355,7 +376,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         route = "portrait" if character[0] == "face" else "figure"
         spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
     elif word in items:
-        spec, ignored = item_spec(items[word], words, size, **look)
+        spec, ignored = _item(items[word], said, words, size, look)
         route = "item"
     elif word in GREENERY_WORDS:
         spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
@@ -387,6 +408,11 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         kind, field = spec["ops"][0]["op"], "rows" if size <= SMALL else "parts"
         result["next"] = (f"Open check.review. Change ops[0].colors to recolor; edit ops[0].{field} to change the design "
                           f"(pixelai guide --op {kind}), then run: pixelai check {spec_path}")
+        enchanted = next((one for one in spec.get("fx", []) if one["type"] == "enchant"), None)
+        if enchanted:
+            result["element"] = enchanted["element"]
+            result["next"] += ". fx draws what leaves the item" + (
+                ": this is a still, delete frame_count for its loop of 8 frames" if spec.get("frame_count") == 1 else "") + ", or delete fx for a plain one"
         if angle is not None and size <= SMALL:
             ignored = [*ignored, "--angle (a 16px item is drawn at one angle: retype its rows)"]
         if word in SHARED_PROPS:
@@ -542,7 +568,7 @@ def register(sub):
         from pixelai.inspect_tool import load_png_as_canvas
 
         paths = gather(args.image)
-        sprites = [{"image": str(path), **(_critique_image(path) or {"measures": None, "issues": [], "note":
+        sprites = [{"image": str(path), **(critique(load_png_as_canvas(path)) or {"measures": None, "issues": [], "note":
                     "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in paths]
         print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites,
                           **({"set": set_issues([(name, load_png_as_canvas(path)) for name, path in zip(names_of(paths), paths)], args.set == "world")}

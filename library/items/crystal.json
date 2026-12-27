@@ -3,6 +3,8 @@
   "aliases": ["crystal", "cristal", "cristales", "crystals", "quartz", "cuarzo", "amethyst", "amatista", "geode", "geoda"],
   "color_key": "crystal",
   "material_key": "crystal",
+  "charge": "crystal",
+  "vessel": "open",
   "angle": 0,
   "colors": {"crystal": "#8d4fd0", "rock": "#75727f"},
   "parts": [

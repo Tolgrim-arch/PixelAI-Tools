@@ -3,6 +3,7 @@
   "aliases": ["bomb", "bomba"],
   "color_key": "iron",
   "material_key": "iron",
+  "charge": "iron",
   "angle": 0,
   "colors": {"iron": "#4b5068", "rope": "#d9b27c", "spark": "#ffc93d", "fire": "#f0672f"},
   "parts": [

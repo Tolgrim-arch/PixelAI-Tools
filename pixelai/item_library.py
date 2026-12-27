@@ -135,15 +135,21 @@ def _spec(op, size, palette, outline):
 
 
 def format_spec(spec):
-    """Pretty JSON with one part per line, so an agent can read and edit it cheaply."""
-    parts = [json.dumps(part, ensure_ascii=False) for op in spec["ops"] for part in op.get("parts", [])]
-    shallow = deepcopy(spec)
-    marker = 0
+    """Pretty JSON with one part, one ramp and one fx per line, so an agent can read and edit it cheaply."""
+    shallow, lines = deepcopy(spec), []
+
+    def keep(value):
+        lines.append(json.dumps(value, ensure_ascii=False))
+        return f"@line{len(lines) - 1}@"
+
     for op in shallow["ops"]:
         if "parts" in op:
-            op["parts"] = [f"@part{marker + k}@" for k in range(len(op["parts"]))]
-            marker += len(op["parts"])
+            op["parts"] = [keep(part) for part in op["parts"]]
+        if isinstance(op.get("colors"), dict):
+            op["colors"] = {name: keep(color) if isinstance(color, list) else color for name, color in op["colors"].items()}
+    if "fx" in shallow:
+        shallow["fx"] = [keep(one) for one in shallow["fx"]]
     text = json.dumps(shallow, indent=2, ensure_ascii=False)
-    for index, part in enumerate(parts):
-        text = text.replace(f'"@part{index}@"', part)
+    for index, line in enumerate(lines):
+        text = text.replace(f'"@line{index}@"', line)
     return text + "\n"

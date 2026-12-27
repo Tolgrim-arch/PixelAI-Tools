@@ -3,6 +3,7 @@
   "aliases": ["key", "llave"],
   "color_key": "metal",
   "material_key": "metal",
+  "charge": "metal",
   "angle": 40,
   "colors": {"metal": "#e0a030", "cord": "#c23b3f"},
   "parts": [

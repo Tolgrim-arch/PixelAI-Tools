@@ -3,6 +3,7 @@
   "aliases": ["grimoire", "spellbook", "grimorio"],
   "color_key": "cov",
   "material_key": "cov",
+  "charge": "cov",
   "angle": 0,
   "colors": {"cov": "#4a5fb5", "pap": "#ecd6a6", "gold": "#e2a236", "gem": "#e2476a"},
   "parts": [

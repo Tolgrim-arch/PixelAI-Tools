@@ -3,6 +3,8 @@
   "aliases": ["potion", "pocion", "elixir", "frasco", "flask"],
   "color_key": "liquid",
   "material_key": "liquid",
+  "charge": "liquid",
+  "vessel": "closed",
   "angle": 22,
   "colors": {"liquid": "#cf2f48", "glass": "#a9cfdc", "cork": "#b0733f", "rope": "#d9b27c"},
   "parts": [

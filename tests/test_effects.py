@@ -7,7 +7,8 @@ from PIL import Image
 import pytest
 
 from pixelai.cli import main
-from pixelai.effect_library import Request, effect_spec, format_effect, ramps_from, ramps_of, read, recipes, themes
+from pixelai.effect_library import Request, effect_spec, format_effect, read, recipes
+from pixelai.elements import ramps_from, ramps_of, themes
 from pixelai.effect_review import critique
 from pixelai.runner import run_frames
 from pixelai.sprite_cli import new_sprite

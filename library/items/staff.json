@@ -3,6 +3,8 @@
   "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita"],
   "color_key": "orb",
   "material_key": "claw",
+  "charge": "orb",
+  "vessel": "open",
   "angle": 40,
   "colors": {"orb": "#3f7fe0", "handle": "#a5683a", "claw": "#e0a030"},
   "grip": [16, 24],
