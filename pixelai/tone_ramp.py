@@ -40,7 +40,8 @@ def outline_ink(touching: list[RGBA], tone: str, lit: bool = False) -> RGBA:
     return (*(round(v * f) for v, f in zip((r, g, b), OUTLINE_RAMPS[tone])), 255)
 
 
-def to_oklch(color: RGBA) -> tuple[float, float, float]:
+def to_oklab(color: RGBA) -> tuple[float, float, float]:
+    """Lightness, green to red and blue to yellow. The distance between two colors is how different they look."""
     r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
                for v in (c / 255 for c in color[:3]))
     l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
@@ -48,8 +49,13 @@ def to_oklch(color: RGBA) -> tuple[float, float, float]:
     s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
     a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
     bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-            math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360)
+    return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, a, bb
+
+
+def to_oklch(color: RGBA) -> tuple[float, float, float]:
+    """Lightness, chroma and hue in degrees."""
+    light, a, b = to_oklab(color)
+    return light, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
 
 
 def _linear_rgb(light: float, chroma: float, hue: float) -> tuple[float, float, float]:

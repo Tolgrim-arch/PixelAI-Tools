@@ -13,12 +13,13 @@ from PIL import Image
 
 from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
-from pixelai import effect_library
+from pixelai import effect_library, picture_critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
+from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
@@ -138,10 +139,11 @@ def _tiled_sheet(spec_path, sprite, path):
 
 
 def _critique_image(path):
-    """Measured art critique of one PNG on transparency; None for tiles and very small drawings."""
+    """Measured art critique of one PNG, a sprite on transparency or a whole picture; None for tiles and very small drawings."""
     from pixelai.inspect_tool import load_png_as_canvas
 
-    return critique(load_png_as_canvas(path))
+    canvas = load_png_as_canvas(path)
+    return critique(canvas) or picture_critique.critique(canvas)
 
 
 def _review_scale(validation, rendered):
@@ -218,6 +220,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
                           "run check again. Keep an issue only if the subject really is that plain or that noisy.")
     if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated:
         result = _with_film(result, spec, directory / "film.png")
+    if placed:
+        result = with_picture(result, spec)
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
