@@ -241,9 +241,12 @@ def register(subparsers: Any) -> None:
     """Register the `pixelai palette` subcommand group."""
     pal_p = subparsers.add_parser(
         "palette",
-        help="Generate hue-shifted color ramps, extract ramps from images, count colors, or swap sprite palettes.",
+        help="Design a palette for a place, critique one, give it to sprites or packs, make ramps, count colors.",
     )
     pal_sub = pal_p.add_subparsers(dest="palette_command", required=True)
+    from pixelai.palette_studio_cli import register as register_studio
+
+    register_studio(pal_sub)
 
     ramp_p = pal_sub.add_parser("ramp", help="Generate a hue-shifted pixel-art color ramp.")
     ramp_p.add_argument("--hue", type=float, default=110.0, help="Middle hue in degrees (default: 110).")

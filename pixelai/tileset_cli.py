@@ -15,9 +15,9 @@ from pixelai.color import RGBA
 from pixelai.exporter import _canvas_to_image, _flat, _rgba_to_gif_frame as gif_frame
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES, order, paint_tile
-from pixelai.mood import apply_mood, mood_name, split_mood
+from pixelai.mood import mood_name, split_mood
 from pixelai.palettes import get_palette
-from pixelai.repaint import repaint
+from pixelai.repaint import recolor
 from pixelai.world_ops import FRAMES
 from pixelai.world_request import pair_in
 
@@ -157,10 +157,7 @@ def _recolored(sheets: list[Image.Image], mood, palette) -> list[Image.Image]:
         frame = Canvas(*sheet.size)
         frame.pixels = _flat(sheet)
         frames.append(frame)
-    if mood:
-        apply_mood(frames, mood)
-    if palette:
-        repaint(frames, list(get_palette(palette).values()))
+    recolor(frames, list(get_palette(palette).values()) if palette else None, mood)
     return [_canvas_to_image(frame) for frame in frames]
 
 

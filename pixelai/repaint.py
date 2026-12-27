@@ -14,15 +14,18 @@ from typing import Any, Iterable
 
 from pixelai.color import RGBA
 from pixelai.color_economy import share_colors, touching
+from pixelai.mood import apply_mood, kept_colors, palette_at
 from pixelai.tone_ramp import to_oklab
 
 Lab = tuple[float, float, float]
 Grid = tuple[list[RGBA], int]  # pixels and width
 
 CHROMA, HUE = 1.2, 2.2  # weight beside lightness: a red that gets dull is still red, a red that turns brown is another thing
+FOREIGN = 0.05  # most that a wrong hue can cost, so a palette without greens gives a tree its values and not its nearest hue
 STEP_HUE = 3.1  # the same for the step between two neighbors, so the greens of a meadow stay in one family
 LOST = 0.04  # price of an edge that disappears
 SEEN = 0.12  # distance from which that price is paid whole
+UPSIDE, UPSIDE_SEEN = 0.04, 0.08  # price of a light tone that ends darker than its shadow, and the step from which it is paid whole
 CROWD = 96  # colors of the drawing that are searched one by one; more of them only repeat each other
 TILTS = (1.0, 0.6, 1.6, 2.5)  # how much hue counts in each first guess; the search starts from all of them and keeps the best
 ROUNDS = 12
@@ -34,7 +37,14 @@ def far(one: Lab, other: Lab) -> float:
     """How bad a paint is for a color, both in OKLab."""
     vivid, plain = math.hypot(one[1], one[2]), math.hypot(other[1], other[2])
     turn = max(0.0, 2 * (vivid * plain - one[1] * other[1] - one[2] * other[2]))
-    return (one[0] - other[0]) ** 2 + (CHROMA * (vivid - plain)) ** 2 + HUE ** 2 * turn
+    return (one[0] - other[0]) ** 2 + (CHROMA * (vivid - plain)) ** 2 + min(FOREIGN, HUE ** 2 * turn)
+
+
+def _step(meant: Lab, done: Lab) -> float:
+    """How bad it is that the step between two neighbors changes: its size, its hue and, above all, which of them is the light one."""
+    drift = [new - old for old, new in zip(meant, done)]
+    price = drift[0] ** 2 + STEP_HUE ** 2 * (drift[1] ** 2 + drift[2] ** 2)
+    return price + (UPSIDE * min(1.0, abs(meant[0]) / UPSIDE_SEEN) if meant[0] * done[0] < 0 else 0.0)
 
 
 def _apart(one: Lab, other: Lab, hue: float) -> float:
@@ -79,8 +89,7 @@ def _search(goal: dict[RGBA, Lab], seen: dict[RGBA, Lab], near, paints: list[Lab
         cost, paint, spot = 0.0, paints[k], goal[color]
         for other, share in near[color]:
             beside, meant = paints[now[other]], goal[other]
-            drift = tuple((paint[i] - beside[i]) - (spot[i] - meant[i]) for i in range(3))
-            cost += share * (drift[0] ** 2 + STEP_HUE ** 2 * (drift[1] ** 2 + drift[2] ** 2))
+            cost += share * _step((spot[0] - meant[0], spot[1] - meant[1], spot[2] - meant[2]), (paint[0] - beside[0], paint[1] - beside[1], paint[2] - beside[2]))
             if now[other] == k:
                 cost += share * LOST * min(1.0, _apart(seen[color], seen[other], HUE) / SEEN)
         return cost
@@ -140,9 +149,20 @@ def too_few_tones(grid: Grid, table: dict[RGBA, RGBA], name: str = "drawing") ->
     return [f"The palette erases {gone:.0%} of the edges of this {name}, so shapes melt. Use one with more tones, or with a hue closer to the drawing."]
 
 
-def repaint(frames: list[Any], palette: list[RGBA]) -> None:
-    """Give another palette to every frame of a drawing, in place."""
-    done = repaint_map([(frame.pixels, frame.width) for frame in frames], palette)
+def repaint(frames: list[Any], palette: list[RGBA], keep: Iterable[tuple[int, int, int]] = ()) -> None:
+    """Give another palette to every frame of a drawing, in place. The colors in ``keep`` stay as they are."""
+    held = set(keep)
+    done = {color: color if color[:3] in held else paint for color, paint in repaint_map([(frame.pixels, frame.width) for frame in frames], palette).items()}
     frames[0].warnings.extend(too_few_tones((frames[0].pixels, frames[0].width), done))
     for frame in frames:
         frame.pixels = [done.get(color, color) for color in frame.pixels]
+
+
+def recolor(frames: list[Any], palette: list[RGBA] | None = None, mood: Any = None, names: dict[str, RGBA] | None = None) -> None:
+    """Another palette, then the hour. A palette is mixed by day: a night painted with its day colors loses houses and trees
+    in the few dark ones, while the same drawing moved to the night keeps everything. A landscape comes with its own hour, so
+    there the palette moves instead."""
+    if palette:
+        repaint(frames, palette if mood is not None else palette_at(palette, frames[0].hour), kept_colors(mood, names) if mood is not None else ())
+    if mood is not None:
+        apply_mood(frames, mood, names)

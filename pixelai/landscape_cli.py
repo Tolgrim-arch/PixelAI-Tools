@@ -55,9 +55,10 @@ def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None 
         raise ValueError(f"{out / 'landscape.png'} already exists; choose a new directory")
     w, h = size or SIZE
     op = {"op": "landscape", **fields}
-    layers = layers_of(*read_landscape(op, w, h))
+    place = read_landscape(op, w, h)
+    layers = layers_of(*place)
     if palette:
-        layers = repainted(layers, list(get_palette(palette).values()))
+        layers = repainted(layers, list(get_palette(palette).values()), place[1])
     (out / "layers").mkdir(parents=True, exist_ok=True)
     whole = _canvas(flatten(layers), w)
     export_png(whole, out / "landscape.png")

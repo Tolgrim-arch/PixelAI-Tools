@@ -72,7 +72,7 @@ def read_palette(path: str | Path) -> dict[str, RGBA]:
     return {name: parse_color(code, {}) for name, code in found.items()}
 
 
-def _in_ramps(colors: Iterable[RGBA]) -> list[RGBA]:
+def in_ramps(colors: Iterable[RGBA]) -> list[RGBA]:
     """Grays first, then by hue and from dark to light."""
     def place(color: RGBA):
         light, chroma, hue = to_oklch(color)
@@ -82,7 +82,7 @@ def _in_ramps(colors: Iterable[RGBA]) -> list[RGBA]:
 
 def write_palette(colors: Iterable[RGBA], folder: Path, name: str = "palette", title: str = "pack", names: dict[str, RGBA] | None = None) -> list[RGBA]:
     """Save colors as .hex (Lospec) and .gpl (GIMP, Aseprite, Krita). ``names`` keeps their order and adds a .json for specs."""
-    ordered = list(dict.fromkeys(names.values())) if names else _in_ramps(colors)
+    ordered = list(dict.fromkeys(names.values())) if names else in_ramps(colors)
     called = {color: key for key, color in reversed((names or {}).items())}
     codes = ["%02x%02x%02x" % color[:3] for color in ordered]
     (folder / f"{name}.hex").write_text("\n".join(codes) + "\n", encoding="utf-8", newline="\n")

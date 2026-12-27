@@ -18,7 +18,7 @@ from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_plane import Plane
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import FLOOR, SEASONS, Layer, View
-from pixelai.mood import WORDS as HOUR_WORDS
+from pixelai.mood import WORDS as HOUR_WORDS, palette_at
 from pixelai.repaint import repaint_map
 from pixelai.world_ops import LOOPS, place
 
@@ -46,10 +46,10 @@ def _share(planes: Sequence[Plane], colors: int) -> None:
         plane.px = {spot: same[color] for spot, color in plane.px.items()}
 
 
-def repainted(layers: Sequence[Layer], palette: list[RGBA]) -> list[Layer]:
-    """The same planes with another palette. The picture they make decides, so a plane never melts into the one behind it."""
+def repainted(layers: Sequence[Layer], palette: list[RGBA], hour: str) -> list[Layer]:
+    """The same planes with another palette, moved to their hour. The picture they make decides, so a plane never melts into the one behind it."""
     colors = {color for layer in layers for color in layer.plane.px.values()}
-    done = repaint_map([(flatten(layers), layers[0].plane.w)], palette, colors)
+    done = repaint_map([(flatten(layers), layers[0].plane.w)], palette_at(palette, hour), colors)
     return [replace(layer, plane=layer.plane.recolored(done)) for layer in layers]
 
 
@@ -95,7 +95,8 @@ def read_landscape(op: dict[str, Any], w: int, h: int) -> tuple:
 
 
 def draw_landscape(canvas: Canvas, x: int, y: int, op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
-    layers = layers_of(*read_landscape(op, canvas.width - x, canvas.height - y))
+    fields = read_landscape(op, canvas.width - x, canvas.height - y)
+    layers, canvas.hour = layers_of(*fields), canvas.hour or fields[1]
     names = [layer.name for layer in layers]
     for field in ("only", "skip"):
         unknown = [name for name in op.get(field, []) if name not in names]

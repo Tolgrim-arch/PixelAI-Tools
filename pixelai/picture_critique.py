@@ -27,19 +27,20 @@ FULL = 0.35
 
 
 class Finding(NamedTuple):
-    """The value of a measure, the colors to blame, where it is worst as [x, y, width, height], and how many colors would be enough."""
+    """The value of a measure, the colors to blame, where it is worst as [x, y, width, height], how many colors would be enough, and what to add."""
 
     value: float
     colors: list[RGBA] = []
     area: list[int] | None = None
     distinct: int = 0
+    hint: str = ""
 
 
 class Limit(NamedTuple):
     side: str  # "min" or "max"
     value: float
     problem: str  # {value} is the measure and {colors} the ones to blame
-    fix: str
+    fix: str  # it may use {distinct} and {hint}
 
 
 LIMITS = {
@@ -161,18 +162,24 @@ MEASURES = {"value_range": lambda picture: Finding(picture.spread(0.01)), "loud_
             "quiet_area": _quiet, "lone_pixels": _lone, "twin_colors": _twins}
 
 
-def critique(canvas: Canvas) -> dict[str, Any] | None:
-    """Measures plus one entry for each failed limit, with the edit that repairs it. None for what is not a whole picture."""
-    if not is_picture(canvas):
-        return None
-    picture, measures, issues = Picture(canvas), {}, []
-    for name, limit in LIMITS.items():
-        found = MEASURES[name](picture)
-        measures[name] = round(found.value, 3)
+def judged(limits: dict[str, Limit], findings: dict[str, Finding]) -> dict[str, Any]:
+    """Measures plus one entry for each failed limit, with the edit that repairs it."""
+    measures, issues = {}, []
+    for name, found in findings.items():
+        limit, measures[name] = limits[name], round(found.value, 3)
         if found.value >= limit.value if limit.side == "min" else found.value <= limit.value:
             continue
         named = _hexes(found.colors[:3])
         issues.append({"measure": name, "value": measures[name], "limit": limit.value,
-                       "problem": limit.problem.format(value=found.value, colors=", ".join(named)), "fix": limit.fix.format(distinct=found.distinct),
+                       "problem": limit.problem.format(value=found.value, colors=", ".join(named)),
+                       "fix": limit.fix.format(distinct=found.distinct, hint=found.hint),
                        **({"colors": named} if named else {}), **({"area": found.area} if found.area else {})})
     return {"measures": measures, "issues": issues}
+
+
+def critique(canvas: Canvas) -> dict[str, Any] | None:
+    """What fails in a whole picture, or None for what is not one."""
+    if not is_picture(canvas):
+        return None
+    picture = Picture(canvas)
+    return judged(LIMITS, {name: MEASURES[name](picture) for name in LIMITS})
