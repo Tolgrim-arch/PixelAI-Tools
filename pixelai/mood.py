@@ -17,7 +17,7 @@ import math
 from typing import Any, Iterable
 
 from pixelai.color import RGBA, _srgb_to_linear, gray_from_relative_y, parse_color
-from pixelai.tone_ramp import _from_oklch, shared_colors, to_oklch
+from pixelai.tone_ramp import _from_oklch, shared_colors, to_oklab, to_oklch
 
 Lab = tuple[float, float, float]
 
@@ -101,11 +101,6 @@ def split_mood(words: list[str]) -> tuple[list[str], str | None]:
     return rest, WORDS[words[found[0]]]
 
 
-def _lab(color: RGBA) -> Lab:
-    light, chroma, hue = to_oklch(color)
-    return light, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
-
-
 def _from_lab(light: float, a: float, b: float, alpha: int = 255) -> RGBA:
     return (*_from_oklch(light, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360)[:3], alpha)
 
@@ -125,7 +120,7 @@ def _light(code: str, force: float) -> tuple[float, float, float]:
 
 @lru_cache(maxsize=64)
 def _direction(code: str) -> tuple[float, float]:
-    _, a, b = _lab(parse_color(code))
+    _, a, b = to_oklab(parse_color(code))
     size = math.hypot(a, b) or 1.0
     return a / size, b / size
 
@@ -137,7 +132,7 @@ def _graded(color: RGBA, mood: Mood) -> RGBA:
     tint = [lit * near + dark * (1 - near) for lit, dark in zip(_light(mood.key, mood.force), _light(mood.shade, mood.force))]
     linear = [_srgb_to_linear(channel) * amount for channel, amount in zip(color[:3], tint)]
     top = max(1.0, *linear)
-    seen, a, b = _lab((*(gray_from_relative_y(channel / top) for channel in linear), 255))
+    seen, a, b = to_oklab((*(gray_from_relative_y(channel / top) for channel in linear), 255))
     dark, bright = mood.span
     # A red roof under a blue moon loses more light than a blue one: half of that difference stays.
     light = dark + (bright - dark) * max(0.0, 0.55 * level + 0.45 * seen) ** mood.gamma
@@ -155,7 +150,7 @@ def _graded(color: RGBA, mood: Mood) -> RGBA:
 
 def mix(one: RGBA, other: RGBA, share: float) -> RGBA:
     """The color a painter gets between two others: straight across OKLab, so the middle is never muddy."""
-    return _from_lab(*(p + (q - p) * share for p, q in zip(_lab(one), _lab(other))), one[3])
+    return _from_lab(*(p + (q - p) * share for p, q in zip(to_oklab(one), to_oklab(other))), one[3])
 
 
 def grade(color: RGBA, name: str, strength: float = 1.0) -> RGBA:

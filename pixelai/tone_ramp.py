@@ -20,6 +20,7 @@ TEXTURE_TONES = LEVELS + 1  # joint ink, then the tones of the material
 WARM_HUE, COOL_HUE = 85.0, 285.0
 STEP = 0.08  # OKLab lightness from a color to its first light: under 0.07 the two blur into one soft tone at 1x
 WHITE = 0.985
+RARE = 0.005  # share of a drawing under which a color is a detail
 
 
 def check_outline_mode(tone: str) -> str:
@@ -40,7 +41,8 @@ def outline_ink(touching: list[RGBA], tone: str, lit: bool = False) -> RGBA:
     return (*(round(v * f) for v, f in zip((r, g, b), OUTLINE_RAMPS[tone])), 255)
 
 
-def to_oklch(color: RGBA) -> tuple[float, float, float]:
+def to_oklab(color: RGBA) -> tuple[float, float, float]:
+    """Lightness, green to red and blue to yellow. The distance between two colors is how different they look."""
     r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
                for v in (c / 255 for c in color[:3]))
     l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
@@ -48,8 +50,13 @@ def to_oklch(color: RGBA) -> tuple[float, float, float]:
     s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
     a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
     bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-            math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360)
+    return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, a, bb
+
+
+def to_oklch(color: RGBA) -> tuple[float, float, float]:
+    """Lightness, chroma and hue in degrees."""
+    light, a, b = to_oklab(color)
+    return light, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
 
 
 def _linear_rgb(light: float, chroma: float, hue: float) -> tuple[float, float, float]:
@@ -178,17 +185,18 @@ def texture_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     )
 
 
-def shared_colors(used: dict[RGBA, int], reach: float = 0.035) -> dict[RGBA, RGBA]:
-    """Map rare colors to a common one the eye cannot tell apart, so neighboring materials share a short palette."""
-    spots = {}
-    for color in used:
-        light, chroma, hue = to_oklch(color)
-        spots[color] = (light, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue)))
+def shared_colors(used: dict[RGBA, int], reach: float = 0.035, rare_reach: float | None = None) -> dict[RGBA, RGBA]:
+    """Map rare colors to a common one the eye cannot tell apart, so neighboring materials share a short palette.
+
+    A color that covers less than ``RARE`` of the pixels may join from ``rare_reach``: over a large area the eye sees a smaller change.
+    """
+    spots = {color: to_oklab(color) for color in used}
+    few = RARE * sum(used.values())
     kept: list[RGBA] = []
     same = {}
     for color in sorted(used, key=lambda one: (-used[one], one)):
         near = min(kept, key=lambda one: math.dist(spots[one], spots[color]), default=None)
-        if near is not None and math.dist(spots[near], spots[color]) < reach:
+        if near is not None and math.dist(spots[near], spots[color]) < (rare_reach if rare_reach and used[color] < few else reach):
             same[color] = near
         else:
             kept.append(color)
