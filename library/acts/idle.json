@@ -1,0 +1,57 @@
+{
+  "name": "idle",
+  "aliases": ["idle", "standing", "breathing", "reposo", "quieto", "quieta", "parado", "parada", "respirando", "esperando", "espera"],
+  "loop": true,
+  "why": "Two poses are enough. The chest sinks first and the hands arrive one beat later, and the long holds are what makes it look calm: equal times look mechanical.",
+  "scores": {
+    "biped": [
+      {"ms": 420},
+      {"ms": 110, "hips": [0, 1], "hand": [0, -1], "off": [0, -1], "loose": [0, -1]},
+      {"ms": 320, "hips": [0, 1]},
+      {"ms": 110, "hand": [0, 1], "off": [0, 1], "loose": [0, 1]}
+    ],
+    "hopper": [
+      {"ms": 360},
+      {"ms": 240, "squash": 1, "loose": [0, 1]},
+      {"ms": 90, "squash": -1, "loose": [0, -1]}
+    ],
+    "flyer": [
+      {"ms": 80, "wings": 3, "air": 2},
+      {"ms": 70, "wings": 0, "air": 3},
+      {"ms": 110, "wings": -3, "air": 4},
+      {"ms": 80, "wings": -1, "air": 3}
+    ],
+    "floater": [
+      {"ms": 220, "air": 2, "wave": 1.2, "phase": 0},
+      {"ms": 160, "air": 3, "wave": 1.2, "phase": 0.25},
+      {"ms": 240, "air": 4, "wave": 1.2, "phase": 0.5},
+      {"ms": 160, "air": 3, "wave": 1.2, "phase": 0.75}
+    ]
+  },
+  "fine": {
+    "biped": [
+      {"ms": 320},
+      {"ms": 80, "hips": [0, 0.5], "hand": [0, -0.5], "off": [0, -0.5]},
+      {"ms": 80, "hips": [0, 1], "hand": [0, -0.5], "off": [0, -0.5], "loose": [0, -1]},
+      {"ms": 260, "hips": [0, 1]},
+      {"ms": 120, "hips": [0, 0.5], "hand": [0, 0.5], "off": [0, 0.5], "loose": [0, 1]},
+      {"ms": 120, "hand": [0, 0.5], "off": [0, 0.5], "loose": [0, 0.5]}
+    ],
+    "hopper": [
+      {"ms": 300},
+      {"ms": 90, "squash": 0.5},
+      {"ms": 220, "squash": 1, "loose": [0, 1]},
+      {"ms": 90, "squash": 0},
+      {"ms": 90, "squash": -1, "loose": [0, -1]},
+      {"ms": 90, "squash": -0.5}
+    ],
+    "floater": [
+      {"ms": 150, "air": 2, "wave": 1.2, "phase": 0},
+      {"ms": 130, "air": 2.5, "wave": 1.2, "phase": 0.17},
+      {"ms": 120, "air": 3.5, "wave": 1.2, "phase": 0.33},
+      {"ms": 170, "air": 4, "wave": 1.2, "phase": 0.5},
+      {"ms": 130, "air": 3.5, "wave": 1.2, "phase": 0.67},
+      {"ms": 120, "air": 2.5, "wave": 1.2, "phase": 0.83}
+    ]
+  }
+}

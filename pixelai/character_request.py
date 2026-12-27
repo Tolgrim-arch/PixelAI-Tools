@@ -8,6 +8,8 @@ import hashlib
 import json
 import re
 
+from pixelai import rig_acts
+from pixelai.acting import ALIVE, EVERY, MOTION_WORDS, act_words
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
 from pixelai.item_library import SPANISH_COLORS
@@ -20,6 +22,21 @@ FIGURE_WORDS = set("character personaje enemy enemigo enemiga monster monstruo b
 SPECIES = set("fox zorro zorra cat gato gata rabbit conejo bear oso frog rana mouse raton rat rata lion leon tiger tigre dragon horse caballo "
               "cow vaca pig cerdo sheep oveja chicken gallina duck pato turtle tortuga snake serpiente spider arana crab cangrejo fish pez "
               "shark tiburon monkey mono owl buho lizard lagarto deer ciervo robot elephant elefante panda goblin orc orco troll".split())
+# Nobody drew these yet: the spec starts from a plain body.
+PEOPLE = set("woman mujer girl chica nina boy chico nino kid villager aldeano aldeana farmer granjero granjera campesino campesina princess princesa prince "
+             "principe king rey queen reina guard guardia thief ladron ladrona rogue archer arquero arquera hunter cazador cazadora ranger blacksmith herrero "
+             "merchant mercader comerciante sailor marinero pirate pirata cook chef cocinero cocinera doctor medico monk monje priest sacerdote cleric clerigo "
+             "elf elfo elfa dwarf enano enana gnome gnomo fairy hada adventurer aventurero aventurera cowboy vaquero bard bardo barbarian barbaro viking vikingo "
+             "zombie zombi mummy momia demon demonio devil diablo angel imp gladiator gladiador nun monja detective miner minero fisherman pescador".split())
+FARM = {word: species for species, words in {"chicken": "chicken hen gallina pollo", "cow": "cow vaca", "pig": "pig cerdo cerda chancho", "sheep": "sheep oveja",
+                                             "duck": "duck pato", "rabbit": "rabbit conejo coneja"}.items() for word in words.split()}
+# species -> coat of animal_rig -> colors and breeds that ask for it; the one with more of them wins
+COATS = {"chicken": {"white": "white", "brown": "brown red", "golden": "yellow orange", "dark": "black gray dark"},
+         "duck": {"white": "white", "mallard": "green mallard azulon silvestre wild", "golden": "yellow orange"},
+         "rabbit": {"white": "white", "brown": "brown", "gray": "gray black", "golden": "yellow orange"},
+         "cow": {"dark": "black gray", "holstein": "white black holstein lechera", "brown": "brown red orange", "cream": "yellow cream crema"},
+         "pig": {"pink": "pink white", "boar": "brown black", "spotted": "spotted manchado manchada", "golden": "yellow orange"},
+         "sheep": {"white": "white", "black": "black gray", "cream": "cream crema brown", "golden": "yellow orange"}}
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
 FIGURE_SIZES, FACE_SIZES = (16, 32), (32,)  # bigger canvases invite detail that reads as plastic
 
@@ -28,6 +45,11 @@ HAIR_COLORS = {"white": "#dfe0ec", "black": "#3d3752", "red": "#c9403c", "green"
 EYE_COLORS = {**HAIR_COLORS, "red": "#d8344a", "green": "#2f9a62", "blue": "#3f78d0", "yellow": "#e0a82e", "purple": "#8a48cc", "brown": "#8a5a34",
               "white": "#b8c6e0", "gray": "#7a8aa4", "black": "#4a3f5c"}
 CLOTH_COLORS = {**HAIR_COLORS, "white": "#eae7f0", "black": "#443f58", "red": "#b83a48", "green": "#3f7a5c", "blue": "#4a69a8", "purple": "#5a4585", "yellow": "#d8a83c"}
+# "fire mage", "golem de hielo": what a creature is made of, or what it casts, is its color.
+ELEMENT_COLORS = {word: color for color, words in {
+    "#cf4a32": "fire fuego lava magma", "#6fb8d8": "ice hielo frost escarcha glacial cristal crystal", "#3f7fc0": "water agua", "#5a9a4e": "poison veneno venenoso acid acido",
+    "#4f8a50": "nature naturaleza bosque forest moss musgo", "#d8b04a": "electric electrico rayo lightning holy sagrado sagrada", "#8a6a4c": "earth tierra mud barro wood madera",
+    "#8a8f9c": "iron hierro stone piedra", "#a83a48": "blood sangre"}.items() for word in words.split()}
 _COLOR_NAMES = {**{name: name for name in HAIR_COLORS}, **{w: name for name, words in SPANISH_COLORS.items() for w in words.split()},
                 **dict.fromkeys("blond blonde rubio rubia golden gold dorado dorada".split(), "yellow"),
                 **dict.fromkeys("castano castana brunette moreno morena".split(), "brown"), **dict.fromkeys("silver plata plateado plateada".split(), "white"),
@@ -206,13 +228,13 @@ def face_spec(words, size=32):
 def figure_spec(name, words, size=16, *, style=None):
     """At 16 the figure is rows of hand-placed pixels; at 32 it is drawn from parts. One is never a scaled copy of the other."""
     recipe = figures()[name]
-    known = set(recipe["aliases"]) | FIGURE_WORDS | INK_WORDS | _FILLER
+    known = set(recipe["aliases"]) | set(recipe.get("wears", ())) | FIGURE_WORDS | INK_WORDS | _FILLER | MOTION_WORDS | set(act_words())
     if style is None:
         style = "ink" if INK_WORDS & set(words) else "cel"
-    tint = next((w for w in words if w not in recipe["aliases"] and _color(w, CLOTH_COLORS)), None)
+    tint = next((w for w in words if w not in known and (_color(w, CLOTH_COLORS) or w in ELEMENT_COLORS)), None)
     if tint and style == "cel":
-        recipe["colors"][recipe["color_key"]] = _color(tint, CLOTH_COLORS)
-        darker = hair_ramp(parse_color(_color(tint, CLOTH_COLORS), {}))[2]
+        recipe["colors"][recipe["color_key"]] = _color(tint, CLOTH_COLORS) or ELEMENT_COLORS[tint]
+        darker = hair_ramp(parse_color(recipe["colors"][recipe["color_key"]], {}))[2]
         for name in recipe.get("follow", ()):  # parts that are a darker version of the main color
             recipe["colors"][name] = "#%02x%02x%02x" % darker[:3]
         known.add(tint)
@@ -223,5 +245,24 @@ def figure_spec(name, words, size=16, *, style=None):
         op = {"op": "pixel_figure", **look, **recipe["tiny"]}
     else:
         op = {"op": "cel_parts", "size": size, **look, "parts": recipe["parts"]}
-    return ({"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
+    op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
+    return ({"subject": recipe["name"], "width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])
+
+
+def animal_spec(species, words, palette="cozy24"):
+    """(spec, acts, views, words not drawn) of a farm animal: "gallina marrón durmiendo", "cow walking left"."""
+    shared = {word: "walk" if act == "jump" and species == "rabbit" else act for word, act in act_words().items()}  # a rabbit walks by hopping
+    acts, views = rig_acts.named(words, rig_acts.ANIMALS, shared)
+    if EVERY & set(words):
+        acts = [name for name in rig_acts.ANIMALS if name in rig_acts.BASICS]
+    elif not acts and ALIVE & set(words):
+        acts = ["idle"]
+    hues = {word: _color(word, {name: name for name in HAIR_COLORS}) or word for word in words}
+    coat, asked = max(((coat, set(names.split()) & set(hues.values())) for coat, names in COATS[species].items()), key=lambda one: len(one[1]))
+    op = {"op": "animal_rig", "species": species, "pose": "idle", **({"variant": coat} if asked else {}), **({"dir": views[0]} if views else {})}
+    known = {word for word, name in FARM.items() if name == species} | {word for word, hue in hues.items() if hue in asked} | _FILLER | MOTION_WORDS | rig_acts.EVERY_VIEW
+    known |= {word for word in words if word in rig_acts.VIEW_WORDS or rig_acts.named([word], rig_acts.ANIMALS, shared)[0]}
+    # a request without an act is one still image; the rig animates by default
+    spec = {"subject": species, "width": 32, "height": 32, "fresh": True, "palette": palette, "style": "ext_outline", "auto_pad": True, "frame_count": 1, "ops": [op]}
+    return spec, acts, views, [word for word in words if word not in known | set("farm granja animal hacia en in to at 4 cuatro four".split())]

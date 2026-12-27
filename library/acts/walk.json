@@ -1,0 +1,46 @@
+{
+  "name": "walk",
+  "aliases": ["walk", "walking", "caminar", "caminando", "camina", "andar", "andando", "moving", "moviendose", "avanzando"],
+  "loop": true,
+  "why": "Low when the feet are apart, high when they pass: that bob is the walk. The foot on the ground goes back at a steady pace, so nothing slides. The far leg is one tone darker, or the two steps look the same.",
+  "scores": {
+    "biped": [
+      {"ms": 130, "hips": [0, 1], "stride": [1.7, -1.7], "hem": [1, 0], "hand": [-1, 0], "off": [1, 0], "far": 1, "loose": [-1, 0]},
+      {"ms": 130, "stride": [0.3, 0.3], "back": [0, -1], "far": 1, "loose": [-1, 1]},
+      {"ms": 130, "hips": [0, 1], "stride": [-1.7, 1.7], "hem": [-1, 0], "hand": [1, 0], "off": [-1, 0], "far": 1, "loose": [-1, 0]},
+      {"ms": 130, "stride": [0.3, -0.3], "front": [0, -1], "far": 1, "loose": [-1, 1]}
+    ],
+    "hopper": [
+      {"ms": 110, "squash": 2, "loose": [0, 1]},
+      {"ms": 60, "squash": -1, "air": 2, "loose": [0, 1]},
+      {"ms": 120, "air": 5},
+      {"ms": 60, "squash": -1, "air": 2, "loose": [0, -1]},
+      {"ms": 90, "squash": 2, "loose": [0, 1]},
+      {"ms": 90, "squash": -1}
+    ],
+    "flyer": [
+      {"ms": 70, "wings": 3, "air": 2, "lean": [1, 0], "loose": [-1, 0]},
+      {"ms": 70, "wings": 0, "air": 3, "lean": [1, 0], "loose": [-1, 0]},
+      {"ms": 100, "wings": -3, "air": 5, "lean": [1, 0], "loose": [-1, 1]},
+      {"ms": 80, "wings": -1, "air": 4, "lean": [1, 0], "loose": [-1, 0]}
+    ],
+    "floater": [
+      {"ms": 130, "air": 2, "lean": [1, 0], "loose": [-2, 0], "wave": 1.2, "phase": 0},
+      {"ms": 130, "air": 3, "lean": [1, 0], "loose": [-2, 0], "wave": 1.2, "phase": 0.25},
+      {"ms": 150, "air": 4, "lean": [1, 0], "loose": [-2, 0], "wave": 1.2, "phase": 0.5},
+      {"ms": 130, "air": 3, "lean": [1, 0], "loose": [-2, 0], "wave": 1.2, "phase": 0.75}
+    ]
+  },
+  "fine": {
+    "biped": [
+      {"ms": 90, "stride": [1.7, -1.7], "hem": [1, 0], "hand": [-1, 0], "off": [1, 0], "far": 1, "loose": [-1, 0]},
+      {"ms": 90, "hips": [0, 0.5], "stride": [0.85, -1.4], "back": [0, -0.5], "hem": [0.5, 0], "hand": [-0.5, 0], "off": [0.5, 0], "far": 1, "loose": [-1, -0.5]},
+      {"ms": 90, "hips": [0, -0.5], "stride": [0, 0.1], "back": [0, -1], "far": 1, "loose": [-1, 0]},
+      {"ms": 90, "hips": [0, -1], "stride": [-0.85, 1.3], "back": [0, -0.5], "hem": [-0.5, 0], "hand": [0.5, 0], "off": [-0.5, 0], "far": 1, "loose": [-1, 0.5]},
+      {"ms": 90, "stride": [-1.7, 1.7], "hem": [-1, 0], "hand": [1, 0], "off": [-1, 0], "far": 1, "loose": [-1, 0]},
+      {"ms": 90, "hips": [0, 0.5], "stride": [-1.4, 0.85], "front": [0, -0.5], "hem": [-0.5, 0], "hand": [0.5, 0], "off": [-0.5, 0], "far": 1, "loose": [-1, -0.5]},
+      {"ms": 90, "hips": [0, -0.5], "stride": [0.1, 0], "front": [0, -1], "far": 1, "loose": [-1, 0]},
+      {"ms": 90, "hips": [0, -1], "stride": [1.3, -0.85], "front": [0, -0.5], "hem": [0.5, 0], "hand": [-0.5, 0], "off": [0.5, 0], "far": 1, "loose": [-1, 0.5]}
+    ]
+  }
+}

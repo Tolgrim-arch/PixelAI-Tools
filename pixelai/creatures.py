@@ -305,7 +305,7 @@ def _draw_chicken_side(
 
     elif pose in ("nest", "sleep"):
         f = frame % 4
-        body_dy = 3 if f in (0, 3) else 4
+        body_dy = 3
         tail_dy = 3
         head_x = 15
         head_y = (12 if pose == "sleep" else 11) + (1 if f == 2 else 0)
@@ -350,6 +350,8 @@ def _draw_chicken_side(
     rx_body = 6 if pose in ("nest", "sleep") else 5
     ry_body = 3 if pose in ("nest", "sleep") else 4
     local.draw_ellipse(bx, by, rx_body, ry_body, body_col, filled=True)
+    if hide_legs and frame % 4 in (1, 2):  # a breath lifts the back; the belly stays on the ground
+        local.draw_ellipse(bx, by - 1, rx_body, ry_body, body_col, filled=True)
 
     local.draw_line(bx + 2, by - 1, head_x - 1, head_y + 1, body_col)
     local.draw_line(bx + 3, by, head_x, head_y + 1, body_col)
@@ -533,7 +535,7 @@ def _draw_chicken_front_back(
         if pose == "run" and f in (1, 3):
             wings_up = True
     elif pose in ("nest", "sleep"):
-        body_dy = 3 if f in (0, 3) else 4
+        body_dy = 2
         head_dy = 3 if f != 2 else 4
     elif pose == "peck":
         f6 = frame % 6
@@ -584,7 +586,12 @@ def _draw_chicken_front_back(
         local.set_pixel(cx - 6, wy + 1, shade)
         local.set_pixel(cx + 6, wy + 1, shade)
 
-    local.draw_ellipse(cx, by, 5, 4, cream, filled=True)
+    if pose in ("nest", "sleep"):
+        local.draw_ellipse(cx, by, 6, 3, cream, filled=True)
+        if f in (1, 2):  # a breath lifts the back; the belly stays on the ground
+            local.draw_ellipse(cx, by - 1, 6, 3, cream, filled=True)
+    else:
+        local.draw_ellipse(cx, by, 5, 4, cream, filled=True)
     hy = 10 + head_dy
     local.draw_circle(cx, hy, 3, cream, filled=True)
 
@@ -771,10 +778,11 @@ def _draw_cow_front_back(
     local.clip_to_opaque = False
 
     # Left & Right legs drawn after body so both hooves always protrude cleanly below belly
-    local.draw_rect(11, by + 22 + l_off, 3, 3, c["body_d"])
-    local.draw_rect(11, by + 25 + l_off, 3, 1, c["hoof"])
-    local.draw_rect(18, by + 22 + r_off, 3, 3, c["body_d"])
-    local.draw_rect(18, by + 25 + r_off, 3, 1, c["hoof"])
+    stand = 0 if pose == "idle" else by  # a breath lowers the back, never the feet
+    local.draw_rect(11, stand + 22 + l_off, 3, 3, c["body_d"])
+    local.draw_rect(11, stand + 25 + l_off, 3, 1, c["hoof"])
+    local.draw_rect(18, stand + 22 + r_off, 3, 3, c["body_d"])
+    local.draw_rect(18, stand + 25 + r_off, 3, 1, c["hoof"])
 
     if is_up:
         # Back view: broad head & ears seamlessly above shoulders + swaying tail
@@ -870,7 +878,7 @@ def _draw_cow_side(
         ear_twitch = 1 if f4 == 2 else 0
         tail_twitch = -1 if f4 in (2, 3) else 0
         snout_dx = 1 if (pose != "sleep" and f4 == 3) else 0
-        by = 15 + breathe
+        by, top = 14, 14 + breathe  # the belly stays on the ground and the back rises
 
         # Tail resting behind body
         local.draw_rect(5, by + 6 + tail_twitch, 2, 3, c["body_d"])
@@ -878,16 +886,17 @@ def _draw_cow_side(
 
         # Lying body loaf + neck bridge
         local.draw_ellipse(14, by + 6, 8, 5, c["body"])
-        hx, hy = 21, by + 1 + (1 if f4 == 1 else 0)
+        local.draw_ellipse(14, top + 6, 8, 5, c["body"])
+        hx, hy = 21, top + 1 + (1 if f4 == 1 else 0)
         local.draw_rect(17, hy + 1, 4, 5, c["body"])
         local.draw_ellipse(hx, hy + 2, 4, 4, c["body"])
 
         # Internal body shading, spots, and tucked legs (strictly inside opaque silhouette)
         local.clip_to_opaque = True
-        local.draw_ellipse(14, by + 3, 7, 3, c["body_l"])
+        local.draw_ellipse(14, top + 3, 7, 3, c["body_l"])
         local.draw_ellipse(14, by + 10, 8, 2, c["body_d"])
-        local.draw_rect(9, by + 3, 4, 4, c["spot"])
-        local.draw_rect(15, by + 3, 3, 4, c["spot"])
+        local.draw_rect(9, top + 3, 4, 4, c["spot"])
+        local.draw_rect(15, top + 3, 3, 4, c["spot"])
         local.draw_rect(11, by + 9, 3, 2, c["hoof"])
         local.draw_rect(18, by + 9, 3, 2, c["hoof"])
         local.draw_rect(hx - 2, hy - 1, 3, 2, c["body_l"])
@@ -984,10 +993,11 @@ def _draw_cow_side(
         fr_off = -2 if f4 == 1 else 0
         fl_off = -1 if f4 == 3 else 0
 
-    local.draw_rect(9 + body_dx, by + 4 + bl_off, 2, 4, c["body_d"])
-    local.draw_rect(9 + body_dx, by + 8 + bl_off, 2, 1, c["hoof"])
-    local.draw_rect(18 + body_dx, by + 4 + fl_off, 2, 4, c["body_d"])
-    local.draw_rect(18 + body_dx, by + 8 + fl_off, 2, 1, c["hoof"])
+    stand, step_dx = 17 + min(0, bob_y), 0 if pose == "sick" else body_dx  # a body that sinks or sways does not drag its feet
+    local.draw_rect(9 + step_dx, stand + 4 + bl_off, 2, 4, c["body_d"])
+    local.draw_rect(9 + step_dx, stand + 8 + bl_off, 2, 1, c["hoof"])
+    local.draw_rect(18 + step_dx, stand + 4 + fl_off, 2, 4, c["body_d"])
+    local.draw_rect(18 + step_dx, stand + 8 + fl_off, 2, 1, c["hoof"])
 
     # Udder
     local.draw_rect(12 + body_dx, by + 4, 3, 2, c["udder"])
@@ -1018,10 +1028,10 @@ def _draw_cow_side(
     local.clip_to_opaque = False
 
     # 4. Foreground legs
-    local.draw_rect(7 + body_dx, by + 4 + br_off, 2, 4, c["body"])
-    local.draw_rect(7 + body_dx, by + 8 + br_off, 2, 1, c["hoof"])
-    local.draw_rect(16 + body_dx, by + 4 + fr_off, 2, 4, c["body"])
-    local.draw_rect(16 + body_dx, by + 8 + fr_off, 2, 1, c["hoof"])
+    local.draw_rect(7 + step_dx, stand + 4 + br_off, 2, 4, c["body"])
+    local.draw_rect(7 + step_dx, stand + 8 + br_off, 2, 1, c["hoof"])
+    local.draw_rect(16 + step_dx, stand + 4 + fr_off, 2, 4, c["body"])
+    local.draw_rect(16 + step_dx, stand + 8 + fr_off, 2, 1, c["hoof"])
 
     # 5. Horn, Ear & Snout
     local.draw_rect(hx - 3, hy - 2, 2, 2, c["horn"])

@@ -1,40 +1,42 @@
 ---
 name: pixelai-characters-iso
-description: Generate 2:1 isometric character and creature sprites for tactical RPGs and isometric sims (Final Fantasy Tactics, Tactics Ogre, Into the Breach, Habbo, isometric cozy sims) using pixelai-tools. Use whenever the user requests isometric characters, units, or animals facing diagonal se/sw/ne/nw directions. DO NOT trigger for top-down orthogonal characters (use pixelai-characters-topdown), platformers (use pixelai-characters-platformer), or isometric buildings (use pixelai-buildings-iso).
+description: Use when the user asks for characters, units, monsters or animals that stand on isometric (2:1 diamond) tiles, as in tactical RPGs, strategy or isometric simulation games, facing diagonals se, sw, ne or nw. Not for square maps seen from above (pixelai-characters-topdown), side-scrollers (pixelai-characters-platformer) or isometric houses (pixelai-buildings-iso).
 ---
 
-# pixelai-characters-iso
+# Isometric units
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
-- **Render CLI:** `python -m pixelai render - -o unit_iso.png` (or `.gif --fps 8`, or `--sheet --columns 4 --godot unit_iso.tres`).
+A unit of a tactics game is seen from the front almost all the time, so spend the work there.
 
-## Isometric 2:1 Character Rules
-- **Diagonal Facings:** Use `"se"` (front-right), `"sw"` (front-left), `"ne"` (back-right), `"nw"` (back-left) with `"perspective": "iso"`.
-- **2:1 Foot Alignment:** Front/back feet stagger vertically along the 2:1 isometric ground plane so characters stand cleanly on `iso_tile` / `tilemap(mode="iso")` diamonds.
-- **Scale Match:** Match `char_rig` `size` to tile width (`16` for `32x16` iso tiles, `32` for `64x32` iso tiles).
+| Facing | Use |
+| --- | --- |
+| `se` (front, looking right) | A figure of [characters and enemies](../pixelai-characters-enemies/SKILL.md) with its acts |
+| `sw` (front, looking left) | The same frames, mirrored by the game |
+| `ne`, `nw` (back) | `char_rig` with `"perspective": "iso"`: plain people, only if the game turns its units around |
 
-## Interactive Clarification Checklist
-Confirm concisely with the user:
-1. **Tile Footprint & Scale:** `32x16` tiles (`size: 16` or `24`) vs `64x32` tiles (`size: 32`)?
-2. **Directions:** Front diagonals only (`se`, `sw`) or all 4 diagonals (`se`, `sw`, `ne`, `nw`)?
-3. **Poses:** `idle`, `walk`, `run`, `work`/`attack`?
-4. **Ground Shadow (`shadow`):** Include 2:1 ground contact shadow (`true`) or omit (`false`)?
-5. **Tile Base Preview:** Render standalone sprite (`true` transparent background) or seated on an `iso_tile` preview?
+```sh
+pixelai plan "goblin lancero" -o unit/      # only when no recipe of `pixelai figures` fits
+pixelai new "skeleton" -o unit/             # 16x16 for tiles 32 wide; --size 32 for tiles 64 wide
+pixelai check unit/spec.json
+pixelai act unit/spec.json                  # idle, walk, attack, hurt, defeat... open film.png
+pixelai judge unit/acts/                    # now, and again after each change
+```
 
-## JSON Example (32x32 Isometric Unit Facing SE)
+The rhythm and the poses are explained in [characters and motion](../../docs/characters-and-motion.md).
+
+## On the tile
+
+- **The feet go at the center of the diamond**, not on its lower corner: put the last row of the cell 2 or 3 pixels under the center.
+- **One unit, one tile.** The body may rise over the tile behind. The feet stay inside the diamond, or nobody knows where the unit is.
+- **No painted shadow** if the game highlights tiles: a shadow under the feet hides the color of the selection.
+- **Judge it on the board**: four units of both sides on grass and on stone, at 1x. Team colors go on the biggest part of the body, not on a detail.
+
+Only for units that turn around, with the same plain people in all four diagonals: write one `char_rig` and run `pixelai act` on it.
+
 ```json
 {
-  "width": 32,
-  "height": 32,
-  "palette": "cozy24",
-  "style": "ext_outline",
-  "fps": 8,
-  "frames": [
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "walk", "frame": 0, "shirt": "water", "pants": "stone_d", "shadow": true}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "walk", "frame": 1, "shirt": "water", "pants": "stone_d", "shadow": true}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "walk", "frame": 2, "shirt": "water", "pants": "stone_d", "shadow": true}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "walk", "frame": 3, "shirt": "water", "pants": "stone_d", "shadow": true}]}
+  "width": 32, "height": 32, "palette": "cozy24", "style": "ext_outline",
+  "ops": [
+    {"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "idle", "shirt": "water_d", "hair": "soil_d", "shadow": false}
   ]
 }
 ```
