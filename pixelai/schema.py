@@ -6,6 +6,9 @@ import difflib
 from typing import Any
 
 from pixelai.face import face_vocabulary
+from pixelai.landscape_biomes import BIOMES
+from pixelai.landscape_sky import AIRS
+from pixelai.landscape_view import SEASONS
 from pixelai.palettes import list_palettes
 from pixelai.tone_ramp import OUTLINE_MODES
 
@@ -262,10 +265,25 @@ OP_SPECS: dict[str, dict[str, Any]] = {
         "example": {"op": "backdrop", "kind": "swirl", "color": "#6f4a66", "seed": 1},
         "notes": [
             "kind: flow (marbled ribbons: dread, fire, dream) | swirl (spiral: magic, dizziness) | rays (sunburst and rings: boss, duel)",
-            "  | ridges (mountains, woods and a floor: outdoors).",
+            "  | ridges (three flat silhouettes in one color). For a real place outdoors use the landscape op.",
             "contrast 0.2-1, default 0.6, is the lightness range. Keep it under 0.7 behind characters; the engine keeps bright veins off the stage.",
             "Choose a color far from the characters in lightness: dark fighters want a mid or light backdrop, light fighters a dark one.",
             "animate: true loops it in 8 frames (render to .gif). Typical canvases: 240x136, 256x144, 320x180.",
+        ],
+    },
+    "landscape": {
+        "summary": "Side view of a place in planes with air between them: parallax for platform games, battle grounds, title screens.",
+        "required": [],
+        "optional": ["biome", "hour", "season", "x", "y", "w", "h", "seed", "floor", "colors", "only", "skip", "pan", "animate", "frame"],
+        "example": {"op": "landscape", "biome": "mountains", "hour": "sunset", "seed": 1},
+        "notes": [
+            *(f"{'biome: ' if k == 0 else '  | '}{name} ({biome.note})" for k, (name, biome) in enumerate(BIOMES.items())),
+            f"hour: {' | '.join(AIRS)}. season: {' | '.join(SEASONS)}. The hour is painted by the op: do not add mood to the spec as well.",
+            "Canvas from 128x72 to 640x360, wider than tall; 320x180 fills 1080p at 6x. seed gives another place of the same kind.",
+            "floor (default 0.155) is the share of the picture that the ground takes: 0.36 for fighters standing on it, 0 when the game draws its own ground.",
+            "only and skip choose planes by name. The planes, back to front, and the speed of each one: pixelai landscape --list.",
+            "animate: true moves the camera pan pixels and back in 24 frames (render to .gif). Without animate, pan is a fixed camera position.",
+            "pixelai landscape \"mountains at sunset\" -o DIR exports every plane as its own PNG, plus a Godot scene.",
         ],
     },
     "face": {

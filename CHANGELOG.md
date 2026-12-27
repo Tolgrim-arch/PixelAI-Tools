@@ -27,6 +27,8 @@
 - `docs/criterion.md` (`pixelai knowledge get criterion`): research on what separates excellent pixel art, why agents overrate their own work, and the verdicts of the user.
 - Horn, backpack, axe, arrow, steak and magma redrawn at 16x16 because they could be mistaken for something else. The 32x32 frog has a gesture instead of a mirrored outline.
 
+- `pixelai landscape "montañas nevadas al atardecer" -o sierra/`: side views in planes for parallax, battles and title screens. Five places, three seasons, seven hours or weathers. It exports the picture, one PNG per plane that closes from left to right, the speed of each one, a moving preview and a Godot scene. In specs it is the `landscape` op, and `pixelai new "paisaje de bosque"` or `"fondo de montañas"` go there. Guide: `docs/landscapes.md`.
+- `pixelai new "bosque con dragón"` draws the scene and says that the dragon is missing, instead of returning a blank spec.
 - Hours and weather: `pixelai new "pueblo al atardecer"`, `pixelai tileset "hierba y agua de noche"`, `"mood": "night"` in any spec, and `pixelai mood` for any finished PNG or GIF. Every color moves together, so nothing is drawn again, sets still match and the number of colors never grows. Lamps open stepped pools of warm light.
 - GIF files keep the exact colors of the sprite. The exporter used to merge near tones: a scene of 58 colors came out with 46.
 - `docs/color-and-light.md` (`pixelai knowledge get color-and-light`): how to choose values, palette, ramps, light, hour of the day, depth, quiet ground and dithering, learned from artists who explain their own work, with sources.

@@ -11,12 +11,13 @@ from pixelai.ground_tiles import ALTERNATES, LEGEND, SIZES, order, paint_map, pa
 
 KINDS = ("tile", "atlas", "map")
 FRAMES = 8  # one loop of water or of a moving backdrop
+LOOPS = {"terrain": FRAMES, "backdrop": FRAMES, "landscape": 24}  # a camera needs more steps than water
 MAX_MAP = 640
 
 
-def moves(op: dict[str, Any]) -> bool:
-    """True when an op of this family asks for a loop."""
-    return op.get("op") in ("terrain", "backdrop") and bool(op.get("animate"))
+def loop_frames(op: dict[str, Any]) -> int:
+    """Frames of the loop that an op of this family asks for, or 0 when it is still."""
+    return LOOPS.get(str(op.get("op")), 0) if op.get("animate") else 0
 
 
 def _whole(op, field, default, low, high) -> int:
@@ -61,7 +62,7 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
         if max(len(rows), len(rows[0])) * n > MAX_MAP:
             raise ValueError(f"a terrain map can be up to {MAX_MAP} pixels on each side; use fewer cells or a smaller tile_size")
         pixels, w, _ = paint_map(rows, n, **look)
-        _place(canvas, x, y, pixels, w)
+        place(canvas, x, y, pixels, w)
         return
     ground = _ground(op.get("ground", "grass"))
     if kind == "tile":
@@ -71,19 +72,20 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
             mask = _whole(op, "mask", 15, 0, 15)
         elif "mask" in op:
             raise ValueError('terrain mask needs a second ground, such as "on": "water"')
-        _place(canvas, x, y, paint_tile(upper, lower, n, mask, variant=_whole(op, "variant", 0, 0, ALTERNATES - 1), **look), n)
+        place(canvas, x, y, paint_tile(upper, lower, n, mask, variant=_whole(op, "variant", 0, 0, ALTERNATES - 1), **look), n)
         return
     if "on" not in op:
         raise ValueError('a terrain atlas needs a second ground, such as "on": "water"')
     upper, lower = order(ground, _ground(op["on"], "on"))
     for mask in range(16):
-        _place(canvas, x + mask % 4 * n, y + mask // 4 * n, paint_tile(upper, lower, n, mask, **look), n)
+        place(canvas, x + mask % 4 * n, y + mask // 4 * n, paint_tile(upper, lower, n, mask, **look), n)
 
 
-def _place(canvas: Canvas, x: int, y: int, pixels: list[RGBA], w: int) -> None:
+def place(canvas: Canvas, x: int, y: int, pixels, w: int) -> None:
+    """Paint finished rows of pixels. None leaves what is behind."""
     before = canvas.mark_no_outline
     canvas.mark_no_outline = True  # ground meets ground: an outline would draw the grid
     for i, color in enumerate(pixels):
-        if canvas.in_bounds(x + i % w, y + i // w):
+        if color and canvas.in_bounds(x + i % w, y + i // w):
             canvas.set_pixel(x + i % w, y + i // w, color)
     canvas.mark_no_outline = before

@@ -13,7 +13,7 @@ from pixelai import scenery_art as art
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, ground_shadow_color, parse_color
 from pixelai.greenery import foliage_ramp
-from pixelai.organic import _hash2d
+from pixelai.organic import _hash2d, leafy_mass
 from pixelai.tone_ramp import LIGHTS, material_ramp, shift_family
 
 Paint = dict[tuple[int, int], RGBA]
@@ -56,14 +56,7 @@ class _Brush:
                 if ((x + 0.5 - cx) / max(rx, 0.5)) ** 2 + ((y + 0.5 - cy) / max(ry, 0.5)) ** 2 <= 1:
                     self.put(x, y, color, only)
 
-    def mass(self, cx, cy, rx, ry, color, code, leaf=2.0, only=None):
-        """An ellipse whose border is a row of leaves of uneven size."""
-        self.disc(cx, cy, rx, ry, color, only)
-        count = max(5, round(math.pi * (rx + ry) / (1.75 * leaf)))
-        for k in range(count):
-            turn = math.tau * (k + 0.55 * self.luck(code + k, 3)) / count
-            r = leaf * (0.65 + 0.6 * self.luck(code + k, 4))
-            self.disc(cx + (rx - 0.2 * leaf) * math.cos(turn), cy + (ry - 0.2 * leaf) * math.sin(turn), r, r * 0.9, color, only)
+    mass = leafy_mass
 
     def polygon(self, points, color, only=None):
         for y in range(math.floor(min(p[1] for p in points)), math.ceil(max(p[1] for p in points)) + 1):

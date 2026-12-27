@@ -94,6 +94,8 @@ Draw in daylight and choose the hour at the end. Draw flames and lit windows wit
 | Saturated things are focal points, and the foreground comes last, without hiding the play | [Thomas Goubier](https://80.lv/articles/interview-castlevania-belmont-s-curse-built-its-2d-look-with-layers-of-3d-depth), Belmont's Curse | A dark foreground frames the borders and leaves the middle free |
 | Sculpt silhouettes first, color after | [Alex Kubodera](https://www.superjumpmagazine.com/the-art-of-the-pixel/) | Every plane must read as a black shape |
 
+`pixelai landscape "bosque al amanecer" -o wood/` applies this table by itself ([landscapes](landscapes.md)). Read its planes before you build your own.
+
 ## Quiet ground and texture
 
 | Lesson | Who says it | What you do with it |

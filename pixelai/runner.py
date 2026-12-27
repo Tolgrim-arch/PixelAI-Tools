@@ -15,7 +15,8 @@ from pixelai.face import draw_face
 from pixelai.greenery import draw_greenery
 from pixelai.backdrop import draw_backdrop
 from pixelai.scenery import draw_scenery
-from pixelai.world_ops import FRAMES as WORLD_FRAMES, draw_terrain, moves
+from pixelai.landscape import draw_landscape
+from pixelai.world_ops import draw_terrain, loop_frames
 from pixelai.shaded_parts import draw_shaded_parts
 from pixelai.ui_parts import draw_ui_part
 from pixelai.form_shading import shade_flat_canvas
@@ -31,7 +32,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 _GENERATOR_OPS = frozenset({
     "assembly",
     "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "tone_rows", "greenery", "face", "cel_parts", "pixel_figure", "ui_part",
-    "terrain", "scenery", "backdrop", "effect",
+    "terrain", "scenery", "backdrop", "landscape", "effect",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
 })
@@ -398,6 +399,8 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             draw_scenery(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "backdrop":
             draw_backdrop(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op, int(op.get("frame", frame_idx)), total_frames)
+        elif kind == "landscape":
+            draw_landscape(canvas, int(op.get("x", 0)), int(op.get("y", 0)), op, int(op.get("frame", frame_idx)), total_frames)
         elif kind == "item_rig":
             items.draw_item_rig(
                 canvas,
@@ -1383,15 +1386,15 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
         or any(op.get("op") in ("particles", "animal_rig", "emote") for op in base_ops)
         or any(op.get("op") in ("nature_rig", "greenery") and op.get("sway") for op in base_ops)
         or any(op.get("op") in ("cel_parts", "pixel_figure") and op.get("idle") for op in base_ops)
-        or any(moves(op) for op in base_ops)
+        or any(loop_frames(op) for op in base_ops)
     ):
-        default_fc = WORLD_FRAMES if any(moves(op) for op in base_ops) else 6 if any(op.get("pose") == "peck" for op in base_ops) else (
+        default_fc = max(map(loop_frames, base_ops), default=0) or (6 if any(op.get("pose") == "peck" for op in base_ops) else (
             4 if (
                 any(op.get("op") in ("particles", "animal_rig", "emote") for op in base_ops)
                 or any(op.get("op") in ("nature_rig", "greenery") and op.get("sway") for op in base_ops)
                 or any(op.get("op") in ("cel_parts", "pixel_figure") and op.get("idle") for op in base_ops)
             ) else 1
-        )
+        ))
         fc = int(spec.get("frame_count", max(default_fc, effect_frames)))
         if fc > 1:
             raw_frames = [{"name": f"frame_{i}", "ops": []} for i in range(fc)]

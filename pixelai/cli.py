@@ -1263,6 +1263,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_parallax(sub)
     from pixelai.mood_cli import register as register_mood
     register_mood(sub)
+    from pixelai.landscape_cli import register as register_landscape
+    register_landscape(sub)
     from pixelai.composite_cli import register as register_composite
     register_composite(sub)
     from pixelai.normalize_cli import register as register_normalize
