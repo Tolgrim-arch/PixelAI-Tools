@@ -10,7 +10,7 @@ from __future__ import annotations
 from copy import deepcopy
 import math
 
-from pixelai.pixel_actor import JOINTS
+from pixelai.pixel_actor import JOINTS, LYING
 
 MIRRORED = {"L": "R", "R": "L", "l": "r", "r": "l", "S": "W", "W": "S", "A": "B", "B": "A"}
 GROUND = 29.8  # feet of every recipe on the 32x32 grid
@@ -326,18 +326,24 @@ class CelActor:
                 x, y = axis + (y - middle), box[2] - x
             return x + slide, y - rise
 
-        drop = 0.0
+        drop, flat = 0.0, 1.0
         if lie:
-            drop = GROUND - max(move(p)[1] + rise for part in parts for p in _points(part))
+            spots = [move(p) for part in parts for p in _points(part)]
+            low, high = max(y for _, y in spots), min(y for _, y in spots)
+            drop, flat = GROUND - rise - low, min(1.0, LYING * (max(x for x, _ in spots) - min(x for x, _ in spots)) / max(1, low - high))
+
+        def settle(p):
+            x, y = move(p)
+            return x, GROUND - rise - (GROUND - rise - y - drop) * flat
 
         def apply(part):
-            _place(part, lambda p: (move(p)[0], move(p)[1] + drop))
+            _place(part, settle)
             if part["shape"] == "ellipse":
                 part["ry"] = part.get("ry", part["rx"])
                 if part["bone"] not in "EMF":
                     part["rx"], part["ry"] = part["rx"] * wide, part["ry"] * down
                 if lie:
-                    part["rx"], part["ry"], part["angle"] = part["ry"], part["rx"], -part.get("angle", 0)
+                    part["rx"], part["ry"], part["angle"] = part["ry"], part["rx"] * (1 if part["bone"] in "EMF" else flat), -part.get("angle", 0)
             if lie and "rows" in part:
                 wide_row = max(map(len, part["rows"]))
                 rows = [row.ljust(wide_row, ".") for row in part["rows"]]
@@ -345,7 +351,7 @@ class CelActor:
             if lie and part["shape"] == "lid":
                 part["upright"] = True
 
-        apply.move = lambda p: (move(p)[0], move(p)[1] + drop)
+        apply.move = settle
         return apply
 
     def _places(self, pose, parts, hands, whole):

@@ -143,8 +143,7 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         placed = {key: tuple(v * scale for v in value) if isinstance(value, tuple) else value if isinstance(value, bool) else value * scale for key, value in places.items()}
         behind, front = marks(pose, placed, 2 * scale)
         fade, swing = float(pose.get("fade", 0)), 0.0
-        stands = op.get("acting", {}).get("body", "biped") in ("biped", "hopper")
-        sole = _sole(json.dumps(op["parts"]), axis, scale) if stands else round(GROUND * scale) - 1
+        sole = _sole(json.dumps(op["parts"]), axis, scale)
         x += round((canvas.width - size) / 2)  # its middle is the one of the drawing, whatever the canvas
         y += canvas.height - 2 - sole  # and its ground is the last row, as at 16x16
     pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)

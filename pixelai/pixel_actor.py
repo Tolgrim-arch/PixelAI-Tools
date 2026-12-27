@@ -20,6 +20,7 @@ JOINTS = {
     "A": "left wing", "B": "right wing",
 }
 INK = "ink"  # a pixel that separates two parts takes the dark line of its material
+LYING = 0.75  # height over length of somebody on the ground: a body is thinner than it is wide
 
 
 def nearest(value):
@@ -306,7 +307,8 @@ class Actor:
                 for a, b in ((0, 1), (0, -1)):
                     if (x + a, y + b) in host and (x + a, y + b) not in self.part("E"):
                         cells[x + a, y + b] = self.part("M")[x, y]
-        return {(x + look + shift[0], y + shift[1]): value for (x, y), value in cells.items() if (x + look, y) in host}
+        placed = {name: {(x + look + shift[0], y + shift[1]): value for (x, y), value in cells.items() if (x + look, y) in host and ((x, y) in self.part("E")) == (name == "E")} for name in "FE"}
+        return list(placed.items())
 
     def pose(self, pose):
         """Pixels as {(x, y): (letter, step)}, the part that owns each one, and where the hands ended."""
@@ -357,21 +359,26 @@ class Actor:
                   ("r", self._limb("r", hips, foot("r", "front", 0), int(pose.get("far", 0)))), ("l", self._limb("l", hips, foot("l", "back", 1))),
                   ("K", self._limb("K", hips, pair("hem"))), ("T", neck), ("T", trunk)]
         front = [("L", hands["L"][0]), ("S", carried["S"]), ("P", self._trail("P", skull, lag, wave, phase)), ("H", crown)]
-        layers += [*front, ("F", face)] if self.face_on == "H" else [("F", face), *front]
+        layers += [*front, *face] if self.face_on == "H" else [*face, *front]
         layers += [("R", hands["R"][0]), ("W", carried["W"])]
-        cells, owner = {}, {}
+        cells, owner, under = {}, {}, {}
         for name, layer in layers:
             for q, value in layer.items():
+                if name in "FE" and q in cells:
+                    under[q] = cells[q], owner[q]
                 cells[q], owner[q] = value, name
+        for name, layer in layers:  # feet and hem stay in sight when the body sinks onto them
+            for q, value in layer.items() if name in "rlK" else ():
+                if q[1] == max(y for _, y in layer) and owner[q] in "TH":
+                    cells[q], owner[q] = value, name
         self._separate(cells, owner)
         if pose.get("squash"):
-            cells, owner = squashed(cells, owner, nearest(pose["squash"]))
+            cells, owner = squashed(cells, owner, nearest(pose["squash"]), under)
         if pose.get("lie"):
             cells, owner = self._lying(cells, owner)
         slide, air = nearest(pose.get("slide", 0)), nearest(pose.get("air", 0))
-        if slide or air:
-            cells = {(x + slide, y - air): value for (x, y), value in cells.items()}
-            owner = {(x + slide, y - air): value for (x, y), value in owner.items()}
+        # nothing goes through the ground: a body that sinks is cut there, and its line closes on it
+        cells, owner = ({(x + slide, y - air): value for (x, y), value in one.items() if y - air <= self.floor} for one in (cells, owner))
         end, item = hands["R"][1], carried["W"]
         chest = nearest(self.axis) + body[0] + 1, end[1] - 1
         tip = max(item, key=lambda q: math.hypot(q[0] - chest[0], q[1] - chest[1])) if item else end
@@ -403,22 +410,23 @@ class Actor:
         flip = max(options)[1]
         xs, ys = [y for _, y in cells], [-flip * x for x, _ in cells]
         dx, dy = nearest(self.axis - (min(xs) + max(xs)) / 2), self.floor - max(ys)
-        return ({(y + dx, -flip * x + dy): value for (x, y), value in cells.items()}, {(y + dx, -flip * x + dy): value for (x, y), value in owner.items()})
+        down, who = ({(y + dx, -flip * x + dy): value for (x, y), value in one.items()} for one in (cells, owner))
+        return squashed(down, who, max(0, max(ys) - min(ys) + 1 - nearest(LYING * (max(xs) - min(xs) + 1))), wider=False)
 
 
-def squashed(cells, owner, amount):
-    """Volume stays the same: rows that leave the height come back as width. The face keeps its shape."""
+def squashed(cells, owner, amount, under=None, wider=True):
+    """Volume stays the same: rows that leave the height come back as width. The face keeps its shape.
+
+    ``under`` is what the face covers, as ``{pixel: (value, part)}``: the body widens without it and then gets it back.
+    """
     xs = [x for x, _ in cells]
     middle, half = (min(xs) + max(xs)) / 2, (max(xs) - min(xs)) / 2
-    grid = {q: (cells[q], owner[q]) for q in cells}
+    grid = {q: (cells[q], owner[q], (under or {}).get(q)) for q in cells}
 
-    def features(axis, at):
-        return sum(1 for q, value in grid.items() if q[axis] == at and value[1] in "EMF")
-
-    def difference(axis, at):
-        first = {q[1 - axis]: value[0] for q, value in grid.items() if q[axis] == at}
-        second = {q[1 - axis]: value[0] for q, value in grid.items() if q[axis] == at + 1}
-        return sum(first.get(k) != second.get(k) for k in set(first) | set(second)) + 40 * features(axis, at)
+    def difference(y):
+        """What is lost if one row leaves: how unlike the next one it is, and above all the face."""
+        first, second = ({q[0]: value[0] for q, value in grid.items() if q[1] == at} for at in (y, y + 1))
+        return sum(first.get(k) != second.get(k) for k in set(first) | set(second)) + 40 * sum(1 for q, value in grid.items() if q[1] == y and value[1] in "EMF")
 
     def edit(axis, at, grow):
         """Repeat or remove one line; what lies beyond it (up, or outwards) moves."""
@@ -443,13 +451,21 @@ def squashed(cells, owner, amount):
     for _ in range(abs(amount)):
         ys = sorted({y for _, y in grid})
         choices = ys[2:-2] or ys[1:-1] or ys
-        row = min(choices, key=lambda y: (difference(1, y) + (6 if any(abs(y - u) < 2 for u in used) else 0), -y))
+        row = min(choices, key=lambda y: (difference(y) + (6 if any(abs(y - u) < 2 for u in used) else 0), -y))
         used.append(row)
         grid = edit(1, row, amount < 0)
-    spread = [round(half * (i + 1) / (abs(amount) + 1)) + (0 if (2 * middle) % 2 == 0 else .5) for i in range(abs(amount))]
+    face = {q: value for q, value in grid.items() if value[1] in "EMF" and value[2]}
+    grid.update({q: value[2] for q, value in face.items()})
+    busy = Counter(x for x, _ in face)  # better the cheeks or the wings than the columns of the eyes
+    spread = [round(half * (i + 1) / (abs(amount) + 1)) + (0 if (2 * middle) % 2 == 0 else .5) for i in range(abs(amount) if wider else 0)]
     for wanted in spread:
         options = [d for d in (wanted + k for k in (0, 1, -1, 2, -2)) if 1 <= d <= half - 1] or [wanted]
-        best = min(options, key=lambda d: (features(0, int(middle + d)) + features(0, int(middle - d)), abs(d - wanted)))
+        best = min(options, key=lambda d: (busy[int(middle + d)] + busy[int(middle - d)], abs(d - wanted)))
         for side in (1, -1):
             grid = edit(0, int(middle + side * best), amount > 0)
+    eyes = {q: face.pop(q) for q in list(face) if face[q][1] == "E"}
+    grid.update({q: value for q, value in face.items() if q in grid})
+    for eye in _groups(eyes):  # on the edge of a narrower body it would melt into the line: it slides until there is skin on both sides
+        slip = next((s for s in sorted(range(-4, 5), key=abs) if all((x + s + d, y) in grid for x, y in eye for d in (-1, 0, 1))), 0)
+        grid.update({(x + slip, y): eyes[x, y] for x, y in eye if (x + slip, y) in grid})
     return {q: value[0] for q, value in grid.items()}, {q: value[1] for q, value in grid.items()}

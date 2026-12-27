@@ -90,7 +90,7 @@ def actor_of(op):
 def posed(op, pose):
     """Pixels of one pose around the figure's own grid: the drawing, and the marks behind and in front of it."""
     cells, owner, places = actor_of(op).pose(pose)
-    eyes = [q for q, who in owner.items() if who == "F"] or list(cells)
+    eyes = [q for q, who in owner.items() if who in "FE"] or list(cells)
     xs, ys = [x for x, _ in cells], [y for _, y in cells]
     places.update(box=(min(xs), min(ys), max(xs), max(ys)), eye=(max(x for x, _ in eyes) + 1, nearest(sum(y for _, y in eyes) / len(eyes))))
     behind, front = marks(pose, places, 1)

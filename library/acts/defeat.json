@@ -7,10 +7,10 @@
     "biped": [
       {"ms": 110, "look": -1, "eyes": "shut", "hips": [-1, 0], "lean": [-1, 0], "head": [-1, 0], "hand": [1, 0], "aim": -45, "off": [-1, -1], "front": [1, 0], "back": [-1, 0], "mouth": "open"},
       {"ms": 170, "eyes": "shut", "hips": [-1, 2], "head": [0, 1], "hand": [0, 1], "aim": -90, "off": [0, 1]},
-      {"ms": 60, "eyes": "shut", "lie": true, "air": 3, "slide": -2},
-      {"ms": 90, "eyes": "shut", "lie": true, "slide": -3, "impact": 1},
-      {"ms": 60, "eyes": "shut", "lie": true, "air": 1, "slide": -3},
-      {"ms": 700, "eyes": "shut", "lie": true, "slide": -3}
+      {"ms": 60, "eyes": "shut", "lie": true, "air": 3, "slide": -2, "hand": [-2, 1], "off": [2, 1]},
+      {"ms": 90, "eyes": "shut", "lie": true, "slide": -3, "impact": 1, "hand": [-2, 1], "off": [2, 1]},
+      {"ms": 60, "eyes": "shut", "lie": true, "air": 1, "slide": -3, "hand": [-2, 1], "off": [2, 1]},
+      {"ms": 700, "eyes": "shut", "lie": true, "slide": -3, "hand": [-2, 1], "off": [2, 1]}
     ],
     "hopper": [
       {"ms": 110, "look": -1, "eyes": "shut", "squash": -2, "mouth": "open"},
