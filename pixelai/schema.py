@@ -674,6 +674,12 @@ def build_json_schema() -> dict[str, Any]:
             "outline": {"type": "string", "enum": list(OUTLINE_MODES)},
             "auto_pad": {"type": "boolean"},
             "color_limit": {"type": "integer", "minimum": 2, "description": "Most opaque colors in the finished sprite, all frames together. Materials end up sharing tones."},
+            "mood": {"description": "Hour or weather of the finished picture: every color moves together. A name (dawn, sunset, dusk, night, overcast, fog, cave, hearth, deep) or an object.",
+                     "oneOf": [{"type": "string"}, {"type": "object", "additionalProperties": False, "required": ["hour"], "properties": {
+                         "hour": {"type": "string"}, "strength": {"type": "number", "minimum": 0, "maximum": 1},
+                         "keep": {"type": "array", "items": {"type": "string"}}, "flat": {"type": "number", "minimum": 0.3, "maximum": 1},
+                         "lamps": {"type": "array", "items": {"type": "object", "required": ["x", "y", "r"], "properties": {
+                             "x": {"type": "number"}, "y": {"type": "number"}, "r": {"type": "number", "minimum": 4}}}}}}]},
             "fresh": {"type": "boolean"},
             "material": {"type": "string"},
             "fps": {"type": "integer", "minimum": 1},

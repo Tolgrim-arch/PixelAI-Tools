@@ -16,6 +16,7 @@ from pixelai.critique import critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import pair_in, route_of, world_spec
@@ -297,7 +298,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, size)
+        result = make_tileset(*pair_in(_words(description)), directory, size, mood=split_mood(_words(description))[1])
         return {**result, "command": "new", "route": "tileset"}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out

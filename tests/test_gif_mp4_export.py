@@ -73,3 +73,33 @@ def test_gif_empty_beats_stay_in_one_stream(tmp_path: Path, scale: int) -> None:
             native.putdata(expected.pixels)
             scaled = native.resize(gif.size, Image.Resampling.NEAREST)
             assert gif.convert("RGBA").tobytes() == scaled.tobytes()
+
+
+def test_gif_keeps_every_color_of_the_png(tmp_path: Path) -> None:
+    """A quantizer used to move near tones, so a GIF had fewer and other colors than its PNG."""
+    from PIL import Image
+    from pixelai.exporter import export_gif
+
+    near = [(60 + k // 9, 120 + k % 9, 40 + k % 7, 255) for k in range(144)]
+    frames = []
+    for turn in range(3):
+        frame = Canvas(12, 12)
+        frame.pixels = near[turn:] + near[:turn]
+        frame.pixels[5] = (0, 0, 0, 0)
+        frames.append(frame)
+    path = export_gif(frames, tmp_path / "near.gif")
+    with Image.open(path) as image:
+        for turn, frame in enumerate(frames):
+            image.seek(turn)
+            shown = image.convert("RGBA")
+            assert [shown.getpixel((k % 12, k // 12)) for k in range(144)] == [p if p[3] else (*shown.getpixel((k % 12, k // 12))[:3], 0) for k, p in enumerate(frame.pixels)]
+
+
+def test_gif_with_too_many_colors_is_still_reduced(tmp_path: Path) -> None:
+    from PIL import Image
+    from pixelai.exporter import export_gif
+
+    frame = Canvas(20, 20)
+    frame.pixels = [(k % 256, k // 2 % 256, 200, 255) for k in range(400)]
+    with Image.open(export_gif([frame], tmp_path / "many.gif")) as image:
+        assert 8 < len(image.convert("RGB").getcolors(1000)) <= 255

@@ -1335,7 +1335,12 @@ def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     return frames, names, effective
 
 
-def _limit_colors(frames, spec):
+def _finish_colors(frames, spec, palette):
+    """The hour comes first and the limit last, so the limit counts the colors that are really seen."""
+    if spec.get("mood") is not None:
+        from pixelai.mood import apply_mood
+
+        apply_mood(frames, spec["mood"], palette)
     if spec.get("color_limit") is not None:
         from pixelai.color_economy import limit_frames
 
@@ -1409,10 +1414,10 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
                 total_frames=spec.get("frame_count"),
             )
             names = [f"frame_{i}" for i in range(len(fx_frames))]
-            _limit_colors(fx_frames, spec)
+            _finish_colors(fx_frames, spec, palette)
             craft.review(fx_frames, names, craft_checks)
             return fx_frames, names
-        _limit_colors([base_frame], spec)
+        _finish_colors([base_frame], spec, palette)
         craft.review([base_frame], ["frame_0"], craft_checks)
         return [base_frame], ["frame_0"]
 
@@ -1434,7 +1439,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     frames = _apply_animation_post(frames, post_ops, palette)
     if fx_list:
         frames = fx.apply_fx_pipeline(frames, fx_list, palette=palette)
-    _limit_colors(frames, spec)
+    _finish_colors(frames, spec, palette)
     craft.review(frames, names, craft_checks)
     return frames, names
 

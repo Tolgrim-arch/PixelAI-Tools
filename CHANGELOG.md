@@ -20,6 +20,8 @@
 - `docs/criterion.md` (`pixelai knowledge get criterion`): research on what separates excellent pixel art, why agents overrate their own work, and the verdicts of the user.
 - Horn, backpack, axe, arrow, steak and magma redrawn at 16x16 because they could be mistaken for something else. The 32x32 frog has a gesture instead of a mirrored outline.
 
+- Hours and weather: `pixelai new "pueblo al atardecer"`, `pixelai tileset "hierba y agua de noche"`, `"mood": "night"` in any spec, and `pixelai mood` for any finished PNG or GIF. Every color moves together, so nothing is drawn again, sets still match and the number of colors never grows. Lamps open stepped pools of warm light.
+- GIF files keep the exact colors of the sprite. The exporter used to merge near tones: a scene of 58 colors came out with 46.
 - `docs/color-and-light.md` (`pixelai knowledge get color-and-light`): how to choose values, palette, ramps, light, hour of the day, depth, quiet ground and dithering, learned from artists who explain their own work, with sources.
 - `pixelai knowledge get materials` returns the guide of materials again. An older topic with the same name was hiding it.
 

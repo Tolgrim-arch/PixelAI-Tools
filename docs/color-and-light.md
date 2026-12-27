@@ -48,16 +48,31 @@ Take the technique, never their pictures or their exact palettes: our art is sol
 
 One light for a set, from the upper left. Fix its color and hour before the first sprite.
 
+The engine has these hours. The same drawing takes another one without being drawn again:
+
+```sh
+pixelai new "pueblo al atardecer" -o village/                      # the hour goes in the request
+pixelai tileset "hierba y agua de noche" -o lake/                  # a whole set, still seamless
+pixelai mood village.png -o hours/                                 # five hours of any finished PNG or GIF, and a sheet to compare them
+pixelai mood village.png --hour night --lamp 120,84,40 -o night.png  # a pool of warm light around a lantern
+pixelai mood village.png --cycle -o day.gif                        # a whole day
+```
+
+In a spec: `"mood": "night"`, or `{"hour": "night", "strength": 0.8, "lamps": [{"x": 120, "y": 84, "r": 40}], "keep": ["#ffd36b"]}`.
+Draw in daylight and choose the hour at the end. Draw flames and lit windows with `#fff3c4`, `#ffd36b` and `#ff9a3d`: those three give light and never go dark.
+
 | Hour or weather | Light | Shadow | What changes |
 | --- | --- | --- | --- |
-| Noon | near white | blue, short, crisp | widest range of values |
-| Dawn | peach and pink, low | pale violet | haze: darks lift, contrast drops |
-| Sunset | gold to orange | violet | warm colors get richer, cool ones go gray |
-| Dusk | the last pink of the sky | blue violet | lamps start to matter |
-| Night | dim blue green | navy, never black | values sink to the lower half, color fades, only lamps stay warm |
-| Overcast, rain | pale gray blue | soft, almost none | less color everywhere |
-| Fog | the color of the fog | none | far things melt first, feet before tops |
-| Cave | none but the torch | violet brown | focal points are the pools of light |
+| `noon` | near white | blue, short, crisp | widest range of values |
+| `dawn` | peach and pink, low | pale violet | haze: darks lift, contrast drops |
+| `sunset` | gold to orange | violet | warm colors get richer, cool ones go gray |
+| `dusk` | the last pink of the sky | blue violet | lamps start to matter |
+| `night` | dim blue green | navy, never black | values sink to the lower half, color fades, only lamps stay warm |
+| `overcast`, rain | pale gray blue | soft, almost none | less color everywhere |
+| `fog` | the color of the fog | none | far things melt first, feet before tops |
+| `cave` | none but the torch | violet brown | focal points are the pools of light |
+| `hearth`, indoors | amber | plum | everything near the fire belongs together |
+| `deep`, under water | pale aqua | deep blue | reds and oranges almost vanish |
 
 | Lesson | Who says it | What you do with it |
 | --- | --- | --- |
