@@ -146,16 +146,15 @@ def _cmd_gem(args: argparse.Namespace) -> int:
 
 def _cmd_hellfire(args: argparse.Namespace) -> int:
     w, h = args.width, args.height
+    half, tall = max(2, round(args.radius)), max(4, round(args.flame_height))
     spec: dict[str, Any] = {
-        "x": w // 2,
-        "y": int(h * 0.8),
-        "radius": args.radius,
-        "height": args.flame_height,
+        "x": w // 2 - half, "w": 2 * half, "h": tall, "ground": round(h * 0.9),
+        "cool": 11 / tall,  # each row loses this much heat, so the flames reach the height asked for
         "seed": args.seed,
     }
     frames = _render_sequence(
         w, h, args.frames,
-        lambda c, i, n: draw_hellfire(c, spec, {}, frame_idx=i, total_frames=n),
+        lambda c, i, n: draw_hellfire(c, {**spec, "steps": tall + 8 + 3 * i}, {}, frame_idx=i, total_frames=n),
     )
     return _export_frames(frames, args, "hellfire")
 
@@ -282,7 +281,10 @@ def register(sub: argparse._SubParsersAction) -> None:
     """Register the ``vfx`` subcommand tree on the main CLI parser."""
     vfx_p = sub.add_parser(
         "vfx",
-        help="Generate procedural VFX and faceted gems (gem, hellfire, fire-breath, nova-smoke, beams, flame, smoke, flow) directly as PNG, GIF, or spritesheet.",
+        help="Older noise-based effects at 64px and spinning gems (gem, hellfire, fire-breath, nova-smoke, beams, flame, smoke, flow). "
+             "For 16 and 32px use pixelai effects.",
+        description="Noise and heat simulations for big canvases, as PNG, GIF or spritesheet. Game effects at 16x16 or 32x32 (explosions, fire, "
+                    "magic, hits, smoke) are drawn mark by mark instead: pixelai effects, or pixelai new \"ice explosion\" -o x/.",
     )
     vfx_sub = vfx_p.add_subparsers(dest="vfx_cmd", required=True)
 
@@ -326,7 +328,7 @@ def register(sub: argparse._SubParsersAction) -> None:
 
     p_sm = vfx_sub.add_parser("smoke", help="Render a rising procedural smoke plume.")
     _add_common_args(p_sm, 48, 64)
-    p_sm.add_argument("--smoke-width", type=float, default=18.0, help="Plume base width (default: 18).")
+    p_sm.add_argument("--smoke-width", type=float, default=3.0, help="Plume base width; it opens as it rises (default: 3).")
     p_sm.add_argument("--smoke-height", type=float, default=38.0, help="Plume height (default: 38).")
     p_sm.set_defaults(func=_cmd_smoke)
 
