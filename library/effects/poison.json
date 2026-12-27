@@ -1,0 +1,19 @@
+{
+  "name": "poison",
+  "about": "Slow heavy puffs and bubbles that rise faster than the cloud.",
+  "words": {"en": "poison gas miasma stench", "es": "veneno miasma hedor"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "mushroom hongo",
+  "theme": "poison",
+  "loop": true,
+  "durations_ms": [110, 110, 110, 110, 110, 110, 110, 110, 110, 110],
+  "marks": [
+    {"mark": "cloud", "born": 0, "life": 18, "at": [10, 24], "go": [-2, -7], "pace": 1.2, "r": [2.5, 5.5, 6, 5], "hollow": 0.62, "eat": "below", "heat": [2, 3, 3], "seed": 0, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 4, "life": 18, "at": [21, 24], "go": [3, -7], "pace": 1.2, "r": [2.5, 5.5, 6, 5], "hollow": 0.62, "eat": "below", "heat": [2, 3, 3], "seed": 4, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 7, "life": 18, "at": [15, 24], "go": [0, -7], "pace": 1.2, "r": [2.5, 5.5, 6, 5], "hollow": 0.62, "eat": "below", "heat": [2, 3, 3], "seed": 7, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 2, "life": 18, "at": [24, 24], "go": [1, -7], "pace": 1.2, "r": [2.5, 5.5, 6, 5], "hollow": 0.62, "eat": "below", "heat": [2, 3, 3], "seed": 2, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 9, "life": 18, "at": [8, 24], "go": [1, -7], "pace": 1.2, "r": [2.5, 5.5, 6, 5], "hollow": 0.62, "eat": "below", "heat": [2, 3, 3], "seed": 9, "ramp": "smoke", "lit": "top"},
+    {"mark": "ring", "born": 1, "life": 6, "at": [12, 18], "go": [0, -9], "pace": 1.2, "r": [1.2, 2.2, 2.6], "width": 1, "heat": 4},
+    {"mark": "ring", "born": 6, "life": 6, "at": [21, 16], "go": [0, -9], "pace": 1.2, "r": [1.2, 2.2, 2.6], "width": 1, "heat": 4}
+  ]
+}

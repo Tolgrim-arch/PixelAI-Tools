@@ -1,0 +1,14 @@
+{
+  "name": "dust",
+  "about": "For landings and turns. It stays low and leaves the middle to the character.",
+  "words": {"en": "dust landing skid", "es": "polvo polvareda aterrizaje aterrizar derrape"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "jump salto run correr land step paso footstep pisada",
+  "theme": "earth",
+  "loop": false,
+  "durations_ms": [50, 60, 70, 80, 90, 110],
+  "marks": [
+    {"mark": "cloud", "only": 32, "born": 0, "life": 6, "at": [12, 28], "go": [-4, -1], "mirror": true, "count": 3, "turn": 200, "fan": 100, "spread": [1.5, 4], "r": [3, 3.6, 3], "rise": 2.5, "stagger": 0.3, "hollow": 0.3, "eat": "below", "heat": [4, 3, 3], "seed": 3, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "only": 16, "born": 0, "life": 6, "at": [12, 26], "go": [-4, -1], "mirror": true, "count": 2, "turn": 200, "fan": 100, "spread": [2, 5], "r": [4, 5, 4], "rise": 2.5, "stagger": 0.3, "hollow": 0.35, "eat": "below", "heat": [4, 3, 3], "seed": 3, "ramp": "smoke", "lit": "top"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "shockwave",
+  "about": "A ring on the ground, seen from above at an angle: squash flattens it. Dust follows it and stones jump.",
+  "words": {"en": "shockwave stomp slam nova earthquake", "es": "pisoton terremoto"},
+  "phrases": {"en": ["shock wave", "ground slam"], "es": ["onda expansiva", "onda choque"]},
+  "effect_of": "wave onda ground suelo earth tierra rock roca",
+  "theme": "earth",
+  "loop": false,
+  "durations_ms": [50, 60, 70, 80, 90, 110],
+  "marks": [
+    {"mark": "ring", "born": 0, "life": 6, "at": [16, 25], "r": [6, 15.5], "width": [4, 1.2], "squash": 0.38, "gaps": 5, "heat": [5, 4, 3]},
+    {"mark": "cloud", "only": 32, "born": 1, "life": 5, "at": [16, 25], "count": 6, "turn": 25, "spread": [7, 13], "squash": 0.36, "r": [3.4, 4, 3], "rise": 5, "hollow": 0.12, "eat": "below", "heat": [4, 3], "seed": 2, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "only": 16, "born": 1, "life": 5, "at": [16, 25], "count": 4, "turn": 25, "spread": [7, 12], "squash": 0.36, "r": [4, 4.4, 3], "rise": 5, "hollow": 0.08, "eat": "below", "heat": [4, 3], "seed": 2, "ramp": "smoke", "lit": "top"},
+    {"mark": "sparks", "only": 32, "born": 0, "life": 5, "at": [16, 24], "count": 5, "turn": 270, "fan": 120, "start": 7, "reach": 13, "gravity": 15, "length": 3, "r": [1.4, 0.9], "seed": 8, "heat": [3, 2]},
+    {"mark": "sparks", "only": 16, "born": 0, "life": 4, "at": [16, 24], "count": 3, "turn": 270, "fan": 110, "start": 8, "reach": 13, "gravity": 15, "length": 5, "r": [1.6, 1], "seed": 8, "heat": [3, 2]}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "firework",
+  "about": "One line up, a flash, two crowns that open at different speeds and fall.",
+  "words": {"en": "firework confetti", "es": "pirotecnia confeti"},
+  "phrases": {"en": [], "es": ["fuego artificial"]},
+  "effect_of": "party fiesta celebration celebracion",
+  "theme": "love",
+  "loop": false,
+  "durations_ms": [50, 50, 60, 60, 70, 80, 90, 110, 130],
+  "marks": [
+    {"mark": "sparks", "born": 0, "life": 2, "at": [16, 30], "count": 1, "turn": 270, "fan": 1, "start": 4, "reach": 12, "length": 9, "r": 0.8, "seed": 2, "heat": [3, 5]},
+    {"mark": "star", "born": 2, "life": 1, "at": [16, 14], "r": 8, "points": 8, "inner": 0.4, "seed": 2, "heat": 5},
+    {"mark": "sparks", "only": 32, "born": 3, "life": 6, "at": [16, 14], "count": 12, "start": 5, "reach": 10, "gravity": 5, "length": 8, "r": [0.9, 0.7, 0.5], "seed": 3, "heat": [5, 4, 3, 2]},
+    {"mark": "sparks", "only": 16, "born": 3, "life": 6, "at": [16, 14], "count": 8, "start": 5, "reach": 10, "gravity": 5, "length": 9, "seed": 3, "heat": [5, 4, 3, 2]},
+    {"mark": "sparks", "born": 3, "life": 4, "at": [16, 14], "count": 7, "turn": 14, "start": 2, "reach": 6, "gravity": 4, "length": 5, "seed": 8, "heat": [5, 5, 4, 3]},
+    {"mark": "glint", "born": 6, "life": 3, "at": [8.5, 19.5], "r": [2, 1, 0], "heat": 4},
+    {"mark": "glint", "born": 7, "life": 2, "at": [24.5, 21.5], "r": [2, 1], "heat": 4}
+  ]
+}

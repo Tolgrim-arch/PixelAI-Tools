@@ -1,0 +1,17 @@
+{
+  "name": "blood",
+  "about": "It flies away from the blow, to the right: joined and pointed first, then a few heavy drops that fall. mirror the sprite for the other side.",
+  "words": {"en": "blood bloodsplat gore", "es": "sangre"},
+  "phrases": {"en": ["blood splash", "blood splatter"], "es": ["salpicadura sangre"]},
+  "effect_of": "bleed sangrado wound herida",
+  "theme": "blood",
+  "loop": false,
+  "durations_ms": [40, 60, 70, 80, 90, 110],
+  "marks": [
+    {"mark": "spikes", "born": 0, "life": 3, "at": [8, 20], "turn": 325, "count": 5, "fan": 95, "base": 4, "length": 19, "width": 6, "grow": [0.6, 1.1, 0.8], "lit": "core", "seed": 7, "heat": [4, 3, 3]},
+    {"mark": "disc", "born": 0, "life": 3, "at": [9, 20], "r": [5, 5.5, 3], "heat": [4, 3, 3]},
+    {"mark": "sparks", "only": 32, "born": 1, "life": 5, "at": [9, 20], "count": 3, "turn": 330, "fan": 90, "start": 9, "reach": 7, "gravity": 17, "length": 7, "r": [2.6, 1.8, 0.8], "seed": 3, "heat": [3, 3, 2]},
+    {"mark": "sparks", "only": 32, "born": 1, "life": 4, "at": [9, 20], "count": 4, "turn": 318, "fan": 100, "start": 13, "reach": 14, "gravity": 9, "length": 7, "r": [1.3, 0.9, 0.5], "seed": 6, "heat": [3, 3, 2]},
+    {"mark": "sparks", "only": 16, "born": 1, "life": 5, "at": [9, 20], "count": 3, "turn": 322, "fan": 90, "start": 12, "reach": 10, "gravity": 15, "length": 8, "r": [2.6, 2, 0.8], "seed": 3, "heat": [3, 3, 2]}
+  ]
+}

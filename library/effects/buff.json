@@ -1,0 +1,20 @@
+{
+  "name": "buff",
+  "about": "Arrows that rise without end: a stat goes up.",
+  "words": {"en": "buff boost", "es": "potenciador"},
+  "phrases": {"en": ["stat up", "power up"], "es": ["mejora estadistica"]},
+  "effect_of": "strength fuerza powerup power poder",
+  "theme": "nature",
+  "loop": true,
+  "durations_ms": [80, 80, 80, 80, 80, 80, 80, 80],
+  "marks": [
+    {"mark": "sparks", "born": 1, "life": 6, "at": [5, 29], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 7, "seed": 5, "heat": [4, 2]},
+    {"mark": "sparks", "born": 4, "life": 6, "at": [27, 29], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 7, "seed": 27, "heat": [4, 2]},
+    {"mark": "sparks", "born": 6, "life": 6, "at": [21, 29], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 7, "seed": 21, "heat": [4, 2]},
+    {"mark": "sparks", "born": 3, "life": 6, "at": [11, 29], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 7, "seed": 11, "heat": [4, 2]},
+    {"mark": "rows", "only": 32, "born": 0, "life": 8, "at": [16.5, 28], "go": [0, -23], "pace": 1.1, "rows": ["...3...", "..343..", ".34543.", "3453543", "343.343", "33...33"]},
+    {"mark": "rows", "only": 32, "born": 4, "life": 8, "at": [16.5, 28], "go": [0, -23], "pace": 1.1, "rows": ["...3...", "..343..", ".34543.", "3453543", "343.343", "33...33"]},
+    {"mark": "rows", "only": 16, "born": 0, "life": 8, "at": [17, 28], "go": [0, -23], "pace": 1.1, "rows": ["..3..", ".353.", "35.53", "3...3"]},
+    {"mark": "rows", "only": 16, "born": 4, "life": 8, "at": [17, 28], "go": [0, -23], "pace": 1.1, "rows": ["..3..", ".353.", "35.53", "3...3"]}
+  ]
+}

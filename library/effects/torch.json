@@ -1,0 +1,16 @@
+{
+  "name": "torch",
+  "about": "A flame on a typed stick. The stick uses the wood ramp.",
+  "words": {"en": "torch", "es": "antorcha"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "",
+  "theme": "fire",
+  "loop": true,
+  "durations_ms": [90, 90, 90, 90, 90, 90, 90, 90],
+  "marks": [
+    {"mark": "rows", "only": 32, "at": [16.5, 26.5], "ramp": "wood", "rows": ["343", "332", "343", "332", "342", "332", "343", "332", "342", "332", "221"]},
+    {"mark": "rows", "only": 16, "at": [17, 27], "ramp": "wood", "rows": ["4", "3", "4", "3", "2"]},
+    {"mark": "flame", "at": [16.5, 21], "height": 20, "width": 11, "tongues": 3, "sway": 2, "seed": 3, "heat": 2},
+    {"mark": "sparks", "born": 2, "life": 6, "at": [16.5, 8], "count": 1, "turn": 290, "fan": 10, "start": 0, "reach": 7, "length": 1, "seed": 4, "heat": [4, 2]}
+  ]
+}

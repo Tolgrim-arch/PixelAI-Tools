@@ -1,0 +1,13 @@
+{
+  "name": "slash",
+  "about": "The first frame already covers the whole swing; then the smear shrinks toward its tip.",
+  "words": {"en": "slash swing cut swoosh", "es": "tajo corte espadazo sablazo estocada"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "sword espada katana axe hacha dagger daga blade cuchilla claw garra weapon arma",
+  "theme": "wind",
+  "loop": false,
+  "durations_ms": [40, 50, 60, 70, 80],
+  "marks": [
+    {"mark": "arc", "at": [14, 19], "r": [13, 14.5, 15, 15.2, 15.4], "width": [6, 8, 6, 3.5, 1.5], "from": [190, 205, 250, 300, 335], "to": [330, 368, 385, 392, 395], "head": 0.72, "heat": [5, 4, 4, 3, 3]}
+  ]
+}

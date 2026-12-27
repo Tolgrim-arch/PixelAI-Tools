@@ -1,0 +1,17 @@
+{
+  "name": "barrier",
+  "about": "A bubble around a character. One reflection runs around it.",
+  "words": {"en": "barrier forcefield ward", "es": "barrera"},
+  "phrases": {"en": ["force field", "energy shield"], "es": ["campo fuerza", "escudo energia"]},
+  "effect_of": "shield escudo protection proteccion",
+  "theme": "electric",
+  "loop": true,
+  "durations_ms": [80, 80, 80, 80, 80, 80, 80, 80],
+  "marks": [
+    {"mark": "ring", "at": [16, 16], "r": [14.5, 15, 14.5], "width": 2, "heat": 3},
+    {"mark": "arc", "at": [16, 16], "r": 15, "width": 5, "from": [200, 560], "to": [290, 650], "head": 0.7, "heat": 4},
+    {"mark": "arc", "at": [16, 16], "r": 15, "width": 3, "from": [20, 380], "to": [90, 450], "head": 0.7, "heat": 3},
+    {"mark": "glint", "born": 1, "life": 5, "at": [8.5, 8.5], "r": [1, 3, 2, 0], "heat": 4},
+    {"mark": "glint", "born": 5, "life": 5, "at": [23.5, 21.5], "r": [1, 2, 1, 0], "heat": 4}
+  ]
+}
