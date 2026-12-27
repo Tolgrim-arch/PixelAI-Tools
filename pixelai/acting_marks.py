@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import math
 
+from pixelai.acting import FACING
+
 SPAN = range(-48, 80)
 
 
@@ -30,7 +32,9 @@ def _ray(center, degrees, start, end, wide):
 
 
 def _swept(angle, start, end):
-    """Share of the way from ``start`` down to ``end`` (clockwise), or None outside the sweep."""
+    """Share of the way from ``start`` to ``end``, clockwise when it goes down and the other way when it goes up. None outside the sweep."""
+    if start < end:
+        return _swept(-angle, -start, -end)
     while angle > start:
         angle -= 360
     while angle <= start - 360:
@@ -70,14 +74,20 @@ def claws(center, reach, start, end, unit):
     return out
 
 
-def streak(box, length, unit):
-    """Speed lines behind a figure that rushes. Uneven lengths: equal ones look like stripes."""
+def streak(box, length, unit, way=0):
+    """Speed lines behind a figure that rushes. Uneven lengths: equal ones look like stripes.
+
+    ``way`` is 0 for a figure that goes to the right, 1 for one that comes down the screen and -1 for one that goes up it.
+    """
     out = {}
-    left, top, _, low = box
+    left, top, right, low = box
     for share, gap, long in ((.3, 2, .6), (.55, 3, 1), (.8, 2, .45)):
-        y = round(top + (low - top) * share)
         for i in range(round(length * long)):
-            out[round(left - gap * unit) - i, y] = ("edge", 2 if i < length * long * .5 else 1)
+            along, tone = gap * unit + i, ("edge", 2 if i < length * long * .5 else 1)
+            if way:
+                out[round(left + (right - left) * share), round(top - along if way > 0 else low + along)] = tone
+            else:
+                out[round(left - gap * unit) - i, round(top + (low - top) * share)] = tone
     return out
 
 
@@ -111,21 +121,26 @@ def ball(center, unit):
     return {(px, py): ("ball", 1 if px - cx + py - cy < 0 else 0) for px, py in _disc((cx, cy), 1.45 if unit < 1.5 else 1.2 * unit)}
 
 
-def glare(eye, size, length, unit):
+def glare(eye, size, length, unit, way=0):
     out = {}
     half = {3: 1.5, 2: .8, 1: 0}[size] * unit
     for i in range(round(length * unit)):
         if size == 1 and i % round(3 * unit) >= unit:
             continue
-        for dy in range(-math.ceil(half), math.ceil(half) + 1):
-            if abs(dy) <= half:
-                out[round(eye[0]) + i, round(eye[1]) + dy] = ("glow", 2 if abs(dy) <= half * .5 else 1)
+        for wide in range(-math.ceil(half), math.ceil(half) + 1):
+            if abs(wide) <= half:
+                spot = (round(eye[0]) + wide, round(eye[1]) + way * i) if way else (round(eye[0]) + i, round(eye[1]) + wide)
+                out[spot] = ("glow", 2 if abs(wide) <= half * .5 else 1)
     return out
 
 
 def marks(pose, places, unit):
-    """(behind the figure, in front of it) for one pose. ``places`` says where hand, tip, center, eye, box and floor ended."""
+    """(behind the figure, in front of it) for one pose. ``places`` says where hand, tip, center, eye, box and floor ended.
+
+    Somebody who comes strikes between the body and the viewer. Somebody who leaves strikes on the far side, where the body hides it.
+    """
     behind, front = {}, {}
+    way = FACING.get(pose.get("view"), 0)
     hand, tip, center = places["hand"], places["tip"], places["center"]
     if pose.get("arc") or pose.get("claws"):
         reach = max(8 * unit, math.dist(tip, center) + (0 if places["blade"] else 2 * unit))
@@ -134,7 +149,7 @@ def marks(pose, places, unit):
         else:
             front.update(claws(center, reach + 3 * unit, *pose["claws"], unit))
     if pose.get("streak"):
-        behind.update(streak(places["box"], 7 * unit, unit))
+        behind.update(streak(places["box"], 7 * unit, unit, way))
     if pose.get("impact"):
         behind.update(impact(places["fall"], places["floor"], int(pose["impact"]), unit))
     if pose.get("burst"):
@@ -142,7 +157,11 @@ def marks(pose, places, unit):
     if pose.get("ball"):
         front.update(ball((hand[0] + pose["ball"][0] * unit, hand[1] + pose["ball"][1] * unit), unit))
     if pose.get("glare"):
-        front.update(glare(places["eye"], int(pose["glare"]), 12, unit))
+        left, top, right, _ = places["box"]
+        eye = ((left + right) / 2, places["eye"][1] if way > 0 else top) if way else places["eye"]
+        front.update(glare(eye, int(pose["glare"]), 12, unit, way))
+    if way < 0:
+        return {**behind, **front}, {}
     return behind, front
 
 

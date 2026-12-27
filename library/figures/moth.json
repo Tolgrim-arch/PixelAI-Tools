@@ -35,7 +35,37 @@
       ".AAAATTTTBBBB.",
       ".AAA.TTTT.BBB.",
       "..A...TT...B.."
-    ]
+    ],
+    "back": {
+      "rows": [
+        "...f......f...",
+        "aa..f....f..ww",
+        "aaaw.FFff.wwww",
+        "aSSwwFFffwwSSw",
+        "aSSwwFFffwwSSw",
+        "wwwwuuuuuuwwww",
+        "dwwduuuuuudwwd",
+        ".dwwduuuudwwd.",
+        "..ddwFFffwdd..",
+        ".aSwduuuudwSw.",
+        ".wwd.FFff.dww.",
+        "..d...uu...d.."
+      ],
+      "joints": [
+        "...P......P...",
+        "BB..P....P..AA",
+        "BBBB.HHHH.AAAA",
+        "BBBBBHHHHAAAAA",
+        "BBBBBHHHHAAAAA",
+        "BBBBHHHHHHAAAA",
+        "BBBBHHHHHHAAAA",
+        ".BBBBHHHHAAAA.",
+        "..BBBTTTTAAA..",
+        ".BBBBTTTTAAAA.",
+        ".BBB.TTTT.AAA.",
+        "..B...TT...A.."
+      ]
+    }
   },
   "parts": [
     {"shape": "polygon", "bone": "A", "points": [[15.0, 14.0], [10.0, 7.0], [4.0, 4.0], [1.5, 7.0], [2.0, 13.0], [4.0, 18.0], [2.5, 23.0], [6.0, 26.0], [10.0, 24.0], [14.0, 20.0]], "color": "wing", "smooth": true, "mirror": true, "id": "wing", "shade": 0.14, "move": [-1, -1.5]},
@@ -52,6 +82,7 @@
     {"shape": "polygon", "bone": "T", "points": [[10.0, 17.0], [11.5, 15.0], [12.5, 18.0], [14.0, 16.5], [14.75, 19.5], [16.0, 17.0], [17.25, 19.5], [18.0, 16.5], [19.5, 18.0], [20.5, 15.0], [22.0, 17.0], [21.5, 12.0], [16.0, 9.0], [10.5, 12.0]], "color": "ruff", "id": "ruff", "shade": 0.2},
     {"shape": "limb", "bone": "P", "points": [[14.0, 9.0], [11.0, 5.0], [7.5, 3.5]], "width": 1.7, "color": "wing", "mirror": true, "tip": 0.2, "root": 0.6, "move": [0, -0.6]},
     {"shape": "ellipse", "bone": "H", "cx": 16.0, "cy": 11.0, "rx": 5.5, "ry": 4.5, "color": "fur", "id": "head", "shade": 0.2},
-    {"shape": "stamp", "bone": "E", "at": [13, 11.6], "rows": ["rRRr", "RKWR", "RKKR", "rRRr"], "map": {"r": "#7c1034", "R": "glow", "K": "#1a0a14", "W": "#ffffff"}, "mirror": true, "glow": true}
+    {"shape": "stamp", "bone": "E", "at": [13, 11.6], "rows": ["rRRr", "RKWR", "RKKR", "rRRr"], "map": {"r": "#7c1034", "R": "glow", "K": "#1a0a14", "W": "#ffffff"}, "mirror": true, "glow": true},
+    {"shape": "polygon", "bone": "T", "side": "back", "points": [[10.5, 12], [16, 9], [21.5, 12], [22.2, 16.8], [19.8, 16.4], [18.4, 19], [16, 17.4], [13.6, 19], [12.2, 16.4], [9.8, 16.8]], "color": "ruff", "shade": 0.2}
   ]
 }

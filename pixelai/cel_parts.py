@@ -12,18 +12,20 @@ from functools import lru_cache
 import json
 import math
 
-from pixelai.acting import pose_at
+from pixelai.acting import advance, pose_at
 from pixelai.acting_marks import fading, marks, role_color
-from pixelai.cel_actor import GROUND, MIRRORED, CelActor
+from pixelai.cel_actor import GROUND, MIRRORED, SIDES, CelActor, shown
 from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
+from pixelai.figure_views import BEHIND, TURNED
+from pixelai.pixel_actor import over_the_edge
 
 GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet near y=29
 STYLES = ("cel", "ink")
 SHAPES = ("polygon", "ellipse", "limb", "stamp")
 FIELDS = {"id", "shape", "color", "points", "smooth", "cx", "cy", "rx", "ry", "angle", "width", "root", "peak", "tip", "rows", "map", "at",
-          "mirror", "on", "shade", "lit", "line", "glow", "move", "dark", "burn", "bone", "lid"}
+          "mirror", "on", "shade", "lit", "line", "glow", "move", "dark", "burn", "bone", "lid", "side"}
 
 
 def _closed_curve(points, steps=6):
@@ -103,6 +105,8 @@ def _check(parts):
         for name in needed[part["shape"]]:
             if name not in part:
                 raise ValueError(f"{label}: {part['shape']} needs {name!r}")
+        if part.get("side", SIDES[0]) not in SIDES:
+            raise ValueError(f"{label}: side is front or back, the only side that shows this part. Without it both show it")
         if part.get("on") and part["on"] not in seen:
             raise ValueError(f"{label}: 'on' must name an earlier part, not {part['on']!r}")
         if part.get("id"):
@@ -110,8 +114,8 @@ def _check(parts):
 
 
 @lru_cache(maxsize=32)
-def _actor(parts, axis, tail):
-    return CelActor(json.loads(parts), axis, tail)
+def _actor(parts, axis, tail, behind):
+    return CelActor(json.loads(parts), axis, tail, behind)
 
 
 @lru_cache(maxsize=32)
@@ -135,21 +139,29 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     def color(name):
         return parse_color(colors.get(name, name), palette)
 
-    behind, front, fade, sole = {}, {}, 0.0, None
+    behind, front, fade, sole, loose = {}, {}, 0.0, None, ()
     swing = math.sin(math.tau * frame / total) if op.get("idle") and total > 1 else 0.0
     if op.get("act") or "pose" in op:
         pose = pose_at(op, frame) if op.get("act") else op["pose"]
-        parts, places = _actor(json.dumps(parts), axis, op.get("acting", {}).get("tail")).pose(pose)
+        view = pose.get("view")
+        actor = _actor(json.dumps(parts), axis, op.get("acting", {}).get("tail"), view == BEHIND)
+        parts, places = actor.pose(pose)
         placed = {key: tuple(v * scale for v in value) if isinstance(value, tuple) else value if isinstance(value, bool) else value * scale for key, value in places.items()}
         behind, front = marks(pose, placed, 2 * scale)
+        if view in TURNED:
+            behind, front = ({(round(2 * axis * scale) - 1 - px, py): value for (px, py), value in layer.items()} for layer in (behind, front))
         fade, swing = float(pose.get("fade", 0)), 0.0
-        sole = _sole(json.dumps(op["parts"]), axis, scale)
+        sole = _sole(json.dumps(shown(op["parts"])), axis, scale)
+        loose = {number for number, part in enumerate(parts, 1) if part["bone"] in over_the_edge(pose, actor.planted)}
         x += round((canvas.width - size) / 2)  # its middle is the one of the drawing, whatever the canvas
-        y += canvas.height - 2 - sole  # and its ground is the last row, as at 16x16
+        y += canvas.height - 2 - int(op.get("below", 0)) - sole + round(2 * scale * advance(pose)[1])  # and its ground is the last row, as at 16x16
+    else:
+        parts = shown(parts)
     pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)
     if sole is not None:  # a shape that turns may round one row higher or lower: it rests on the ground and never goes through it
         fall = sole - round(2 * scale * pose.get("air", 0)) - max(y for _, y in pixels) if pose.get("lie") else 0
-        pixels, owner = ({(px, py + fall): value for (px, py), value in one.items() if py + fall <= sole} for one in (pixels, owner))
+        kept = {q for q, number in owner.items() if q[1] + fall <= sole or number in loose}
+        pixels, owner = ({(px, py + fall): value for (px, py), value in one.items() if (px, py) in kept} for one in (pixels, owner))
     pixels = fading(pixels, fade)
 
     ground = op.get("shadow", False)
@@ -188,8 +200,9 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
 
 def bone_map(op):
     """The bone that owns each pixel of a figure at rest."""
-    bones = [letter for part in op["parts"] for letter in ([part["bone"], MIRRORED.get(part["bone"], part["bone"])] if part.get("mirror") else [part["bone"]])]
-    owner = _pixels(op["parts"], {"style": "cel"}, lambda _: (128, 128, 128, 255), 1, float(op.get("axis", GRID / 2)), 0)[1]
+    parts = shown(op["parts"])
+    bones = [letter for part in parts for letter in ([part["bone"], MIRRORED.get(part["bone"], part["bone"])] if part.get("mirror") else [part["bone"]])]
+    owner = _pixels(parts, {"style": "cel"}, lambda _: (128, 128, 128, 255), 1, float(op.get("axis", GRID / 2)), 0)[1]
     return {q: bones[number - 1] for q, number in owner.items()}
 
 
@@ -223,7 +236,7 @@ def _pixels(parts, op, color, scale, axis, swing):
                 x0, y0 = math.floor(cx - wide / 2 + .5), math.floor(cy - len(rows) / 2 + .5)
                 for r, row in enumerate(rows):
                     for c, char in enumerate(row):
-                        if char not in ".":
+                        if char != "." and not (part.get("inside") and (x0 + c, y0 + r) not in pixels):
                             tone = color(accent if accent and part["map"][char] == "glow" else part["map"][char])
                             if style == "ink" and part.get("burn"):  # eyes light up in a dark figure
                                 core = len(set("".join(rows)) - {"."}) > 1 and luma(tone) > 225
@@ -237,6 +250,8 @@ def _pixels(parts, op, color, scale, axis, swing):
             mask = _mask(part, place)
             if part.get("on"):
                 mask &= groups.get(part["on"], set())
+            if part.get("inside"):
+                mask &= pixels.keys()
             if not mask:
                 continue
             base = color(accent if accent and part.get("glow") else part["color"])
