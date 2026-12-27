@@ -57,7 +57,9 @@ Over water use the `bridge` prop: `planks` is a floor for houses and decks.
 
 ## Check it
 
-`pixelai check town/spec.json` treats a map or a landscape as a whole picture. Open `review.png`:
+`pixelai check town/spec.json` treats a map or a landscape as a whole picture. Open `review.png`. This one belongs to a careless map:
+
+![The review of a map with seven faults](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/terrain/review.png)
 
 | View | Ask yourself |
 | --- | --- |
