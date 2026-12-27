@@ -8,6 +8,7 @@
 | --- | --- |
 | Tiles for a game | `pixelai tileset "hierba y agua" -o lake/` |
 | The same with moving water | `pixelai tileset "arena y mar" -o shore/ --animate` |
+| Any of them in the colors of your game | add `--palette pal/palette.json` ([one palette for a game](color-and-light.md#one-palette-for-a-game)) |
 | A finished scene | `pixelai new "pueblo al atardecer" -o town/` (pueblo, pradera, bosque or campamento, playa, pantano, oasis; nevado, en otoño, de noche, animado) |
 | One seamless ground | `pixelai new "camino de piedra" -o path/` |
 | One prop | `pixelai new "palmera" -o palm/`. For a word that is also an icon, say where it goes: `"casa para mapa"`, `"pozo para mapa"` |

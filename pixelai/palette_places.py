@@ -24,7 +24,7 @@ class Place:
 
 PLACES = {
     "autumn": Place("otono otonal otonales autumn autumnal fall octubre october", "#ffe0a8", "#4f3f86", 0.17, 0.97,
-                    {"leaf": "#c9702f", "soil": "#6e4440", "water": "#4b8f92", "grass": "#a5964a", "roof": "#a93a35", "gold": "#e6b04a", "stone": "#93897f"},
+                    {"leaf": "#c9702f", "soil": "#6e4440", "water": "#4b8f92", "grass": "#9a9a48", "roof": "#a93a35", "gold": "#e6b04a", "stone": "#93897f"},
                     ("forest", "autumn"), {"biome": "forest", "season": "autumn"}, True),
     "snow": Place("nieve snow nevado nevada nevados nevadas snowy invierno winter invernal hielo ice helado helada frozen glaciar glacier artico arctic tundra navidad christmas",
                   "#f4f8ff", "#4a5cb4", 0.18, 0.985,
@@ -85,7 +85,7 @@ PLACES = {
                   {"grass": "#7cb34a", "wood": "#94603d", "roof": "#c94f3b", "sand": "#edc574", "leaf": "#468f54", "stone": "#929aa6", "water": "#4fa0cc", "gold": "#f0b83f"},
                   ("village", None), {"biome": "hills"}),
     "forest": Place("bosque bosques forest forests woods woodland arboleda selva jungle naturaleza nature montana montanas mountain mountains", "#fff0c4", "#3c4f94", 0.17, 0.97,
-                    {"leaf": "#3f8a56", "wood": "#7a5540", "roof": "#c9473f", "grass": "#86aa4a", "stone": "#8c9488", "water": "#4f93a8", "gold": "#dca544"},
+                    {"leaf": "#3f8a56", "wood": "#7a5540", "roof": "#c9473f", "grass": "#86aa4a", "stone": "#8b8f9e", "water": "#4f93a8", "gold": "#dca544"},
                     ("forest", None), {"biome": "forest"}),
 }
 WORDS = {word: name for name, place in PLACES.items() for word in place.words.split()}
