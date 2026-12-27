@@ -10,9 +10,12 @@ from xml.sax.saxutils import quoteattr
 
 from PIL import Image
 
+from pixelai.canvas import Canvas
 from pixelai.color import RGBA
+from pixelai.exporter import _canvas_to_image, _flat, _rgba_to_gif_frame as gif_frame
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES, order, paint_tile
+from pixelai.mood import apply_mood, grade, mood_name, split_mood
 from pixelai.world_ops import FRAMES
 from pixelai.world_request import pair_in
 
@@ -145,7 +148,18 @@ def godot_tres(upper: str, lower: str, n: int, frames: int, colors: dict[str, RG
     return "\n".join([*lines, 'sources/0 = SubResource("1")', ""])
 
 
-def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=False, colors=None) -> dict:
+def _at_hour(sheets: list[Image.Image], mood) -> list[Image.Image]:
+    """Every sheet at another hour, all with the same table of colors, so tiles still meet and water does not flicker."""
+    frames = []
+    for sheet in sheets:
+        frame = Canvas(*sheet.size)
+        frame.pixels = _flat(sheet)
+        frames.append(frame)
+    apply_mood(frames, mood)
+    return [_canvas_to_image(frame) for frame in frames]
+
+
+def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=False, colors=None, mood=None) -> dict:
     from pixelai.tileqa import diagnose_tiles
 
     upper, lower = order(first, second)
@@ -163,6 +177,8 @@ def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=Fal
     tones = {name: tones_of(name, color) for name, color in (colors or {}).items()}
     frames = FRAMES if animate else 1
     sheets = build_sheets(upper, lower, n, seed=seed, frames=frames, tones=tones)
+    if mood:
+        sheets = _at_hour(sheets, mood)
     out.mkdir(parents=True, exist_ok=True)
     strip = Image.new("RGBA", (COLUMNS * n * frames, ROWS * n))
     for f, sheet in enumerate(sheets):
@@ -170,6 +186,8 @@ def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=Fal
     strip.save(out / "tileset.png")
     sheets[0].crop((0, 0, COLUMNS * n, COLUMNS * n)).save(out / "atlas.png")
     main = {name: (tones.get(name) or tones_of(name))["base"] for name in (upper, lower)}
+    if mood:
+        main = {name: grade(color, mood) for name, color in main.items()}
     (out / "tileset.tsx").write_text(tiled_tsx(f"{upper}-{lower}", upper, lower, n, frames, main), encoding="utf-8")
     (out / "tileset.tres").write_text(godot_tres(upper, lower, n, frames, main), encoding="utf-8")
     ids = sample_ids(sample_corners(max(8, 384 // n), max(6, 240 // n), seed), seed)
@@ -178,13 +196,13 @@ def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=Fal
     scenes = [scene.resize((scene.width * zoom, scene.height * zoom), Image.Resampling.NEAREST) for scene in scenes]
     scenes[0].save(out / "preview.png")
     if frames > 1:
-        flat = [scene.convert("RGB").quantize(64, dither=Image.Dither.NONE) for scene in scenes]
+        flat = [gif_frame(scene) for scene in scenes]
         flat[0].save(out / "preview.gif", save_all=True, append_images=flat[1:], duration=140, loop=0)
     diagnose_tiles(out / "atlas.png", out / "qa", mode="wang16", tile_size=n, seed=seed)
     files = {"tileset": "tileset.png", "atlas": "atlas.png", "tiled": "tileset.tsx", "godot": "tileset.tres", "preview": "preview.png", "seams": "qa/seams.json"}
     if frames > 1:
         files["animation"] = "preview.gif"
-    return {"ok": True, "schema_version": 1, "command": "tileset", "upper": upper, "lower": lower, "tile_size": n, "frames": frames,
+    return {"ok": True, "schema_version": 1, "command": "tileset", "upper": upper, "lower": lower, "tile_size": n, "frames": frames, **({"mood": mood} if mood else {}),
             "layout": "4 columns. Rows 0-3: masks 0-15 (NW 1, NE 2, SE 4, SW 8 = upper ground). Row 4: upper ground x4. Row 5: lower ground x4."
                       + (" Each further frame is 4 columns to the right." if frames > 1 else ""),
             "files": {key: str((out / name).resolve()) for key, name in files.items()},
@@ -211,6 +229,8 @@ def register(sub) -> None:
     parser.add_argument("--seed", type=int, default=0, help="Another number gives other borders and marks.")
     parser.add_argument("--color", action="append", default=[], metavar="GROUND=#RRGGBB", help="Recolor one ground as a family; repeat for the other.")
     parser.add_argument("--animate", action="store_true", help=f"Loop water, sea, swamp or lava in {FRAMES} frames.")
+    parser.add_argument("--mood", metavar="HOUR", help="Hour or weather of the whole set (dawn, sunset, dusk, night, overcast, fog, cave). "
+                                                       "Naming it in the request works too: \"hierba y agua de noche\".")
     parser.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run(args: argparse.Namespace) -> int:
@@ -219,7 +239,8 @@ def register(sub) -> None:
         pair = pair_in(_words(args.description))
         if pair is None:
             raise ValueError(f"No ground named in {args.description!r}. Known grounds: {', '.join(GROUNDS)}")
-        print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color))))
+        mood = mood_name(args.mood) if args.mood else split_mood(_words(args.description))[1]
+        print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color), mood=mood)))
         return 0
 
     parser.set_defaults(func=run)

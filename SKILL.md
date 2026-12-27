@@ -85,6 +85,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Measure any finished PNG | `pixelai critique sprite.png` |
 | Rank a set and find what to redraw | `pixelai judge */sprite.png -o review/` |
 | Measure a pack the user approves as the goal | `pixelai calibrate pack.zip --sheet` (measures only; never copy it) |
+| The same picture at sunset, at night, in fog | `pixelai mood scene.png -o hours/`, or the hour in the request |
 | Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
 | Give a finished pack one palette, before packing it | `pixelai palette share */sprite.png -o pack/ --colors 64` |

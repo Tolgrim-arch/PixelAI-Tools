@@ -5,6 +5,7 @@ from __future__ import annotations
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
 from pixelai.item_library import COLOR_WORDS
+from pixelai.mood import split_mood
 from pixelai.scenery import KINDS as PROP_KINDS
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
@@ -107,7 +108,7 @@ def grounds_in(words: list[str]) -> list[str]:
 
 def pair_in(words: list[str]) -> tuple[str, str] | None:
     """The two grounds of a tileset request; one ground gets its usual neighbor."""
-    found = grounds_in(words)
+    found = grounds_in(split_mood(words)[0])
     if not found:
         return None
     return (found[0], found[1]) if len(found) > 1 else (found[0], PARTNER.get(found[0], "grass"))
@@ -115,6 +116,7 @@ def pair_in(words: list[str]) -> tuple[str, str] | None:
 
 def route_of(words: list[str]) -> str | None:
     """tileset, floor, scene, backdrop, prop or None when the request is about something else."""
+    words = split_mood(words)[0]
     names = set(heads(words))
     stop = next((k for k, word in enumerate(words) if word in ("con", "with")), len(words))
     if set(words[:stop]) & BACKS:
@@ -134,10 +136,11 @@ def route_of(words: list[str]) -> str | None:
 
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
+    words, hour = split_mood(words)
     words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
     known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"}
-    base = {"fresh": True, "palette": palette, "style": "lineless", "auto_pad": False}
+    base = {"fresh": True, "palette": palette, "style": "lineless", "auto_pad": False, **({"mood": hour} if hour else {})}
     moving = bool(MOVING & set(words))
     known |= MOVING
     if route == "backdrop":

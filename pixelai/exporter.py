@@ -32,22 +32,33 @@ def extract_spec_from_png(path: str | Path) -> dict[str, Any]:
     return json.loads(raw)
 
 
-def _rgba_to_gif_frame(img: Image.Image) -> Image.Image:
-    """Convert an RGBA image into a P-mode GIF frame with index 0 reserved for transparency."""
-    alpha = img.getchannel("A")
-    rgb = img.convert("RGB").quantize(colors=255, method=Image.Quantize.FASTOCTREE)
-    pal = rgb.getpalette() or [0] * 768
-    # Shift palette indices by +1 so index 0 is dedicated to transparent
-    shifted_pal = [0, 0, 0] + pal[: 255 * 3]
-    out = Image.new("P", img.size, 0)
-    out.putpalette(shifted_pal)
+GIF_COLORS = 255  # one more index is kept for transparency
 
-    getter = getattr(rgb, "get_flattened_data", rgb.getdata)
-    a_getter = getattr(alpha, "get_flattened_data", alpha.getdata)
-    out.putdata([
-        (px + 1) if a >= 128 else 0
-        for px, a in zip(getter(), a_getter())
-    ])
+
+def _flat(img: Image.Image) -> list:
+    return list(getattr(img, "get_flattened_data", img.getdata)())
+
+
+def _rgba_to_gif_frame(img: Image.Image) -> Image.Image:
+    """Convert an RGBA image into a P-mode GIF frame with index 0 reserved for transparency.
+
+    A frame with up to 255 colors keeps every one of them exactly: a quantizer moves
+    colors that would have fit, so the GIF stops matching its PNG and flat areas flicker.
+    """
+    pixels = _flat(img)
+    index: dict[tuple[int, int, int], int] = {}
+    for r, g, b, a in pixels:
+        if a >= 128 and (r, g, b) not in index:
+            index[r, g, b] = len(index) + 1
+    out = Image.new("P", img.size, 0)
+    if len(index) <= GIF_COLORS:
+        out.putpalette([0, 0, 0] + [channel for color in index for channel in color])
+        out.putdata([index[r, g, b] if a >= 128 else 0 for r, g, b, a in pixels])
+        return out
+    rgb = img.convert("RGB").quantize(colors=GIF_COLORS, method=Image.Quantize.FASTOCTREE)
+    # Shift palette indices by +1 so index 0 is dedicated to transparent
+    out.putpalette([0, 0, 0] + (rgb.getpalette() or [0] * 768)[: GIF_COLORS * 3])
+    out.putdata([near + 1 if pixel[3] >= 128 else 0 for near, pixel in zip(_flat(rgb), pixels)])
     return out
 
 
