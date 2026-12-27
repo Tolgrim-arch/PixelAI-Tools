@@ -17,33 +17,34 @@ The default verdict is **reject**, as for any sprite: [criterion](../../docs/cri
 
 ```sh
 pixelai plan "aldeana con delantal" -o villager/   # what makes this person different from the next one
-pixelai check villager/spec.json                   # after every edit; open review.png and film.png
-pixelai judge villager/                            # one direction until it wins; then copy it to the others
+pixelai check villager/spec.json                   # after every edit; open review.png
+pixelai judge villager/                            # the still from the front, until it wins
+pixelai act villager/spec.json                     # villager/acts/: idle, walk, run and attack in four directions, and film.png
+pixelai judge villager/acts/                       # the movement, now and after each change
 ```
 
-`villager/spec.json`, one direction and one pose per file:
+`villager/spec.json` is one person, still and from the front:
 
 ```json
 {
   "width": 32, "height": 32, "palette": "cozy24", "style": "ext_outline",
-  "frame_count": 4, "durations_ms": [130, 130, 130, 130],
   "ops": [
-    {"op": "char_rig", "size": 32, "dir": "down", "pose": "walk", "hair": "wheat_d", "hair_style": "ponytail",
+    {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle", "hair": "wheat_d", "hair_style": "ponytail",
      "outfit": "apron", "trim": "cream", "shirt": "water_d", "morphology": {"body_plan": "stocky"}, "shadow": false}
   ]
 }
 ```
 
-- **Directions**: copy the approved file and change only `dir`: `down`, `right`, `up`, `left`. Never change colors or body between them.
-- **Poses**: `idle`, `walk`, `run`, `work` (a tool swing). Four frames each, and the times make the acting:
-  idle `[420, 110, 320, 110]`, walk `[130, 130, 130, 130]`, run `[80, 90, 80, 90]`, work `[120, 40, 130, 80]`. See [characters and motion](../../docs/characters-and-motion.md).
 - **Two people must differ as black shapes**: `morphology.body_plan` (`stocky`, `slender`, `heavy`...), `hair_style`, `hat`, `outfit`. A new shirt color is the same person.
   All options: `pixelai guide --op char_rig`.
-- **Shadow**: `false` when the game draws it. If you keep it, every frame has it.
+- **The set** has one row for each act and direction, in the order down, left, right, up. `--views down,right,up` leaves out the side that the game mirrors;
+  `--acts idle,walk` leaves out what this person never does. `attack` is the swing of a tool.
+- **The rhythm** comes with it. Change one frame in `ops[0]`: `"acting": {"poses": {"walk": {"0": {"ms": 160}}}}`. An old man is slower, a child faster.
+  Reasons and sources: [characters and motion](../../docs/characters-and-motion.md).
+- **Shadow**: the game draws it, so the set has none.
 
 ## Look before you deliver
 
-1. The black shapes of front and back are alike, but the side one is narrower. The head has the same height in all four.
-2. In the film, left and right step are two different pictures and the head bobs 1 pixel.
-3. The tool never leaves the hand, and in `work` the third frame is the strongest shape.
-4. `left` really looks to the left in every pose.
+1. In film.png the black shapes of front and back are alike and the side one is narrower. The head has the same height in all of them.
+2. Left and right step are two different pictures and the head bobs 1 pixel.
+3. The tool never leaves the hand, and the red frame is the strongest shape of its row.

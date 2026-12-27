@@ -30,14 +30,13 @@ The rhythm and the poses are explained in [characters and motion](../../docs/cha
 - **No painted shadow** if the game highlights tiles: a shadow under the feet hides the color of the selection.
 - **Judge it on the board**: four units of both sides on grass and on stone, at 1x. Team colors go on the biggest part of the body, not on a detail.
 
-A back view that walks away:
+Only for units that turn around, with the same plain people in all four diagonals: write one `char_rig` and run `pixelai act` on it.
 
 ```json
 {
-  "width": 16, "height": 16, "palette": "cozy24", "style": "ext_outline",
-  "frame_count": 4, "durations_ms": [130, 130, 130, 130],
+  "width": 32, "height": 32, "palette": "cozy24", "style": "ext_outline",
   "ops": [
-    {"op": "char_rig", "size": 16, "perspective": "iso", "dir": "ne", "pose": "walk", "shirt": "water_d", "hair": "soil_d", "shadow": false}
+    {"op": "char_rig", "size": 32, "perspective": "iso", "dir": "se", "pose": "idle", "shirt": "water_d", "hair": "soil_d", "shadow": false}
   ]
 }
 ```

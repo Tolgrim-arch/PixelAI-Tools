@@ -42,9 +42,9 @@ _SHEEP_PALETTES: dict[str, dict[str, str]] = {
         "hoof": "#3b2a25", "eye": "#1a1217", "ear_in": "#d99b96",
     },
     "black": {
-        "wool": "#423e4d", "wool_l": "#625d73", "wool_d": "#282433",
-        "face": "#29242e", "face_l": "#443d4d", "face_d": "#17141c",
-        "hoof": "#17141c", "eye": "#f2d26b", "ear_in": "#7a5263",
+        "wool": "#5b5478", "wool_l": "#8f86ab", "wool_d": "#3a3450",
+        "face": "#c0a591", "face_l": "#dcc6b2", "face_d": "#8f7467",
+        "hoof": "#3b2f38", "eye": "#1a1217", "ear_in": "#d4989e",
     },
     "golden": {
         "wool": "#f5c851", "wool_l": "#fff099", "wool_d": "#c48a25",

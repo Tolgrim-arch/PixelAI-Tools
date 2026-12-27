@@ -491,9 +491,9 @@ OP_SPECS: dict[str, dict[str, Any]] = {
 _GENERATOR_FIELDS = {
     "material": "x y w h seed color colors kind",
     "building": "x y w h roof_style variant seed shadow_color wall_color roof_color trim_color foundation_color depth roof_h foundation_h ground_shadow shadow_opacity shadow_dx shadow_dy windows timber_frame door dormer chimney smoke name architecture massing_only",
-    "char_rig": "x y size dir pose perspective frame skin hair eye shirt pants shoes hat tool handle shadow_color hair_style outfit trim morphology posture layers emit_anchors",
+    "char_rig": "x y size dir pose perspective frame act views acting skin hair eye shirt pants shoes hat tool handle shadow_color hair_style outfit trim morphology posture layers emit_anchors",
     "portrait_rig": "x y width height style preset face_dir dir expression gesture hat scar beard hair_style headband cheek_marks fill_background skin skin_l skin_d hair hair_l hair_d shirt shirt_d garment garment_d accent eye_color hat_color hat_light hat_dark ink beard_color headband_color headband_plate headband_emblem background cheek_mark_color",
-    "animal_rig": "x y species variant dir pose frame total_frames perspective body shade deep_shade nest_prop ground_prop emotes shadow_color",
+    "animal_rig": "x y species variant dir pose frame act views acting total_frames perspective body shade deep_shade nest_prop ground_prop emotes shadow_color",
     "item_rig": "x y kind item orientation size shine frame shadow_color color secondary_color glass_color cork_color fill_level state flame_color",
     "nature_rig": "x y kind variant stage sway ground_base frame w h seed color trunk_color accent_color shadow_color foliage_color bark_ramp band_colors ramp fruit bush_ramp shape layout r style growth trunk_only fracture fracture_only deposit",
     "ui_rig": "x y kind component theme state selected color count w h frame_width inner_fill fill value fill_color segmented filled composition",
@@ -518,7 +518,16 @@ OP_SPECS["nature_rig"]["notes"] = [
     "Growth trees require native w>=32, h>=40. trunk_only:true requires growth and reveals the complete trunk/root structure for review.",
     "The same graph drives trunk geometry and canopy supports. Inspect trunk-only and full renders; profile differences do not certify artistic quality.",
 ]
+_RIG_ACTS = ("The spec becomes an animation with one clip per act and direction (walk_down, walk_left...), its own times and the frame of the blow. "
+             "views: any of down, left, right, up (default: the ones the act has). Rhythm: \"acting\": {\"poses\": {\"walk\": {\"0\": {\"ms\": 160}}}}. "
+             "`pixelai act spec.json` writes the whole set with sheet, GIFs, Godot frames and film.png to judge.")
+OP_SPECS["animal_rig"]["notes"] = [
+    "act: idle, walk, run, eat, sleep, rest, happy, angry, sad, surprised, sick, or a list of them. " + _RIG_ACTS,
+    "variant: chicken white|brown|golden|dark; duck white|mallard|golden; rabbit white|brown|gray|golden; cow holstein|brown|cream|dark; pig pink|spotted|boar|golden; sheep white|cream|black|golden.",
+    "shadow, emotes and nest_prop take true or false; ground_prop auto|grass|seeds|none. Leave out what the map already draws. Any other animal is an error: draw it as a pixel_figure.",
+]
 OP_SPECS["char_rig"]["notes"] = [
+    "act: idle, walk, run, attack (a tool swing), or a list of them. " + _RIG_ACTS,
     "Optional morphology for top-down native size>=32 only: body_plan = balanced|stocky|slender|compact|long_legged|broad_shouldered|heavy.",
     "Morphology independently controls head_width, head_height, shoulder_width, waist_width, pelvis_width, torso_length and leg_length. Unknown keys and proportions exceeding headroom fail.",
     "Head_height and torso_length accept [0.7,1.2], leg_length [0.65,1.3], widths [0.65,1.5]. All four views share the same body proportions and ground anchor.",

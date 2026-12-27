@@ -132,6 +132,7 @@ Draw it first, and still: `pixelai plan "goblin arquero" -o goblin/`, then `pixe
 
 ## Limits
 
-- Figures look to the right of the picture and are mirrored for the left. They have no back or side view. For four directions use `char_rig`, or draw each view.
-- Four-legged animals have their own op, `animal_rig`: chicken, cow, pig, sheep, duck and rabbit.
+- Figures look to the right of the picture and are mirrored for the left. They have no back or side view.
+- People who turn in four directions are a `char_rig`: plain, with clothes and hair to choose. `pixelai act` gives them idle, walk, run and the swing of a tool.
+- Farm animals are ready in four directions too: `pixelai act "gallina" -o hen/`, and the same for cow, pig, sheep, duck and rabbit. Any other animal is a figure of your own.
 - A random pixel that blinks is not measured, because our own shading does the same when it turns. Use your eyes.

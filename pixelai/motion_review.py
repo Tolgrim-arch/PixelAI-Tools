@@ -9,9 +9,10 @@ from pixelai.animation_contract import clips_by_index, durations_ms
 from pixelai.critique import critique
 from pixelai.film import clips_of, film, picture
 from pixelai.motion_critique import critique_motion, kind_of
+from pixelai.rig_acts import RIGS
 
-LIVING = (*ACTORS, "animal_rig", "char_rig", "bone_rig", "spine_rig")
-FLAT = ("cel_parts", "pixel_figure", "scenery")  # few colors and large planes on purpose
+LIVING = (*ACTORS, *RIGS, "bone_rig", "spine_rig")
+FLAT = ("cel_parts", "pixel_figure", "scenery", *RIGS)  # few colors and large planes on purpose
 FLAT_MEASURES = ("lone_pixels", "light_offset", "dark_mass")
 HOW_TO_LOOK = ("Open the film: one row per clip, with its times. Look at the 1x column first and name what the character does. Then the black shapes: "
                "resting, wind-up and blow must be three different ones. In the last cell what never moves is dark: the feet of an idle, not its whole body. "

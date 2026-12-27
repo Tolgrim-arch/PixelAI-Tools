@@ -11,9 +11,10 @@ import unicodedata
 
 from PIL import Image
 
+from pixelai import rig_acts
 from pixelai.acting import act_words, acts_in
 from pixelai.acting_cli import acting_spec, acts_of
-from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
+from pixelai.character_request import FACE_SIZES, FARM, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, animal_spec, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
 from pixelai import effect_library
 from pixelai.film import fits
@@ -29,12 +30,7 @@ from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 # word (lowercase, no accents) -> preset operation
-PRESETS = {
-    **{word: {"op": "animal_rig", "species": species} for species, words in {
-        "chicken": "chicken gallina pollo", "cow": "cow vaca", "pig": "pig cerdo",
-        "sheep": "sheep oveja", "duck": "duck pato", "rabbit": "rabbit conejo",
-    }.items() for word in words.split()},
-}
+PRESETS = {word: {"op": "animal_rig", "species": species} for word, species in FARM.items()}
 
 _ARTICLES = {"a", "an", "the", "un", "una", "unas", "unos", "el", "la", "los", "las"}
 _JOINERS = {"de", "del", "of", "para", "for", "y", "and", "color", "sprite", "icon", "icono", "item", "con", "with"}
@@ -64,17 +60,6 @@ def match_subject(description, known):
     elif leads and head[-1] in SUBSTANCES:
         ends = (head[0],)  # and so is "golem de piedra"
     return next((word for word in ends if word in known), None)
-
-
-def _preset_spec(word, size, palette):
-    op = dict(PRESETS[word])
-    spec = {"width": size, "height": size, "fresh": True, "palette": palette,
-            "style": "ext_outline", "auto_pad": True, "ops": [op]}
-    if op["op"] == "animal_rig":
-        # A sprite request is one still image; animal rigs animate by default.
-        op["pose"] = "idle"
-        spec["frame_count"] = 1
-    return spec
 
 
 def _original_spec(description, size, palette):
@@ -264,15 +249,33 @@ def _character(description):
     return "figure", known[head]
 
 
-def figure_request(description, size=None):
-    """(spec, words of the request, words not drawn) when a figure recipe names the subject, else None."""
+def _known():
+    return {**PRESETS, **names_by_word(), **GREENERY_WORDS}
+
+
+def _animal(description):
+    """The farm animal of a request, whatever it is doing and wherever it looks: the hen of "brown hen walking left"."""
+    busy = rig_acts.WORDS | set(act_words())
+    word = match_subject(" ".join(word for word in _words(description) if word not in busy), _known())
+    return word if word in PRESETS else None
+
+
+def living_request(description, size=None):
+    """(spec, acts it names, words not drawn) when a figure recipe or a farm animal is the subject, else None."""
     description, asked = size_in(description)
-    found = _character(description)
-    if not found or found[0] != "figure":
-        return None
     words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
-    spec, ignored = figure_spec(found[1], words, size or asked or 16)
-    return spec, words, ignored
+    found, animal = _character(description), _animal(description)
+    if found and found[0] == "figure":
+        spec, ignored = figure_spec(found[1], words, size or asked or 16)
+        return spec, acts_in(words), ignored
+    if animal and not found:
+        if size or asked:
+            raise ValueError(f"Farm animals have one size: {animal!r} is drawn in a cell of 24 or 32 pixels. Leave the size out")
+        spec, acts, views, ignored = animal_spec(FARM[animal], words)
+        if views:
+            spec["ops"][0]["views"] = views
+        return spec, acts, ignored
+    return None
 
 
 BRIEF = {
@@ -379,15 +382,16 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
     character = None if original else _character(description)
+    animal = None if original or character else _animal(description)
     acts = acts_in(_words(description)) if character and character[0] == "figure" and not effect_library.asked(_words(description)) else []
-    effect = None if original or acts or world in ("scene", "backdrop") else effect_library.read(_words(description))
+    effect = None if original or acts or animal or world in ("scene", "backdrop") else effect_library.read(_words(description))
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
+    word = None if original else animal or match_subject(description, _known())
     if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(_words(description)):
         character = None  # "mushroom" alone is the item
     if world in ("scene", "backdrop"):
@@ -422,8 +426,10 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
         route = "greenery"
     elif word:
-        spec, route = _preset_spec(word, size, palette), "preset"
-        ignored = [w for w in _words(description) if w not in _ARTICLES | _JOINERS and w != word]
+        spec, acts, views, ignored = animal_spec(FARM[word], [w for w in _words(description) if w not in _ARTICLES | _JOINERS], palette)
+        route = "preset"
+        if acts:
+            spec = acting_spec(spec, acts, views=views)
     elif world:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = world_spec(world, words, size, palette=palette, light=light)
@@ -483,8 +489,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         op = spec["ops"][0]
         result["reason"] = f"{word!r} has a built-in generator ({op['op']})."
         result["check"] = check_sprite(spec_path)
-        result["next"] = ("Open check.review. Adjust the fields of ops[0] (pixelai guide --op "
-                          f"{op['op']}) and run: pixelai check {spec_path}. "
+        result["next"] = (f"Open check.{'film' if acts else 'review'}. Adjust the fields of ops[0] (pixelai guide --op {op['op']}) and run: pixelai check {spec_path}. "
+                          f"For its idle, walk, run, eat and sleep in every direction, with sheet and Godot frames, run: pixelai act {spec_path}. "
                           "If the generator does not fit the request, run new again with --original.")
     else:
         result["reason"] = (f"The {skipped!r} generator only fits a 32x32 canvas, so draw it." if skipped

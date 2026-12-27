@@ -8,7 +8,8 @@ import hashlib
 import json
 import re
 
-from pixelai.acting import MOTION_WORDS, act_words
+from pixelai import rig_acts
+from pixelai.acting import ALIVE, EVERY, MOTION_WORDS, act_words
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
 from pixelai.item_library import SPANISH_COLORS
@@ -27,6 +28,15 @@ PEOPLE = set("woman mujer girl chica nina boy chico nino kid villager aldeano al
              "merchant mercader comerciante sailor marinero pirate pirata cook chef cocinero cocinera doctor medico monk monje priest sacerdote cleric clerigo "
              "elf elfo elfa dwarf enano enana gnome gnomo fairy hada adventurer aventurero aventurera cowboy vaquero bard bardo barbarian barbaro viking vikingo "
              "zombie zombi mummy momia demon demonio devil diablo angel imp gladiator gladiador nun monja detective miner minero fisherman pescador".split())
+FARM = {word: species for species, words in {"chicken": "chicken hen gallina pollo", "cow": "cow vaca", "pig": "pig cerdo cerda chancho", "sheep": "sheep oveja",
+                                             "duck": "duck pato", "rabbit": "rabbit conejo coneja"}.items() for word in words.split()}
+# species -> coat of animal_rig -> colors and breeds that ask for it; the one with more of them wins
+COATS = {"chicken": {"white": "white", "brown": "brown red", "golden": "yellow orange", "dark": "black gray dark"},
+         "duck": {"white": "white", "mallard": "green mallard azulon silvestre wild", "golden": "yellow orange"},
+         "rabbit": {"white": "white", "brown": "brown", "gray": "gray black", "golden": "yellow orange"},
+         "cow": {"dark": "black gray", "holstein": "white black holstein lechera", "brown": "brown red orange", "cream": "yellow cream crema"},
+         "pig": {"pink": "pink white", "boar": "brown black", "spotted": "spotted manchado manchada", "golden": "yellow orange"},
+         "sheep": {"white": "white", "black": "black gray", "cream": "cream crema brown", "golden": "yellow orange"}}
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
 FIGURE_SIZES, FACE_SIZES = (16, 32), (32,)  # bigger canvases invite detail that reads as plastic
 
@@ -238,3 +248,20 @@ def figure_spec(name, words, size=16, *, style=None):
     op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
     return ({"subject": recipe["name"], "width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])
+
+
+def animal_spec(species, words, palette="cozy24"):
+    """(spec, acts, views, words not drawn) of a farm animal: "gallina marrón durmiendo", "cow walking left"."""
+    shared = {word: "walk" if act == "jump" and species == "rabbit" else act for word, act in act_words().items()}  # a rabbit walks by hopping
+    acts, views = rig_acts.named(words, rig_acts.ANIMALS, shared)
+    if EVERY & set(words):
+        acts = [name for name in rig_acts.ANIMALS if name in rig_acts.BASICS]
+    elif not acts and ALIVE & set(words):
+        acts = ["idle"]
+    hues = {word: _color(word, {name: name for name in HAIR_COLORS}) or word for word in words}
+    coat, asked = max(((coat, set(names.split()) & set(hues.values())) for coat, names in COATS[species].items()), key=lambda one: len(one[1]))
+    op = {"op": "animal_rig", "species": species, "pose": "idle", **({"variant": coat} if asked else {}), **({"dir": views[0]} if views else {})}
+    known = {word for word, name in FARM.items() if name == species} | {word for word, hue in hues.items() if hue in asked} | _FILLER | MOTION_WORDS | rig_acts.EVERY_VIEW
+    known |= {word for word in words if word in rig_acts.VIEW_WORDS or rig_acts.named([word], rig_acts.ANIMALS, shared)[0]}
+    spec = {"subject": species, "width": 32, "height": 32, "fresh": True, "palette": palette, "style": "ext_outline", "auto_pad": True, "ops": [op]}
+    return spec, acts, views, [word for word in words if word not in known | set("farm granja animal hacia en in to at 4 cuatro four".split())]

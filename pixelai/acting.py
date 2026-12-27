@@ -11,6 +11,7 @@ from __future__ import annotations
 from functools import lru_cache
 import json
 
+from pixelai import rig_acts
 from pixelai.resources import library_root
 
 ACTORS = ("pixel_figure", "cel_parts")
@@ -108,7 +109,9 @@ def beats(name, acting=None, fine=False):
 
 
 def timeline(op):
-    """Every frame of an op with ``act``: (act, index inside it, pose)."""
+    """Every frame of an op with ``act``: (clip, index inside it, pose)."""
+    if op.get("op") in rig_acts.RIGS:
+        return rig_acts.timeline(op)
     wanted = op["act"]
     names = [wanted] if isinstance(wanted, str) else list(wanted)
     if not names or len(set(names)) != len(names):
@@ -117,16 +120,16 @@ def timeline(op):
 
 
 def expand(spec):
-    """Give a spec whose figure acts its frames, times and named clips, unless it already states them."""
+    """Give a spec whose figure or rig acts its frames, times and named clips, unless it already states them."""
     if not isinstance(spec, dict) or spec.get("frames") or "keyframes" in spec:
         return spec
-    ops = [op for op in spec.get("ops", []) if isinstance(op, dict) and op.get("op") in ACTORS and op.get("act")]
+    ops = [op for op in spec.get("ops", []) if isinstance(op, dict) and op.get("op") in (*ACTORS, *rig_acts.RIGS) and op.get("act")]
     if not ops:
         return spec
-    shots = max((timeline(op) for op in ops), key=len)
-    clips = {}
+    lead = max(ops, key=lambda op: len(timeline(op)))
+    shots, clips = timeline(lead), {}
     for number, (name, _, pose) in enumerate(shots):
-        clip = clips.setdefault(name, {"frames": [], "loop": library()[name]["loop"]})
+        clip = clips.setdefault(name, {"frames": [], "loop": rig_acts.loops(lead, name) if lead["op"] in rig_acts.RIGS else library()[name]["loop"]})
         clip["frames"].append(number)
         if pose.get("hit"):
             clip["hit_frame"] = len(clip["frames"]) - 1

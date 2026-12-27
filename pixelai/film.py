@@ -1,6 +1,6 @@
 """Film strips: an animation laid out so that it can be judged without playing it.
 
-One row per clip. It starts with the sprite at its real size, on dark and on light.
+One row per clip (side by side when they are many). It starts with the sprite at its real size, on dark and on light.
 Every frame is then enlarged by a whole number and stands on the same ground; the bar
 under it is as long as the frame lasts and turns red where the blow lands. The black
 shapes below show whether the pose reads without its colors, and the last cell lays
@@ -18,7 +18,8 @@ from pixelai.animation_review_sheet import _font
 BACKDROP, PAPER, INK, FAINT = "#7d8590", "#eceae4", "#1b1824", "#c9ccd2"
 GROUNDS = ("#2b2a3a", "#d9cfb4", "#6aa84f")  # dungeon, parchment, grass
 GAP, LABEL, BAR = 6, 16, 14
-WIDEST = 1800
+WIDEST, TALLEST = 1800, 2000  # beyond this a viewer shrinks the picture and the pixels blur
+FEW = 8  # clips; more of them share the picture at a smaller enlargement
 SMALL, MOST = 96, 96  # side of a frame and number of frames up to which a film can be looked at
 
 
@@ -101,15 +102,25 @@ def zoom_for(clips):
     return max(2, min(6, WIDEST // cells))
 
 
+def _grid(rows, columns):
+    """Left edge of every column and top edge of every line, with the full size at the end of each list."""
+    wide = [max(row.width for row in rows[column::columns]) for column in range(columns)]
+    tall = [max(row.height for row in rows[start:start + columns]) for start in range(0, len(rows), columns)]
+    return ([sum(wide[:i]) + GAP * i for i in range(columns + 1)], [sum(tall[:i]) + GAP * i for i in range(len(tall) + 1)])
+
+
 def film(clips, path=None, zoom=None) -> Image.Image:
     """``clips``: name, images, times, loop and hit of each one. Writes a PNG when given a path."""
-    zoom = zoom or zoom_for(clips)
+    if not zoom:
+        zoom = zoom_for(clips) if len(clips) <= FEW else min(4, zoom_for(clips))
     rows = [strip(clip["name"], clip["images"], clip["times"], loop=clip.get("loop", True), hit=clip.get("hit"), zoom=zoom) for clip in clips]
-    sheet = Image.new("RGB", (max(row.width for row in rows), sum(row.height + GAP for row in rows) - GAP), "#1b1824")
-    y = 0
-    for row in rows:
-        sheet.paste(row, (0, y))
-        y += row.height + GAP
+    columns = 1
+    while columns < len(rows) and _grid(rows, columns)[1][-1] - GAP > TALLEST and _grid(rows, columns + 1)[0][-1] - GAP <= WIDEST:
+        columns += 1
+    lefts, tops = _grid(rows, columns)
+    sheet = Image.new("RGB", (lefts[-1] - GAP, tops[-1] - GAP), "#1b1824")
+    for index, row in enumerate(rows):
+        sheet.paste(row, (lefts[index % columns], tops[index // columns]))
     if path:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)

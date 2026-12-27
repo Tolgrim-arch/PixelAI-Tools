@@ -27,7 +27,7 @@ from pixelai.tone_rows import draw_tone_rows
 from pixelai.schema import lint_op_fields, lint_post_fields
 from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
-from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
+from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, rig_acts, ui
 
 
 _GENERATOR_OPS = frozenset({
@@ -340,7 +340,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 int(op.get("x", 0)),
                 int(op.get("y", 0)),
                 palette,
-                op,
+                rig_acts.posed(op, frame_idx),
                 frame_idx=frame_idx,
                 total_frames=total_frames,
             )
@@ -358,7 +358,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 int(op.get("x", 0)),
                 int(op.get("y", 0)),
                 palette,
-                op,
+                rig_acts.posed(op, frame_idx),
                 frame_idx=frame_idx,
                 total_frames=total_frames,
             )

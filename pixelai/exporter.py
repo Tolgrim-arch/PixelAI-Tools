@@ -266,6 +266,17 @@ def export_layers(
     return paths
 
 
+def _playing(durations: list[int], moment: float, length: float) -> int:
+    """Frame on screen at a moment (0 to 1) of a banner in which every animation closes a whole number of loops."""
+    whole = sum(durations)
+    at = moment * max(1, round(length / whole)) * whole % whole
+    for index, duration in enumerate(durations):
+        at -= duration
+        if at < 0:
+            return index
+    return len(durations) - 1
+
+
 def export_showcase(
     sources: list[str | Path],
     out_path: str | Path,
@@ -296,24 +307,16 @@ def export_showcase(
         raise ValueError("No valid .png or .gif files found for showcase")
 
     loaded: list[list[Image.Image]] = []
+    times: list[list[int]] = []
     max_w, max_h, max_frames = 16, 16, 1
     for f in files:
         with Image.open(f) as im:
-            raw_seq = [
-                (fr.convert("RGBA"), int(fr.info.get("duration", 0) or 0))
-                for fr in ImageSequence.Iterator(im)
-            ]
-            valid_durs = [d for _, d in raw_seq if d > 0]
-            min_dur = min(valid_durs) if valid_durs else 0
-            seq: list[Image.Image] = []
-            for img_fr, dur in raw_seq:
-                repeats = max(1, int(round(dur / min_dur))) if (min_dur > 0 and dur > 0) else 1
-                for _ in range(repeats):
-                    seq.append(img_fr.copy() if len(seq) > 0 else img_fr)
-            loaded.append(seq)
-            max_w = max(max_w, seq[0].width)
-            max_h = max(max_h, seq[0].height)
-            max_frames = max(max_frames, len(seq))
+            shots = [(fr.convert("RGBA"), max(20, int(fr.info.get("duration", 0) or 100))) for fr in ImageSequence.Iterator(im)]
+        loaded.append([image for image, _ in shots])
+        times.append([duration for _, duration in shots])
+        max_w = max(max_w, shots[0][0].width)
+        max_h = max(max_h, shots[0][0].height)
+        max_frames = max(max_frames, len(shots))
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -326,7 +329,9 @@ def export_showcase(
     if out.suffix.lower() == ".gif":
         cols = max(1, min(columns, len(loaded)))
         rows = math.ceil(len(loaded) / cols)
-        total_t = max(12, max_frames)
+        duration_ms = max(20, int(round(1000 / max(1, fps))))
+        length = max(1000, *(sum(durations) for durations in times)) if max_frames > 1 else duration_ms
+        total_t = max(1, round(length / duration_ms))
         gif_frames: list[Image.Image] = []
         for t in range(total_t):
             sheet = Image.new("RGBA", (cols * cell_w + 8, rows * cell_h + 8), bg_col)
@@ -335,13 +340,12 @@ def export_showcase(
                 c, r = idx % cols, idx // cols
                 x0, y0 = 4 + c * cell_w, 4 + r * cell_h
                 draw.rectangle([x0 + 2, y0 + 2, x0 + cell_w - 3, y0 + cell_h - 3], fill=card_col, outline=border_col)
-                fr = seq[t % len(seq)]
+                fr = seq[_playing(times[idx], t / total_t, length)]
                 up = fr.resize((fr.width * scale, fr.height * scale), Image.Resampling.NEAREST)
                 px = x0 + (cell_w - up.width) // 2
                 py = y0 + (cell_h - up.height) // 2
                 sheet.paste(up, (px, py), up)
             gif_frames.append(_rgba_to_gif_frame(sheet))
-        duration_ms = max(20, int(round(1000 / max(1, fps))))
         gif_frames[0].save(
             out, format="GIF", save_all=True, append_images=gif_frames[1:], duration=duration_ms, loop=0
         )

@@ -1,40 +1,32 @@
 ---
 name: pixelai-creatures-topdown
-description: Use when the user asks for farm animals or pets seen from above in four directions - chicken, cow, pig, sheep, duck, rabbit - standing, walking, eating, sleeping or reacting, one sprite or a whole pack, for farming or cozy games. Also when they ask for another animal of that kind. Not for monsters (pixelai-characters-enemies), people (pixelai-characters-topdown) or dialogue faces (pixelai-portraits).
+description: Use when the user asks for farm animals or pets seen from above in four directions - chicken, cow, pig, sheep, duck, rabbit - standing, walking, eating, sleeping or in a mood, one sprite or a whole pack, for farming or cozy games. Also when they ask for another animal of that kind. Not for monsters (pixelai-characters-enemies), people (pixelai-characters-topdown) or dialogue faces (pixelai-portraits).
 ---
 
 # Farm animals
 
-Six species are ready, with four directions and thirteen acts each:
+Six species are ready, in four directions:
 
-| Species | Cell | Variants |
-| --- | --- | --- |
-| `chicken` | 24 | `white`, `brown`, `golden`, `dark` |
-| `duck` | 24 | `white`, `mallard`, `golden` |
-| `rabbit` | 24 | `white`, `brown`, `gray`, `golden` |
-| `cow` | 32 | `holstein`, `brown`, `cream`, `dark` |
-| `pig` | 32 | `pink`, `spotted`, `boar`, `golden` |
-| `sheep` | 32 | `white`, `cream`, `black`, `golden` |
+| Species | Coats |
+| --- | --- |
+| `chicken` | `white`, `brown`, `golden`, `dark` |
+| `duck` | `white`, `mallard`, `golden` |
+| `rabbit` | `white`, `brown`, `gray`, `golden` |
+| `cow` | `holstein`, `brown`, `cream`, `dark` |
+| `pig` | `pink`, `spotted`, `boar`, `golden` |
+| `sheep` | `white`, `cream`, `black`, `golden` |
 
 ```sh
-pixelai new "gallina picoteando" -o hen/                          # one animal, one act
-pixelai check hen/spec.json                                       # after every edit; open review.png and film.png
-pixelai pack rabbit -o rabbit-pack/ --variant brown,gray --sheets # every act and direction, sheets with JSON and the showcase
+pixelai new "vaca marrón pastando hacia la derecha" -o cow/       # one act, one or all directions
+pixelai act "gallina" -o hen/                                     # idle, walk, run, eat and sleep: one sheet, Godot frames, film.png
+pixelai act hen/spec.json --acts happy,angry,sad,surprised,sick   # moods, with their balloon
+pixelai check cow/spec.json                                       # after every edit
+pixelai pack rabbit -o rabbit-pack/ --variant brown,gray --sheets # everything in separate files, with a showcase for the shop
 ```
 
-```json
-{
-  "width": 24, "height": 24, "palette": "cozy24", "style": "ext_outline",
-  "frame_count": 4, "durations_ms": [420, 110, 320, 110],
-  "ops": [
-    {"op": "animal_rig", "species": "duck", "variant": "mallard", "dir": "right", "pose": "idle", "shadow": false}
-  ]
-}
-```
-
-- **Poses**: `idle`, `walk`, `run`, `peck` or `graze` (6 frames), `nest`, `lie`, `sleep`, `surprised`, `happy`, `sad`, `angry`, `sick`.
-- **What the map already draws, the sprite leaves out**: `shadow: false`, `ground_prop: "none"` (no grass under the beak), `nest_prop: false`, `emotes: false` (no balloon).
-- **Times make the animal**: a hen moves in short jerks, a cow takes twice as long. Start from the [rhythm table](../../docs/characters-and-motion.md) and change `durations_ms`.
+- **What the map already draws, the sprite leaves out**: `"ground_prop": "none"` (no grass under the beak), `"nest_prop": false`, `"emotes": false` (no balloon), `"shadow": false`.
+- **The pace is part of the species**: a hen moves in short jerks and a cow takes its time ([why times are uneven](../../docs/characters-and-motion.md)). Change one frame in `ops[0]`: `"acting": {"poses": {"eat": {"2": {"ms": 300}}}}`.
+- A flock needs three coats, not three sizes. Start each animal at another frame, or the farm breathes in unison.
 
 ## Another animal
 

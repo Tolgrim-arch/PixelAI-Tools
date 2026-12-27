@@ -985,10 +985,11 @@ def _draw_cow_side(
         fr_off = -2 if f4 == 1 else 0
         fl_off = -1 if f4 == 3 else 0
 
-    local.draw_rect(9 + body_dx, by + 4 + bl_off, 2, 4, c["body_d"])
-    local.draw_rect(9 + body_dx, by + 8 + bl_off, 2, 1, c["hoof"])
-    local.draw_rect(18 + body_dx, by + 4 + fl_off, 2, 4, c["body_d"])
-    local.draw_rect(18 + body_dx, by + 8 + fl_off, 2, 1, c["hoof"])
+    stand, step_dx = 17 + min(0, bob_y), 0 if pose == "sick" else body_dx  # a body that sinks or sways does not drag its feet
+    local.draw_rect(9 + step_dx, stand + 4 + bl_off, 2, 4, c["body_d"])
+    local.draw_rect(9 + step_dx, stand + 8 + bl_off, 2, 1, c["hoof"])
+    local.draw_rect(18 + step_dx, stand + 4 + fl_off, 2, 4, c["body_d"])
+    local.draw_rect(18 + step_dx, stand + 8 + fl_off, 2, 1, c["hoof"])
 
     # Udder
     local.draw_rect(12 + body_dx, by + 4, 3, 2, c["udder"])
@@ -1019,10 +1020,10 @@ def _draw_cow_side(
     local.clip_to_opaque = False
 
     # 4. Foreground legs
-    local.draw_rect(7 + body_dx, by + 4 + br_off, 2, 4, c["body"])
-    local.draw_rect(7 + body_dx, by + 8 + br_off, 2, 1, c["hoof"])
-    local.draw_rect(16 + body_dx, by + 4 + fr_off, 2, 4, c["body"])
-    local.draw_rect(16 + body_dx, by + 8 + fr_off, 2, 1, c["hoof"])
+    local.draw_rect(7 + step_dx, stand + 4 + br_off, 2, 4, c["body"])
+    local.draw_rect(7 + step_dx, stand + 8 + br_off, 2, 1, c["hoof"])
+    local.draw_rect(16 + step_dx, stand + 4 + fr_off, 2, 4, c["body"])
+    local.draw_rect(16 + step_dx, stand + 8 + fr_off, 2, 1, c["hoof"])
 
     # 5. Horn, Ear & Snout
     local.draw_rect(hx - 3, hy - 2, 2, 2, c["horn"])
