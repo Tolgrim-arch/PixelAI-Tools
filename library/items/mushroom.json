@@ -3,6 +3,7 @@
   "aliases": ["mushroom", "seta", "hongo", "champinon", "toadstool"],
   "color_key": "cap",
   "material_key": "cap",
+  "charge": "cap",
   "angle": 8,
   "colors": {"cap": "#cf2f34", "spot": "#f4e6c8", "stem": "#ecd2a8"},
   "parts": [

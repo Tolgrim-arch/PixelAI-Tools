@@ -3,6 +3,7 @@
   "aliases": ["ingot", "lingote", "bar", "barra", "bullion"],
   "color_key": "metal",
   "material_key": "metal",
+  "charge": "metal",
   "angle": 0,
   "colors": {"metal": "#e0a030"},
   "parts": [

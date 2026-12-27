@@ -7,7 +7,8 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.effect_library import ramps_of, recipe
+from pixelai.effect_library import recipe
+from pixelai.elements import ramps_of
 from pixelai.effect_marks import MARKS, Moment, Stage, mirrored
 
 SIZES = (16, 32)

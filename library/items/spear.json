@@ -3,6 +3,7 @@
   "aliases": ["spear", "lanza"],
   "color_key": "head",
   "material_key": "head",
+  "charge": "head",
   "angle": 45,
   "colors": {"head": "#8f9bb0", "handle": "#a5683a", "band": "#b8433c"},
   "grip": [16, 24],

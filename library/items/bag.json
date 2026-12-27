@@ -3,6 +3,7 @@
   "aliases": ["bag", "bolsa", "saco", "pouch", "sack"],
   "color_key": "cloth",
   "material_key": "cloth",
+  "charge": "cloth",
   "angle": 0,
   "colors": {"cloth": "#b5733f", "cord": "#8a3048", "coin": "#f0b030"},
   "parts": [

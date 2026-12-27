@@ -3,6 +3,7 @@
   "aliases": ["dagger", "daga", "knife", "cuchillo", "punal"],
   "color_key": "blade",
   "material_key": "blade",
+  "charge": "blade",
   "angle": 45,
   "colors": {"blade": "#8f9bb0", "guard": "#5b5f74", "grip": "#8a4b34"},
   "grip": [16, 24],

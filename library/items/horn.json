@@ -3,6 +3,7 @@
   "aliases": ["horn", "cuerno"],
   "color_key": "horn",
   "material_key": "horn",
+  "charge": "horn",
   "angle": 0,
   "colors": {"horn": "#d9c39a", "band": "#dfa23a", "strap": "#9a3f3a", "dark": "#4a3038"},
   "parts": [

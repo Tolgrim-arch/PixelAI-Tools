@@ -89,6 +89,10 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 A set is finished as a set. `pixelai critique items/ --set icons` names two icons that look the same at a glance, `pixelai palette share items/ -o pack/` gives all of them one palette, `pixelai fx pack/ -e sheen_sweep -o animated/` makes them shine, and `pixelai showcase animated/ -o cover.gif --fit 630x500` draws the picture above for a store page.
 
+<p align="center"><img src="samples/items/enchanted.gif" width="684" alt="Twenty-four animated pixel art items with an element: a burning sword, a frozen axe, a poisoned dagger, a hammer with lightning, a magic staff and more" /></p>
+
+`pixelai new "espada de fuego animada" -o sword/` puts one of 14 elements on an item, and `pixelai fx pack/ -e enchant:element=ice -o ice/` puts it on finished sprites. See [enchanted items](docs/enchanted-items.md).
+
 ## Sell a pack
 
 `pixelai release build sprites/ --title "Iron Tools" -o release/` writes a ZIP for itch.io with its license, cover, screenshots and page text. It only packs what the user approved. See [release](docs/release.md).

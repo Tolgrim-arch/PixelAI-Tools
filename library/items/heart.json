@@ -3,6 +3,8 @@
   "aliases": ["heart", "corazon", "vida"],
   "color_key": "heart",
   "material_key": "heart",
+  "charge": "heart",
+  "vessel": "open",
   "angle": 0,
   "colors": {"heart": "#d8344c"},
   "parts": [

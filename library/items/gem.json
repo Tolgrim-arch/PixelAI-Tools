@@ -1,8 +1,10 @@
 {
   "name": "gem",
-  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald"],
+  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald", "piedra_preciosa", "precious_stone", "jewel", "zafiro", "sapphire"],
   "color_key": "stone",
   "material_key": "stone",
+  "charge": "stone",
+  "vessel": "open",
   "angle": 22,
   "colors": {"stone": "#3f8fd8"},
   "parts": [

@@ -3,6 +3,7 @@
   "aliases": ["helmet", "casco", "yelmo"],
   "color_key": "plume",
   "material_key": "steel",
+  "charge": "steel",
   "angle": 0,
   "colors": {"steel": "#8f9bb0", "trim": "#e0a030", "dark": "#1e1a2a", "plume": "#c8323c"},
   "parts": [

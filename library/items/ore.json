@@ -3,6 +3,7 @@
   "aliases": ["ore", "mineral", "mena", "vein", "veta", "nugget", "pepita"],
   "color_key": "ore",
   "material_key": "ore",
+  "charge": "ore",
   "angle": 0,
   "colors": {"stone": "#77747f", "ore": "#e8a02c"},
   "parts": [

@@ -3,6 +3,7 @@
   "aliases": ["sword", "espada"],
   "color_key": "blade",
   "material_key": "blade",
+  "charge": "blade",
   "angle": 45,
   "colors": {"blade": "#8f9bb0", "guard": "#e0a030", "grip": "#8a4b34", "gem": "#c2304e"},
   "grip": [16, 25],

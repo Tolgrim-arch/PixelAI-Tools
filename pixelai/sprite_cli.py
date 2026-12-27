@@ -19,6 +19,7 @@ from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_elements import MOVING, charge_in, enchant_item
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palettes import list_palettes, resolve_palette
@@ -103,6 +104,16 @@ def _critique_image(path):
     return critique_still(load_png_as_canvas(path))
 
 
+def _bare(spec, canvas, animated):
+    """The one drawing to judge, or None for an animation. Under fx it is the item alone: flames, sparks and a shine are not planes or borders of it."""
+    from pixelai.runner import run_frames
+
+    if spec.get("fx") and not spec.get("frames"):
+        frames = run_frames({key: value for key, value in spec.items() if key not in ("fx", "frame_count", "fps", "durations_ms", "clips")})[0]
+        return frames[0] if len(frames) == 1 else None
+    return None if animated else canvas
+
+
 def _review_scale(validation, rendered):
     """Scenes are large already: zoom them less, and show three moments of a loop instead of every frame."""
     area, frames = rendered["width"] * rendered["height"], validation["frame_count"]
@@ -157,7 +168,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         review = reel
     else:
         _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
-        issues = None if animated or place else still_issues(first, spec)
+        bare = None if place else _bare(spec, first, animated)
+        issues = still_issues(bare, spec) if bare else None
     warnings = list(rendered["warnings"])
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
@@ -310,6 +322,19 @@ def _new_effect(request, spec_path, size):
     return result
 
 
+def _item(name, said, words, size, look):
+    """An item with its element and its loop, when the request names them: "espada de fuego animada"."""
+    recipe, moving = recipes()[name], bool(MOVING & set(said))
+    charge = charge_in(said, recipe, moving)
+    left = [word for word in words if word not in MOVING and not (charge and word in charge.said)]
+    spec, ignored = item_spec(name, left, size, **look)
+    if charge:
+        enchant_item(spec, charge, recipe, moving)
+    if moving and "fx" not in spec:
+        spec["fx"] = [{"type": "sheen_sweep"}]
+    return spec, ignored
+
+
 def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
@@ -374,7 +399,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
-    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING]
+    named = subject.said if len(subject.said) > 1 else ()  # the "stone" of a precious stone is no material
+    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING and one not in named]
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in ANIMALS and size != 32:
         skipped, word, creature = word, None, size in SPRITE_SIZES
@@ -384,7 +410,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         if route == "figure" and acts:
             spec = acting_spec(spec, asked_of(spec["ops"][0], words))
     elif word in items:
-        spec, ignored = item_spec(items[word], words, size, **look)
+        spec, ignored = _item(items[word], said, words, size, look)
         route = "item"
     elif word in GREENERY_WORDS:
         spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
@@ -418,6 +444,11 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         kind, field = spec["ops"][0]["op"], "rows" if size <= SMALL else "parts"
         result["next"] = (f"Open check.review. Change ops[0].colors to recolor; edit ops[0].{field} to change the design "
                           f"(pixelai guide --op {kind}), then run: pixelai check {spec_path}")
+        enchanted = next((one for one in spec.get("fx", []) if one["type"] == "enchant"), None)
+        if enchanted:
+            result["element"] = enchanted["element"]
+            result["next"] += ". fx draws what leaves the item" + (
+                ": this is a still, delete frame_count for its loop of 8 frames" if spec.get("frame_count") == 1 else "") + ", or delete fx for a plain one"
         if angle is not None and size <= SMALL:
             ignored = [*ignored, "--angle (a 16px item is drawn at one angle: retype its rows)"]
         if word in SHARED_PROPS:
