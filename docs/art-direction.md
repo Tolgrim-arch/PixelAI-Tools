@@ -14,8 +14,8 @@ Sprites are 16x16, or 32x32 at most. This page helps most at 32; to draw at 16 r
 | --- | --- | --- |
 | Every material has its own order of tones | Metal alternates, gems glow on the far side | Set `material` on every part: [materials](materials.md) |
 | Three values, one per plane | Lights and darks 0.55 apart in OKLab lightness | `prism` for anything with corners; `form` and `finish` for the rest |
-| No empty areas | The largest untouched area is 10% of the inside | Panels, folds, seams, dents, straps, texture |
-| Shapes inside the shape | About 24 color clusters per 100 px | Two or three big, some medium, few small. Never an even pattern |
+| No area without form | The largest untouched area is 10% of the inside | A second plane, a fold, a cast shadow. Not a texture, not scattered marks |
+| Shapes inside the shape | By eye: the pictures were compressed, so their shapes cannot be counted | Two or three big, some medium, few small. As few as name the form |
 | Near-black tinted border | Lightness 0.10 to 0.25, open where the light hits | `"outline": "ink"`, the default of `pixelai new` for items and drawn subjects |
 | Hue moves with light | About 50 degrees between shadow and light | Automatic. `--light cool` for magic, night or ice |
 | Worn, lit edges | A bright line where the top meets the front | Automatic on `prism`; otherwise a `tone: 1` or `2` stroke with `on` |
@@ -77,8 +77,8 @@ Expect three to six rounds of `check`. The first render is a sketch.
 `pixelai check` returns `critique`, a list with the measure, its value, the limit and a
 fix. `pixelai critique sprite.png` does the same for any PNG at native size.
 
-- It is a floor. At least nine in ten professional icons pass each limit.
-- The limits were measured at 24 to 34 px. Under 24px `critique` uses other limits (tones, values, specks), chosen by eye on our own sprites.
+- It is a floor. [Criterion](criterion.md) says where each limit comes from.
+- The limits were measured at 24 to 34 px. Under 24px `critique` uses other limits for tones, values and size.
 - An empty list does not mean the sprite is good. It cannot see that an anvil looks like a mushroom. You have to look.
 - Do not add noise to satisfy a number. If the subject is plain (a heart for a HUD, a snowball), keep it plain and say so.
 

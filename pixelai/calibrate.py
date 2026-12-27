@@ -19,6 +19,7 @@ from pixelai.critique import critique, limits
 
 SAME_SHAPE = 0.85  # overlap from which two sprites are one drawing in other colors
 ENOUGH = 30  # fewer different shapes than this say more about the subjects than about the craft
+BY_PIXEL = ("tones", "lone_pixels", "idle_pixels", "near_tones")  # measures that image compression changes
 HOLDS = 0.10  # a limit describes the references when at most this share fails it
 _MOST_FILES, _MOST_BYTES, _MOST_PIXELS = 20000, 32 * 2 ** 20, 4096 * 4096
 
@@ -69,6 +70,17 @@ def _shape(canvas):
     return frozenset(k for k, pixel in enumerate(canvas.pixels) if pixel[3] == 255)
 
 
+def _compressed(canvases):
+    """Whether the pictures were compressed or resized: then almost no two neighbors keep exactly one color."""
+    same = pairs = 0
+    for canvas in canvases:
+        for k, pixel in enumerate(canvas.pixels):
+            if (k + 1) % canvas.width and pixel[3] == 255 == canvas.pixels[k + 1][3]:
+                pairs += 1
+                same += pixel == canvas.pixels[k + 1]
+    return same < 0.15 * pairs
+
+
 def _ours(size):
     from pixelai.item_library import item_spec, recipes
     from pixelai.runner import run_frames
@@ -83,7 +95,7 @@ def _spread(found, name):
 
 def calibrate(sources, size=16, sheet=False, gap=0):
     """Share of the references beyond each limit, next to the same measure of our recipes."""
-    found, shapes = [], []
+    found, shapes, kept = [], [], []
     seen = {"images": 0, "other_size": 0, "unreadable": 0, "tiles_or_empty": 0, "same_shape": 0}
     for label, image in _pictures(sources):
         seen["images"] += 1
@@ -101,24 +113,29 @@ def calibrate(sources, size=16, sheet=False, gap=0):
                 seen["same_shape"] += 1
             else:
                 shapes.append(shape)
+                kept.append(canvas)
                 found.append({"name": name, **measured})
     if not found:
         raise ValueError(f"No {size}x{size} sprite on transparency among {seen['images']} images ({seen['other_size']} have another size). "
                          "For a sheet add --sheet, and --gap 1 if its cells are separated by one pixel.")
     ours, rows = [one for one in _ours(size) if one], {}
+    dirty = _compressed(kept)
     for name, (kind, limit) in limits(size).items():
         failed = [one["name"] for one in found if any(issue["measure"] == name for issue in one["issues"])]
         share = len(failed) / len(found)
         rows[name] = {"limit": f"{kind} {limit:g}", "references_10_50_90": _spread(found, name), "ours_10_50_90": _spread(ours, name),
-                      "references_beyond": round(share, 2), "reading": "holds" if share <= HOLDS else "stricter than these references",
+                      "references_beyond": round(share, 2), "reading": "not comparable: compressed" if dirty and name in BY_PIXEL else "holds" if share <= HOLDS else "stricter than these references",
                       "examples_beyond": failed[:5]}
     mirrored = {who: round(sum(one["measures"]["mirror"] > 0.95 for one in group) / len(group), 2) for who, group in (("references", found), ("ours", ours))}
-    strict = [name for name, row in rows.items() if row["reading"] != "holds"]
+    strict = [name for name, row in rows.items() if row["reading"].startswith("stricter")]
     advice = (f"Open the examples beyond {', '.join(strict)} at 1x. A stricter limit is right when they look worse than ours: loosen one only if they look better."
               if strict else "Every limit describes these references. Leave them as they are.")
     if len(found) < ENOUGH:
         advice = f"Only {len(found)} different shapes: do not move a limit with fewer than {ENOUGH}. " + advice
-    return {"ok": True, "schema_version": 1, "command": "calibrate", "size": size, "different_shapes": len(found), "skipped": seen,
+    if dirty:
+        advice = "These pictures were compressed or resized (JPEG, screenshots): their single pixels and tones are not the ones the artist placed. " + advice
+    advice += " Only sprites the user has approved as the goal may move a limit; other packs only show what is common."
+    return {"ok": True, "schema_version": 1, "command": "calibrate", "size": size, "compressed": dirty, "different_shapes": len(found), "skipped": seen,
             "measures": rows, "nearly_symmetrical": mirrored, "next": advice}
 
 

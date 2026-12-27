@@ -62,6 +62,21 @@ def test_zip_and_sheet_give_the_same_measures(pack, tmp_path):
     assert calibrate([tmp_path / "sheet.png"], sheet=True, gap=1)["different_shapes"] == 2
 
 
+def test_compressed_pictures_do_not_speak_about_single_pixels(pack):
+    assert not calibrate([pack])["compressed"]
+    for path in (pack / "crate.png", pack / "plank.png"):
+        image = Image.open(path).convert("RGBA")
+        for x in range(16):
+            for y in range(16):
+                r, g, b, a = image.getpixel((x, y))
+                image.putpixel((x, y), (max(0, r - (x * 5 + y * 3) % 7), max(0, g - (x + y * 2) % 5), b, a))
+        image.save(path)
+    (pack / "crate_blue.png").unlink()
+    found = calibrate([pack])
+    assert found["compressed"] and found["measures"]["near_tones"]["reading"].startswith("not comparable")
+    assert "approved" in found["next"]
+
+
 def test_nothing_to_measure_says_how_to_go_on(tmp_path, capsys):
     Image.new("RGBA", (64, 64)).save(tmp_path / "sheet.png")
     with pytest.raises(ValueError, match="--sheet"):

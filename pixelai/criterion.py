@@ -21,6 +21,7 @@ MIN_SHARE = 0.3  # of the longest side, for the feature that names the subject
 APART = 0.12  # OKLab lightness between two materials before shading
 TWINS = 0.85  # overlap from which two thumbnails are the same idea
 LOOKALIKE = 0.88  # overlap from which a thumbnail could be another known object
+SOLIDS = ("box", "cylinder", "ball", "cone", "wedge", "ring", "slab", "sheet")
 SPOT = 0.10  # an accent smaller than this may share a value with something else
 _VAGUE = set("nice good great beautiful cool detailed realistic professional quality pretty perfect amazing awesome epic high clean standard normal typical "
              "bonito bueno buena genial detallado realista profesional calidad perfecto increible limpio normal tipico".split())
@@ -34,6 +35,7 @@ TEMPLATE = {
     "chosen": None,
     "why": "",
     "materials": [{"name": "", "color": "#", "share": 0.0}, {"name": "", "color": "#", "share": 0.0}],
+    "volumes": [{"part": "", "solid": ""}, {"part": "", "solid": ""}],
     "focal": "",
     "rest": "",
     "left_out": ["", ""],
@@ -48,6 +50,7 @@ HELP = {
     "chosen": "Number of the idea, 1 to 3, picked by looking at plan.png at 1x. The first idea is usually the cliche.",
     "why": "Why that shape names the subject faster than the other two.",
     "materials": "Two or three, with their mid color and share of the sprite. Their values must differ before any shading.",
+    "volumes": "The simple solid under each main part: box, cylinder, ball, cone, wedge, ring, slab or sheet. Flat faces take one tone each; round ones change tone across the curve.",
     "focal": "Where the strongest contrast goes. One place.",
     "rest": "The area that stays quiet so the focal point can speak.",
     "left_out": "Two real details you leave out because they do not help to name it at this size.",
@@ -139,6 +142,10 @@ def check_plan(plan: dict) -> dict:
     if len([one for one in plan.get("left_out") or [] if plain_words(one)]) < 2:
         stop("left_out", "Name two details you leave out.")
 
+    volumes = [one for one in plan.get("volumes") or [] if isinstance(one, dict) and plain_words(one.get("part", "")) and one.get("solid") in SOLIDS]
+    if len(volumes) < 2:
+        stop("volumes", f"Name two parts and the solid under each, one of {', '.join(SOLIDS)}. Light falls on solids, not on outlines.")
+
     ideas = [one if isinstance(one, dict) else {} for one in plan.get("ideas") or []]
     shapes = [mask_of(one.get("rows") or []) for one in ideas]
     good = [k for k, shape in enumerate(shapes) if len(shape) >= 20]
@@ -187,11 +194,14 @@ CAUSES = {
     "plastic": (True, "Soft tones over an empty surface, the same highlight on every material.", "Give each material its own order of tones and planes with hard edges."),
     "pillow": (True, "Tones follow the outline like rings and ignore the light.", "Light the upper left planes and leave the lower right dark."),
     "values": (True, "In gray, two parts melt into one or the sprite sinks into the background.", "Move one material lighter or darker before adding tones."),
+    "soft": (True, "Neighboring tones are nearly the same, so planes blur into each other.", "Use fewer tones, farther apart, and end a plane with a hard edge."),
+    "lights": (True, "Parts are lit from different sides, or a flat face carries a gradient.", "One light, upper left. One tone for each flat face."),
     "noise": (True, "Dots, crumbs or texture that name no part.", "Join them into clusters of three pixels or more, or delete them."),
     "mixed": (True, "Another pixel size, border, light or palette than the rest of the set.", "Redraw it with the options of the set. Never resize."),
     "grid": (True, "The repetition of a tile is visible, or neighbors do not join.", "Break the lines that align across cells and calm the marks that call the eye."),
     "stiff": (False, "Frontal, centered and symmetrical, like clip art.", "Turn, tilt or break one side."),
     "even": (False, "Detail spread evenly, with no focal point and nowhere to rest.", "Remove detail far from the focal point."),
+    "cardboard": (False, "Limbs, handles or branches one pixel thick or without volume, like cut paper.", "Make the part thicker than in real life and give it a lit and a shaded side."),
     "jagged": (False, "A step of the outline is longer or shorter than its neighbors.", "Order the step lengths: 1, 1, 2, 3."),
     "banding": (False, "Lines of tone run side by side and end at the same place.", "Offset the ends or drop one tone."),
     "border": (False, "Two pixels thick, broken where it should close, or a line inside that only repeats a change of color.", "Keep one pixel outside and let value separate the inside."),

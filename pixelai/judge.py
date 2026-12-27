@@ -54,9 +54,10 @@ def _gray(image):
 
 
 def _views(image, zoom):
-    """1x on three grounds, then the shape, the values and the color enlarged."""
+    """1x on three grounds, then the shape, the values, the color and its mirror image enlarged."""
     w, h = image.size
-    big = [view.resize((w * zoom, h * zoom), Image.Resampling.NEAREST) for view in (_shape(image), _gray(image), _on(image, _PAPER))]
+    big = [view.resize((w * zoom, h * zoom), Image.Resampling.NEAREST) for view in (_shape(image), _gray(image), _on(image, _PAPER),
+                                                                                         _on(image.transpose(Image.Transpose.FLIP_LEFT_RIGHT), _PAPER))]
     row = Image.new("RGBA", (w + 8 + sum(view.width + 8 for view in big), max(h * zoom, 3 * (h + 6))), "#3a3b42")
     for k, ground in enumerate(GROUNDS):
         row.alpha_composite(_on(image, ground), (0, k * (h + 6)))
@@ -194,6 +195,7 @@ def judge_sprite(directory):
         rows = [("", _views(now, zoom))]
     if measured:
         form["keep"] = {one["measure"]: "" for one in measured}
+    form["remove"] = ""
     form["defects"] = [{"cause": "", "where": [0, 0, 0, 0], "see": "", "change": ""} for _ in range(DEFECTS)]
     _sheet(rows, work / "sheet.png")
     _write(work / "answers.json", form)
@@ -209,6 +211,7 @@ def judge_sprite(directory):
             "next": ("Open the sheet, left column first (1x). Fill answers.json: reads_as (what you see, not what you meant), could_be (another thing it could be), "
                      + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
                      + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "
+                     "remove: the detail this sprite can lose and still be recognized; there is always one. The last column is the mirror image: it shows crooked proportions you stopped seeing. "
                      + ("keep: leave the reasons empty unless a measure is wrong for this subject (a heart is symmetrical), then say why in a sentence. " if measured else "")
                      + (f"Prior rounds repeatedly found {', '.join(one['cause'] for one in learned[:3])}; check and fix these before polishing anything else. " if learned else "")
                      + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")}
@@ -261,6 +264,8 @@ def close_round(directory, answers):
     for field in ("reads_as", "could_be"):
         if not plain_words(form.get(field, "")):
             raise ValueError(f"{field} is empty")
+    if len(plain_words(form.get("remove", ""))) < 2 or plain_words(form["remove"]) <= _PRAISE:
+        raise ValueError("remove must name a detail to delete and where it is. Artists take marks away before they add any.")
     won = True
     if best:
         if form.get("pick") not in ("A", "B"):
@@ -280,7 +285,7 @@ def close_round(directory, answers):
     selected = now if won else best
     state["history"].append({"round": state["round"], "new_version_won": won, "reads_as": form["reads_as"],
                              "candidate_sha256": _digest(now), "selected_sha256": _digest(selected),
-                             "causes": tally(one["cause"] for one in defects), "defects": defects})
+                             "causes": tally(one["cause"] for one in defects), "defects": defects, "remove": form["remove"]})
     blocking = [one for one in defects if CAUSES[one["cause"]][0]]
     reasons = []
     if not _named(form["reads_as"], plan["subject"]):
@@ -311,7 +316,7 @@ def close_round(directory, answers):
     else:
         back = "" if won else "The new version lost: start again from judge/best.json. "
         redraw = "Two changes in a row lost: stop polishing and try another idea of the plan. " if state["defenses"] >= DEFENSES else ""
-        result["next"] = f"{back}{redraw}Make one bold change that removes work_on[0], render, look, and run: pixelai judge {directory}"
+        result["next"] = f"{back}{redraw}First delete this and see if anything is missed: {form['remove']}. Then make one bold change that removes work_on[0], render, look, and run: pixelai judge {directory}"
     return result
 
 
