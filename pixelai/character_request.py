@@ -225,44 +225,9 @@ def face_spec(words, size=32):
     return {"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]}, ignored
 
 
-def _front(parts):
+def front_of(parts):
     """The parts of a recipe that its front shows, without saying so: most specs never turn around."""
     return [{key: value for key, value in part.items() if key != "side"} for part in parts if part.get("side") != "back"]
-
-
-def known_back(op):
-    """What the recipe that a figure comes from has drawn for its back, as fields of the op. None when no recipe is close enough.
-
-    A figure is still ours with another sword or other colors: the parts it shares keep their side.
-    """
-    if op["op"] == "pixel_figure":
-        for recipe in figures().values():
-            tiny = recipe["tiny"]
-            if [len(row) for row in tiny["rows"]] == [len(row) for row in op["rows"]]:
-                pairs = [(a, b) for one, other in zip(tiny["rows"], op["rows"]) for a, b in zip(one, other) if a + b != ".."]
-                if sum(a == b for a, b in pairs) >= .85 * len(pairs):
-                    letters = {**{key: value for key, value in tiny["map"].items() if key not in op["map"]}, **tiny["back"].get("map", {})}
-                    used = set("".join(tiny["back"]["rows"]))
-                    colors = {name: value for name, value in recipe["colors"].items()
-                              if name not in op.get("colors", {}) and name in {re.sub("[+-][12]$", "", value) for key, value in letters.items() if key in used}}
-                    back = {**tiny["back"], "map": {key: value for key, value in letters.items() if key in used}}
-                    return {"back": {key: value for key, value in back.items() if value}, **({"colors": {**op["colors"], **colors}} if colors else {})}
-        return None
-    for recipe in figures().values():
-        own, front = op["parts"], _front(recipe["parts"])
-        if sum(part in own for part in front) < .6 * max(len(front), len(own)):
-            continue
-        out, waiting = [], []
-        for part in recipe["parts"]:
-            bare = {key: value for key, value in part.items() if key != "side"}
-            if part.get("side") == "back":
-                waiting.append(part)
-            elif bare in own:
-                at = own.index(bare)
-                out += [one for one in own[:at] if one not in out and one not in front] + waiting + [part]
-                waiting = []
-        return {"parts": out + [one for one in own if one not in front and one not in out] + waiting}
-    return None
 
 
 def figure_spec(name, words, size=16, *, style=None):
@@ -284,7 +249,7 @@ def figure_spec(name, words, size=16, *, style=None):
         look["colors"] = {name: value for name, value in recipe["colors"].items() if name in used}
         op = {"op": "pixel_figure", **look, **{key: value for key, value in recipe["tiny"].items() if key != "back"}}
     else:
-        op = {"op": "cel_parts", "size": size, **look, "parts": _front(recipe["parts"])}
+        op = {"op": "cel_parts", "size": size, **look, "parts": front_of(recipe["parts"])}
     op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
     return ({"subject": recipe["name"], "width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])

@@ -198,6 +198,14 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     spots(front, solid=bool(front) and next(iter(front.values()))[0] == "ball")
 
 
+def part_map(parts, axis=GRID / 2, without=""):
+    """Index of the part that owns each pixel of a figure at rest. ``without`` leaves out some bones, to see what they cover."""
+    kept = [i for i, part in enumerate(parts) if part.get("bone") not in list(without)]
+    index = [i for i in kept for _ in range(2 if parts[i].get("mirror") else 1)]
+    owner = _pixels([parts[i] for i in kept], {"style": "cel"}, lambda _: (128, 128, 128, 255), 1, axis, 0)[1] if kept else {}
+    return {q: index[number - 1] for q, number in owner.items()}
+
+
 def bone_map(op):
     """The bone that owns each pixel of a figure at rest."""
     parts = shown(op["parts"])
