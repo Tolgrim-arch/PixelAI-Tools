@@ -1,0 +1,41 @@
+{
+  "name": "crown",
+  "aliases": ["crown", "corona", "diadem", "diadema", "tiara"],
+  "color_key": "gem",
+  "material_key": "gold",
+  "charge": "gold",
+  "angle": 0,
+  "colors": {"gold": "#e2a02c", "gem": "#c8303f", "stone": "#3f78c8"},
+  "parts": [
+    {"shape": "polygon", "points": [[7, 15.4], [12, 7.6], [15, 14.4], [20, 14.6], [23, 8], [26, 15.6], [24.6, 21], [8, 21]], "color": "gold", "material": "metal", "id": "back"},
+    {"shape": "polygon", "points": [[7, 15.4], [12, 7.6], [15, 14.4], [20, 14.6], [23, 8], [26, 15.6], [24.6, 21], [8, 21]], "tone": -2, "on": "back"},
+    {"shape": "polygon", "points": [[2.4, 9.4], [9.6, 17.2], [17.8, 3.6], [24.6, 16.6], [29.6, 7.4], [27.8, 23.8], [23, 26.6], [17, 27.8], [10.4, 27.4], [4.6, 25.4]], "color": "gold", "material": "metal", "form": "bevel", "id": "c"},
+    {"shape": "polygon", "points": [[21.4, 14], [24.6, 17.4], [29.6, 7.4], [27.8, 23.8], [23, 26.6], [21, 27]], "tone": -1, "on": "c"},
+    {"shape": "stroke", "points": [[4.6, 22.8], [10.4, 24.4], [17, 24.6], [23, 23.2], [27.6, 21]], "width": 4.4, "color": "gold", "form": "flat", "id": "band", "smooth": true},
+    {"shape": "stroke", "points": [[4.4, 20.8], [10.4, 22.4], [17, 22.6], [23, 21.2], [27.8, 19]], "width": 1, "tone": 2, "on": "c", "smooth": true},
+    {"shape": "stroke", "points": [[4.6, 25.4], [10.4, 27], [17, 27.2], [23, 25.8], [27.6, 23.6]], "width": 1.2, "tone": -1, "on": "c", "smooth": true},
+    {"shape": "ellipse", "cx": 17.6, "cy": 24.4, "rx": 2.4, "ry": 2, "color": "gem", "material": "gem"},
+    {"shape": "ellipse", "cx": 9.6, "cy": 24, "rx": 1.6, "ry": 1.5, "color": "stone", "material": "gem"},
+    {"shape": "ellipse", "cx": 24.4, "cy": 22.4, "rx": 1.4, "ry": 1.4, "color": "stone", "material": "gem"},
+    {"shape": "ellipse", "cx": 2.8, "cy": 8.4, "rx": 2.1, "ry": 2.1, "color": "gold", "material": "metal"},
+    {"shape": "ellipse", "cx": 17.8, "cy": 3, "rx": 2.5, "ry": 2.5, "color": "gold", "material": "metal"},
+    {"shape": "ellipse", "cx": 29.2, "cy": 6.6, "rx": 2.1, "ry": 2.1, "color": "gold", "material": "metal"}
+  ],
+  "small": {
+    "tones": {"gold": "12345", "gem": "abcde"},
+    "rows": [
+      "......5......",
+      ".....543.....",
+      "5.....4.....4",
+      "45...443...32",
+      ".44..443..33.",
+      ".444.443.333.",
+      ".44444433332.",
+      ".45444333322.",
+      ".44443333222.",
+      "4555544444333",
+      "34eb43dc34cb2",
+      ".33333222222."
+    ]
+  }
+}
