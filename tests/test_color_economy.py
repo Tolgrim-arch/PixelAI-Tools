@@ -31,6 +31,12 @@ def test_look_alikes_join_and_no_new_color_appears():
     assert share_colors([(pixels, 4)], 3)[ROSE] == ROSE
 
 
+def test_copies_join_even_under_the_limit():
+    blue, copy, green = (77, 117, 165, 255), (78, 117, 164, 255), (86, 154, 71, 255)
+    pixels = [blue] * 60 + [copy] * 20 + [green] * 20
+    assert share_colors([(pixels, 10)], 64) == {blue: blue, copy: blue, green: green}
+
+
 def test_frames_share_one_palette_and_the_shape_does_not_move():
     spec = {"width": 8, "height": 8, "style": "lineless", "frames": [
         {"ops": [{"op": "rect", "x": 0, "y": 0, "w": 4, "h": 4, "color": "#c81e1e"}]},

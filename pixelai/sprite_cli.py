@@ -12,13 +12,14 @@ from PIL import Image
 
 from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
-from pixelai import effect_library
+from pixelai import effect_library, picture_critique
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.item_elements import MOVING, charge_in, enchant_item
 from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
+from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
@@ -111,18 +112,28 @@ def _tiled_sheet(spec_path, sprite, path):
     return True
 
 
+def _critique_canvas(canvas):
+    """Measured art critique of a sprite on transparency or of a whole picture; None for tiles and very small drawings."""
+    return critique(canvas) or picture_critique.critique(canvas)
+
+
+def _critique_image(path):
+    from pixelai.inspect_tool import load_png_as_canvas
+
+    return _critique_canvas(load_png_as_canvas(path))
+
+
 def _critique_still(spec, sprite, animated):
-    """Measured art critique of one drawing on transparency; None for tiles, very small drawings and animations.
+    """The critique of one drawing; None for animations.
 
     With fx it judges the drawing under them: flames, sparks and a shine are not planes or borders of the item.
     """
-    from pixelai.inspect_tool import load_png_as_canvas
     from pixelai.runner import run_frames
 
     if spec.get("fx") and not spec.get("frames"):
         frames = run_frames({key: value for key, value in spec.items() if key not in ("fx", "frame_count", "fps", "durations_ms", "clips")})[0]
-        return critique(frames[0]) if len(frames) == 1 else None
-    return None if animated else critique(load_png_as_canvas(sprite))
+        return _critique_canvas(frames[0]) if len(frames) == 1 else None
+    return None if animated else _critique_image(sprite)
 
 
 def _review_scale(validation, rendered):
@@ -199,6 +210,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
                           "run check again. Keep an issue only if the subject really is that plain or that noisy.")
     if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated:
         result = _with_film(result, spec, directory / "film.png")
+    if placed:
+        result = with_picture(result, spec)
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
@@ -568,7 +581,7 @@ def register(sub):
         from pixelai.inspect_tool import load_png_as_canvas
 
         paths = gather(args.image)
-        sprites = [{"image": str(path), **(critique(load_png_as_canvas(path)) or {"measures": None, "issues": [], "note":
+        sprites = [{"image": str(path), **(_critique_image(path) or {"measures": None, "issues": [], "note":
                     "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in paths]
         print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites,
                           **({"set": set_issues([(name, load_png_as_canvas(path)) for name, path in zip(names_of(paths), paths)], args.set == "world")}

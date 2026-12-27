@@ -101,7 +101,7 @@ PLACES: dict[str, Place] = {
          ("tent", 126, 84), ("campfire", 162, 96), ("log", 162, 114), ("stump", 188, 92), ("crate", 104, 84), ("flowers", 208, 86), ("flowers", 90, 98),
          ("rock", 74, 84), ("sign", 56, 94),
          ("pine", 4, 160), ("tree", 28, 172), ("pine", 52, 166), ("bush", 76, 164), ("fern", 90, 172), ("mushrooms", 40, 180), ("pine", 14, 190), ("pine", 70, 194),
-         ("tree", 106, 198), ("rock", 134, 176), ("bush", 200, 172), ("pine", 222, 166), ("tree", 246, 158), ("pine", 270, 150), ("pine", 294, 140), ("tree", 316, 132),
+         ("tree", 106, 198), ("rock", 134, 176), ("bush", 200, 172), ("pine", 222, 166), ("tree", 244, 160), ("pine", 272, 150), ("pine", 294, 140), ("tree", 316, 132),
          ("fern", 232, 180), ("pine", 204, 198), ("tree", 262, 188), ("pine", 288, 178), ("pine", 312, 172), ("tree", 236, 206), ("pine", 304, 206), ("pine", 164, 206)),
         "bosque forest woodland campamento camp campsite", "bosque forest woodland campamento camp campsite"),
     "beach": Place(
@@ -123,7 +123,7 @@ PLACES: dict[str, Place] = {
          ("palm", 252, 60), ("palm", 278, 74), ("palm", 300, 58), ("fern", 266, 80), ("rock", 314, 80), ("flowers", 226, 30),
          ("tent", 128, 82), ("campfire", 164, 100), ("log", 164, 118), ("crate", 104, 82), ("barrel", 92, 88),
          ("boat", 112, 146, {"accent": "#c9503f"}), ("rock", 10, 116), ("rock", 28, 134), ("rock", 304, 120),
-         ("lamp", 236, 112), ("barrel", 278, 114)),
+         ("lamp", 236, 112), ("barrel", 279, 108)),
         "playa beach costa coast mar sea isla", "playa beach costa coast"),
     "swamp": Place(
         ("ffffffffffffffffffff",
@@ -137,15 +137,15 @@ PLACES: dict[str, Place] = {
          "dddffffffmmmmmmfffff",
          "ddddddfffffffffffddd",
          "ffffdddddddddddddddd",
-         "ffffffffffffffffffff"),
+         "fffffddddddddddddfff"),
         (("bridge", 176, 148, {"w": 32, "h": 100}),
-         ("bare", 10, 34), ("willow", 34, 30), ("pine", 62, 26), ("willow", 100, 34), ("bare", 128, 30), ("willow", 206, 30), ("bare", 232, 38), ("pine", 270, 28), ("willow", 306, 32),
-         ("willow", 14, 66), ("bush", 40, 46), ("fern", 78, 40), ("mushrooms", 146, 44), ("log", 120, 54), ("rock", 226, 54),
+         ("bare", 10, 34), ("willow", 34, 30), ("pine", 62, 26), ("willow", 104, 30), ("bare", 130, 28), ("willow", 206, 30), ("bare", 232, 38), ("pine", 270, 28), ("willow", 306, 32),
+         ("willow", 14, 66), ("bush", 40, 46), ("fern", 82, 30), ("mushrooms", 148, 48), ("log", 138, 62), ("rock", 226, 50),
          ("reeds", 58, 48), ("reeds", 150, 68), ("reeds", 222, 72), ("reeds", 30, 92), ("reeds", 98, 126), ("reeds", 264, 122), ("reeds", 136, 140), ("reeds", 292, 46),
          ("lily", 78, 76), ("lily", 112, 104), ("lily", 96, 88), ("lily", 244, 92), ("lily", 270, 80), ("lily", 216, 116), ("lily", 142, 116),
-         ("lamp", 152, 54), ("lamp", 202, 154), ("bare", 44, 136), ("fern", 66, 134), ("mushrooms", 26, 140), ("stump", 86, 146),
+         ("lamp", 200, 56), ("lamp", 150, 156), ("bare", 44, 136), ("fern", 66, 134), ("mushrooms", 26, 140), ("stump", 86, 146),
          ("bare", 252, 146), ("willow", 296, 140), ("bush", 228, 146), ("mushrooms", 270, 148),
-         ("willow", 10, 196), ("bare", 36, 204), ("bush", 60, 190), ("fern", 108, 188), ("rock", 128, 190), ("willow", 312, 206), ("bush", 288, 194), ("mushrooms", 240, 188)),
+         ("willow", 10, 196), ("bare", 36, 204), ("bush", 60, 190), ("fern", 92, 190), ("willow", 312, 206), ("bush", 288, 194), ("mushrooms", 262, 188)),
         "pantano swamp cienaga marsh", "pantano swamp marsh"),
     "oasis": Place(
         ("ssssssssssssssssssss",
@@ -170,7 +170,7 @@ PLACES: dict[str, Place] = {
 
 
 # What a season does to a place: letters that change, colors of its grounds, and plants that become others.
-WINTER_PLANTS = {"tree": "pine", "willow": "bare", "palm": "pine", "fern": "rock", "flowers": None, "mushrooms": None, "reeds": None, "lily": None}
+WINTER_PLANTS = {"tree": "pine", "willow": "bare", "palm": "pine", "fern": "bush", "flowers": None, "mushrooms": None, "reeds": None, "lily": None}
 SEASONS: dict[str, dict[str, Any]] = {
     "winter": {"marks": {"f": "n", "g": "n", "a": "n", "m": "i"}, "colors": {"dirt": "#a18576"}, "plants": WINTER_PLANTS},
     # The floor stays duller than the crowns: with both in orange, nothing stands out.

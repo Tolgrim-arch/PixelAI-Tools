@@ -14,7 +14,7 @@ from collections import Counter
 import math
 
 from pixelai.canvas import Canvas
-from pixelai.tone_ramp import to_oklch
+from pixelai.tone_ramp import to_oklab, to_oklch
 
 SAME = 0.035  # OKLab distance under which two tones read as one
 _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -42,16 +42,11 @@ def limits(side):
     return {**found, **more}
 
 
-def _lab(color):
-    light, chroma, hue = to_oklch(color)
-    return light, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
-
-
 def _merge(counts):
     """Give near-identical tones one representative, the most used first."""
     kept, same = [], {}
     for color in sorted(counts, key=lambda one: (-counts[one], one)):
-        spot = _lab(color)
+        spot = to_oklab(color)
         near = min(kept, key=lambda one: math.dist(one[1], spot), default=None)
         if near and math.dist(near[1], spot) < SAME:
             same[color] = near[0]
@@ -110,7 +105,7 @@ def _single(tones):
     A single pixel earns its place in two ways: it softens a step (its value lies
     between its neighbors) or it is an accent (it stands out from all of them).
     """
-    spots = {tone: _lab(tone) for tone in set(tones.values())}
+    spots = {tone: to_oklab(tone) for tone in set(tones.values())}
     alone, idle = 0, []
     for (x, y), tone in tones.items():
         if any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy):
@@ -130,7 +125,7 @@ def _faint(tones):
     """Share of the borders between two tones that are too alike to be seen, and the pair that does it most."""
     pairs = Counter(tuple(sorted((tone, tones[x + dx, y + dy]))) for (x, y), tone in tones.items() for dx, dy in ((1, 0), (0, 1))
                     if tones.get((x + dx, y + dy), tone) != tone)
-    faint = Counter({pair: count for pair, count in pairs.items() if math.dist(_lab(pair[0]), _lab(pair[1])) < _FAINT})
+    faint = Counter({pair: count for pair, count in pairs.items() if math.dist(to_oklab(pair[0]), to_oklab(pair[1])) < _FAINT})
     return sum(faint.values()) / max(1, sum(pairs.values())), max(faint, key=lambda pair: (faint[pair], pair), default=())
 
 

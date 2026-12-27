@@ -103,3 +103,24 @@ def test_gif_with_too_many_colors_is_still_reduced(tmp_path: Path) -> None:
     frame.pixels = [(k % 256, k // 2 % 256, 200, 255) for k in range(400)]
     with Image.open(export_gif([frame], tmp_path / "many.gif")) as image:
         assert 8 < len(image.convert("RGB").getcolors(1000)) <= 255
+
+
+GRASS, FOAM, CLEAR = (111, 174, 75, 255), (240, 240, 230, 255), (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("grounds", [(GRASS,) * 3, (GRASS, CLEAR, GRASS), (CLEAR, GRASS, CLEAR), (CLEAR,) * 3], ids=["opaque", "one clear", "one opaque", "clear"])
+def test_gif_has_a_hole_only_where_the_frame_has_one(tmp_path: Path, grounds) -> None:
+    """Pillow dropped the unused clear index and moved the rest, so the grass of a finished map became transparent."""
+    from PIL import Image
+    from pixelai.exporter import export_gif
+
+    frames = []
+    for k, ground in enumerate(grounds):
+        frame = Canvas(16, 16)
+        frame.pixels = [FOAM if x == 3 + 4 * k else ground for _ in range(16) for x in range(16)]
+        frames.append(frame)
+    with Image.open(export_gif(frames, tmp_path / "loop.gif")) as image:
+        for k, frame in enumerate(frames):
+            image.seek(k)
+            shown = image.convert("RGBA")
+            assert [pixel if pixel[3] else CLEAR for pixel in (shown.getpixel((i % 16, i // 16)) for i in range(256))] == frame.pixels

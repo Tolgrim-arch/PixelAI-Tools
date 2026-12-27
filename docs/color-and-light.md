@@ -125,3 +125,15 @@ Answer in this order and stop at the first no.
 4. Does each plane have less contrast than the one in front of it?
 5. Is there a third of the picture where nothing happens?
 6. Could a color be replaced by one that is already there?
+
+For a map, a landscape or any opaque PNG of 72px or more on each side, `pixelai check` and `pixelai critique` measure part of this list. The limits lie between our
+finished scenes and the same scenes ruined on purpose, so they catch what is broken, not what is dull:
+
+| Measure | Question | Limit |
+| --- | --- | --- |
+| `value_range` | 1 | At least 0.22 of lightness from the darkest to the lightest 1%. Fog and battle backgrounds are exempt |
+| `gray_shadow` | 2 | At most half of the darkest fifth has no hue. Fog is exempt |
+| `loud_area` | 3 | At most 20% is pure and bright at once |
+| `quiet_area` | 5 | At least 15% of the 16px cells are almost flat |
+| `twin_colors` | 6 | At most 12% of the colors could be another one of the picture unseen. The answer says which `color_limit` is enough |
+| `lone_pixels` | | At most 5% of the pixels touch none of their color |
