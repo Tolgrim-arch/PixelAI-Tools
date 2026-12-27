@@ -46,6 +46,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
 - Interfaces: `pixelai ui "gold fantasy interface" -o kit/` writes a matching set with states, slices, atlas and preview; edit `kit/kit.json` and run `pixelai ui kit/kit.json`. Single pieces: the `ui_part` op.
 - Portraits: `pixelai new "retrato de maga de pelo azul" -o maga/`, then `pixelai expressions maga/spec.json` for 26 expressions (`pixelai guide --op face`).
+- Effects (explosions, fire, magic, hits, status loops): `pixelai new "explosión de hielo" -o blast/`, then open `film.png`. `pixelai effects` lists recipes and elements; `pixelai knowledge get effects` teaches rhythm and shape; fields: `pixelai guide --op effect`.
 - Characters and enemies: `pixelai new "wolf enemy" -o wolf/`; say shadow or silueta for a black figure with glowing eyes. 16x16 by default, `--size 32` is the maximum. `pixelai figures` lists recipes; `pixelai guide --op pixel_figure` (16) and `--op cel_parts` (32) explain how to design another.
 - Grass, leaves, bushes, islands and trees: `pixelai new "hierba" -o grass/`, or the `greenery` op (`pixelai guide --op greenery`). Tiles are seamless; plants fill a 32x32 or 64x64 canvas.
 - Shade a drawing you made with other ops: draw flat colors only and add `{"op": "form_shade"}` to `post` (`pixelai guide --op form_shade`).
@@ -1290,8 +1291,10 @@ def build_parser() -> argparse.ArgumentParser:
     register_doctor(sub)
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
+    from pixelai.effects_cli import register as register_effects
     from pixelai.tileset_cli import register as register_tileset
     register_sprite(sub)
+    register_effects(sub)
     from pixelai.judge import register as register_judge
     register_judge(sub)
     from pixelai.calibrate import register as register_calibrate

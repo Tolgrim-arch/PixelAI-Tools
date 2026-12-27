@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Effects: `pixelai new "explosión de hielo"`, `"bola de fuego azul 16x16"`, `"ice spell"` or `"efecto de espada"` start from 39 editable recipes in 14 elements or any color, at 16 or 32px. They used to come out as an empty icon or as blurred 64px noise.
+- `effect` op: an effect is a timeline of flat marks (clouds, stars, rings, sparks, flames, bolts, arcs, trails and more), each with its birth, life and heat. See `pixelai guide --op effect`.
+- `pixelai check` writes `film.png` for an animated effect, with every drawing in order on three grounds, and `critique` measures its rhythm: a late peak, an end that is switched off, drawings of equal length, one single beat, loose pixels, cuts at the border.
+- `pixelai effects`: lists recipes and elements, draws a sheet or a board where all of them play, and exports a pack with strips, times and Godot files.
+- `docs/effects.md` (`pixelai knowledge get effects`): rhythm in milliseconds, shape, color and repairs, learned from artists who explain their own work, with sources. The effects skill is rewritten around it.
+- `pixelai vfx hellfire` fills the picture instead of drawing one corner, and `vfx smoke` no longer cuts the plume.
+
 - `color_limit` in a spec keeps the finished sprite (all frames) under a number of colors by making materials share tones. New items use 16, like the console sprites of the artists studied; they had up to 44.
 - `pixelai palette share *.png -o out/ --colors 64` gives a finished pack one palette, saved as `.hex` and `.gpl`.
 - Eleven one-color items (axe, pickaxe, bow, boots, key, lute, drumstick, loaf, rock, coal, plank) get one small accent in an opposite hue. `plan` warns when every material has the same hue.

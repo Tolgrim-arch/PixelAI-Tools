@@ -1,0 +1,16 @@
+{
+  "name": "campfire",
+  "about": "Typed logs behind the same flame as fire.",
+  "words": {"en": "campfire bonfire", "es": "hoguera fogata"},
+  "phrases": {"en": ["camp fire"], "es": ["fuego campamento"]},
+  "effect_of": "",
+  "theme": "fire",
+  "loop": true,
+  "durations_ms": [90, 90, 90, 90, 90, 90, 90, 90],
+  "marks": [
+    {"mark": "rows", "only": 32, "at": [16, 27], "ramp": "wood", "rows": ["..2222..............2222..", ".234443............234443.", ".2344443322....223344443..", "..223344443332334444322...", "....2223344444444322......", "......22334444433222......", "...2223344432233444322....", ".22344444322..2223444432..", ".2344433222......22344443.", "..22222.............22222."]},
+    {"mark": "rows", "only": 16, "at": [16, 26], "ramp": "wood", "rows": [".24........42.", "..3443..3443..", "....234432....", "..3443..3443..", ".243......342."]},
+    {"mark": "flame", "at": [16, 26], "height": 23, "width": 14, "tongues": 3, "sway": 2.4, "seed": 3, "heat": 2},
+    {"mark": "sparks", "born": 1, "life": 6, "at": [16, 9], "count": 2, "seed": 3, "turn": 270, "fan": 70, "start": 0, "reach": 8, "length": 1, "heat": [4, 2]}
+  ]
+}

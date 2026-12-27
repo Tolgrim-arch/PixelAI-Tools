@@ -1,0 +1,14 @@
+{
+  "name": "fire",
+  "about": "Three tongues that take turns, a base that keeps its volume and two embers.",
+  "words": {"en": "fire flame blaze burning", "es": "fuego llama llamarada quemadura"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "burn quemar",
+  "theme": "fire",
+  "loop": true,
+  "durations_ms": [90, 90, 90, 90, 90, 90, 90, 90],
+  "marks": [
+    {"mark": "flame", "at": [16, 30], "height": 25, "width": 15, "tongues": 3, "sway": 2.6, "seed": 3, "heat": 2},
+    {"mark": "sparks", "born": 1, "life": 6, "at": [16, 12], "count": 2, "seed": 3, "turn": 270, "fan": 70, "start": 0, "reach": 10, "length": 1, "heat": [4, 2]}
+  ]
+}

@@ -9,6 +9,7 @@ from pixelai.exporter import extract_spec_from_png
 from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
 from pixelai.cel_parts import draw_cel_parts
+from pixelai.effects import draw_effect, length_of
 from pixelai.pixel_figure import draw_pixel_figure
 from pixelai.face import draw_face
 from pixelai.greenery import draw_greenery
@@ -31,7 +32,7 @@ from pixelai import autotile, building, craft, creatures, deform, filters, fx, i
 _GENERATOR_OPS = frozenset({
     "assembly",
     "animal_rig", "char_rig", "nature_rig", "item_rig", "shaded_parts", "tone_rows", "greenery", "face", "cel_parts", "pixel_figure", "ui_part",
-    "terrain", "scenery", "backdrop", "landscape",
+    "terrain", "scenery", "backdrop", "landscape", "effect",
     "building", "portrait_rig", "ui_rig", "autotile",
     "tilemap", "iso_structure", "material", "spine_rig",
 })
@@ -90,7 +91,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
         canvas.mark_shadow = is_shadow_op
         if "outline" in op:
             canvas.mark_no_outline = not bool(op["outline"])
-        elif kind in ("particles", "pixel_burst"):
+        elif kind in ("particles", "pixel_burst", "effect"):
             canvas.mark_no_outline = True
         else:
             canvas.mark_no_outline = is_shadow_op
@@ -382,6 +383,8 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
             draw_shaded_parts(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "tone_rows":
             draw_tone_rows(canvas, palette, op)
+        elif kind == "effect":
+            draw_effect(canvas, palette, op, int(op.get("frame", frame_idx)))
         elif kind == "face":
             draw_face(canvas, int(op.get("x", 0)), int(op.get("y", 0)), palette, op)
         elif kind == "pixel_figure":
@@ -1376,8 +1379,10 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     raw_frames = spec.get("frames")
     if not raw_frames and "keyframes" in spec:
         raw_frames = _expand_keyframes(spec["keyframes"])
+    effect_frames = 0 if raw_frames or "frame_count" in spec else length_of(base_ops)
     if not raw_frames and (
         "frame_count" in spec
+        or effect_frames
         or any(op.get("op") in ("particles", "animal_rig", "emote") for op in base_ops)
         or any(op.get("op") in ("nature_rig", "greenery") and op.get("sway") for op in base_ops)
         or any(op.get("op") in ("cel_parts", "pixel_figure") and op.get("idle") for op in base_ops)
@@ -1390,7 +1395,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
                 or any(op.get("op") in ("cel_parts", "pixel_figure") and op.get("idle") for op in base_ops)
             ) else 1
         ))
-        fc = int(spec.get("frame_count", default_fc))
+        fc = int(spec.get("frame_count", max(default_fc, effect_frames)))
         if fc > 1:
             raw_frames = [{"name": f"frame_{i}", "ops": []} for i in range(fc)]
 

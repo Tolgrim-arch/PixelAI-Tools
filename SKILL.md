@@ -34,7 +34,7 @@ pixelai judge anvil/                     # compare at least three distinct rende
 ```
 
 1. **Design first.** Fill `plan.json` until `plan` says `ready`, and draw from the chosen silhouette. [Art direction](docs/art-direction.md) (`pixelai knowledge get art-direction`) helps you choose. Do not ask the user for technical settings: pick defaults and show a sprite.
-2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you make it: at 16 type `ops[0].rows` following `brief.letters`; at 32 describe parts from `brief.build_with`.
+2. **Follow the `route`** that `new` returns: `item`, `portrait`, `figure`, `effect`, `greenery` and `preset` are already drawn, so edit them until they fit the request. `draw` means you make it: at 16 type `ops[0].rows` following `brief.letters`; at 32 describe parts from `brief.build_with`.
 3. **Mass, then planes, then structure, then one accent.** Run `check` after each pass and open `review.png` every time.
 4. **Fix every entry of `critique`** or say why the subject should stay that way.
 5. **Judge at least three distinct rendered versions.** Name what you see, pick A or B without checking which is new, write three defects and one detail to remove. Make one bold change for each round; exact repeats do not count. When two changes in a row lose, try another silhouette. `judge/state.json` carries recurring defects forward within this project; it is a critique record, not model-weight training. A shortlist is not commercial-ready: complete the independent eleven-criterion QA review `judge` generates with a reviewer other than the generator. A recipe that is already drawn is judged the same way.
@@ -69,7 +69,8 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Terrain, tilesets, maps, whole scenes, battle backgrounds: `pixelai tileset "hierba y agua" -o x/`, `pixelai new "bosque nevado" -o x/` | [tilesets](skills/pixelai-tilesets/SKILL.md) |
 | Buildings | [top-down](skills/pixelai-buildings-topdown/SKILL.md), [isometric](skills/pixelai-buildings-iso/SKILL.md) |
 | Bars, panels, buttons, hearts, slots | [interface](skills/pixelai-ui-hud/SKILL.md) |
-| Effects and animation | [effects](skills/pixelai-vfx-animations/SKILL.md), [articulated rig](skills/pixelai-articulated-rig/SKILL.md) |
+| Effects: explosions, fire, magic, hits, status loops: `pixelai new "explosión de hielo" -o x/` | [effects](skills/pixelai-vfx-animations/SKILL.md) (`pixelai knowledge get effects`) |
+| Other animation | [articulated rig](skills/pixelai-articulated-rig/SKILL.md), [keyframes and layers](skills/pixelai-vfx-animations/SKILL.md) |
 | Fake 3D and rotations | [sprite stacks](skills/pixelai-sprite-stack/SKILL.md), [3D shapes](skills/pixelai-sdf-3d/SKILL.md) |
 | A place seen from the side, parallax, battle ground, title screen: `pixelai landscape "montañas al atardecer" -o x/` | [landscapes](docs/landscapes.md) |
 | Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
@@ -82,6 +83,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Need | Command |
 | --- | --- |
 | A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
+| Every effect and element, or a pack of them with times and Godot files | `pixelai effects`, then `pixelai effects --only fireball --theme fire,ice -o pack/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Measure any finished PNG | `pixelai critique sprite.png` |
 | Rank a set and find what to redraw | `pixelai judge */sprite.png -o review/` |

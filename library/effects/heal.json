@@ -1,0 +1,20 @@
+{
+  "name": "heal",
+  "about": "Light magic: round shapes, light from above, nothing dark. First the column, then the crosses.",
+  "words": {"en": "heal healing cure restore", "es": "curacion curar sanacion sanar"},
+  "phrases": {"en": ["holy light", "divine light"], "es": ["luz divina", "luz sagrada"]},
+  "effect_of": "potion pocion health vida salud",
+  "theme": "nature",
+  "loop": false,
+  "durations_ms": [60, 60, 70, 80, 90, 90, 90, 90, 100, 110],
+  "marks": [
+    {"mark": "ring", "born": 0, "life": 4, "at": [16, 28], "r": [5, 14], "width": [3, 1], "squash": 0.3, "gaps": 4, "heat": [5, 3]},
+    {"mark": "beam", "born": 1, "life": 3, "at": [16, 28], "width": [17, 10, 3], "taper": 0.7, "length": 28, "heat": [4, 4, 3]},
+    {"mark": "rows", "only": 32, "born": 2, "life": 7, "at": [8.5, 23.5], "go": [0, -15], "pace": 1.4, "rows": ["..222..", "..242..", "2224222", "2445442", "2224222", "..242..", "..222.."]},
+    {"mark": "rows", "only": 32, "born": 4, "life": 6, "at": [23.5, 21.5], "go": [0, -14], "pace": 1.4, "rows": [".222.", "22422", "24542", "22422", ".222."]},
+    {"mark": "rows", "only": 32, "born": 5, "life": 4, "at": [16.5, 13.5], "go": [0, -8], "pace": 1.4, "rows": [".222.", "22422", "24542", "22422", ".222."]},
+    {"mark": "rows", "only": 16, "born": 2, "life": 7, "at": [9, 23], "go": [0, -14], "pace": 1.4, "rows": [".222.", "22422", "24542", "22422", ".222."]},
+    {"mark": "rows", "only": 16, "born": 4, "life": 6, "at": [23, 21], "go": [0, -15], "pace": 1.4, "rows": [".4.", "454", ".4."]},
+    {"mark": "sparks", "only": 32, "born": 2, "life": 7, "at": [16, 27], "count": 5, "turn": 270, "fan": 80, "start": 9, "reach": 17, "length": 2, "seed": 3, "heat": [5, 3]}
+  ]
+}

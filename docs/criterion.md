@@ -2,7 +2,7 @@
 
 Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
-Color, light, hours of the day and depth have their own page: [color and light](color-and-light.md).
+Two subjects have their own page: [color and light](color-and-light.md), and [effects](effects.md), which are judged in time.
 
 The default verdict is **reject**. Two honest blind challenges losing only make
 a shortlist, never commercial approval. Review at least three distinct rendered
@@ -40,7 +40,6 @@ The criterion comes from artists explaining their own work, not from the average
 | Highlights look shinier when they cover less. Even a good drawing is "ruined" by careless placement of color | [Snake](https://pixeljoint.com/2015/10/06/4781/Pixel_Artist_-_Snake.htm), Pixel Joint | One to three glints. Decide where each material goes in the plan |
 | Pick a few "sweet spots" for detail "and prune the rest". Dull materials get no highlight | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | `focal` and `rest` in the plan |
 | One light, never more. Filling every empty spot makes "an incoherent mess" | [Metal Slug style guide](https://6th-divisions-den.com/ms_tutorial.html), by fans of the series | `lights`, `even` |
-
 | Set the color limit first "and then try to get the most out of" it, and keep one or two colors for the finish. "Light and darkness have their own color", so every ramp ends in the same darks and lights | [iLKke](https://pixeljoint.com/2009/02/20/2758/Pixel_Artist_-_iLKke.htm), Pixel Joint | `color_limit`: 16 in every new item. Materials end in shared tones |
 | Remove colors "by creating tones that can be shared by several color ramps". One palette of 45 colors serves all his work | [Jinn](https://pixeljoint.com/2011/05/31/3475/Pixel_Artist_-_Jinn.htm), Pixel Joint | `pixelai palette share` gives a finished pack one palette |
 | "Pixel art looks best when there is no wasted colors" | [Syosa](https://pixeljoint.com/2009/10/03/2938/Pixel_Artist_-_Syosa.htm), Pixel Joint | The same limit. A color used by three pixels must be an eye, a glint or an accent |

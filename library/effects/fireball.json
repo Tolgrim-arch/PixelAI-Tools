@@ -1,0 +1,15 @@
+{
+  "name": "fireball",
+  "about": "It flies to the right. The game moves it; the drawing only burns.",
+  "words": {"en": "fireball meteor", "es": "meteorito"},
+  "phrases": {"en": ["fire ball", "fire bolt", "lava ball"], "es": ["bola fuego", "bola lava"]},
+  "effect_of": "comet cometa",
+  "theme": "fire",
+  "loop": true,
+  "durations_ms": [70, 70, 70, 70, 70, 70],
+  "marks": [
+    {"mark": "flame", "at": [27, 16], "turn": 180, "height": 25, "width": 14, "tongues": 3, "sway": 1.8, "seed": 5, "heat": 2},
+    {"mark": "sparks", "born": 0, "life": 5, "at": [13, 13], "count": 1, "turn": 185, "fan": 10, "start": 0, "reach": 9, "length": 1, "seed": 2, "heat": [4, 2]},
+    {"mark": "sparks", "born": 3, "life": 5, "at": [13, 20], "count": 1, "turn": 172, "fan": 10, "start": 0, "reach": 9, "length": 1, "seed": 6, "heat": [4, 2]}
+  ]
+}

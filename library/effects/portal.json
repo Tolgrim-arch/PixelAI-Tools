@@ -1,0 +1,22 @@
+{
+  "name": "portal",
+  "about": "Arms that turn one full circle in the loop, two by two.",
+  "words": {"en": "portal gateway vortex", "es": "portal vortice"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "door puerta hole agujero",
+  "not_with": "gun pistol pistola weapon arma",
+  "theme": "arcane",
+  "loop": true,
+  "durations_ms": [80, 80, 80, 80, 80, 80, 80, 80],
+  "marks": [
+    {"mark": "disc", "at": [16, 16], "r": 10, "squash": 1.45, "heat": 2},
+    {"mark": "disc", "at": [16, 16], "r": 8.5, "squash": 1.45, "heat": 1},
+    {"mark": "arc", "at": [16, 16], "r": 15, "squash": 0.68, "tilt": 90, "width": 5, "from": [0, 360], "to": [150, 510], "head": 0.8, "heat": 3},
+    {"mark": "arc", "at": [16, 16], "r": 15, "squash": 0.68, "tilt": 90, "width": 5, "from": [180, 540], "to": [330, 690], "head": 0.8, "heat": 3},
+    {"mark": "arc", "at": [16, 16], "r": 9, "squash": 0.68, "tilt": 90, "width": 3.4, "from": [60, 420], "to": [230, 590], "head": 0.8, "heat": 3},
+    {"mark": "arc", "at": [16, 16], "r": 9, "squash": 0.68, "tilt": 90, "width": 3.4, "from": [240, 600], "to": [410, 770], "head": 0.8, "heat": 3},
+    {"mark": "disc", "at": [16, 16], "r": [2, 2.6, 2], "squash": 1.4, "heat": 4},
+    {"mark": "glint", "born": 1, "life": 4, "at": [6.5, 6.5], "r": [1, 2, 0], "heat": 4},
+    {"mark": "glint", "born": 5, "life": 4, "at": [25.5, 24.5], "r": [1, 2, 0], "heat": 4}
+  ]
+}

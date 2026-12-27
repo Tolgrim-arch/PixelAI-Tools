@@ -1,0 +1,14 @@
+{
+  "name": "sparks",
+  "about": "Metal on metal. Long at birth, one pixel at the end.",
+  "words": {"en": "spark", "es": "chispa chispazo"},
+  "phrases": {"en": ["fire particle"], "es": ["particula fuego"]},
+  "effect_of": "metal",
+  "theme": "fire",
+  "loop": false,
+  "durations_ms": [40, 50, 60, 70, 80, 90],
+  "marks": [
+    {"mark": "star", "born": 0, "life": 2, "at": [16, 22], "r": [7, 5], "points": 6, "inner": 0.4, "seed": 2, "heat": [5, 4]},
+    {"mark": "sparks", "born": 0, "life": 6, "at": [16, 22], "count": 9, "turn": 270, "fan": 190, "start": 5, "reach": 12, "gravity": 15, "length": 6, "seed": 3, "heat": [4, 4, 3, 2]}
+  ]
+}

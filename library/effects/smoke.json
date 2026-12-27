@@ -1,0 +1,14 @@
+{
+  "name": "smoke",
+  "about": "One puff after another, big and slow. Each one lives two cycles, so eight frames hide the repetition.",
+  "words": {"en": "smoke", "es": "humo humareda"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "chimney chimenea",
+  "theme": "smoke",
+  "loop": true,
+  "durations_ms": [110, 110, 110, 110, 110, 110, 110, 110],
+  "marks": [
+    {"mark": "cloud", "born": 0, "life": 16, "at": [12, 30], "go": [6, -23], "pace": 1.25, "r": [1.8, 4.4, 6, 5.6], "hollow": 0.55, "eat": "below", "heat": [2, 3, 3], "seed": 0, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 4, "life": 16, "at": [12, 30], "go": [9, -23], "pace": 1.25, "r": [1.8, 4.4, 6, 5.6], "hollow": 0.55, "eat": "below", "heat": [2, 3, 3], "seed": 4, "ramp": "smoke", "lit": "top"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "breath",
+  "about": "A jet to the right: a flame lying down, white at the mouth, with bubbles that swell and cool as they go.",
+  "words": {"en": "breath flamethrower", "es": "lanzallamas"},
+  "phrases": {"en": ["flame thrower"], "es": ["aliento fuego", "aliento dragon", "aliento hielo", "aliento veneno"]},
+  "effect_of": "dragon",
+  "theme": "fire",
+  "loop": true,
+  "durations_ms": [60, 60, 60, 60, 60, 60],
+  "marks": [
+    {"mark": "flame", "at": [1, 16], "turn": 0, "height": 31, "width": 15, "tongues": 3, "sway": 2.4, "seed": 6, "heat": 2},
+    {"mark": "cloud", "born": 0, "life": 9, "at": [4, 16], "count": 3, "turn": 0, "fan": 26, "spread": [2, 25], "r": [2.4, 4.4, 5.4, 5], "stagger": 2, "hollow": 0.55, "eat": 200, "heat": [4, 3, 2], "seed": 4},
+    {"mark": "disc", "at": [4, 16], "r": [4, 4.4, 4], "heat": 5},
+    {"mark": "sparks", "born": 1, "life": 5, "at": [8, 16], "count": 2, "turn": 0, "fan": 60, "start": 8, "reach": 16, "length": 3, "seed": 5, "heat": [4, 2]}
+  ]
+}

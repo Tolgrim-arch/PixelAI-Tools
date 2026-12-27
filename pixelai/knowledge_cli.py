@@ -37,6 +37,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before choosing colors or lighting anything: values, palette, ramps, hours of the day, depth, quiet ground and dithering, with sources.",
         "body": _shared_doc("color-and-light.md"),
     },
+    "effects": {
+        "title": "Effects: Fire, Magic, Hits and Smoke",
+        "category": "animation",
+        "tags": ["vfx", "explosion", "fire", "smoke", "magic", "impact", "slash", "projectile", "timing", "loop", "particles"],
+        "summary": "Read before drawing or editing an effect: beats and milliseconds, shapes, color, and what to change when it looks weak or noisy, with sources.",
+        "body": _shared_doc("effects.md"),
+    },
     "art-direction": {
         "title": "Art Direction: From a Request to a Sprite Worth Selling",
         "category": "craft",

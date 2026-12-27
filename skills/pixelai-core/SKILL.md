@@ -18,7 +18,7 @@ description: Core CLI router, shared palettes, and base pixel primitives (pixel,
 - **Isometric 2:1 buildings & structures:** `pixelai-buildings-iso`
 - **Dialogue / character bust portraits:** `pixelai-portraits`
 - **Autotiles (16-tile Wang) & ortho/iso tilemaps:** `pixelai-tilesets`
-- **Keyframes, particles, weather, multi-layer animations:** `pixelai-vfx-animations`
+- **Effects (explosions, fire, magic, hits, status loops), weather, keyframes, multi-layer animations:** `pixelai-vfx-animations`
 - **Godot 4 `.tres`, spritesheets, Itch.io showcase, ASCII/PNG QA:** `pixelai-export-qa`
 
 ## Prompt-to-asset workflow
