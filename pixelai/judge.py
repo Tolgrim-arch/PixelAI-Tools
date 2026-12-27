@@ -17,13 +17,16 @@ import shutil
 
 from PIL import Image, ImageDraw
 
-from pixelai.criterion import CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+from pixelai.criterion import CAUSES, MOTION_CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+from pixelai.film import clips_of, film, fits, picture, zoom_for
+from pixelai.motion_review import clip_records, title_of
 from pixelai.quality import assess_artifact, record_assessment, review_template
 
 DEFECTS = 3  # each round names at least this many
 DEFENSES = 2  # versions that must lose against the best one before it is a candidate
 GROUNDS = ("#6aa84f", "#2b2a3a", "#d9cfb4")  # grass, dungeon, parchment
 _PAPER, _INK = "#8b8f97", "#14141c"
+_CAUSES = {**CAUSES, **MOTION_CAUSES}
 _PRAISE = plain_words("good great nice beautiful perfect excellent fine correct lovely none nothing bien bueno buena bonito perfecto excelente correcto nada ninguno")
 
 
@@ -32,8 +35,44 @@ def _load(path) -> Image.Image:
         return image.convert("RGBA")
 
 
-def _digest(image: Image.Image) -> str:
-    return hashlib.sha256(f"{image.size}".encode() + image.tobytes()).hexdigest()
+def _digest(image: Image.Image, told="") -> str:
+    return hashlib.sha256(f"{image.size}".encode() + image.tobytes() + told.encode()).hexdigest()
+
+
+class Version:
+    """A drawing under judgment. One that moves is kept as a strip, its frames side by side, with its clips."""
+
+    def __init__(self, image, motion=None):
+        self.image, self.motion = image, motion or {"count": 1, "clips": []}
+        count = self.motion["count"]
+        self.size = image.width // count, image.height
+        self.frames = [image.crop((k * self.size[0], 0, (k + 1) * self.size[0], self.size[1])) for k in range(count)] if count > 1 else [image]
+        self.digest = _digest(image, json.dumps(self.motion["clips"], sort_keys=True) if self.motion["clips"] else "")
+
+    @classmethod
+    def kept(cls, work, name, state):
+        path = work / f"{name}.png"
+        return cls(_load(path), state.get("motion", {}).get(name)) if path.exists() else None
+
+    def clips(self):
+        return {clip["name"]: clip for clip in clips_of(self.frames, self.motion["clips"])}
+
+    def key(self):
+        """The frame that sells it: the blow, the first one, or the fullest when it starts from nothing."""
+        strike = next((clip for clip in self.motion["clips"] if "hit_frame" in clip), None)
+        if strike:
+            return self.frames[strike["frames"][strike["hit_frame"]]]
+        covers = [sum(frame.getchannel("A").histogram()[128:]) for frame in self.frames]
+        return self.frames[0 if covers[0] >= .6 * max(covers) else covers.index(max(covers))]
+
+
+def _what_changed(one, other):
+    """Names of the clips that differ between two versions: the rest would only fill the sheet."""
+    def told(version):
+        return {name: (clip["times"], clip["loop"], [image.tobytes() for image in clip["images"]]) for name, clip in version.clips().items()}
+
+    a, b = told(one), told(other)
+    return [name for name in {**a, **b} if a.get(name) != b.get(name)]
 
 
 def _on(image, color):
@@ -53,8 +92,16 @@ def _gray(image):
     return _on(image, _PAPER).convert("L").convert("RGBA")
 
 
-def _views(image, zoom):
-    """1x on three grounds, then the shape, the values, the color and its mirror image enlarged."""
+def _views(version, zoom, only=None, film_zoom=None):
+    """1x on three grounds, then the shape, the values, the color and its mirror image enlarged. What moves also shows its film."""
+    image, clips = version.key(), [clip for name, clip in version.clips().items() if only is None or name in only]
+    if clips and fits(*version.size, len(version.frames)):
+        strips = film(clips, zoom=film_zoom or zoom_for(clips)).convert("RGBA")
+        still = _views(Version(image), max(1, 160 // max(image.size)))
+        both = Image.new("RGBA", (max(still.width, strips.width), still.height + 8 + strips.height), "#3a3b42")
+        both.alpha_composite(still, (0, 0))
+        both.alpha_composite(strips, (0, still.height + 8))
+        return both
     w, h = image.size
     big = [view.resize((w * zoom, h * zoom), Image.Resampling.NEAREST) for view in (_shape(image), _gray(image), _on(image, _PAPER),
                                                                                          _on(image.transpose(Image.Transpose.FLIP_LEFT_RIGHT), _PAPER))]
@@ -104,8 +151,8 @@ def _learned_causes(state):
             continue
         defects = entry.get("defects")
         causes = {one.get("cause") for one in defects if isinstance(one, dict)} if isinstance(defects, list) else set(entry.get("causes", []))
-        rounds.update(cause for cause in causes if cause in CAUSES)
-    return [{"cause": cause, "rounds": count, "usual_fix": CAUSES[cause][2]}
+        rounds.update(cause for cause in causes if cause in _CAUSES)
+    return [{"cause": cause, "rounds": count, "usual_fix": _CAUSES[cause][2]}
             for cause, count in rounds.most_common()]
 
 
@@ -148,15 +195,32 @@ def plan_sprite(subject, directory, size=None):
 # --- one sprite -------------------------------------------------------------
 
 def _measured(directory):
+    """The rendered file, the version it shows and what the critique says of it."""
+    from pixelai.cli import _read_spec
+    from pixelai.runner import run_frames_with_spec
     from pixelai.sprite_cli import check_sprite
 
-    result = check_sprite(directory / "spec.json")
-    return Path(result["sprite"]), result.get("critique") or []
+    path = directory / "spec.json"
+    result = check_sprite(path)
+    sprite, issues = Path(result["sprite"]), result.get("critique") or []
+    if result["frame_count"] < 2:
+        return sprite, Version(_load(sprite)), issues
+    canvases, _, effective = run_frames_with_spec(_read_spec(str(path)))
+    frames = [picture(canvas) for canvas in canvases]
+    strip = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height))
+    for index, frame in enumerate(frames):
+        strip.paste(frame, (index * frame.width, 0))
+    return sprite, Version(strip, {"count": len(frames), "clips": clip_records(effective, len(frames), title_of(path))}), issues
+
+
+def _plan_path(directory):
+    """The acts of a character share the plan of its drawing, one directory up."""
+    return next((path for path in (directory / "plan.json", directory.resolve().parent / "plan.json") if path.exists()), None)
 
 
 def _pair(first, second):
     """A and B in an order that depends only on the pixels, so it says nothing about which is newer."""
-    return (first, second) if int(_digest(first)[:8], 16) < int(_digest(second)[:8], 16) else (second, first)
+    return (first, second) if int(first.digest[:8], 16) < int(second.digest[:8], 16) else (second, first)
 
 
 def judge_sprite(directory):
@@ -164,7 +228,8 @@ def judge_sprite(directory):
     directory = Path(directory)
     if not (directory / "spec.json").exists():
         raise ValueError(f"{directory} has no spec.json. Use the directory of pixelai new, or several PNG files to rank a set.")
-    plan = check_plan(_read(directory / "plan.json")) if (directory / "plan.json").exists() else None
+    planned = _plan_path(directory)
+    plan = check_plan(_read(planned)) if planned else None
     if not plan or not plan["ready"]:
         what = "It has no plan" if not plan else f"Its plan is not ready ({plan['stops'][0]['field']}: {plan['stops'][0]['problem']})"
         raise ValueError(f"{what}. A sprite is decided before it is drawn: pixelai plan \"SUBJECT\" -o {directory}")
@@ -172,60 +237,69 @@ def judge_sprite(directory):
     state = _read(work / "state.json") if (work / "state.json").exists() else {"round": 0, "defenses": 0, "history": []}
     if state.get("open"):
         raise ValueError(f"Round {state.get('round', 0) + 1} is still open. Finish it with: pixelai judge {directory} --answers {work / 'answers.json'}")
-    sprite, measured = _measured(directory)
-    now = _load(sprite)
-    best = _load(work / "best.png") if (work / "best.png").exists() else None
-    if best and _digest(best) == _digest(now):
+    sprite, now, measured = _measured(directory)
+    best = Version.kept(work, "best", state)
+    if best and best.digest == now.digest:
         raise ValueError("This is the version already judged. Change the drawing first: attack open_defects in judge/state.json.")
     seen = state.get("seen_versions", [])
     if not isinstance(seen, list) or not all(isinstance(value, str) for value in seen):
         raise ValueError(f"{work / 'state.json'} has an invalid seen_versions list.")
-    if best and _digest(best) not in seen:
-        seen.append(_digest(best))
-    digest = _digest(now)
-    if digest in seen:
+    if best and best.digest not in seen:
+        seen.append(best.digest)
+    if now.digest in seen:
         raise ValueError("This exact drawing was already reviewed. It cannot count as another distinct version; make a meaningful change.")
     learned = _learned_causes(state)
-    zoom = max(1, 256 // max(now.size))
+    zoom, moves = max(1, 256 // max(now.size)), bool(now.motion["clips"])
     form = {"reads_as": "", "could_be": ""}
     if best:
-        rows = [(label, _views(image, zoom)) for label, image in zip("AB", _pair(best, now))]
+        only = _what_changed(best, now) or None
+        films = [clip for version in (best, now) for name, clip in version.clips().items() if only is None or name in only]
+        rows = [(label, _views(version, zoom, only, zoom_for(films) if films else None)) for label, version in zip("AB", _pair(best, now))]
         form["pick"] = ""
     else:
         rows = [("", _views(now, zoom))]
     if measured:
         form["keep"] = {one["measure"]: "" for one in measured}
     form["remove"] = ""
-    form["defects"] = [{"cause": "", "where": [0, 0, 0, 0], "see": "", "change": ""} for _ in range(DEFECTS)]
+    at = {"clip": "", "frame": 0} if moves else {}
+    form["defects"] = [{"cause": "", **at, "where": [0, 0, 0, 0], "see": "", "change": ""} for _ in range(DEFECTS)]
     _sheet(rows, work / "sheet.png")
     _write(work / "answers.json", form)
-    shutil.copyfile(sprite, work / "now.png")
+    now.image.save(work / "now.png")
+    if moves:
+        shutil.copyfile(sprite, work / "now.gif")
     shutil.copyfile(directory / "spec.json", work / "now.json")
+    state["motion"] = {**state.get("motion", {}), "now": now.motion}
     state["measured"] = [{"measure": one["measure"], "fix": one.get("fix", "")} for one in measured]
-    state["seen_versions"] = [*seen, digest]
+    state["seen_versions"] = [*seen, now.digest]
     state["open"] = True
     _write(work / "state.json", state)
     return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "reason": "Not judged yet.", "round": state["round"] + 1,
             "sheet": str((work / "sheet.png").resolve()), "answers": str((work / "answers.json").resolve()), "critique": measured,
-            "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in CAUSES.items()},
-            "next": ("Open the sheet, left column first (1x). Fill answers.json: reads_as (what you see, not what you meant), could_be (another thing it could be), "
+            "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in (_CAUSES if moves else CAUSES).items()},
+            "next": ("Open the sheet, left column first (1x). " + (f"Below it, the clips{' that changed' if best else ''}: numbered frames, times (red is the blow), black shapes, and all shapes together. " if moves else "")
+                     + f"Fill answers.json: reads_as (what you see{' it do' if moves else ''}, not what you meant), could_be (another thing it could be), "
                      + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
-                     + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "
+                     + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, {'clip and frame, ' if moves else ''}where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "
                      "remove: the detail this sprite can lose and still be recognized; there is always one. The last column is the mirror image: it shows crooked proportions you stopped seeing. "
                      + ("keep: leave the reasons empty unless a measure is wrong for this subject (a heart is symmetrical), then say why in a sentence. " if measured else "")
                      + (f"Prior rounds repeatedly found {', '.join(one['cause'] for one in learned[:3])}; check and fix these before polishing anything else. " if learned else "")
                      + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")}
 
 
-def _defects(entries, size, needed=DEFECTS):
+def _defects(entries, version, needed=DEFECTS):
     """Validate the defects: placed, concrete and not compliments."""
+    size, clips = version.size, {clip["name"]: len(clip["frames"]) for clip in version.motion["clips"]}
+    known = _CAUSES if clips else CAUSES
     if not isinstance(entries, list) or len(entries) < needed:
         raise ValueError(f"Name at least {needed} defects. Every sprite has them: compare it with the best pack you know, not with an empty canvas.")
     seen = set()
     for k, one in enumerate(entries):
         at = f"defects[{k}]"
-        if not isinstance(one, dict) or one.get("cause") not in CAUSES:
-            raise ValueError(f"{at}.cause must be one of {', '.join(CAUSES)}")
+        if not isinstance(one, dict) or one.get("cause") not in known:
+            raise ValueError(f"{at}.cause must be one of {', '.join(known)}")
+        if clips and (one.get("clip") not in clips or type(one.get("frame")) is not int or not 0 <= one["frame"] < clips[one["clip"]]):
+            raise ValueError(f"{at} needs the clip ({', '.join(clips)}) and the number of the frame printed in its corner")
         box = one.get("where")
         if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, int) for v in box) and 0 <= box[0] <= box[2] < size[0]
                 and 0 <= box[1] <= box[3] < size[1]) or box == [0, 0, 0, 0]:
@@ -234,7 +308,7 @@ def _defects(entries, size, needed=DEFECTS):
             words = plain_words(one.get(field, ""))
             if len(words) < 3 or words & _PRAISE and len(words - _PRAISE) < 3:
                 raise ValueError(f"{at}.{field} is empty or vague. Name the part and what is wrong with it, or the exact edit.")
-        key = (one["cause"], tuple(box))
+        key = (one["cause"], one.get("clip"), one.get("frame"), tuple(box))
         if key in seen:
             raise ValueError(f"{at} repeats another defect")
         seen.add(key)
@@ -243,14 +317,20 @@ def _defects(entries, size, needed=DEFECTS):
 
 def _named(reading, subject) -> bool:
     """Whether the reading names the subject, in any language the recipes know."""
+    from pixelai.character_request import figures
     from pixelai.item_library import recipes
 
     words = plain_words(subject)
-    for recipe in recipes().values():
+    for recipe in (*recipes().values(), *figures().values()):
         aliases = plain_words(" ".join(recipe["aliases"]))
         if aliases & words:
             words |= aliases
     return bool(words & plain_words(reading))
+
+
+def _best_file(work):
+    """What a buyer would open: the GIF of a sprite that moves, the PNG of a still."""
+    return work / "best.gif" if (work / "best.gif").exists() else work / "best.png"
 
 
 def close_round(directory, answers):
@@ -259,8 +339,8 @@ def close_round(directory, answers):
     if not (work / "state.json").exists() or not _read(work / "state.json").get("open"):
         raise ValueError(f"No open round. Start one: pixelai judge {directory}")
     state, form = _read(work / "state.json"), _read(answers)
-    plan = _read(directory / "plan.json")
-    now, best = _load(work / "now.png"), _load(work / "best.png") if (work / "best.png").exists() else None
+    plan = _read(_plan_path(directory))
+    now, best = Version.kept(work, "now", state), Version.kept(work, "best", state)
     for field in ("reads_as", "could_be"):
         if not plain_words(form.get(field, "")):
             raise ValueError(f"{field} is empty")
@@ -270,27 +350,29 @@ def close_round(directory, answers):
     if best:
         if form.get("pick") not in ("A", "B"):
             raise ValueError("pick must be A or B. There are no ties: if they look the same, the change was too small.")
-        won = _digest(_pair(best, now)["AB".index(form["pick"])]) == _digest(now)
-    defects = _defects(form.get("defects"), (now if won else best).size)
+        won = _pair(best, now)["AB".index(form["pick"])].digest == now.digest
+    selected = now if won else best
+    defects = _defects(form.get("defects"), selected)
     state["round"] += 1
     if won:
-        shutil.copyfile(work / "now.png", work / "best.png")
-        shutil.copyfile(work / "now.json", work / "best.json")
+        (work / "best.gif").unlink(missing_ok=True)
+        for kind in ("png", "json", *(("gif",) if now.motion["clips"] else ())):
+            shutil.copyfile(work / f"now.{kind}", work / f"best.{kind}")
+        state.setdefault("motion", {})["best"] = now.motion
         keep = form.get("keep") if isinstance(form.get("keep"), dict) else {}
         state["kept"] = {name: why for name, why in keep.items() if len(plain_words(why)) >= 4}
         state["defenses"], state["best_measured"] = 0, [one for one in state["measured"] if one["measure"] not in state["kept"]]
     else:
         state["defenses"] += 1
     state["open"], state["open_defects"] = False, defects
-    selected = now if won else best
     state["history"].append({"round": state["round"], "new_version_won": won, "reads_as": form["reads_as"],
-                             "candidate_sha256": _digest(now), "selected_sha256": _digest(selected),
+                             "candidate_sha256": now.digest, "selected_sha256": selected.digest,
                              "causes": tally(one["cause"] for one in defects), "defects": defects, "remove": form["remove"]})
-    blocking = [one for one in defects if CAUSES[one["cause"]][0]]
+    blocking = [one for one in defects if _CAUSES[one["cause"]][0]]
     reasons = []
     if not _named(form["reads_as"], plan["subject"]):
         reasons.append(f"It reads as {form['reads_as']!r}, not as {plan['subject']!r}. Go back to the silhouette (pixelai plan -o {directory}).")
-    reasons += [f"{one['cause']} at {one['where']}: {one['see']}" for one in blocking]
+    reasons += [f"{one['cause']} at {one['where']}{' of {} {}'.format(one['clip'], one['frame']) if one.get('clip') else ''}: {one['see']}" for one in blocking]
     reasons += [f"measured {one['measure']}: {one['fix']}" for one in state.get("best_measured", [])]
     versions_reviewed = len(state.get("seen_versions", []))
     if versions_reviewed < 3:
@@ -299,18 +381,17 @@ def close_round(directory, answers):
         reasons.append(f"The best version has beaten {state['defenses']} of the {DEFENSES} challengers it needs.")
     verdict = "reject" if reasons else "needs_commercial_review"
     state["verdict"] = verdict
-    best_digest = _digest(_load(work / "best.png"))
-    commercial_review_path = work / f"commercial-review-{best_digest[:12]}.json"
+    commercial_review_path = work / f"commercial-review-{selected.digest[:12]}.json"
     if verdict == "needs_commercial_review" and not commercial_review_path.exists():
-        _write(commercial_review_path, review_template(work / "best.png"))
+        _write(commercial_review_path, review_template(_best_file(work)))
     _write(work / "state.json", state)
     result = {"ok": True, "schema_version": 1, "command": "judge", "verdict": verdict, "round": state["round"], "new_version_won": won if best else None,
               "versions_reviewed": versions_reviewed, "learned_causes": _learned_causes(state),
-              "defenses": state["defenses"], "reasons": reasons, "work_on": [{**one, "usual_fix": CAUSES[one["cause"]][2]} for one in
-              sorted(defects, key=lambda one: not CAUSES[one["cause"]][0])], "best": str((work / "best.png").resolve())}
+              "defenses": state["defenses"], "reasons": reasons, "work_on": [{**one, "usual_fix": _CAUSES[one["cause"]][2]} for one in
+              sorted(defects, key=lambda one: not _CAUSES[one["cause"]][0])], "best": str(_best_file(work).resolve())}
     if verdict == "needs_commercial_review":
         result["commercial_review"] = str(commercial_review_path.resolve())
-        result["next"] = (f"The blind rounds are only a shortlist, not commercial approval. Have someone other than the generator inspect judge/best.png at native size and integer zoom, "
+        result["next"] = (f"The blind rounds are only a shortlist, not commercial approval. Have someone other than the generator inspect judge/{_best_file(work).name} at native size and integer zoom, "
                           f"complete all eleven criteria and the named-reference/delivery contract in {commercial_review_path}, then run: "
                           f"pixelai judge {directory} --commercial-review {commercial_review_path}")
     else:
@@ -333,9 +414,9 @@ def close_commercial_review(directory, review_path, catalog_path=None):
     catalog = None
     if catalog_path:
         catalog = _read(catalog_path)
-    assessment = assess_artifact(work / "best.png", review, catalog)
+    assessment = assess_artifact(_best_file(work), review, catalog)
     if assessment["status"] == "approved" and catalog_path:
-        record_assessment(catalog_path, work / "best.png", assessment)
+        record_assessment(catalog_path, _best_file(work), assessment)
     state["commercial_assessment"] = assessment
     state["verdict"] = "candidate" if assessment["commercial_ready"] else (
         "reject" if assessment["status"] == "rejected" else "needs_commercial_review"
@@ -343,7 +424,7 @@ def close_commercial_review(directory, review_path, catalog_path=None):
     _write(state_path, state)
     result = {"ok": True, "schema_version": 1, "command": "judge",
               "verdict": state["verdict"], "commercial_ready": assessment["commercial_ready"],
-              "assessment": assessment, "best": str((work / "best.png").resolve())}
+              "assessment": assessment, "best": str(_best_file(work).resolve())}
     if assessment["status"] == "needs_review":
         result["next"] = "Complete all pending review evidence, then rerun the same --commercial-review command."
     elif assessment["status"] == "rejected":

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from PIL import GifImagePlugin, Image, PngImagePlugin
 from pixelai.canvas import Canvas
-from pixelai.animation_contract import durations_ms as validate_durations, clips_by_index
+from pixelai.animation_contract import durations_ms as validate_durations, clips_by_index, grid_places
 
 
 def _canvas_to_image(canvas: Canvas) -> Image.Image:
@@ -147,15 +147,12 @@ def export_spritesheet(
     if named_clips is not None:
         from pixelai.animation_score import source_records, validate_scores
         validate_scores(named_clips, source_records(frames, timings or validate_durations(len(frames))))
-    cols = columns if (columns and columns > 0) else len(frames)
-    rows = math.ceil(len(frames) / cols)
+    places, cols, rows = grid_places(len(frames), columns, clips)
 
     sheet = Image.new("RGBA", (fw * cols, fh * rows), (0, 0, 0, 0))
     meta_frames = []
     for idx, frame in enumerate(frames):
-        col = idx % cols
-        row = idx // cols
-        x, y = col * fw, row * fh
+        x, y = places[idx][0] * fw, places[idx][1] * fh
         sheet.paste(_canvas_to_image(frame), (x, y))
         name = (
             frame_names[idx]
@@ -211,7 +208,7 @@ def export_godot_tres(
     named_clips = clips_by_index(len(frames), clips)
     from pixelai.animation_score import source_records, validate_scores
     validate_scores(named_clips, source_records(frames, timings))
-    cols = columns if (columns and columns > 0) else len(frames)
+    places, _, _ = grid_places(len(frames), columns, clips)
     sheet = Path(sheet_path).resolve()
     out = Path(tres_path)
     for directory in out.resolve().parents:
@@ -232,9 +229,7 @@ def export_godot_tres(
     ]
     frame_refs = []
     for idx in range(len(frames)):
-        col = idx % cols
-        row = idx // cols
-        x, y = col * fw, row * fh
+        x, y = places[idx][0] * fw, places[idx][1] * fh
         sub_id = f"AtlasTexture_{idx}"
         lines.extend([
             f'[sub_resource type="AtlasTexture" id="{sub_id}"]',

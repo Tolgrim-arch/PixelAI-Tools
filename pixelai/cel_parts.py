@@ -8,8 +8,13 @@ only glowing parts keep their color.
 
 from __future__ import annotations
 
+from functools import lru_cache
+import json
 import math
 
+from pixelai.acting import pose_at
+from pixelai.acting_marks import fading, marks, role_color
+from pixelai.cel_actor import MIRRORED, CelActor
 from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
@@ -18,7 +23,7 @@ GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet ne
 STYLES = ("cel", "ink")
 SHAPES = ("polygon", "ellipse", "limb", "stamp")
 FIELDS = {"id", "shape", "color", "points", "smooth", "cx", "cy", "rx", "ry", "angle", "width", "root", "peak", "tip", "rows", "map", "at",
-          "mirror", "on", "shade", "lit", "line", "glow", "move", "dark", "burn"}
+          "mirror", "on", "shade", "lit", "line", "glow", "move", "dark", "burn", "bone", "lid"}
 
 
 def _closed_curve(points, steps=6):
@@ -104,6 +109,11 @@ def _check(parts):
             seen.add(part["id"])
 
 
+@lru_cache(maxsize=32)
+def _actor(parts, axis, tail):
+    return CelActor(json.loads(parts), axis, tail)
+
+
 def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     parts = op.get("parts")
     _check(parts)
@@ -115,17 +125,72 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         raise ValueError("cel_parts draws at 24 to 32 pixels: use pixel_figure for 16x16, and never draw a figure larger than 32x32")
     scale, axis = size / GRID, float(op.get("axis", GRID / 2))
     colors = op.get("colors", {})
-    accent = op.get("accent")
 
     def color(name):
         return parse_color(colors.get(name, name), palette)
 
+    behind, front, fade = {}, {}, 0.0
+    swing = math.sin(math.tau * frame / total) if op.get("idle") and total > 1 else 0.0
+    if op.get("act") or "pose" in op:
+        pose = pose_at(op, frame) if op.get("act") else op["pose"]
+        parts, places = _actor(json.dumps(parts), axis, op.get("acting", {}).get("tail")).pose(pose)
+        placed = {key: tuple(v * scale for v in value) if isinstance(value, tuple) else value if isinstance(value, bool) else value * scale for key, value in places.items()}
+        behind, front = marks(pose, placed, 2 * scale)
+        fade, swing = float(pose.get("fade", 0)), 0.0
+        x += round((canvas.width - size) / 2)  # its ground and its middle are those of the 32x32 drawing, whatever the canvas
+        y += canvas.height - size
+    pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)
+    pixels = fading(pixels, fade)
+
+    ground = op.get("shadow", False)
+    if ground is not False and pixels:
+        feet = [k for k in pixels if k[1] >= max(j[1] for j in pixels) - max(2, size // 16)]
+        left, right = min(k[0] for k in feet), max(k[0] for k in feet)
+        base_y = round(29.7 * scale)
+        half = max((right - left) / 2 + size * .05, size * .16)
+        tone = color(ground) if isinstance(ground, str) else parse_color("#2c2850", palette)
+        for px, py in polygon_mask([((left + right + 1) / 2 + half * math.cos(a), base_y + size * .035 * math.sin(a)) for a in (i / 32 * math.tau for i in range(32))]):
+            if canvas.in_bounds(x + px, y + py):
+                canvas.set_pixel(x + px, y + py, tone)
+
+    def spots(layer, solid=False):
+        for (px, py), (role, step) in layer.items():
+            ramp = hair_ramp(color(role_color(role, colors, op.get("acting"))))
+            if solid:
+                for near in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
+                    if near not in layer:
+                        canvas.set_pixel(x + near[0], y + near[1], ramp[0])
+            if canvas.in_bounds(x + px, y + py):
+                canvas.set_pixel(x + px, y + py, ramp[max(1, min(5, 3 + step))])
+
+    spots(behind)
+    if op.get("outline", True):
+        for (px, py), who in owner.items():
+            if (px, py) in pixels:
+                for near in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
+                    if near not in pixels and canvas.in_bounds(x + near[0], y + near[1]):
+                        canvas.set_pixel(x + near[0], y + near[1], lines[who])
+    for (px, py), tone in pixels.items():
+        if behind or front or op.get("act") or canvas.in_bounds(x + px, y + py):
+            canvas.set_pixel(x + px, y + py, tone)
+    spots(front, solid=bool(front) and next(iter(front.values()))[0] == "ball")
+
+
+def bone_map(op):
+    """The bone that owns each pixel of a figure at rest."""
+    bones = [letter for part in op["parts"] for letter in ([part["bone"], MIRRORED.get(part["bone"], part["bone"])] if part.get("mirror") else [part["bone"]])]
+    owner = _pixels(op["parts"], {"style": "cel"}, lambda _: (128, 128, 128, 255), 1, float(op.get("axis", GRID / 2)), 0)[1]
+    return {q: bones[number - 1] for q, number in owner.items()}
+
+
+def _pixels(parts, op, color, scale, axis, swing):
+    """Every pixel of the figure, the part that owns it and the ink of each part."""
+    style, accent = op.get("style", "cel"), op.get("accent")
     tones = ink_tones(color(op.get("tint", "#6a5a8c")))
     pixels: dict[tuple[int, int], RGBA] = {}
     owner: dict[tuple[int, int], int] = {}
     lines: dict[int, RGBA] = {}
     groups: dict[str, set] = {}
-    swing = math.sin(math.tau * frame / total) if op.get("idle") and total > 1 else 0.0
     line_color = color(op["line"]) if op.get("line") else None
 
     number = 0
@@ -134,6 +199,13 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         for mirrored in ((False, True) if part.get("mirror") else (False,)):
             number += 1
             place = _Place(scale, mirrored, axis, (-shift[0] if mirrored else shift[0], shift[1]))
+            if part["shape"] == "lid":  # a closed eye is a short dark line of whatever is under it
+                cx, cy = place(part["at"])
+                for step in range(max(2, round(part["width"] * scale))):
+                    q = (math.floor(cx), math.floor(cy - part["width"] * scale / 2 + .5) + step) if part.get("upright") else (math.floor(cx - part["width"] * scale / 2 + .5) + step, math.floor(cy))
+                    if q in pixels:
+                        pixels[q] = hair_ramp(pixels[q])[1]
+                continue
             if part["shape"] == "stamp":
                 rows = [row[::-1] for row in part["rows"]] if mirrored else part["rows"]
                 wide = max(map(len, rows))
@@ -154,7 +226,7 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
                 continue
             mask = _mask(part, place)
             if part.get("on"):
-                mask &= groups[part["on"]]
+                mask &= groups.get(part["on"], set())
             if not mask:
                 continue
             base = color(accent if accent and part.get("glow") else part["color"])
@@ -178,22 +250,4 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
                 pixels[px, py], owner[px, py] = tone, number
             if part.get("id"):
                 groups.setdefault(part["id"], set()).update(mask)
-
-    ground = op.get("shadow", False)
-    if ground is not False and pixels:
-        feet = [k for k in pixels if k[1] >= max(j[1] for j in pixels) - max(2, size // 16)]
-        left, right = min(k[0] for k in feet), max(k[0] for k in feet)
-        base_y = round(29.7 * scale)
-        half = max((right - left) / 2 + size * .05, size * .16)
-        tone = color(ground) if isinstance(ground, str) else parse_color("#2c2850", palette)
-        for px, py in polygon_mask([((left + right + 1) / 2 + half * math.cos(a), base_y + size * .035 * math.sin(a)) for a in (i / 32 * math.tau for i in range(32))]):
-            if canvas.in_bounds(x + px, y + py):
-                canvas.set_pixel(x + px, y + py, tone)
-    if op.get("outline", True):
-        for (px, py), who in owner.items():
-            for near in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
-                if near not in pixels and canvas.in_bounds(x + near[0], y + near[1]):
-                    canvas.set_pixel(x + near[0], y + near[1], lines[who])
-    for (px, py), tone in pixels.items():
-        if canvas.in_bounds(x + px, y + py):
-            canvas.set_pixel(x + px, y + py, tone)
+    return pixels, owner, lines

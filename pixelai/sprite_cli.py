@@ -11,13 +11,17 @@ import unicodedata
 
 from PIL import Image
 
-from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
+from pixelai.acting import act_words, acts_in
+from pixelai.acting_cli import acting_spec, acts_of
+from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
 from pixelai import effect_library
+from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.mood import split_mood
+from pixelai.motion_review import HOW_TO_LOOK, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import landscape_in, pair_in, route_of, world_spec
@@ -171,6 +175,8 @@ def _with_film(result, spec, path):
 def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large=False):
     """Validate, render and build the review sheet for one spec."""
     from pixelai.cli import _read_spec
+    from pixelai.inspect_tool import load_png_as_canvas
+    from pixelai.runner import run_frames_with_spec
 
     spec_path = Path(spec_path)
     spec = _read_spec(str(spec_path))
@@ -183,11 +189,19 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     validation = _run(["validate", str(spec_path), "--json"])
     animated = validation["frame_count"] > 1
     sprite = directory / ("sprite.gif" if animated else "sprite.png")
-    review = directory / "review.png"
+    review, reel = directory / "review.png", directory / "film.png"
     directory.mkdir(parents=True, exist_ok=True)
     rendered = _run(["render", str(spec_path), "-o", str(sprite), "--json"])
     review.unlink(missing_ok=True)
-    _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
+    title = title_of(spec_path)
+    moving = moves_a_body(spec, title) and fits(rendered["width"], rendered["height"], rendered["frame_count"])
+    if moving:
+        frames, _, effective = run_frames_with_spec(spec)
+        clips, issues = review_motion(spec, frames, effective, reel, title)
+        review = reel
+    else:
+        _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
+        issues = None if animated else still_issues(load_png_as_canvas(sprite), spec)
     warnings = list(rendered["warnings"])
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
@@ -202,22 +216,16 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
                 "flattest and the emptiest area. A passing check is not visual approval: pixelai judge compares versions blind and rejects by default.",
     }
-    found = None if animated else _critique_image(sprite)
-    if found:
-        # Item limits ask for many tones and small planes; few-color figures and scenery are flat on purpose.
-        flat = any(op.get("op") in ("cel_parts", "pixel_figure", "scenery") for op in spec.get("ops", []))
-        black = any(op.get("style") == "ink" for op in spec.get("ops", []))  # a silhouette is dark on purpose
-        found["issues"] = [one for one in found["issues"] if not (black and one["measure"] == "dark_mass")
-                           and (not flat or one["measure"] in ("lone_pixels", "light_offset", "dark_mass"))]
-        result["critique"] = found["issues"]
+    if moving:
+        result.update(film=str(reel.resolve()), clips=clips, next=HOW_TO_LOOK)
     scale = ([{"measure": "sprite_size", "problem": large, "fix": "Shrink the big props and set the ground to 16px tiles."}] if large else []) + scene_issues(spec)
-    if scale:
-        result["critique"] = scale + result.get("critique", [])
+    if scale or issues is not None:
+        result["critique"] = scale + (issues or [])
     if result.get("critique"):
-        result["next"] = (f"Open the review image, then fix critique[0] ({result['critique'][0]['measure']}) in the spec and "
+        result["next"] = (f"Open the {'film' if moving else 'review image'}, then fix critique[0] ({result['critique'][0]['measure']}) in the spec and "
                           "run check again. Keep an issue only if the subject really is that plain or that noisy.")
-    if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated:
-        result = _with_film(result, spec, directory / "film.png")
+    if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated and not moving:
+        result = _with_film(result, spec, reel)
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
@@ -230,18 +238,41 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     return result
 
 
+def _subject(description, known):
+    """The known word that a request is about, whatever it is doing: the knight of "caballero atacando"."""
+    return match_subject(" ".join(word for word in _words(description) if word not in act_words() or word in known), known)
+
+
+def _person(description):
+    """Whether it is about somebody without a recipe: "pirata corriendo", but not "corona de rey"."""
+    words = _words(description)
+    owner = next((k for k, word in enumerate(words) if word in ("de", "del", "of")), len(words))
+    return _subject(" ".join(words[:owner]), PEOPLE) is not None
+
+
 def _character(description):
     """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
     words = _words(description)
     if PORTRAIT_WORDS & set(words):
         return "face", None
     known = figures_by_word()
-    head = match_subject(description, known)
-    if head is None and FIGURE_WORDS & set(words):  # "enemigo lobo oscuro", "slime enemy"
+    head = _subject(description, known)
+    if head is None and (FIGURE_WORDS | set(act_words())) & set(words):  # "enemigo lobo oscuro", "slime enemy", "caballero golpe de espada"
         head = next((word for word in words if word in known), None)
     if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
         return None
     return "figure", known[head]
+
+
+def figure_request(description, size=None):
+    """(spec, words of the request, words not drawn) when a figure recipe names the subject, else None."""
+    description, asked = size_in(description)
+    found = _character(description)
+    if not found or found[0] != "figure":
+        return None
+    words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
+    spec, ignored = figure_spec(found[1], words, size or asked or 16)
+    return spec, words, ignored
 
 
 BRIEF = {
@@ -347,22 +378,24 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1])
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
-    effect = None if original or world in ("scene", "backdrop") else effect_library.read(_words(description))
+    character = None if original else _character(description)
+    acts = acts_in(_words(description)) if character and character[0] == "figure" and not effect_library.asked(_words(description)) else []
+    effect = None if original or acts or world in ("scene", "backdrop") else effect_library.read(_words(description))
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    character = None if original else _character(description)
     word = None if original else match_subject(description, {**PRESETS, **items, **GREENERY_WORDS})
-    if character and character[0] == "figure" and word in items and not FIGURE_WORDS & set(_words(description)):
+    if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(_words(description)):
         character = None  # "mushroom" alone is the item
     if world in ("scene", "backdrop"):
         character = word = None
     elif character or word:
         world = None
-    creature = not (original or character or word or world) and bool((FIGURE_WORDS | SPECIES) & set(_words(description)))
+    creature = not (original or character or word or world) and (
+        bool((FIGURE_WORDS | SPECIES) & set(_words(description))) or _person(description))
     # Animals have a least size and portraits a single one; everything else starts at the small one.
     allowed = FACE_SIZES if character and character[0] == "face" else SPRITE_SIZES
     asked, size = size, size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
@@ -378,6 +411,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         route = "portrait" if character[0] == "face" else "figure"
         spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
+        if route == "figure" and acts:
+            spec = acting_spec(spec, [name for name in acts if name in acts_of(spec["ops"][0])] or None)
     elif word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
@@ -425,8 +460,9 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
                               f"For the full set of expressions run: pixelai expressions {spec_path}")
         else:
             result["reason"] = f"An editable figure recipe matches ({character[1]})."
-            result["next"] = (f"Open check.review. Change ops[0].colors, style (cel or ink) or idle (true animates it); edit ops[0].{'rows' if size == 16 else 'parts'} to change "
-                              f"the design (pixelai guide --op {op['op']}). Then run: pixelai check {spec_path}")
+            result["next"] = (f"Open check.review. Change ops[0].colors or style (cel or ink); edit ops[0].{'rows and joints' if size == 16 else 'parts'} to change "
+                              f"the design (pixelai guide --op {op['op']}). Then run: pixelai check {spec_path}. "
+                              f"For its idle, walk, attack and the other acts with sheet and Godot frames run: pixelai act {spec_path}")
     elif route == "greenery":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} is grown by the {op['op']} op."
@@ -456,8 +492,9 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         if creature:
             op = spec["ops"][0]["op"]
             result["next"] = (f"The spec holds a plain body as a start. Rewrite ops[0].{'rows and map' if size == 16 else 'parts'} until the silhouette alone names the "
-                              f"subject, then colors, eyes and one accent (pixelai guide --op {op}; docs/faces-and-figures.md). `pixelai figures` lists finished ones "
-                              f"to copy from. Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+                              f"subject, then colors, eyes and one accent (pixelai guide --op {op}; pixelai knowledge get characters-and-motion). `pixelai figures` lists finished ones "
+                              f"to copy from. Run: pixelai check {spec_path} after each pass; expect three to six rounds. When it reads, animate it: "
+                              f"pixelai act {spec_path}")
         elif original:
             result["next"] = ("Add ops to the spec, silhouette first (pixel, line, rect, circle, ellipse, polygon, "
                               f"grid; pixelai guide --op NAME), then run: pixelai check {spec_path}")

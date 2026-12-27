@@ -7,11 +7,15 @@ with one line of dark ink tinted by the material it borders.
 
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 
+from pixelai.acting import pose_at
+from pixelai.acting_marks import fading, marks, role_color
 from pixelai.cel_parts import STYLES, ink_tones, luma
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
+from pixelai.pixel_actor import INK, SIDES, Actor, nearest
 
 LIMIT = 32
 IDLES = ("breathe", "hover")
@@ -32,38 +36,81 @@ def check_rows(rows, letters):
         raise ValueError(f"pixel_figure is for sprites up to {LIMIT}x{LIMIT}: at most {LIMIT - 2} rows and columns plus the outline")
 
 
+class Paint:
+    """Colors of the typed letters: a tone and the ink that closes it."""
+
+    def __init__(self, palette, op):
+        self.letters, self.colors = op.get("map", {}), op.get("colors", {})
+        self.style = op.get("style", "cel")
+        if self.style not in STYLES:
+            raise ValueError(f"pixel_figure: unknown style {self.style!r}. Choose from {', '.join(STYLES)}")
+        self.palette, self.accent, self.burn = palette, op.get("accent"), set(op.get("burn", ""))
+        self.dark = ink_tones(self.color(op.get("tint", "#6a5a8c")))
+        self.fixed = self.color(op["line"]) if op.get("line") and self.style == "cel" else None
+        self.known = {}
+
+    def color(self, name):
+        return parse_color(self.colors.get(name, name), self.palette)
+
+    def material(self, name, step, burning=False):
+        """Tone and ink of a material some steps lighter or darker than its color."""
+        glow = name == "glow"
+        ramp = hair_ramp(self.color(self.accent if glow and self.accent else name))
+        tone, ink = ramp[max(1, min(5, 3 + step))], ramp[0]
+        if self.style == "ink" and burning:
+            tone, ink = hair_ramp(self.color(self.accent or "#ff4060"))[3], self.dark[0]
+        elif self.style == "ink" and not glow:
+            base = 0 if luma(ramp[3]) < 70 or name == "skin" else 1 if luma(ramp[3]) < 165 else 2
+            tone, ink = self.dark[max(0, min(3, base + step))], self.dark[0]
+        return tone, self.fixed or ink
+
+    def __call__(self, letter, step=0):
+        if (letter, step) not in self.known:
+            name, own = _TONE.match(self.letters[letter]).groups()
+            tone, ink = self.material(name, int(own or 0) + (0 if step == INK else step), letter in self.burn)
+            self.known[letter, step] = (ink if step == INK else tone), ink
+        return self.known[letter, step]
+
+
+@lru_cache(maxsize=64)
+def _actor(rows, joints, letters, lid):
+    steps = {letter: int(_TONE.match(value).group(2) or 0) for letter, value in letters}
+    return Actor(list(rows), list(joints), steps, {letter for letter, value in letters if value.startswith("glow")}, lid)
+
+
+def actor_of(op):
+    """The posable figure of an op. ``joints`` says which part each pixel belongs to."""
+    if "joints" not in op:
+        raise ValueError("pixel_figure needs 'joints' to act: a grid like 'rows' that names the part of every pixel. "
+                         "`pixelai guide --op pixel_figure` lists the letters and `pixelai figures` the recipes that already have it")
+    check_rows(op.get("rows"), op.get("map", {}))
+    return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"))
+
+
+def posed(op, pose):
+    """Pixels of one pose around the figure's own grid: the drawing, and the marks behind and in front of it."""
+    cells, owner, places = actor_of(op).pose(pose)
+    eyes = [q for q, who in owner.items() if who == "F"] or list(cells)
+    xs, ys = [x for x, _ in cells], [y for _, y in cells]
+    places.update(box=(min(xs), min(ys), max(xs), max(ys)), eye=(max(x for x, _ in eyes) + 1, nearest(sum(y for _, y in eyes) / len(eyes))))
+    behind, front = marks(pose, places, 1)
+    return fading(cells, float(pose.get("fade", 0))), behind, front
+
+
 def draw_pixel_figure(canvas, x, y, palette, op, frame=0, total=1):
     rows, letters = op.get("rows"), op.get("map", {})
     check_rows(rows, letters)
-    style = op.get("style", "cel")
-    if style not in STYLES:
-        raise ValueError(f"pixel_figure: unknown style {style!r}. Choose from {', '.join(STYLES)}")
-    colors, accent, burn = op.get("colors", {}), op.get("accent"), set(op.get("burn", ""))
-
-    def color(name):
-        return parse_color(colors.get(name, name), palette)
-
-    dark = ink_tones(color(op.get("tint", "#6a5a8c")))
-    paint = {}
-    for letter, value in letters.items():
-        name, step = _TONE.match(value).groups()
-        glow = name == "glow"
-        ramp = hair_ramp(color(accent if glow and accent else name))
-        tone, ink = ramp[3 + int(step or 0)], ramp[0]
-        if style == "ink" and letter in burn:
-            tone, ink = hair_ramp(color(accent or "#ff4060"))[3], dark[0]
-        elif style == "ink" and not glow:
-            base = 0 if luma(ramp[3]) < 70 or name == "skin" else 1 if luma(ramp[3]) < 165 else 2
-            tone, ink = dark[max(0, min(3, base + int(step or 0)))], dark[0]
-        paint[letter] = tone, color(op["line"]) if op.get("line") and style == "cel" else ink
-
+    paint = Paint(palette, op)
+    left = x + int(op.get("dx", (canvas.width - len(rows[0])) // 2))
+    top = y + int(op.get("dy", canvas.height - 1 - len(rows)))
+    if op.get("act") or "pose" in op:
+        _draw_posed(canvas, paint, op, pose_at(op, frame) if op.get("act") else op["pose"], x, y)
+        return
     beat = 1 if op.get("idle") and total > 1 and frame % total >= total / 2 else 0
     idle = op.get("idle_kind", "breathe")
     if idle not in IDLES:
         raise ValueError(f"pixel_figure: unknown idle_kind {idle!r}. Choose from {', '.join(IDLES)}")
     waist = int(op.get("waist", max(1, len(rows) - 4)))
-    left = x + int(op.get("dx", (canvas.width - len(rows[0])) // 2))
-    top = y + int(op.get("dy", canvas.height - 1 - len(rows)))
     body = {}
     for r, row in enumerate(rows):
         if beat and idle == "breathe" and r == waist:
@@ -71,12 +118,38 @@ def draw_pixel_figure(canvas, x, y, palette, op, frame=0, total=1):
         down = beat if idle == "breathe" and r < waist else -beat if idle == "hover" else 0
         for c, letter in enumerate(row):
             if letter != ".":
-                body[left + c, top + r + down] = paint[letter]
-    if op.get("outline", True):
+                body[left + c, top + r + down] = paint(letter)
+    _draw_cells(canvas, body, op.get("outline", True))
+
+
+def _draw_cells(canvas, body, outline=True, over=()):
+    if outline:
         for (px, py), (_, ink) in body.items():
-            for near in ((px, py + 1), (px + 1, py), (px - 1, py), (px, py - 1)):
-                if near not in body and canvas.in_bounds(*near):
+            for a, b in SIDES:
+                near = px + a, py + b
+                if near not in body and near not in over and canvas.in_bounds(*near):
                     canvas.set_pixel(*near, ink)
     for key, (tone, _) in body.items():
-        if canvas.in_bounds(*key):
-            canvas.set_pixel(*key, tone)
+        canvas.set_pixel(*key, tone)
+
+
+def _draw_posed(canvas, paint, op, pose, left, top):
+    """A posed figure stands on the ground with its body, not its weapon, in the middle: a game can flip it in place."""
+    left += nearest((canvas.width - 1) / 2 - actor_of(op).axis)
+    top += canvas.height - 1 - len(op["rows"])
+    cells, behind, front = posed(op, pose)
+
+    def spots(layer):
+        return {(px + left, py + top): paint.material(role_color(role, paint.colors, op.get("acting")), step) for (px, py), (role, step) in layer.items()}
+
+    body = {(px + left, py + top): paint(*value) for (px, py), value in cells.items()}
+    for (px, py), (tone, _) in spots(behind).items():
+        if (px, py) not in body and canvas.in_bounds(px, py):
+            canvas.set_pixel(px, py, tone)
+    _draw_cells(canvas, body, op.get("outline", True))
+    light = spots(front)
+    solid = {q: value for q, value in light.items() if pose.get("ball")}
+    _draw_cells(canvas, solid)
+    for (px, py), (tone, _) in light.items():
+        if (px, py) not in solid and canvas.in_bounds(px, py):
+            canvas.set_pixel(px, py, tone)

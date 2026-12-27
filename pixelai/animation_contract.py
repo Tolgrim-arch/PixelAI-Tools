@@ -28,6 +28,23 @@ def clips_by_index(count, clips=None):
     return clips
 
 
+def grid_places(count, columns=None, clips=None):
+    """(column, row) of every frame in a sheet, then its columns and rows.
+
+    ``columns="clips"`` gives each clip its own row: the layout engines and buyers expect of a character.
+    """
+    if columns == "clips":
+        named = list(clips_by_index(count, clips).values())
+        if sorted(i for clip in named for i in clip["frames"]) != list(range(count)):
+            raise ValueError('columns "clips" needs every frame in exactly one clip')
+        places = {frame: (column, row) for row, clip in enumerate(named) for column, frame in enumerate(clip["frames"])}
+        return [places[i] for i in range(count)], max(len(clip["frames"]) for clip in named), len(named)
+    if columns is not None and (type(columns) is not int or columns < 1):
+        raise ValueError('columns: expected a positive integer or "clips"')
+    columns = columns or count
+    return [(i % columns, i // columns) for i in range(count)], columns, math.ceil(count / columns)
+
+
 def validate_transitions(transitions, clips):
     if not isinstance(transitions, list):
         raise ValueError("transitions must be an array")

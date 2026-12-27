@@ -1,0 +1,254 @@
+"""``pixelai act``: idle, walk, attack and the rest of a figure's acts as game-ready files."""
+
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+import json
+import math
+from pathlib import Path
+
+from PIL import Image
+
+from pixelai.acting import ACTORS, BODIES, acts_in, can, library
+from pixelai.exporter import export_gif
+from pixelai.film import picture
+from pixelai.joint_guess import guess_bones, guess_joints
+from pixelai.motion_review import review_motion
+from pixelai.pixel_actor import JOINTS
+
+GRID = 16  # cells are multiples of the tile, so characters of different reach line up on a map
+ROOM = 160  # nothing a 32x32 figure does reaches further
+REST = 500  # a preview of an act that happens once rests before it repeats
+
+
+def figure_in(spec):
+    """Position of the one op of a spec that can act."""
+    found = [index for index, op in enumerate(spec.get("ops", [])) if isinstance(op, dict) and op.get("op") in ACTORS]
+    if len(found) != 1:
+        raise ValueError(f"pixelai act needs a spec with exactly one figure ({' or '.join(ACTORS)}) and this one has {len(found)}. "
+                         "Start with: pixelai new \"knight\" -o knight/")
+    return found[0]
+
+
+def acts_of(op):
+    """Every act the body of a figure can do."""
+    return [name for name in library() if can(name, op.get("acting"))]
+
+
+def knows_its_body(op):
+    return bool(op.get("joints")) if op["op"] == "pixel_figure" else all(part.get("bone") for part in op.get("parts", []))
+
+
+def with_joints(op, body=None):
+    """The op with a guess of what is an arm, a leg or a weapon, when it does not say so itself. Returns whether it guessed."""
+    if body:
+        op["acting"] = {**op.get("acting", {}), "body": body}
+    if knows_its_body(op):
+        return False
+    said = op.get("acting", {}).get("body")
+    if op["op"] == "pixel_figure":
+        op["joints"], found = guess_joints(op["rows"], op.get("map", {}), op.get("burn", ""), op.get("colors"), said)
+        letters = set("".join(op["joints"]))
+    else:
+        bones, found = guess_bones(op["parts"], float(op.get("axis", 16)), op.get("colors"), said)
+        for part, bone in zip(op["parts"], bones):
+            part.setdefault("bone", bone)
+        letters = {part["bone"] for part in op["parts"]}
+    acting = {"body": found, **op.get("acting", {})}
+    if found == "biped":
+        acting.setdefault("attack", "slash" if "W" in letters else "claw")
+    acting.setdefault("stance", {"look": 1})
+    op["acting"] = acting
+    return True
+
+
+TINTS = {"H": "#f2b84b", "E": "#1b1824", "M": "#b0405a", "F": "#f7dca0", "P": "#d9803a", "T": "#5a78c8", "L": "#3fae9a", "R": "#57c257", "S": "#8a5ad0", "W": "#e0564a",
+         "l": "#2f6f8f", "r": "#7fb0d8", "K": "#8f9fd8", "C": "#a86a42", "A": "#c868b0", "B": "#e89ad0"}
+
+
+def joints_picture(op, path):
+    """The figure painted by parts, with a key, to correct a guess at a glance."""
+    from pixelai.animation_review_sheet import _font
+    from PIL import ImageDraw
+
+    if op["op"] == "pixel_figure":
+        grid = {(x, y): letter for y, row in enumerate(op["joints"]) for x, letter in enumerate(row) if letter != "."}
+        wide, tall = len(op["joints"][0]), len(op["joints"])
+    else:
+        from pixelai.cel_parts import bone_map
+
+        grid, wide, tall = bone_map(op), 32, 32
+    image = Image.new("RGB", (wide, tall), "#eceae4")
+    for (x, y), letter in grid.items():
+        if 0 <= x < wide and 0 <= y < tall:
+            image.putpixel((x, y), tuple(int(TINTS[letter][i:i + 2], 16) for i in (1, 3, 5)))
+    zoom, used = max(1, 420 // tall), [letter for letter in JOINTS if letter in set(grid.values())]
+    out = Image.new("RGB", (wide * zoom + 330, max(tall * zoom, 22 * len(used) + 8)), "#2a2833")
+    out.paste(image.resize((wide * zoom, tall * zoom), Image.Resampling.NEAREST), (0, 0))
+    draw, font = ImageDraw.Draw(out), _font("DejaVuSans.ttf", 12)
+    for row, letter in enumerate(used):
+        draw.rectangle((wide * zoom + 10, 6 + 22 * row, wide * zoom + 26, 22 + 22 * row), fill=TINTS[letter])
+        draw.text((wide * zoom + 34, 7 + 22 * row), f"{letter}  {JOINTS[letter]}", fill="#f0eee8", font=font)
+    out.save(path)
+    return path
+
+
+def fit_cell(spec):
+    """The smallest cell, in steps of a tile, that holds every frame. The figure keeps its size: only the air around it grows.
+
+    The body stays in the middle and on the ground in all of them, so no act makes the character jump sideways in a game.
+    """
+    from pixelai.runner import run_frames
+
+    op = spec["ops"][figure_in(spec)]
+    alone = {**{key: value for key, value in spec.items() if key not in ("frames", "clips", "durations_ms", "columns")}, "width": ROOM, "height": ROOM, "ops": [op]}
+    half = tall = 1
+    for frame in run_frames(alone)[0]:
+        box = picture(frame).getbbox()
+        if box:
+            half = max(half, ROOM // 2 - box[0], box[2] - ROOM // 2)
+            tall = max(tall, ROOM - box[1])
+    least = 2 * GRID
+    return max(least, GRID * math.ceil((2 * half + 2) / GRID)), max(least, GRID * math.ceil((tall + 1) / GRID))
+
+
+def acting_spec(spec, acts=None, cell=None):
+    """The same figure with its acts, in a cell where they fit."""
+    spec = deepcopy(spec)
+    op = spec["ops"][figure_in(spec)]
+    allowed = acts_of(op)
+    wanted = list(dict.fromkeys(acts or op.get("act") and ([op["act"]] if isinstance(op["act"], str) else op["act"]) or allowed))
+    for name in wanted:
+        if name not in allowed:
+            body = op.get("acting", {}).get("body", "biped")
+            raise ValueError(f"A {body} cannot do {name!r} ({BODIES.get(body, '')}). It can: {', '.join(allowed)}")
+    op["act"] = wanted if len(wanted) > 1 else wanted[0]
+    for key in ("idle", "frame", "pose"):
+        op.pop(key, None)
+    for key in ("frames", "frame_count", "clips", "durations_ms", "columns"):
+        spec.pop(key, None)
+    spec["width"], spec["height"] = cell or fit_cell(spec)
+    return spec
+
+
+def _preview(frames, times, loop, path):
+    zoom = max(1, min(8, 192 // max(frames[0].width, frames[0].height)))
+    times = list(times)
+    if not loop:
+        times[-1] += REST
+    return export_gif(frames, path, durations_ms=times, scale=zoom)
+
+
+def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None):
+    """Every act of a figure: one sheet with a row per act, its data, Godot frames, a preview per act and the film to judge."""
+    from pixelai.cli import _read_spec
+    from pixelai.item_library import format_spec
+    from pixelai.runner import run_frames_with_spec
+    from pixelai.sprite_cli import _run
+
+    warnings = []
+    if str(source).lower().endswith(".json"):
+        if size:
+            raise ValueError("--size is for a new figure: a spec already has its size")
+        source, spec = Path(source).resolve(), _read_spec(str(source))
+        is_set = isinstance(spec["ops"][figure_in(spec)].get("act"), list)
+        directory = Path(output_dir) if output_dir else source.parent if is_set else source.parent / "acts"
+        path = directory / "spec.json"
+        if path.resolve() == source and not is_set:
+            raise ValueError(f"The set would replace the drawing it starts from. Leave -o out: it goes to {source.parent / 'acts'}")
+    else:
+        if not output_dir:
+            raise ValueError("Say where to write: pixelai act \"knight\" -o knight/")
+        spec, asked, warnings = figure_from(source, size)
+        directory, acts = Path(output_dir), acts or asked
+        path = directory / "spec.json"
+        if path.exists():
+            raise ValueError(f"{path} already exists. Animate that figure with: pixelai act {path}")
+    spec = deepcopy(spec)
+    figure = spec["ops"][figure_in(spec)]
+    guessed = with_joints(figure, body)
+    spec = acting_spec(spec, acts, cell)
+    figure = spec["ops"][figure_in(spec)]
+    directory.mkdir(parents=True, exist_ok=True)
+    path.write_text(format_spec(spec), encoding="utf-8")
+    sheet, data, godot = directory / "sheet.png", directory / "sheet.json", directory / "sheet.tres"
+    rendered = _run(["render", str(path), "-o", str(sheet), "--sheet", "--columns", "clips", "--meta", str(data), "--godot", str(godot), "--json"])
+    warnings += rendered["warnings"]
+    frames, _, effective = run_frames_with_spec(spec)
+    reel = directory / "film.png"
+    records, issues = review_motion(spec, frames, effective, reel)
+    for clip in records:
+        clip["gif"] = str(_preview([frames[i] for i in clip["frames"]], clip["times"], clip["loop"], directory / f"{clip['name']}.gif").resolve())
+    if any("clipped" in one for one in warnings):
+        warnings.append("Some pixels fall outside the cell: leave --cell out and the tool finds the smallest one that holds every act.")
+    result = {"ok": True, "schema_version": 1, "command": "act", "spec": str(path.resolve()), "cell": [spec["width"], spec["height"]],
+              "sheet": str(sheet.resolve()), "metadata": str(data.resolve()), "godot": str(godot.resolve()), "film": str(reel.resolve()),
+              "acts": records, "critique": issues, "warnings": warnings}
+    small = figure["op"] == "pixel_figure"
+    fix = f"fix critique[0] ({issues[0]['measure']} in {issues[0]['clip']})" if issues else "judge the black shapes: resting, wind-up and blow must be three different ones"
+    result["next"] = (f"Open the film: each row is an act, its bars are times and red is the blow. Then {fix}. The figure keeps its "
+                      f"{'16x16' if small else '32x32'} size; the cell is only air for the weapon. To change a pose write it in ops[0].acting.poses "
+                      f"(pixelai act --list shows every field) and run: pixelai act {path}")
+    if guessed:
+        where = "ops[0].joints" if small else "the bone of each part"
+        result["joints"] = str(joints_picture(figure, directory / "joints.png").resolve())
+        result["warnings"].append(f"The parts of the body were guessed: open the joints image and correct {where} where the color is wrong. "
+                                  f"Body {figure['acting']['body']!r}: change it with --body ({', '.join(BODIES)}).")
+    return result
+
+
+def figure_from(description, size=None):
+    """(spec, acts named in the request, warnings) for a figure the library knows."""
+    from pixelai.sprite_cli import figure_request
+
+    found = figure_request(description, size)
+    if not found:
+        raise ValueError(f"No figure recipe names {description!r}. `pixelai figures` lists them. For another character draw it first with "
+                         f"pixelai new \"{description}\" -o DIR, then run: pixelai act DIR/spec.json")
+    spec, words, ignored = found
+    warnings = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."] if ignored else []
+    return spec, acts_in(words), warnings
+
+
+def catalog():
+    from pixelai.acting import POSE
+
+    return {"ok": True, "schema_version": 1, "command": "act",
+            "acts": [{"name": name, "words": act["aliases"], "loop": act["loop"], "why": act["why"], "bodies": sorted({key.partition("/")[0] for key in act["scores"]}),
+                      **({"kinds": sorted(key.partition("/")[2] for key in act["scores"] if "/" in key)} if name == "attack" else {})} for name, act in library().items()],
+            "bodies": BODIES, "pose_fields": {**POSE, "ms": "how long the pose lasts"},
+            "next": "pixelai act \"knight\" -o knight/ writes them all. Change one frame with ops[0].acting.poses, e.g. {\"attack\": {\"0\": {\"ms\": 200}}}."}
+
+
+def _cell(text):
+    parts = text.lower().split("x")
+    if len(parts) != 2 or not all(part.isdigit() and int(part) >= 16 for part in parts):
+        raise argparse.ArgumentTypeError("write it as WIDTHxHEIGHT, e.g. 48x32")
+    return int(parts[0]), int(parts[1])
+
+
+def register(sub):
+    act = sub.add_parser("act", help="Animate a character or enemy: idle, walk, run, jump, attack, hurt and defeat as sheet, GIFs, JSON and Godot frames.",
+                         description="Give it words (\"caballero\", \"red mage attacking\") or a spec with a figure. All acts share one cell, one ground "
+                                     "and one row each, and carry their own times and the frame where the blow lands.")
+    act.add_argument("source", nargs="?", help="A figure in English or Spanish, or the path of its spec.json.")
+    act.add_argument("-o", "--output", default=None, help="Directory for the set (default: acts/ next to the spec).")
+    act.add_argument("--acts", default=None, metavar="A,B", help=f"Only these: {', '.join(library())} (default: the ones the request names, or all).")
+    act.add_argument("--size", type=int, choices=(16, 32), default=None, help="Side of the figure, not of the cell (default: 16).")
+    act.add_argument("--cell", type=_cell, default=None, metavar="WxH", help="Force one cell for a whole cast, e.g. 48x32 (default: the smallest that fits).")
+    act.add_argument("--body", choices=list(BODIES), default=None, help="How a figure of your own moves: " + "; ".join(f"{name}: {text}" for name, text in BODIES.items()) + ".")
+    act.add_argument("--list", action="store_true", help="Show the acts, what each one teaches and every field of a pose.")
+    act.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
+
+    def run(args: argparse.Namespace) -> int:
+        if args.list:
+            print(json.dumps(catalog(), ensure_ascii=True))
+            return 0
+        if not args.source:
+            raise ValueError("Say who acts: pixelai act \"knight\" -o knight/ (or --list to see the acts)")
+        acts = [name.strip() for name in args.acts.split(",") if name.strip()] if args.acts else None
+        print(json.dumps(act_set(args.source, args.output, acts, args.size, args.cell, args.body)))
+        return 0
+
+    act.set_defaults(func=run)

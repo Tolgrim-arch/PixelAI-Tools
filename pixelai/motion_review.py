@@ -1,0 +1,68 @@
+"""What ``check``, ``act`` and ``judge`` show and say about a sprite that moves its body."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pixelai.acting import ACTORS
+from pixelai.animation_contract import clips_by_index, durations_ms
+from pixelai.critique import critique
+from pixelai.film import clips_of, film, picture
+from pixelai.motion_critique import critique_motion, kind_of
+
+LIVING = (*ACTORS, "animal_rig", "char_rig", "bone_rig", "spine_rig")
+FLAT = ("cel_parts", "pixel_figure", "scenery")  # few colors and large planes on purpose
+FLAT_MEASURES = ("lone_pixels", "light_offset", "dark_mass")
+HOW_TO_LOOK = ("Open the film: one row per clip, with its times. Look at the 1x column first and name what the character does. Then the black shapes: "
+               "resting, wind-up and blow must be three different ones. In the last cell what never moves is dark: the feet of an idle, not its whole body. "
+               "A passing check is not visual approval: pixelai judge compares versions blind and rejects by default.")
+
+
+def title_of(path):
+    """What a file is about when its clips have no name: goblin-walk.json, or the directory of a spec.json."""
+    path = Path(path).resolve()
+    return path.parent.name if path.stem == "spec" else path.stem
+
+
+def _ops(spec):
+    for holder in (spec, *(frame for frame in spec.get("frames") or [] if isinstance(frame, dict))):
+        yield from (op for op in holder.get("ops") or [] if isinstance(op, dict))
+
+
+def moves_a_body(spec, name=""):
+    """Whether the acting criterion applies: a coin may slide as one piece, a knight may not."""
+    clips = spec.get("clips") if isinstance(spec.get("clips"), dict) else {}
+    return any(op.get("op") in LIVING for op in _ops(spec)) or any(kind_of(one) for one in (*clips, name))
+
+
+def still_issues(canvas, spec):
+    """Issues of one still, without the limits that do not apply to its style. None for tiles and very small drawings."""
+    found = critique(canvas)
+    if found is None:
+        return None
+    flat = any(op.get("op") in FLAT for op in _ops(spec))
+    black = any(op.get("style") == "ink" for op in _ops(spec))  # a silhouette is dark on purpose
+    return [one for one in found["issues"] if not (black and one["measure"] == "dark_mass") and (not flat or one["measure"] in FLAT_MEASURES)]
+
+
+def clip_records(effective, count, name="animation"):
+    """Name, frames, times, loop and blow of every clip of a rendered spec. Without named clips it is one loop."""
+    times = durations_ms(count, effective.get("fps") or 8, effective.get("durations_ms"))
+    clips = clips_by_index(count, effective["clips"]) if effective.get("clips") else {name: {"frames": list(range(count)), "loop": True}}
+    return [{"name": title, "frames": list(clip["frames"]), "times": [times[i] for i in clip["frames"]], "ms": sum(times[i] for i in clip["frames"]),
+             "loop": clip["loop"], **({"hit_frame": clip["hit_frame"]} if "hit_frame" in clip else {})} for title, clip in clips.items()]
+
+
+def review_motion(spec, frames, effective, path, name="animation"):
+    """Write the film of a rendered spec. Returns its clips and what to repair first."""
+    records = clip_records(effective, len(frames), name)
+    clips = clips_of([picture(frame) for frame in frames], records)
+    film(clips, path)
+    issues, seen = critique_motion(clips, spec), set()
+    for clip in records:
+        for index in sorted({0, clip.get("hit_frame", 0)}):
+            for issue in still_issues(frames[clip["frames"][index]], spec) or []:
+                if issue["measure"] not in seen:
+                    seen.add(issue["measure"])
+                    issues.append({**issue, "clip": clip["name"], "frame": index})
+    return records, issues
