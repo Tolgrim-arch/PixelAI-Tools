@@ -104,5 +104,17 @@ def test_check_shows_the_film_and_says_what_to_repair(tmp_path):
     assert "slow_windup" in again["next"]
 
 
+def test_a_place_keeps_its_own_sheet_whoever_moves_there(tmp_path):
+    new_sprite("slime idle", tmp_path / "slime")
+    slime = json.loads((tmp_path / "slime/spec.json").read_text(encoding="utf-8"))["ops"][0]
+    grass = {"op": "terrain", "kind": "map", "tile_size": 16, "rows": ["gggggg"] * 6}
+    red = {"op": "rect", "x": 0, "y": 0, "w": 96, "h": 40, "color": "#ff2020"}
+    for name, ops, count in (("still", [grass, red], 1), ("alive", [grass, red, {**slime, "x": 40, "y": 60}], 3)):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"width": 96, "height": 96, "ops": ops}), encoding="utf-8")
+        result = check_sprite(tmp_path / f"{name}.json", tmp_path / name)
+        assert result["review"].endswith("review.png") and "film" not in result and result["frame_count"] == count
+        assert [issue["measure"] for issue in result["critique"]].count("loud_area") == 1, "each fault once"
+
+
 def test_motion_has_causes_of_its_own():
     assert not set(MOTION_CAUSES) & set(CAUSES) and {"weak_pose", "slides", "unison"} <= set(MOTION_CAUSES)

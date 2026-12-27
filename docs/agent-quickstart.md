@@ -48,6 +48,7 @@ native size: can you tell what it is without its name? Then work through
 `critique`: each entry names a weakness, where it is and the usual fix, measured
 against professional icons. `pixelai critique image.png` does the same for any PNG.
 Edit the ops and check again. An empty critique is not visual approval.
+Maps and landscapes get another sheet: values in gray with two actors, the three masses you see with half closed eyes, and every fault boxed with its number ([terrain](terrain.md#check-it)).
 
 ## Which rules apply
 

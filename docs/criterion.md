@@ -186,6 +186,7 @@ rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/f
 | `same_look`, `mixed_scale`, `many_colors` (with `--set icons`) | The pairs of our own 65 items that were easiest to mix up, such as a loaf and an ingot; the palette of 64 that serves a whole pack |
 
 What moves has its own measures, from `barely_moves` to `twin_steps`: [the list](characters-and-motion.md#what-critique-measures-in-motion).
+Maps and landscapes have measures of their own: [their layout](terrain.md#check-it) and [their colors](color-and-light.md#before-you-deliver).
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 

@@ -14,15 +14,15 @@ from pixelai import rig_acts
 from pixelai.acting import act_words, acts_in
 from pixelai.acting_cli import acting_spec, asked_of
 from pixelai.character_request import FACE_SIZES, FARM, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, animal_spec, face_spec, figure_spec, figures_by_word
-from pixelai.critique import critique
-from pixelai import effect_library
+from pixelai import effect_library, picture_critique
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.mood import split_mood
-from pixelai.motion_review import HOW_TO_LOOK, moves_a_body, review_motion, still_issues, title_of
+from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palettes import list_palettes, resolve_palette
+from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
@@ -97,10 +97,10 @@ def _tiled_sheet(spec_path, sprite, path):
 
 
 def _critique_image(path):
-    """Measured art critique of one PNG on transparency; None for tiles and very small drawings."""
+    """Measured art critique of one PNG, a sprite on transparency or a whole picture; None for tiles and very small drawings."""
     from pixelai.inspect_tool import load_png_as_canvas
 
-    return critique(load_png_as_canvas(path))
+    return critique_still(load_png_as_canvas(path))
 
 
 def _review_scale(validation, rendered):
@@ -148,15 +148,16 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     directory.mkdir(parents=True, exist_ok=True)
     rendered = _run(["render", str(spec_path), "-o", str(sprite), "--json"])
     review.unlink(missing_ok=True)
-    title = title_of(spec_path)
-    moving = moves_a_body(spec, title) and fits(rendered["width"], rendered["height"], rendered["frame_count"])
+    title, first = title_of(spec_path), load_png_as_canvas(sprite)
+    place = placed and picture_critique.is_picture(first)  # a map or a landscape has its own sheet, whoever walks on it
+    moving = not place and moves_a_body(spec, title) and fits(rendered["width"], rendered["height"], rendered["frame_count"])
     if moving:
         frames, _, effective = run_frames_with_spec(spec)
         clips, issues = review_motion(spec, frames, effective, reel, title)
         review = reel
     else:
         _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
-        issues = None if animated else still_issues(load_png_as_canvas(sprite), spec)
+        issues = None if animated or place else still_issues(first, spec)
     warnings = list(rendered["warnings"])
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
@@ -181,6 +182,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
                           "run check again. Keep an issue only if the subject really is that plain or that noisy.")
     if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated and not moving:
         result = _with_film(result, spec, reel)
+    if place:
+        result = with_picture(result, spec)
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:

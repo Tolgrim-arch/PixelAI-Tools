@@ -318,25 +318,30 @@ def _painted(kind: str, w: int, h: int, seed: int, colors, light: str, now: Mome
     return brush.paint, lamps
 
 
-def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
+def prop_pixels(op: dict[str, Any], palette: dict[str, RGBA] | None = None, now: Moment = Moment()) -> tuple[Paint, Lamps, tuple[int, int]]:
+    """The pixels of a prop inside of its cell, its lamps and the size of the cell. Raises ValueError with the fix for a wrong field."""
     kind = op.get("kind", "tree")
     if kind not in KINDS:
         raise ValueError(f"scenery kind must be one of {', '.join(KINDS)}, not {kind!r}")
     light = op.get("light", "warm")
     if light not in LIGHTS:
         raise ValueError(f"scenery light must be one of {', '.join(LIGHTS)}, not {light!r}")
-    mode = op.get("shadow", True)
+    w, h = _size(kind, op)
+    op, prop = _checked(kind, op, w, h), KINDS[kind]
+    colors = parse_color(op.get("color", prop.color), palette), parse_color(op.get("accent", prop.accent), palette)
+    paint, lamps = _painted(kind, w, h, int(op.get("seed", 0)), colors, light, now if kind in MOVES else Moment(now.dark),
+                            tuple((field, op[field]) for field in OWN_FIELDS if op.get(field) is not None))
+    return paint, lamps, (w, h)
+
+
+def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
+    mode, hour = op.get("shadow", True), MOODS[canvas.hour or "noon"]
     if mode not in (True, False, "cast", "contact"):
         raise ValueError(f"scenery shadow must be contact (inside the cell), cast (over the map) or false, not {mode!r}")
-    w, h = _size(kind, op)
-    op, prop, hour = _checked(kind, op, w, h), KINDS[kind], MOODS[canvas.hour or "noon"]
-    colors = parse_color(op.get("color", prop.color), palette), parse_color(op.get("accent", prop.accent), palette)
-    phase = (frame % frames) / frames if op.get("animate") else 0.0
-    paint, lamps = _painted(kind, w, h, int(op.get("seed", 0)), colors, light, Moment(hour.lamps >= 0.5, phase if kind in MOVES else 0.0),
-                            tuple((field, op[field]) for field in OWN_FIELDS if op.get(field) is not None))
+    paint, lamps, (w, h) = prop_pixels(op, palette, Moment(hour.lamps >= 0.5, (frame % frames) / frames if op.get("animate") else 0.0))
     if mode:
         tone = ground_shadow_color(parse_color(op.get("shadow_color", "#1c2a3a"), palette))
-        for px, py in _shade_of(kind, paint, mode, hour.sun, w, h):
+        for px, py in _shade_of(op.get("kind", "tree"), paint, mode, hour.sun, w, h):
             canvas.cast_shadow(x + px, y + py, tone)
     before = canvas.mark_no_outline
     canvas.mark_no_outline = True

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pixelai import picture_critique
 from pixelai.acting import ACTORS
 from pixelai.animation_contract import clips_by_index, durations_ms
 from pixelai.critique import critique
@@ -36,9 +37,14 @@ def moves_a_body(spec, name=""):
     return any(op.get("op") in LIVING for op in _ops(spec)) or any(kind_of(one) for one in (*clips, name))
 
 
+def critique_still(canvas):
+    """Measured critique of a sprite on transparency or of a whole picture. None for tiles and very small drawings."""
+    return critique(canvas) or picture_critique.critique(canvas)
+
+
 def still_issues(canvas, spec):
     """Issues of one still, without the limits that do not apply to its style. None for tiles and very small drawings."""
-    found = critique(canvas)
+    found = critique_still(canvas)
     if found is None:
         return None
     flat = any(op.get("op") in FLAT for op in _ops(spec))

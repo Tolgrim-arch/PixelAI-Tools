@@ -124,6 +124,7 @@ def export_gif(
         loop=max(0, int(loop)),
         transparency=0,
         disposal=2,
+        optimize=False,  # Pillow would drop an unused index 0 and move the rest, so a color that is seen would become transparent
     )
     return out_path
 
