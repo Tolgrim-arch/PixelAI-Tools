@@ -115,6 +115,16 @@ def _names(paths):
     return names
 
 
+def write_palette(used, folder, name="palette", title="pack") -> list[RGBA]:
+    """Save colors, grays first and then by hue and light, as .hex (Lospec) and .gpl (GIMP, Aseprite, Krita)."""
+    colors = sorted(used, key=lambda color: (to_oklch(color)[1] > 0.04, to_oklch(color)[2] // 40 if to_oklch(color)[1] > 0.04 else 0, to_oklch(color)[0]))
+    codes = ["%02x%02x%02x" % color[:3] for color in colors]
+    (folder / f"{name}.hex").write_text("\n".join(codes) + "\n", encoding="utf-8", newline="\n")
+    rows = [f"{r:3d} {g:3d} {b:3d}\t#{code}" for (r, g, b, _), code in zip(colors, codes)]
+    (folder / f"{name}.gpl").write_text("\n".join(["GIMP Palette", f"Name: {title}", "Columns: 8", "#", *rows]) + "\n", encoding="utf-8", newline="\n")
+    return colors
+
+
 def share_pack(sources, output_dir, limit=PACK_COLORS) -> dict:
     """Write copies of finished PNG sprites that use one palette, plus the palette for other programs."""
     paths = [Path(source) for source in sources]
@@ -133,11 +143,7 @@ def share_pack(sources, output_dir, limit=PACK_COLORS) -> dict:
         used.update(color for color in out if color[3] == 255)
         image.putdata(out)
         image.save(folder / name)
-    colors = sorted(used, key=lambda color: (to_oklch(color)[1] > 0.04, to_oklch(color)[2] // 40 if to_oklch(color)[1] > 0.04 else 0, to_oklch(color)[0]))
-    codes = ["%02x%02x%02x" % color[:3] for color in colors]
-    (folder / "palette.hex").write_text("\n".join(codes) + "\n", encoding="utf-8")
-    rows = [f"{r:3d} {g:3d} {b:3d}\t#{code}" for (r, g, b, _), code in zip(colors, codes)]
-    (folder / "palette.gpl").write_text("\n".join(["GIMP Palette", "Name: pack", "Columns: 8", "#", *rows]) + "\n", encoding="utf-8")
+    colors = write_palette(used, folder)
     moved = sorted(((math.dist(_spot(old), _spot(new)), old, new) for old, new in same.items() if old != new), reverse=True)[:3]
     result = {"ok": True, "schema_version": 1, "command": "palette share", "sprites": len(paths), "colors_before": len(before), "colors": len(colors),
               "output": str(folder.resolve()), "palette": [str((folder / f"palette.{kind}").resolve()) for kind in ("hex", "gpl")],
