@@ -6,6 +6,7 @@ number gives depth twice: in the still picture and in motion. Places are in ``la
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 import math
 from typing import Any, Sequence
@@ -18,6 +19,7 @@ from pixelai.landscape_plane import Plane
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import FLOOR, SEASONS, Layer, View
 from pixelai.mood import WORDS as HOUR_WORDS
+from pixelai.repaint import repaint_map
 from pixelai.world_ops import LOOPS, place
 
 SIZE = (320, 180)  # six times this is 1080p, and twelve times is 4K
@@ -42,6 +44,13 @@ def _share(planes: Sequence[Plane], colors: int) -> None:
     same = share_colors([([color or (0, 0, 0, 0) for color in plane.pixels()], plane.w) for plane in planes], colors)
     for plane in planes:
         plane.px = {spot: same[color] for spot, color in plane.px.items()}
+
+
+def repainted(layers: Sequence[Layer], palette: list[RGBA]) -> list[Layer]:
+    """The same planes with another palette. The picture they make decides, so a plane never melts into the one behind it."""
+    colors = {color for layer in layers for color in layer.plane.px.values()}
+    done = repaint_map([(flatten(layers), layers[0].plane.w)], palette, colors)
+    return [replace(layer, plane=layer.plane.recolored(done)) for layer in layers]
 
 
 def flatten(layers: Sequence[Layer], camera: float = 0.0) -> Pixels:

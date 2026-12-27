@@ -9,6 +9,7 @@ from pixelai.face import face_vocabulary
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import SEASONS
+from pixelai.palette_files import FORMATS
 from pixelai.palettes import list_palettes
 from pixelai.tone_ramp import OUTLINE_MODES
 
@@ -585,6 +586,13 @@ POST_OP_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+def lint_spec_fields(spec: dict[str, Any]) -> list[str]:
+    """Return warnings for top-level fields that look like a typo. Notes of the author, such as "title", pass."""
+    known = {*build_json_schema()["properties"], "background", "columns", "inherit_ops", "style_ref"}
+    close = {key: difflib.get_close_matches(key, sorted(known), n=1, cutoff=0.75) for key in spec if key not in known}
+    return [f"Unknown field {key!r} in the spec; did you mean {match[0]!r}?" for key, match in close.items() if match]
+
+
 def lint_op_fields(op: dict[str, Any]) -> list[str]:
     """Return actionable warnings for unknown/misspelled fields on a drawing op."""
     kind = op.get("op")
@@ -704,7 +712,7 @@ def build_json_schema() -> dict[str, Any]:
     from pixelai.creation import SCHEMA as CREATION_SCHEMA
     op_names = sorted(OP_SPECS)
     post_names = sorted(POST_OP_SPECS)
-    palette_names = sorted(list_palettes())
+    a_palette = [{"type": "string", "enum": sorted(list_palettes())}, {"type": "string", "pattern": f"\\.({'|'.join(kind[1:] for kind in FORMATS)})$"}, {"type": "object"}]
     return {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "PixelAI-Tools Spec",
@@ -718,7 +726,9 @@ def build_json_schema() -> dict[str, Any]:
             "runtime": {"type": "object", "properties": {"regions_from_structure": {"const": "footprints"}},
                         "dependentRequired": {"regions_from_structure": ["derive"]},
                         "anyOf": [{"required": ["pivot", "ground_anchor", "sort_origin"]}, {"required": ["derive"], "properties": {"derive": {"const": "structure"}}}]},
-            "palette": {"oneOf": [{"type": "string", "enum": palette_names}, {"type": "object"}]},
+            "palette": {"description": "Names for the colors of ops: a built-in palette, a file, or an object.", "oneOf": a_palette},
+            "repaint": {"description": "Palette for the finished picture, whatever its ops used. Volume and edges stay. A built-in name, a file (.json, .hex, .gpl, .pal, .png), an object or a list.",
+                        "oneOf": [*a_palette, {"type": "array", "minItems": 2, "items": {"type": "string"}}]},
             "palette_ext": {"type": "object", "additionalProperties": {"type": "string"}},
             "style": {"type": "string", "enum": ["ext_outline", "lineless"]},
             "style_profile": {"type": "string", "enum": ["cozy_modern", "16bit_cluster", "crisp_retro", "enchanted_hd", "pixelbot_craft"]},

@@ -22,6 +22,7 @@ from pixelai.color import (
 from pixelai.exporter import export_gif, export_png
 from pixelai.filter_cli import load_image_frames
 from pixelai.palettes import get_palette
+from pixelai.repaint import repaint
 
 
 def _image_pixels(img: Image.Image) -> list[Any]:
@@ -164,29 +165,13 @@ def _parse_color_map(raw: str) -> dict[tuple[int, int, int], tuple[int, int, int
     return mapping
 
 
-def _nearest_rgb(rgb: tuple[int, int, int], palette: list[RGBA]) -> tuple[int, int, int]:
-    r, g, b = rgb
-    best = palette[0]
-    best_d = 10**9
-    for c in palette:
-        dr = r - c[0]
-        dg = g - c[1]
-        db = b - c[2]
-        d = dr * dr + dg * dg + db * db
-        if d < best_d:
-            best_d = d
-            best = c
-    return (best[0], best[1], best[2])
-
-
 def swap_canvas_palette(
     canvas: Canvas,
     *,
     color_map: dict[tuple[int, int, int], tuple[int, int, int]] | None = None,
     hue_shift: float = 0.0,
-    target_palette: list[RGBA] | None = None,
 ) -> Canvas:
-    """Return a copy of ``canvas`` with exact color swaps, hue shifting, and/or palette remapping."""
+    """Return a copy of ``canvas`` with exact color swaps and/or hue shifting."""
     out = Canvas(canvas.width, canvas.height)
     new_pixels: list[RGBA] = []
     for px in canvas.pixels:
@@ -202,8 +187,6 @@ def swap_canvas_palette(
             if s > 1e-4:
                 nr, ng, nb, _ = hsl_to_rgba((h + hue_shift) % 360.0, s, l)
                 rgb = (nr, ng, nb)
-        if target_palette:
-            rgb = _nearest_rgb(rgb, target_palette)
         new_pixels.append((rgb[0], rgb[1], rgb[2], a))
     out.pixels = new_pixels
     return out
@@ -211,17 +194,8 @@ def swap_canvas_palette(
 
 def _cmd_palette_swap(args: Any) -> int:
     color_map = _parse_color_map(args.map) if args.map else None
-    target_palette: list[RGBA] | None = None
-    if args.palette:
-        target_palette = list(get_palette(args.palette).values())
-    elif args.palette_file:
-        raw_pal = json.loads(Path(args.palette_file).read_text(encoding="utf-8"))
-        if isinstance(raw_pal, dict):
-            target_palette = [parse_color(v) for v in raw_pal.values()]
-        elif isinstance(raw_pal, list):
-            target_palette = [parse_color(v) for v in raw_pal]
-        else:
-            raise ValueError("--palette-file must contain a JSON list or dict of hex colors.")
+    named = args.palette or args.palette_file
+    target_palette = list(get_palette(named).values()) if named else None
 
     if not color_map and args.hue_shift == 0.0 and not target_palette:
         raise ValueError("Provide at least one of --map, --hue-shift, --palette, or --palette-file.")
@@ -232,10 +206,11 @@ def _cmd_palette_swap(args: Any) -> int:
             frame,
             color_map=color_map,
             hue_shift=args.hue_shift,
-            target_palette=target_palette,
         )
         for frame in frames
     ]
+    if target_palette:
+        repaint(swapped, target_palette)
 
     out_path = Path(args.output)
     if out_path.suffix.lower() == ".gif" or len(swapped) > 1:
@@ -253,6 +228,7 @@ def _cmd_palette_swap(args: Any) -> int:
         "hue_shift": args.hue_shift,
         "mapped_colors": len(color_map) if color_map else 0,
         "target_palette_size": len(target_palette) if target_palette else 0,
+        **({"warnings": swapped[0].warnings} if swapped[0].warnings else {}),
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -307,14 +283,14 @@ def register(subparsers: Any) -> None:
 
     swap_p = pal_sub.add_parser(
         "swap",
-        help="Recolor a PNG sprite or animated GIF via exact color mapping, hue shift, or target palette.",
+        help="Recolor a PNG sprite or animated GIF via exact color mapping, hue shift, or another palette.",
     )
     swap_p.add_argument("input", help="Input PNG sprite or animated GIF.")
     swap_p.add_argument("-o", "--output", required=True, help="Output PNG or animated GIF path.")
     swap_p.add_argument("--map", default=None, help="Exact color swaps '#old:#new,#old2:#new2'.")
     swap_p.add_argument("--hue-shift", type=float, default=0.0, help="Rotate opaque pixel hues by degrees (e.g. 120).")
-    swap_p.add_argument("--palette", default=None, help="Remap to nearest colors in a named palette (e.g. sweetie16).")
-    swap_p.add_argument("--palette-file", default=None, help="Remap to nearest colors in a JSON palette file.")
+    swap_p.add_argument("--palette", metavar="NAME|FILE", default=None, help="Repaint with another palette, keeping volume and edges: a built-in name (e.g. sweetie16) or a .hex, .gpl, .json or .png file.")
+    swap_p.add_argument("--palette-file", default=None, help="Same as --palette FILE.")
     swap_p.add_argument("--json", action="store_true", help="Print JSON output.")
     swap_p.set_defaults(func=_cmd_palette_swap)
 

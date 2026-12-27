@@ -1,8 +1,11 @@
 """Built-in curated pixel art palettes."""
 
+import os
+from pathlib import Path
 from typing import Any
 from pixelai.color import RGBA, parse_color
 from pixelai.craft import profile as craft_profile
+from pixelai.palette_files import FORMATS, is_palette_file, read_palette
 
 _RAW_PALETTES: dict[str, dict[str, str]] = {
     "pico8": {
@@ -184,23 +187,38 @@ def search_palettes(query: str = "") -> list[dict[str, Any]]:
 
 
 def get_palette(name: str) -> dict[str, RGBA]:
-    """Return a built-in palette by name, parsed into RGBA tuples."""
+    """Return a palette parsed into RGBA tuples: a built-in one by name, or the one in a .hex, .gpl, .pal, .json or .png file."""
+    if is_palette_file(name):
+        return read_palette(name)
     key = name.strip().lower()
     if key not in _RAW_PALETTES:
         available = ", ".join(sorted(_RAW_PALETTES))
-        raise ValueError(f"Unknown palette {name!r}. Available: {available}")
+        raise ValueError(f"Unknown palette {name!r}. Use a file ({', '.join(FORMATS)}) or one of: {available}")
     return {k: parse_color(v) for k, v in _RAW_PALETTES[key].items()}
 
 
+def palette_for(name: str, folder: str | Path) -> str:
+    """The same palette as a spec inside ``folder`` has to name it. Fails at once when it does not exist."""
+    get_palette(name)
+    if not is_palette_file(name):
+        return name.strip().lower()
+    try:
+        return Path(os.path.relpath(name, folder)).as_posix()
+    except ValueError:  # on another drive
+        return Path(name).resolve().as_posix()
+
+
 def resolve_palette(
-    raw_palette: str | dict[str, Any] | None,
+    raw_palette: str | dict[str, Any] | list[str] | None,
     palette_ext: dict[str, Any] | None = None,
 ) -> dict[str, RGBA]:
-    """Resolve base palette (name or dict) and merge optional palette_ext."""
+    """Resolve base palette (name, file, dict or list) and merge optional palette_ext."""
     if not raw_palette:
         palette: dict[str, RGBA] = {}
     elif isinstance(raw_palette, str):
         palette = get_palette(raw_palette)
+    elif isinstance(raw_palette, list):
+        palette = {str(k): parse_color(v) for k, v in enumerate(raw_palette)}
     else:
         palette = {k: parse_color(v) for k, v in raw_palette.items()}
 

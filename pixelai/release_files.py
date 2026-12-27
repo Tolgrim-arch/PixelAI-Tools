@@ -11,7 +11,7 @@ import zipfile
 from PIL import Image
 
 from pixelai.canvas import Canvas
-from pixelai.color_economy import write_palette
+from pixelai.palette_files import write_palette
 from pixelai.exporter import export_gif, export_godot_tres
 from pixelai.release_assets import Unit, slug
 from pixelai.resources import library_root

@@ -12,10 +12,11 @@ from PIL import Image
 
 from pixelai.canvas import Canvas
 from pixelai.exporter import export_gif, export_png
-from pixelai.landscape import COLORS, FRAMES, SIZE, camera_at, flatten, layers_of, read_landscape
+from pixelai.landscape import COLORS, FRAMES, SIZE, camera_at, flatten, layers_of, read_landscape, repainted
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import FLOOR, SEASONS, Layer
+from pixelai.palettes import get_palette, palette_for
 from pixelai.scene_review import review_picture
 
 ZOOM = 2  # of the previews
@@ -47,7 +48,7 @@ def godot_scene(layers: list[tuple[str, Layer]], w: int) -> str:
     return "\n".join(lines)
 
 
-def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None = None) -> dict[str, Any]:
+def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None = None, palette: str | None = None) -> dict[str, Any]:
     """Export a landscape: the picture, one PNG per plane, a moving preview, an editable spec and a Godot scene."""
     out = Path(output)
     if (out / "landscape.png").exists():
@@ -55,6 +56,8 @@ def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None 
     w, h = size or SIZE
     op = {"op": "landscape", **fields}
     layers = layers_of(*read_landscape(op, w, h))
+    if palette:
+        layers = repainted(layers, list(get_palette(palette).values()))
     (out / "layers").mkdir(parents=True, exist_ok=True)
     whole = _canvas(flatten(layers), w)
     export_png(whole, out / "landscape.png")
@@ -67,7 +70,8 @@ def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None 
     planes = [{"file": file, "speed": layer.speed} for file, layer in files]
     (out / "layers.json").write_text(json.dumps({"width": w, "height": h, "repeat_x": True, "layers": planes}, indent=2) + "\n", encoding="utf-8")
     (out / "landscape.tscn").write_text(godot_scene(files, w), encoding="utf-8")
-    spec = {"width": w, "height": h, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]}
+    spec = {"width": w, "height": h, "fresh": True, "style": "lineless", "auto_pad": False,
+            **({"repaint": palette_for(palette, out)} if palette else {}), "ops": [op]}
     (out / "spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     with Image.open(out / "landscape.png") as image:
         colors = len(image.convert("RGBA").getcolors(w * h))
@@ -103,6 +107,7 @@ def register(sub) -> None:
     parser.add_argument("--seed", type=int, default=1, help="Another number gives another place of the same kind.")
     parser.add_argument("--floor", type=float, help=f"Share of the picture that the ground takes (default {FLOOR}; 0.36 for a battle, 0 for no ground).")
     parser.add_argument("--colors", type=int, default=COLORS, help=f"Most colors for the whole picture (default {COLORS}).")
+    parser.add_argument("--palette", metavar="NAME|FILE", help="Repaint every plane with a palette: a name from pixelai palette list or a file.")
     parser.add_argument("--list", action="store_true", help="List places, their planes and speeds, hours and seasons.")
     parser.add_argument("--json", action="store_true", help="Accepted for consistency; the output is always JSON.")
     parser.set_defaults(func=_run)
@@ -129,7 +134,7 @@ def _run(args: argparse.Namespace) -> int:
         size = picture_size(args.size)[1]
         if not size:
             raise ValueError(f"--size expects WIDTHxHEIGHT, such as 480x270, not {args.size!r}")
-    result = make_landscape(fields, args.output, size)
+    result = make_landscape(fields, args.output, size, args.palette)
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}."]
     print(json.dumps(result, ensure_ascii=False))
