@@ -111,15 +111,13 @@ def draw_char_rig(
         canvas.draw_ellipse(px_i(8), y + int(round(14.5 * s)), sh_rx, sh_ry, shadow_col, filled=True)
         canvas.mark_shadow, canvas.mark_no_outline = prev_sh, prev_no
 
+    # The figure fills its cell up to the hair: it sinks when a foot lands instead of rising out of the cell.
+    lands = (1, 3) if direction in ("left", "right") and not is_iso else (0, 2)
     bob = 0
-    if pose in ("walk", "run") and frame in (1, 3):
-        bob = -max(1, int(round((0.8 if pose == "run" else 0.5) * s)))
-    elif pose == "idle" and frame == 2:
+    if pose in ("walk", "run") and frame in lands:
+        bob = max(1, int(round((0.8 if pose == "run" else 0.5) * s)))
+    elif pose == "idle" and frame in (1, 2):
         bob = max(1, int(round(0.35 * s)))
-    elif pose == "jump":
-        bob = -max(1, int(round(1.6 * s)))
-    elif pose == "fall":
-        bob = -max(1, int(round(0.7 * s)))
     elif pose in ("work", "attack") and frame == 2:
         bob = max(1, int(round(0.5 * s)))
     by = y + bob
@@ -140,7 +138,7 @@ def draw_char_rig(
     elif pose == "fall":
         l_len, r_len = sc(1.7), sc(1.3)
 
-    leg_y = by + int(round(11.3 * s))
+    leg_y = y + int(round(11.3 * s))  # when the body sinks, the feet stay
     if is_iso:
         # True 3/4 isometric staggered feet (front foot forward/down, back foot back/up)
         flip_h = -1 if iso_dir in ("sw", "nw") else 1
@@ -201,8 +199,9 @@ def draw_char_rig(
     # 3. Safe positive arm kinematics (arms swing at torso/hip level, never onto cheeks)
     swing_scale = 1.1 if pose == "run" else 0.7
     arm_swing = sc(swing_scale) if (pose in ("walk", "run") and frame == 1) else (-sc(swing_scale) if (pose in ("walk", "run") and frame == 3) else 0)
-    l_drop = sc(0.8) if arm_swing > 0 else 0
-    r_drop = sc(0.8) if arm_swing < 0 else 0
+    late = {1: -1, 3: 1}.get(frame, 0) * max(1, int(round(0.35 * s))) if pose == "idle" else 0  # the hands follow the breath one frame later
+    l_drop = sc(0.8) if arm_swing > 0 else late
+    r_drop = sc(0.8) if arm_swing < 0 else late
 
     # 4. Rounded Chibi Head & Expressive Eyes (NO horizontal gray face bar!)
     head_cx = px_i(8.0)
@@ -334,7 +333,7 @@ def draw_char_rig(
                 shoulder = 8.2 if direction == "left" else 6.4
                 ax = px_i(shoulder) + arm_swing
             aw = max(1, sc(1.4))
-            ay = torso_y + sc(0.2)
+            ay = torso_y + sc(0.2) + late
             canvas.draw_rect(ax, ay, aw, max(1, sc(1.2)), shirt)
             canvas.draw_rect(ax, ay + max(1, sc(1.2)), aw, max(1, sc(0.9)), shirt_d)
             canvas.draw_rect(ax, ay + sleeve_h, aw, hand_h, skin)
