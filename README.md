@@ -117,7 +117,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | Stack pixel repair | [`--pixel-perfect auto`](docs/stack-motion.md#pixel-perfect-projection-repair) | Clean native stack projections before outlining. Use `diagnose` to inspect candidates. |
 | Rigged humanoid | [`pixelai stack animate --preset humanoid -o hero --directions 8`](docs/stack-motion.md) | Editable joints, walk and idle cycles, PNG atlas and GIF |
 | 3D inspired assets | `pixelai stack`, `pixelai sdf` | Rotating sprite stacks and multi-direction sheets |
-| Finishing | `pixelai vfx`, `pixelai palette` | Procedural effects and color variants |
+| Finishing | [`pixelai fx */sprite.png -e sheen_sweep -o pack/`](docs/small-items.md#a-set-of-icons), `pixelai palette` | The same shine, float or flash for a whole set, and color variants |
 | Quality checks | `pixelai inspect`, `pixelai tilecheck` | Pixel diagnostics and tile seam checks |
 
 ## Built for AI coding agents

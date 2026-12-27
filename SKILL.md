@@ -92,6 +92,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
 | Give a finished pack one palette, before packing it | `pixelai palette share */sprite.png -o pack/ --colors 64` |
+| The same shine, float or flash for a whole finished set | `pixelai fx */sprite.png -e sheen_sweep -o pack/`: strips, times, GIFs and Godot files |
 | Pack for sale | `pixelai showcase DIR -o showcase.png --scale 4` |
 | Find a command and its flags | `pixelai commands --json`, then `pixelai commands NAME --json` |
 

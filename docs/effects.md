@@ -88,4 +88,5 @@ Fields of every mark: `pixelai guide --op effect`. A recipe is a start, not a pr
 - A strip with its times: `pixelai render spec.json -o strip.png --sheet --meta strip.json --godot strip.tres`.
 - Keep the effect in its own file. The game puts it on the hand, the target or the ground, and mirrors or turns it.
 - Freeze the game for one drawing only when the blow is exaggerated. A shake of the screen says more than a bigger explosion ([Vlambeer](https://blog.chosenconcept.dev/posts/2022/11/0012-the-art-of-screenshake/)).
+- A finished sprite that shines, glints, floats or flashes white needs no recipe: `pixelai fx sprite.png -e sheen_sweep -o shine.gif`, or `-e hit_flash` when it takes a blow. Many files at once share the same time.
 - To preview it on a character, put both ops in one spec: `{"op": "effect", "name": "impact", "size": 16, "x": 22, "y": 12, "start": 3}`.

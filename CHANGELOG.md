@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `pixelai critique *.png --set icons` finds what makes an inventory hard to scan: two items that look the same at a glance (`same_look`), an icon that is too small in its tile (`mixed_scale`) and a set with a palette for each sprite (`many_colors`). It found that our loaf was a brown ingot and our crate a chest: both are drawn again, and a test keeps every item of the library apart from the others.
+- `pixelai fx` takes a whole set: `pixelai fx */sprite.png -e sheen_sweep -o pack/` writes strips, times, GIFs, Godot files and one film, with the same frame size and nothing cut. Fields go in the same line: `-e aura_glow:color=#66aaff,radius=2`.
+- `fx` light follows the surface: the shine is a hard band that runs from the hilt to the tip, uses tones that the sprite already has, skips wood and leather, and then rests. The old one lit the whole blade at once, washed the colors and crossed the wood. Flash, aura and glints are flat too.
+- What artists say about metal, gems, wood, rock, ice and food (`docs/materials.md`), about sets of icons (`docs/small-items.md`) and about interfaces (`docs/interfaces.md`), with sources. The skills for items and interfaces now ask for a plan, a blind judgment and a check of the set.
+- `shaded_parts` lists the faces that a box has when a mark names another one, and refuses `color` together with `tone` instead of ignoring one of them. A mark with an `id` can hold later marks.
 - Effects: `pixelai new "explosión de hielo"`, `"bola de fuego azul 16x16"`, `"ice spell"` or `"efecto de espada"` start from 39 editable recipes in 14 elements or any color, at 16 or 32px. They used to come out as an empty icon or as blurred 64px noise.
 - `effect` op: an effect is a timeline of flat marks (clouds, stars, rings, sparks, flames, bolts, arcs, trails and more), each with its birth, life and heat. See `pixelai guide --op effect`.
 - `pixelai check` writes `film.png` for an animated effect, with every drawing in order on three grounds, and `critique` measures its rhythm: a late peak, an end that is switched off, drawings of equal length, one single beat, loose pixels, cuts at the border.
