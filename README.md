@@ -73,6 +73,10 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
+## Sell a pack
+
+`pixelai release build sprites/ --title "Iron Tools" -o release/` writes a ZIP for itch.io with its license, cover, screenshots and page text. It only packs what the user approved. See [release](docs/release.md).
+
 ## Effects
 
 <p align="center"><img src="samples/effects/board.gif" width="720" alt="Animated pixel art effects: explosions, fire, magic, hits, status loops and projectiles in several elements" /></p>

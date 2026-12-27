@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `pixelai release`: packs approved sprites for itch.io. `preview` draws a numbered sheet, `approve` freezes what the user accepted with their words, and `build` writes a ZIP (sheets, Aseprite-style JSON, Godot 4, palette, readme, license), a 630x500 cover, screenshots and the page text. It refuses anything not approved or edited later, and strips the recipe that renders embed in their PNG. Guide: `docs/release.md`.
+- The interface font leaves a gap under the tilde of ñ; it used to close the letter.
+
 - Effects: `pixelai new "explosión de hielo"`, `"bola de fuego azul 16x16"`, `"ice spell"` or `"efecto de espada"` start from 39 editable recipes in 14 elements or any color, at 16 or 32px. They used to come out as an empty icon or as blurred 64px noise.
 - `effect` op: an effect is a timeline of flat marks (clouds, stars, rings, sparks, flames, bolts, arcs, trails and more), each with its birth, life and heat. See `pixelai guide --op effect`.
 - `pixelai check` writes `film.png` for an animated effect, with every drawing in order on three grounds, and `critique` measures its rhythm: a late peak, an end that is switched off, drawings of equal length, one single beat, loose pixels, cuts at the border.

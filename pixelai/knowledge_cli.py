@@ -44,6 +44,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before drawing or editing an effect: beats and milliseconds, shapes, color, and what to change when it looks weak or noisy, with sources.",
         "body": _shared_doc("effects.md"),
     },
+    "release": {
+        "title": "Releasing a Pack on itch.io",
+        "category": "qa",
+        "tags": ["itch.io", "itch", "zip", "sell", "license", "cover", "publish", "approval", "commercial", "ai-disclosure"],
+        "summary": "Read before packing sprites for sale: approval by the user, the ZIP, cover, license, page text and the rules of itch.io.",
+        "body": _shared_doc("release.md"),
+    },
     "art-direction": {
         "title": "Art Direction: From a Request to a Sprite Worth Selling",
         "category": "craft",
