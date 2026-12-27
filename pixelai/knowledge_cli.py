@@ -30,6 +30,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read once per session before drawing: why agents overrate their sprites, the plan, the blind judge and what the user has rejected.",
         "body": _shared_doc("criterion.md"),
     },
+    "color-and-light": {
+        "title": "Color, Light and Depth",
+        "category": "color",
+        "tags": ["color", "light", "mood", "night", "sunset", "depth", "parallax", "atmosphere", "values", "accent", "saturation", "dithering", "composition"],
+        "summary": "Read before choosing colors or lighting anything: values, palette, ramps, hours of the day, depth, quiet ground and dithering, with sources.",
+        "body": _shared_doc("color-and-light.md"),
+    },
     "art-direction": {
         "title": "Art Direction: From a Request to a Sprite Worth Selling",
         "category": "craft",
@@ -92,9 +99,11 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "body": """# Color, Hue-Shifting & Limited Palettes
 
 ## Hue-Shifting Ramps
-- Shadows: shift hue toward cool blues/purples and slightly increase saturation.
-- Highlights: shift hue toward warm yellows/creams and slightly lower saturation at the brightest peak.
+- Under a warm light, shadows turn toward blue and purple and highlights toward yellow and cream. Under a cool light, the reverse.
+- Saturation peaks in the middle tones. The lightest and the darkest tone have less color.
+- Turn the hue 20 degrees per step at most. Yellow darkens through orange and red brown, never through olive.
 - Use `pixelai palette ramp --hue <deg> -n 5` to generate balanced 5-step ramps.
+- The whole criterion, with its sources: `pixelai knowledge get color-and-light`.
 
 ## Contrast & Value Separation
 - Adjacent material planes must separate in luminance, not only in hue.
@@ -151,20 +160,6 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
 ## Continuity Checks
 - Keep limb lengths and head volume constant across frames.
 - Use `spine_rig` or `pixelai rig` for consistent joint kinematics; inspect with `pixelai inspect anim.gif --all-frames`.
-""",
-    },
-    "materials": {
-        "title": "Hard & Soft Material Rendering",
-        "category": "color",
-        "tags": ["metal", "wood", "stone", "cloth", "foliage", "water"],
-        "summary": "How to distinguish metal, wood, stone, foliage, and cloth via specular contrast and cluster shapes.",
-        "body": """# Hard & Soft Material Rendering
-
-- **Metal / Armor:** High value contrast, sharp 1-2px bright specular streaks, reflected bounce light on the shadow edge.
-- **Wood / Timber:** Horizontal or vertical grain streaks in mid-to-shadow tones; low specular contrast.
-- **Stone / Brick:** Faceted beveled blocks (`bevel: true`) with subtle chipped corners and crevices.
-- **Foliage / Trees:** Layered overlapping leaf clusters (dome volumes), never random single-pixel noise.
-- **Cloth / Capes:** Soft S-curve fold shadows following gravity and motion.
 """,
     },
     "tiles-and-iso": {
