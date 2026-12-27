@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An animated map without transparent pixels is saved whole. Older versions of Pillow made its first color transparent, and every version did it to a loop that mixes full and transparent frames.
 - `pixelai check` understands maps and landscapes. The review shows the picture, its values in gray with two actors in the light of the place, the three masses that half closed eyes see, every fault boxed with its number, and what moves in a loop. It used to be a strip of 2620 pixels with two equal copies.
 - `critique` finds the faults of a map and names the ops to change: feet in the water, wrong paint order, rows of copies, mixed shadows, paths of one cell, no room to walk, and props that melt with each other or with the ground. It also measures any opaque picture: value range, pure color, gray shadows, calm area, lone pixels and colors that look the same.
 - `color_limit` and `palette share` join copies that the eye cannot tell apart even when a sprite is already under the limit. 40 of the 105 landscapes held pairs such as #4d75a5 and #4e75a4.
