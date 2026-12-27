@@ -68,6 +68,14 @@ def _groups(cells, near=AROUND):
     return out
 
 
+def _beside_skin(eye, host, wish=0):
+    """How far an eye goes. On the edge of the face it would melt into the outline, so it stops with skin on both sides."""
+    if max(x for x, _ in eye) - min(x for x, _ in eye) > 1:  # a visor, not a dot
+        return wish
+    seen = [s for s in range(-4, 5) if all((x + s + d, y) in host for x, y in eye for d in (-1, 0, 1))]
+    return min(seen, key=lambda s: abs(s - wish), default=wish)
+
+
 class Carried:
     """A weapon or tool typed pointing up. ``turned`` returns its pixels around the hand."""
 
@@ -143,7 +151,7 @@ class Actor:
 
     def __init__(self, rows, joints, steps=None, glowing=(), lid=None):
         check_joints(rows, joints)
-        self.steps, self.lid = steps or {}, lid
+        self.steps, self.lid, self.glowing = steps or {}, lid, set(glowing)
         self.parts = {}
         for y, (row, names) in enumerate(zip(rows, joints)):
             for x, (letter, part) in enumerate(zip(row, names)):
@@ -307,8 +315,13 @@ class Actor:
                 for a, b in ((0, 1), (0, -1)):
                     if (x + a, y + b) in host and (x + a, y + b) not in self.part("E"):
                         cells[x + a, y + b] = self.part("M")[x, y]
-        placed = {name: {(x + look + shift[0], y + shift[1]): value for (x, y), value in cells.items() if (x + look, y) in host and ((x, y) in self.part("E")) == (name == "E")} for name in "FE"}
-        return list(placed.items())
+        turned = {q: _beside_skin(eye, host, look) for eye in _groups(self.part("E")) if not any(self.part("E")[q][0] in self.glowing for q in eye) for q in eye}
+        layers = {"F": {}, "E": {}}
+        for (x, y), value in cells.items():
+            across = turned.get((x, y), look)
+            if (x + across, y) in host:
+                layers["E" if (x, y) in self.part("E") else "F"][x + across + shift[0], y + shift[1]] = value
+        return list(layers.items())
 
     def pose(self, pose):
         """Pixels as {(x, y): (letter, step)}, the part that owns each one, and where the hands ended."""
@@ -327,11 +340,13 @@ class Actor:
         body = hips[0] + lean[0], hips[1] + lean[1]
         skull = body[0] + head[0], body[1] + head[1]
         lag, wave, phase = pair("loose"), float(pose.get("wave", 0)), float(pose.get("phase", 0)) * math.tau
-        trunk = {}
-        if self.torso:
-            y0, y1 = min(y for _, y in self.torso), max(y for _, y in self.torso)
-            for (x, y), value in self.torso.items():
-                trunk[x + nearest(hips[0] + lean[0] * ((y1 - y) / (y1 - y0) if y1 > y0 else 1)), y + body[1]] = value
+        y0, y1 = (min(y for _, y in self.torso), max(y for _, y in self.torso)) if self.torso else (0, 0)
+
+        def bent(y):
+            """A body that leans bends: the shoulders go the whole way and the hips stay."""
+            return nearest(hips[0] + lean[0] * ((y1 - y) / (y1 - y0) if y1 > y0 else 1))
+
+        trunk = {(x + bent(y), y + body[1]): value for (x, y), value in self.torso.items()}
         neck = {}
         for (x, y), value in self.torso.items():
             if (x, y - 1) in self.skull and (x, y - 1) not in self.torso:
@@ -353,7 +368,8 @@ class Actor:
             cells = {(x + end[0], y + end[1]): value for (x, y), value in self.items[name].turned(aim).items()}
             sunk = max(y for _, y in cells) - self.floor  # a staff stands on the ground and nothing goes below it
             carried[name] = {(x, y - sunk): value for (x, y), value in cells.items()} if sunk > 0 else cells
-        face = self._features(pose, skull if self.face_on == "H" else body)
+        middle = sum(y for _, y in self.face) / max(1, len(self.face))
+        face = self._features(pose, skull if self.face_on == "H" else (bent(middle), body[1]))
         crown = {(x + skull[0], y + skull[1]): value for (x, y), value in self.skull.items()}
         layers = [("C", self._trail("C", body, lag, wave, phase)), ("A", self._wing("A", body, pose.get("wings", 0))), ("B", self._wing("B", body, pose.get("wings", 0))),
                   ("r", self._limb("r", hips, foot("r", "front", 0), int(pose.get("far", 0)))), ("l", self._limb("l", hips, foot("l", "back", 1))),
@@ -465,7 +481,7 @@ def squashed(cells, owner, amount, under=None, wider=True):
             grid = edit(0, int(middle + side * best), amount > 0)
     eyes = {q: face.pop(q) for q in list(face) if face[q][1] == "E"}
     grid.update({q: value for q, value in face.items() if q in grid})
-    for eye in _groups(eyes):  # on the edge of a narrower body it would melt into the line: it slides until there is skin on both sides
-        slip = next((s for s in sorted(range(-4, 5), key=abs) if all((x + s + d, y) in grid for x, y in eye for d in (-1, 0, 1))), 0)
+    for eye in _groups(eyes):
+        slip = _beside_skin(eye, grid)
         grid.update({(x + slip, y): eyes[x, y] for x, y in eye if (x + slip, y) in grid})
     return {q: value[0] for q, value in grid.items()}, {q: value[1] for q, value in grid.items()}

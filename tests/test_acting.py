@@ -13,6 +13,7 @@ from pixelai.cli import main
 from pixelai.film import clips_of, picture
 from pixelai.motion_critique import critique_motion
 from pixelai.motion_review import clip_records
+from pixelai.pixel_figure import actor_of
 from pixelai.runner import run_frames_with_spec
 from pixelai.sprite_cli import new_sprite
 
@@ -56,6 +57,52 @@ def test_a_figure_keeps_its_place_in_every_act():
     assert all(clips[name]["images"][-1].tobytes() == rest.tobytes() for name in ("jump", "hurt")) or low(clips["jump"]["images"][-1]) == low(rest)
     left, _, right, _ = rest.getbbox()
     assert abs((left + right) / 2 - spec["width"] / 2) <= 2, "the body, not the weapon, is in the middle"
+
+
+@pytest.mark.parametrize("size", (16, 32))
+@pytest.mark.parametrize("name", FIGURES)
+def test_the_defeated_end_on_the_ground_and_lie_down(name, size):
+    spec = acting_spec(figure_spec(name, [], size)[0], ["defeat"])
+    last = played(spec)[0]["defeat"]["images"][-1]
+    acting = spec["ops"][0]["acting"]
+    if name != "ghost":  # it fades away in the air
+        assert low(last) == spec["height"]
+    if acting["body"] == "biped":
+        left, top, right, bottom = last.getbbox()
+        assert bottom - top <= .85 * (right - left), "a body on the ground is not as tall as one that stands"
+
+
+@pytest.mark.parametrize("name", FIGURES)
+def test_a_small_pose_closes_on_the_ground_and_keeps_its_eyes(name):
+    op = figure_spec(name, [], 16)[0]["ops"][0]
+    actor = actor_of(op)
+    dots = [q for q in actor.part("E") if actor.part("E")[q][0] not in actor.glowing] if name not in ("knight", "watcher") else []
+    for act in acts_of(op):
+        for index, pose in enumerate(beats(act, op["acting"])):
+            cells, owner, _ = actor.pose(pose)
+            assert max(y for _, y in cells) <= actor.floor, (act, index)
+            if dots and not pose.get("lie"):
+                eyes = [q for q, part in owner.items() if part == "E"]
+                assert all((x + side, y) in cells for x, y in eyes for side in (-1, 1)), (act, index, "an eye melts into the outline")
+
+
+def test_a_body_that_sinks_shows_its_hem_and_its_feet():
+    for name, parts in (("mage", "K"), ("witch", "K"), ("puffin", "lr"), ("knight", "lr")):
+        actor = actor_of(figure_spec(name, [], 16)[0]["ops"][0])
+        _, owner, _ = actor.pose({"hips": [0, 2]})
+        assert set(parts) <= {part for (_, y), part in owner.items() if y == actor.floor}, name
+
+
+def test_a_flat_body_does_not_pull_its_face_apart():
+    for name in ("slime", "mushroom"):
+        actor = actor_of(figure_spec(name, [], 16)[0]["ops"][0])
+        faces = []
+        for squash in (0, 2, 5):
+            cells, owner, _ = actor.pose({"squash": squash})
+            eyes = sorted(x for (x, _), part in owner.items() if part == "E")
+            faces.append(eyes[-1] - eyes[0])
+            assert abs(eyes[0] + eyes[-1] - min(x for x, _ in cells) - max(x for x, _ in cells)) <= 1, "the face stays in the middle"
+        assert len(set(faces)) == 1, name
 
 
 def test_acts_bring_times_clips_and_the_frame_of_the_blow():
@@ -202,6 +249,24 @@ def test_people_fit_their_own_cell_when_they_only_walk():
                 spec = {"width": size, "height": size, "palette": "cozy24", "style": "ext_outline", "frame_count": 4,
                         "ops": [{"op": "char_rig", "size": size, "perspective": camera, "dir": view, "pose": pose, "shadow": False}]}
                 assert not played(spec)[1], (size, camera, view, pose)
+
+
+@pytest.mark.parametrize("size", (16, 32))
+@pytest.mark.parametrize("camera, view", [("topdown", view) for view in rig_acts.MAP] + [("iso", view) for view in ("se", "sw", "ne", "nw")] + [("platformer", "right")])
+def test_people_plant_their_feet_and_show_the_tool_from_every_side(size, camera, view):
+    def shots(pose, tool="#ff00ff"):
+        spec = {"width": size, "height": size, "palette": "cozy24", "style": "ext_outline", "frame_count": 4,
+                "ops": [{"op": "char_rig", "size": size, "perspective": camera, "dir": view, "pose": pose, "tool": tool, "shadow": False}]}
+        clips, warnings = played(spec)
+        assert not warnings
+        return next(iter(clips.values()))["images"]
+
+    boots = [image.crop((0, size - size // 16, size, size)).tobytes() for image in shots("idle")]
+    assert len(set(boots)) == 1, "who breathes does not slide"
+    for one, other in zip(shots("work"), shots("work", "#00ff00")):
+        tool = [(x, y) for x in range(size) for y in range(size) if one.getpixel((x, y)) != other.getpixel((x, y))]
+        assert len(tool) >= size // 8, "the tool is in sight"
+        assert all(0 < x < size - 1 and 0 < y < size - 1 for x, y in tool), "with room for its outline"
 
 
 def test_rigs_take_views_and_rhythm_but_no_invented_pose():

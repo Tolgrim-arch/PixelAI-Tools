@@ -328,9 +328,9 @@ class CelActor:
 
         drop, flat = 0.0, 1.0
         if lie:
-            spots = [move(p) for part in parts for p in _points(part)]
-            low, high = max(y for _, y in spots), min(y for _, y in spots)
-            drop, flat = GROUND - rise - low, min(1.0, LYING * (max(x for x, _ in spots) - min(x for x, _ in spots)) / max(1, low - high))
+            spots = [(*move(p), part.get("width", 4) / 2 if part["shape"] == "limb" else 0) for part in parts for p in _points(part)]
+            low, high = max(y + half for _, y, half in spots), min(y - half for _, y, half in spots)
+            drop, flat = GROUND - rise - low, min(1.0, LYING * (max(x + half for x, _, half in spots) - min(x - half for x, _, half in spots)) / max(1, low - high))
 
         def settle(p):
             x, y = move(p)

@@ -124,10 +124,11 @@ def draw_char_rig(
 
     leg_y = y + int(round(11.3 * s))  # when the body sinks, the feet stay
     ground = leg_y + sc(2.0) + sc(1.1)
-    if pose in ("work", "attack") and direction == "up":
-        _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, ground, is_up=True)
+    if pose in ("work", "attack") and direction == "up":  # from behind the body hides the hands: the tool swings beside it
+        _draw_tool_side(canvas, x, by, s, frame, handle_col, tool_col, ground, iso_dir == "nw")
 
     # 1. Legs & Boots
+    step = {1: 1, 3: -1}.get(frame, 0) if pose in ("walk", "run") else 0  # who breathes or works keeps both feet where they are
     l_len, r_len = sc(2.0), sc(2.0)
     if pose in ("walk", "run"):
         short_len = sc(0.9 if pose == "run" else 1.2)
@@ -143,7 +144,7 @@ def draw_char_rig(
     if is_iso:
         # True 3/4 isometric staggered feet (front foot forward/down, back foot back/up)
         flip_h = -1 if iso_dir in ("sw", "nw") else 1
-        stride = (1 if frame == 1 else (-1 if frame == 3 else 0)) * (1.5 if pose == "run" else 1.0)
+        stride = step * (1.5 if pose == "run" else 1.0)
         bx_f = 8.0 + flip_h * (1.2 + stride * 0.8)
         bx_b = 8.0 - flip_h * (1.3 + stride * 0.8)
         by_f = leg_y + sc(0.4)
@@ -161,10 +162,7 @@ def draw_char_rig(
         canvas.draw_rect(rx_pos, leg_y, lw, r_len, pants)
         canvas.draw_rect(rx_pos, leg_y + r_len, lw, sc(1.1), shoes_l if size >= 32 else shoes)
     else:
-        stride_scale = 1.7 if pose == "run" else 1.1
-        stride = sc(stride_scale) if (pose in ("walk", "run") and frame == 1) else (-sc(stride_scale) if (pose in ("walk", "run") and frame == 3) else 0)
-        if pose in ("jump", "fall"):
-            stride = sc(1.2)
+        stride = sc(1.2) if pose in ("jump", "fall") else step * sc(1.7 if pose == "run" else 1.1)
         cx_leg = px_i(7.0)
         lw = sc(1.9)
         canvas.draw_rect(cx_leg - stride, leg_y, lw, sc(2.0), pants_d)
@@ -198,8 +196,7 @@ def draw_char_rig(
         canvas.draw_rect(tx, torso_y + sc(1.3), tw, max(1, sc(0.6)), belt_col)
 
     # 3. Safe positive arm kinematics (arms swing at torso/hip level, never onto cheeks)
-    swing_scale = 1.1 if pose == "run" else 0.7
-    arm_swing = sc(swing_scale) if (pose in ("walk", "run") and frame == 1) else (-sc(swing_scale) if (pose in ("walk", "run") and frame == 3) else 0)
+    arm_swing = step * sc(1.1 if pose == "run" else 0.7)
     late = {1: -1, 3: 1}.get(frame, 0) * max(1, int(round(0.35 * s))) if pose == "idle" else 0  # the hands follow the breath one frame later
     l_drop = sc(0.8) if arm_swing > 0 else late
     r_drop = sc(0.8) if arm_swing < 0 else late
@@ -304,15 +301,24 @@ def draw_char_rig(
             canvas.draw_rect(px_i(3), py_i(3.3), sc(10), sc(1), hat_d or hat)
 
     # 6. Arms & Hands / Tools (clamped below head level)
+    hand_h, sleeve_w, sleeve_h = max(1, sc(1.0)), max(1, sc(1.2)), max(1, sc(2.1))
     if pose in ("work", "attack"):
-        if direction == "down":
-            _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, ground, is_up=False)
-        elif direction in ("left", "right"):
-            _draw_tool_side(canvas, x, by, s, frame, shirt_d, skin, handle_col, tool_col, is_left=(direction == "left"))
+        if direction in ("left", "right"):
+            is_left = direction == "left"
+            _draw_tool_side(canvas, x, by, s, frame, handle_col, tool_col, ground, is_left)
+            shoulder = _shoulder(x, by, s, is_left)
+            canvas.draw_rect(shoulder[0] - max(1, sc(0.6)), shoulder[1], max(1, sc(1.4)), max(1, sc(2.0)), shirt_d)
+            canvas.set_pixel(shoulder[0], shoulder[1] + int(round(1.5 * s)), skin)
+        else:  # one arm goes with the tool and the other one rests
+            if direction == "down":
+                _draw_tool_side(canvas, x, by, s, frame, handle_col, tool_col, ground, is_left=False)
+            rest, busy = (px_i(11.2), px_i(3.6)) if iso_dir == "nw" else (px_i(3.6), px_i(11.2))
+            lift = int(round((1.6, 0.8, -0.4, -0.4)[frame] * s))
+            canvas.draw_rect(rest, torso_y, sleeve_w, sleeve_h, shirt_d)
+            canvas.draw_rect(rest, torso_y + sleeve_h, sleeve_w, hand_h, skin)
+            canvas.draw_rect(busy, torso_y - lift, sleeve_w, sleeve_h, shirt)
+            canvas.draw_rect(busy, torso_y - lift - hand_h if lift > 0 else torso_y - lift + sleeve_h, sleeve_w, hand_h, skin)
     else:
-        hand_h = max(1, sc(1.0))
-        sleeve_w = max(1, sc(1.2))
-        sleeve_h = max(1, sc(2.1))
         if is_iso:
             flip_h = -1 if iso_dir in ("sw", "nw") else 1
             lx_a = px_i(3.6 + flip_h * 0.3)
@@ -340,79 +346,22 @@ def draw_char_rig(
             canvas.draw_rect(ax, ay + sleeve_h, aw, hand_h, skin)
 
 
-def _draw_tool_front_back(
-    canvas: Canvas,
-    x: int,
-    by: int,
-    s: float,
-    frame: int,
-    handle_col: RGBA,
-    tool_col: RGBA,
-    ground: int,
-    is_up: bool,
-) -> None:
-    """Swing tool vertically centered along body axis (for dir='down' or 'up'). It lands where the feet stand."""
-    cx = x + int(round(8 * s))
-    hw = max(1, int(round(0.8 * s)))
-    bw, bh = max(2, int(round(2.6 * s))), max(2, int(round(1.4 * s)))
-
-    if frame == 0:  # Overhead windup
-        y_top, y_bot = by + int(round(1 * s)), by + int(round(8.5 * s))
-        Blade_y = y_top
-    elif frame == 1:  # Mid swing
-        y_top, y_bot = by + int(round(5 * s)), by + int(round(10.5 * s))
-        Blade_y = y_top
-    elif frame == 2:  # Downward impact
-        y_top, y_bot = by + int(round(9.5 * s)), min(ground, by + int(round(14.8 * s)))
-        Blade_y = y_bot - bh
-    else:  # Recover
-        y_top, y_bot = by + int(round(8.5 * s)), by + int(round(13.0 * s))
-        Blade_y = y_bot - bh
-
-    if is_up and frame in (2, 3):
-        y_top, y_bot = by + int(round(2 * s)), by + int(round(7 * s))
-        Blade_y = y_top
-
-    canvas.draw_rect(cx - hw // 2, y_top, hw, max(1, y_bot - y_top), handle_col)
-    canvas.draw_rect(cx - bw // 2, Blade_y, bw, bh, tool_col)
+# Where the head of the tool is, from the shoulder, in units of the 16 pixel figure: windup, half way, impact, recovery.
+# Always beside the head and the body, never on them: the swing has to read in silhouette, also from behind.
+SWING = ((3.5, -6.5), (5.0, -2.5), (5.5, 2.3), (4.0, 3.8))
 
 
-def _draw_tool_side(
-    canvas: Canvas,
-    x: int,
-    by: int,
-    s: float,
-    frame: int,
-    arm_col: RGBA,
-    hand_col: RGBA,
-    handle_col: RGBA,
-    tool_col: RGBA,
-    is_left: bool,
-) -> None:
-    """Swing tool laterally to the left or right profile."""
-    sign = -1 if is_left else 1
-    cx = x + int(round(8 * s))
-    shoulder_x = cx + sign * int(round(1.5 * s))
-    shoulder_y = by + int(round(8.8 * s))
+def _shoulder(x: int, by: int, s: float, is_left: bool) -> tuple[int, int]:
+    return x + int(round(8 * s)) + (-1 if is_left else 1) * int(round(1.5 * s)), by + int(round(8.8 * s))
 
-    offsets = [
-        (sign * 1.5, -5.0),  # 0: Windup up/back
-        (sign * 5.0, -2.5),  # 1: Mid swing
-        (sign * 6.0, 2.5),   # 2: Impact low
-        (sign * 3.5, 4.0),   # 3: Recover
-    ]
-    dx_f, dy_f = offsets[frame]
-    tip_x = shoulder_x + int(round(dx_f * s))
-    tip_y = shoulder_y + int(round(dy_f * s))
 
-    canvas.draw_line(shoulder_x, shoulder_y, tip_x, tip_y, handle_col)
+def _draw_tool_side(canvas: Canvas, x: int, by: int, s: float, frame: int, handle_col: RGBA, tool_col: RGBA, ground: int, is_left: bool) -> None:
+    """Swing the tool to one side. Its head and its outline stay in the cell and above the ground."""
+    shoulder_x, shoulder_y = _shoulder(x, by, s, is_left)
+    across, down = SWING[frame]
     bw = max(2, int(round(2.0 * s)))
+    tip_x = shoulder_x + (-1 if is_left else 1) * int(round(across * s))
+    tip_x = max(x + 1 + bw // 2, min(x + int(round(16 * s)) - 1 - bw + bw // 2, tip_x))
+    tip_y = min(ground - bw + bw // 2, shoulder_y + int(round(down * s)))
+    canvas.draw_line(shoulder_x, shoulder_y, tip_x, tip_y, handle_col)
     canvas.draw_rect(tip_x - bw // 2, tip_y - bw // 2, bw, bw, tool_col)
-    canvas.draw_rect(
-        shoulder_x - max(1, int(round(0.6 * s))),
-        shoulder_y,
-        max(1, int(round(1.4 * s))),
-        max(1, int(round(2.0 * s))),
-        arm_col,
-    )
-    canvas.set_pixel(shoulder_x, shoulder_y + int(round(1.5 * s)), hand_col)

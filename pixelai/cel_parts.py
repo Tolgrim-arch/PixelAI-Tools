@@ -147,8 +147,9 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         x += round((canvas.width - size) / 2)  # its middle is the one of the drawing, whatever the canvas
         y += canvas.height - 2 - sole  # and its ground is the last row, as at 16x16
     pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)
-    if sole is not None:  # a shape that turns or slides may round one row lower: nothing goes through the ground
-        pixels = {q: tone for q, tone in pixels.items() if q[1] <= sole}
+    if sole is not None:  # a shape that turns may round one row higher or lower: it rests on the ground and never goes through it
+        fall = sole - round(2 * scale * pose.get("air", 0)) - max(y for _, y in pixels) if pose.get("lie") else 0
+        pixels, owner = ({(px, py + fall): value for (px, py), value in one.items() if py + fall <= sole} for one in (pixels, owner))
     pixels = fading(pixels, fade)
 
     ground = op.get("shadow", False)
