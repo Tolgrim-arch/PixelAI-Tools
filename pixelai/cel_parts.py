@@ -14,7 +14,7 @@ import math
 
 from pixelai.acting import pose_at
 from pixelai.acting_marks import fading, marks, role_color
-from pixelai.cel_actor import MIRRORED, CelActor
+from pixelai.cel_actor import GROUND, MIRRORED, CelActor
 from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
@@ -114,6 +114,12 @@ def _actor(parts, axis, tail):
     return CelActor(json.loads(parts), axis, tail)
 
 
+@lru_cache(maxsize=32)
+def _sole(parts, axis, scale):
+    """The row a figure stands on, without its outline."""
+    return max(y for _, y in _pixels(json.loads(parts), {}, lambda _: (128, 128, 128, 255), scale, axis, 0)[0])
+
+
 def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     parts = op.get("parts")
     _check(parts)
@@ -129,7 +135,7 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     def color(name):
         return parse_color(colors.get(name, name), palette)
 
-    behind, front, fade = {}, {}, 0.0
+    behind, front, fade, sole = {}, {}, 0.0, None
     swing = math.sin(math.tau * frame / total) if op.get("idle") and total > 1 else 0.0
     if op.get("act") or "pose" in op:
         pose = pose_at(op, frame) if op.get("act") else op["pose"]
@@ -137,9 +143,13 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         placed = {key: tuple(v * scale for v in value) if isinstance(value, tuple) else value if isinstance(value, bool) else value * scale for key, value in places.items()}
         behind, front = marks(pose, placed, 2 * scale)
         fade, swing = float(pose.get("fade", 0)), 0.0
-        x += round((canvas.width - size) / 2)  # its ground and its middle are those of the 32x32 drawing, whatever the canvas
-        y += canvas.height - size
+        stands = op.get("acting", {}).get("body", "biped") in ("biped", "hopper")
+        sole = _sole(json.dumps(op["parts"]), axis, scale) if stands else round(GROUND * scale) - 1
+        x += round((canvas.width - size) / 2)  # its middle is the one of the drawing, whatever the canvas
+        y += canvas.height - 2 - sole  # and its ground is the last row, as at 16x16
     pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)
+    if sole is not None:  # a shape that turns or slides may round one row lower: nothing goes through the ground
+        pixels = {q: tone for q, tone in pixels.items() if q[1] <= sole}
     pixels = fading(pixels, fade)
 
     ground = op.get("shadow", False)

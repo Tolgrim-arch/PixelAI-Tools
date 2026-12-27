@@ -129,8 +129,9 @@ def test_act_adds_to_a_drawing_and_never_replaces_it(tmp_path, capsys):
     code, result = run(capsys, "act", str(tmp_path / "hero/spec.json"), "--acts", "idle")
     assert code == 0 and result["spec"].endswith("acts/spec.json") or result["spec"].endswith("acts\\spec.json")
     assert (tmp_path / "hero/spec.json").read_text(encoding="utf-8") == drawing
-    assert run(capsys, "act", str(tmp_path / "hero/spec.json"), "-o", str(tmp_path / "hero"))[0] == 1
-    assert run(capsys, "act", "knight", "-o", str(tmp_path / "hero"))[0] == 1, "words never overwrite a directory"
+    for source in (str(tmp_path / "hero/spec.json"), "knight"):
+        code, result = run(capsys, "act", source, "-o", str(tmp_path / "hero"), "--json")
+        assert code == 1 and ("pixelai act" in result["message"] or "Leave -o out" in result["message"]), "it never overwrites, and says what to do"
     again = json.loads((tmp_path / "hero/acts/spec.json").read_text(encoding="utf-8"))
     again["ops"][0]["act"] = ["idle", "walk"]
     (tmp_path / "hero/acts/spec.json").write_text(json.dumps(again), encoding="utf-8")
@@ -142,7 +143,7 @@ def test_a_cast_can_share_one_cell_and_a_small_one_warns(tmp_path, capsys):
     code, result = run(capsys, "act", "knight", "-o", str(tmp_path / "a"), "--acts", "attack", "--cell", "64x48")
     assert code == 0 and result["cell"] == [64, 48] and not result["warnings"]
     code, result = run(capsys, "act", "knight", "-o", str(tmp_path / "b"), "--acts", "attack", "--cell", "16x16")
-    assert code == 0 and any("--cell" in one for one in result["warnings"])
+    assert code == 0 and [one for one in result["warnings"] if "smallest cell that holds these acts is 48x32" in one] == result["warnings"]
 
 
 @pytest.mark.parametrize("size", (16, 32))
@@ -225,7 +226,7 @@ def test_a_pack_has_every_act_with_its_times(tmp_path, capsys):
 
 @pytest.mark.parametrize("request_text, expected", [
     ("caballero atacando", ("pixel_figure", "knight", "attack")), ("caballero golpe de espada", ("pixel_figure", "knight", "attack")),
-    ("mage casting fire", ("pixel_figure", "mage", "attack")), ("slime saltando", ("pixel_figure", "slime", "jump")),
+    ("mage casting fire", ("pixel_figure", "mage", "attack")), ("slime saltando", ("pixel_figure", "slime", "walk")), ("murciélago corriendo", ("pixel_figure", "bat", "walk")),
     ("golem de hielo", ("pixel_figure", "golem", None)), ("knight", ("pixel_figure", "knight", None)),
     ("gallina picoteando", ("animal_rig", "chicken", "eat")), ("vaca marrón pastando hacia la derecha", ("animal_rig", "cow", "eat")),
     ("conejo saltando", ("animal_rig", "rabbit", "walk")), ("sick cow", ("animal_rig", "cow", "sick")), ("gallina blanca", ("animal_rig", "chicken", None)),

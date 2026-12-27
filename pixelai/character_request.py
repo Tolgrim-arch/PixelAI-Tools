@@ -263,5 +263,6 @@ def animal_spec(species, words, palette="cozy24"):
     op = {"op": "animal_rig", "species": species, "pose": "idle", **({"variant": coat} if asked else {}), **({"dir": views[0]} if views else {})}
     known = {word for word, name in FARM.items() if name == species} | {word for word, hue in hues.items() if hue in asked} | _FILLER | MOTION_WORDS | rig_acts.EVERY_VIEW
     known |= {word for word in words if word in rig_acts.VIEW_WORDS or rig_acts.named([word], rig_acts.ANIMALS, shared)[0]}
-    spec = {"subject": species, "width": 32, "height": 32, "fresh": True, "palette": palette, "style": "ext_outline", "auto_pad": True, "ops": [op]}
+    # a request without an act is one still image; the rig animates by default
+    spec = {"subject": species, "width": 32, "height": 32, "fresh": True, "palette": palette, "style": "ext_outline", "auto_pad": True, "frame_count": 1, "ops": [op]}
     return spec, acts, views, [word for word in words if word not in known | set("farm granja animal hacia en in to at 4 cuatro four".split())]

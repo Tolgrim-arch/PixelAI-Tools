@@ -122,8 +122,10 @@ def draw_char_rig(
         bob = max(1, int(round(0.5 * s)))
     by = y + bob
 
+    leg_y = y + int(round(11.3 * s))  # when the body sinks, the feet stay
+    ground = leg_y + sc(2.0) + sc(1.1)
     if pose in ("work", "attack") and direction == "up":
-        _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, is_up=True)
+        _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, ground, is_up=True)
 
     # 1. Legs & Boots
     l_len, r_len = sc(2.0), sc(2.0)
@@ -138,7 +140,6 @@ def draw_char_rig(
     elif pose == "fall":
         l_len, r_len = sc(1.7), sc(1.3)
 
-    leg_y = y + int(round(11.3 * s))  # when the body sinks, the feet stay
     if is_iso:
         # True 3/4 isometric staggered feet (front foot forward/down, back foot back/up)
         flip_h = -1 if iso_dir in ("sw", "nw") else 1
@@ -305,7 +306,7 @@ def draw_char_rig(
     # 6. Arms & Hands / Tools (clamped below head level)
     if pose in ("work", "attack"):
         if direction == "down":
-            _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, is_up=False)
+            _draw_tool_front_back(canvas, x, by, s, frame, handle_col, tool_col, ground, is_up=False)
         elif direction in ("left", "right"):
             _draw_tool_side(canvas, x, by, s, frame, shirt_d, skin, handle_col, tool_col, is_left=(direction == "left"))
     else:
@@ -347,9 +348,10 @@ def _draw_tool_front_back(
     frame: int,
     handle_col: RGBA,
     tool_col: RGBA,
+    ground: int,
     is_up: bool,
 ) -> None:
-    """Swing tool vertically centered along body axis (for dir='down' or 'up')."""
+    """Swing tool vertically centered along body axis (for dir='down' or 'up'). It lands where the feet stand."""
     cx = x + int(round(8 * s))
     hw = max(1, int(round(0.8 * s)))
     bw, bh = max(2, int(round(2.6 * s))), max(2, int(round(1.4 * s)))
@@ -361,7 +363,7 @@ def _draw_tool_front_back(
         y_top, y_bot = by + int(round(5 * s)), by + int(round(10.5 * s))
         Blade_y = y_top
     elif frame == 2:  # Downward impact
-        y_top, y_bot = by + int(round(9.5 * s)), by + int(round(14.8 * s))
+        y_top, y_bot = by + int(round(9.5 * s)), min(ground, by + int(round(14.8 * s)))
         Blade_y = y_bot - bh
     else:  # Recover
         y_top, y_bot = by + int(round(8.5 * s)), by + int(round(13.0 * s))

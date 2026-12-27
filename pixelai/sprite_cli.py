@@ -13,7 +13,7 @@ from PIL import Image
 
 from pixelai import rig_acts
 from pixelai.acting import act_words, acts_in
-from pixelai.acting_cli import acting_spec, acts_of
+from pixelai.acting_cli import acting_spec, asked_of
 from pixelai.character_request import FACE_SIZES, FARM, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, animal_spec, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
 from pixelai import effect_library
@@ -267,7 +267,7 @@ def living_request(description, size=None):
     found, animal = _character(description), _animal(description)
     if found and found[0] == "figure":
         spec, ignored = figure_spec(found[1], words, size or asked or 16)
-        return spec, acts_in(words), ignored
+        return spec, asked_of(spec["ops"][0], words), ignored
     if animal and not found:
         if size or asked:
             raise ValueError(f"Farm animals have one size: {animal!r} is drawn in a cell of 24 or 32 pixels. Leave the size out")
@@ -417,7 +417,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         route = "portrait" if character[0] == "face" else "figure"
         spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
         if route == "figure" and acts:
-            spec = acting_spec(spec, [name for name in acts if name in acts_of(spec["ops"][0])] or None)
+            spec = acting_spec(spec, asked_of(spec["ops"][0], words))
     elif word in items:
         words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)

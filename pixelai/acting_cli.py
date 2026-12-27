@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from pixelai import rig_acts
-from pixelai.acting import ACTORS, BODIES, can, library
+from pixelai.acting import ACTORS, BODIES, acts_in, can, library
 from pixelai.exporter import export_gif
 from pixelai.film import picture
 from pixelai.joint_guess import guess_bones, guess_joints
@@ -38,6 +38,13 @@ def acts_of(op):
     if op["op"] in rig_acts.RIGS:
         return list(rig_acts.RIGS[op["op"]])
     return [name for name in library() if can(name, op.get("acting"))]
+
+
+def asked_of(op, words):
+    """The acts that a request names, as this body does them: a slime runs and jumps by walking its own way."""
+    able = acts_of(op)
+    named = ("walk" if name in ("run", "jump") and name not in able else name for name in acts_in(words))
+    return [name for name in dict.fromkeys(named) if name in able]
 
 
 def basics_of(op):
@@ -209,8 +216,12 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     records, issues = review_motion(spec, frames, effective, reel)
     for clip in records:
         clip["gif"] = str(_preview([frames[i] for i in clip["frames"]], clip["times"], clip["loop"], directory / f"{clip['name']}.gif").resolve())
-    if any("clipped" in one for one in warnings):
-        warnings.append("Some pixels fall outside the cell: leave --cell out and the tool finds the smallest one that holds every act.")
+    outside = [one for one in warnings if "clipped" in one or "out of canvas" in one]
+    if outside and cell:
+        least = acting_spec(spec)
+        fits = f"{least['width']}x{least['height']}"
+        warnings = [one for one in warnings if one not in outside] + [
+            f"Some pixels fall outside {cell[0]}x{cell[1]}. The smallest cell that holds these acts is {fits}: use --cell {fits} for the whole cast, or leave it out."]
     result = {"ok": True, "schema_version": 1, "command": "act", "spec": str(path.resolve()), "cell": [spec["width"], spec["height"]],
               "sheet": str(sheet.resolve()), "metadata": str(data.resolve()), "godot": str(godot.resolve()), "film": str(reel.resolve()),
               "acts": records, "critique": issues, "warnings": warnings}

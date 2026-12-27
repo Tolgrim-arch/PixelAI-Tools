@@ -88,7 +88,7 @@ def _beat(pose: str, frame: int, low: int) -> Beat:
         rise = (0, -fast, 0, -fast)[f]
         return Beat(rise, rise, (0, -1, 0, 0)[f], (0, 0, 0, -1)[f], (-fast, 0, fast, 0)[f], (1, 0, 1, 0)[f])
     if pose in ASLEEP:
-        return Beat(low, low, late=(0, 0, 1, 1)[f])  # late: the back rises with each breath
+        return Beat(low, low + 1, late=(0, 0, 1, 1)[f])  # late: the back rises with each breath and the belly stays on the ground
     if pose in ("happy", "jump"):
         jump = (0, -2, 0, -2)[f]
         return Beat(jump or 1, jump or f // 2, jump, jump, late=(1, 0, 1, 0)[f])
@@ -157,11 +157,11 @@ def draw_pig(
 
     if direction in ("down", "up"):
         if not sleeping:
-            _leg(local, 11, 20 + bob, 23 + beat.left, 3, body_d, hoof)
-            _leg(local, 18, 20 + bob, 23 + beat.right, 3, body_d, hoof)
+            _leg(local, 11, 20 + bob, 24 + beat.left, 3, body_d, hoof)
+            _leg(local, 18, 20 + bob, 24 + beat.right, 3, body_d, hoof)
 
         # Plump rounded torso
-        _belly(local, 16, 17, 7, 6, beat, sleeping, body_d)
+        _belly(local, 16, 17 - sleeping, 7, 6, beat, sleeping, body_d)
         local.draw_ellipse(16, 16 + bob - breath, 7, 5, body, filled=True)
         local.draw_ellipse(15, 13 + bob - breath, 5, 2, body_l, filled=True)
         if is_spotted:
@@ -266,7 +266,7 @@ def draw_sheep(
     face, face_l, face_d = pal["face"], pal["face_l"], pal["face_d"]
     hoof, eye, ear_in = pal["hoof"], pal["eye"], pal["ear_in"]
 
-    sleeping, beat = pose in ASLEEP, _beat(pose, frame, 3)
+    sleeping, beat = pose in ASLEEP, _beat(pose, frame, 2)
     bob, breath = beat.body, beat.late if sleeping else 0
 
     if op.get("shadow", True):
@@ -290,8 +290,8 @@ def draw_sheep(
         _wool_puff(19, 11 + top, 3)
 
         if not sleeping:
-            _leg(local, 12, 20 + bob, 23 + beat.left, 2, hoof, hoof)
-            _leg(local, 18, 20 + bob, 23 + beat.right, 2, hoof, hoof)
+            _leg(local, 12, 20 + bob, 24 + beat.left, 2, hoof, hoof)
+            _leg(local, 18, 20 + bob, 24 + beat.right, 2, hoof, hoof)
 
         if direction == "up":
             # Fluffy stubby tail on back
@@ -416,7 +416,7 @@ def draw_duck(
     head, head_l = pal["head"], pal["head_l"]
     bill, bill_l, foot, eye = pal["bill"], pal["bill_l"], pal["foot"], pal["eye"]
 
-    sleeping, beat = pose in ASLEEP, _beat(pose, frame, 2)
+    sleeping, beat = pose in ASLEEP, _beat(pose, frame, 1)
     bob, breath = beat.body, beat.late if sleeping else 0
     sway = beat.left - beat.right if pose in ("walk", "run") else 0  # a duck leans over the foot that stays
 
@@ -490,7 +490,7 @@ def draw_rabbit(
 
     sleeping, hops = pose in ASLEEP, pose in ("walk", "run")
     # a hop: sits, pushes with the hind feet, flies with the ears back, lands on the front ones
-    beat = Beat(*((0, 0, 0, 0), (-1, -2, 0, -1), (-2, -2, -2, -2), (0, 1, -1, 0))[frame % 4]) if hops else _beat(pose, frame, 2)
+    beat = Beat(*((0, 0, 0, 0), (-1, -2, 0, -1), (-2, -2, -2, -2), (0, 1, -1, 0))[frame % 4]) if hops else _beat(pose, frame, 1)
     bob, breath = beat.body, beat.late if sleeping else 0
     back = sleeping or hops and frame % 4 in (1, 2)
 
