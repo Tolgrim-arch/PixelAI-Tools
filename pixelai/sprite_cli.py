@@ -7,7 +7,6 @@ import io
 import json
 from pathlib import Path
 import re
-import unicodedata
 
 from PIL import Image
 
@@ -20,46 +19,17 @@ from pixelai import effect_library
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
+from pixelai.subject import ARTICLES, JOINERS, PRESENTING, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
-# word (lowercase, no accents) -> preset operation
-PRESETS = {word: {"op": "animal_rig", "species": species} for word, species in FARM.items()}
-
-_ARTICLES = {"a", "an", "the", "un", "una", "unas", "unos", "el", "la", "los", "las"}
-_JOINERS = {"de", "del", "of", "para", "for", "y", "and", "color", "sprite", "icon", "icono", "item", "con", "with"}
-
-
-def _words(text):
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.findall(r"[a-z0-9]+", plain.lower())
-
-
-def match_subject(description, known):
-    """Return the known word only when it names the subject, not an accessory of it."""
-    words = _words(description)
-    head = []
-    for word in words:
-        if word in ("con", "with"):
-            break
-        if word not in _ARTICLES:
-            head.append(word)
-    if not head:
-        return None
-    # "espada de oro" leads with the noun; "gold sword" ends with it.
-    leads = any(word in ("de", "del", "of") for word in head)
-    ends = (head[0], head[-1]) if leads else (head[-1], head[0])
-    if head[0] in SUBSTANCES and not leads and any(word not in SUBSTANCES and word not in COLOR_WORDS for word in head[1:]):
-        ends = (head[-1],)  # "stone golem" is a golem, not a stone
-    elif leads and head[-1] in SUBSTANCES:
-        ends = (head[0],)  # and so is "golem de piedra"
-    return next((word for word in ends if word in known), None)
+ANIMALS = FARM  # word -> species of animal_rig, which draws and moves it
 
 
 def _original_spec(description, size, palette):
@@ -223,25 +193,23 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     return result
 
 
-def _subject(description, known):
-    """The known word that a request is about, whatever it is doing: the knight of "caballero atacando"."""
-    return match_subject(" ".join(word for word in _words(description) if word not in act_words() or word in known), known)
+def _about(description, known):
+    """What a request is about, whatever it does and wherever it looks: the knight of "caballero atacando", the hen of "brown hen walking left"."""
+    busy = (rig_acts.WORDS | set(act_words())) - set(known)
+    return read_subject(" ".join(word for word in words_of(description) if word not in busy), known)
 
 
-def _person(description):
-    """Whether it is about somebody without a recipe: "pirata corriendo", but not "corona de rey"."""
-    words = _words(description)
-    owner = next((k for k, word in enumerate(words) if word in ("de", "del", "of")), len(words))
-    return _subject(" ".join(words[:owner]), PEOPLE) is not None
+def _things():
+    """word -> what draws it, for everything that is not a figure."""
+    return {**ANIMALS, **names_by_word(), **{plant: plant for plant in GREENERY_WORDS}}
 
 
-def _character(description):
+def _character(words, subject):
     """("face", None), ("figure", recipe) or None. "Portrait" anywhere wins; "enemy" picks the figure over an item of the same name."""
-    words = _words(description)
     if PORTRAIT_WORDS & set(words):
         return "face", None
     known = figures_by_word()
-    head = _subject(description, known)
+    head = subject if subject in known else None
     if head is None and (FIGURE_WORDS | set(act_words())) & set(words):  # "enemigo lobo oscuro", "slime enemy", "caballero golpe de espada"
         head = next((word for word in words if word in known), None)
     if head is None or any(word in SPECIES and known.get(word) != known[head] for word in words):
@@ -249,29 +217,20 @@ def _character(description):
     return "figure", known[head]
 
 
-def _known():
-    return {**PRESETS, **names_by_word(), **GREENERY_WORDS}
-
-
-def _animal(description):
-    """The farm animal of a request, whatever it is doing and wherever it looks: the hen of "brown hen walking left"."""
-    busy = rig_acts.WORDS | set(act_words())
-    word = match_subject(" ".join(word for word in _words(description) if word not in busy), _known())
-    return word if word in PRESETS else None
-
-
 def living_request(description, size=None):
     """(spec, acts it names, words not drawn) when a figure recipe or a farm animal is the subject, else None."""
     description, asked = size_in(description)
-    words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
-    found, animal = _character(description), _animal(description)
+    said, things = words_of(description), _things()
+    words = [word for word in said if word not in ARTICLES | JOINERS | PRESENTING]
+    subject = _about(description, {**figures_by_word(), **things})
+    found, animal = _character(said, subject.name), subject.name if subject.name in ANIMALS else None
     if found and found[0] == "figure":
         spec, ignored = figure_spec(found[1], words, size or asked or 16)
         return spec, asked_of(spec["ops"][0], words), ignored
     if animal and not found:
         if size or asked:
             raise ValueError(f"Farm animals have one size: {animal!r} is drawn in a cell of 24 or 32 pixels. Leave the size out")
-        spec, acts, views, ignored = animal_spec(FARM[animal], words)
+        spec, acts, views, ignored = animal_spec(ANIMALS[animal], words)
         if views:
             spec["ops"][0]["views"] = views
         return spec, acts, ignored
@@ -368,71 +327,71 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
             if size:
                 result.setdefault("warnings", []).append("--size does not apply to an interface: set w and h per part in the kit file.")
             return result
-    world = None if original else route_of(_words(description))
+    said = words_of(description)
+    world = None if original else route_of(said)
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(_words(description)), directory, size, mood=split_mood(_words(description))[1])
+        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1])
         return {**result, "command": "new", "route": "tileset"}
     if world == "landscape":
         from pixelai.landscape_cli import make_landscape, picture_size
 
-        fields, ignored = landscape_in(_words(picture_size(request)[0]))
+        fields, ignored = landscape_in(words_of(picture_size(request)[0]))
         result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1])
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
-    character = None if original else _character(description)
-    animal = None if original or character else _animal(description)
-    acts = acts_in(_words(description)) if character and character[0] == "figure" and not effect_library.asked(_words(description)) else []
-    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(_words(description), size)
-    effect = None if original or acts or animal or on_map else effect_library.read(_words(description))
+    things = _things()
+    # somebody without a recipe is still somebody: "pirata corriendo", but not "corona de rey"
+    subject = _about(description, {**{word: word for word in PEOPLE}, **figures_by_word(), **things})
+    character = None if original else _character(said, subject.name)
+    word = subject.name if subject.name in things and not original else None
+    acts = acts_in(said) if character and character[0] == "figure" and not effect_library.asked(said) else []
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size)
+    effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(said)
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
-    word = None if original else animal or match_subject(description, _known())
-    if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(_words(description)):
+    if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(said):
         character = None  # "mushroom" alone is the item
     if on_map:
         character = word = None
     elif character or word:
         world = None
-    creature = not (original or character or word or world) and (
-        bool((FIGURE_WORDS | SPECIES) & set(_words(description))) or _person(description))
+    creature = not (original or character or word or world) and (  # a dragon egg is not one
+        bool((FIGURE_WORDS | SPECIES) & set(subject.group)) or subject.name in PEOPLE)
     # Animals have a least size and portraits a single one; everything else starts at the small one.
     allowed = FACE_SIZES if character and character[0] == "face" else SPRITE_SIZES
-    asked, size = size, size or (allowed[0] if character else MAX_SIZE if word in PRESETS else DEFAULT_SIZE)
+    asked, size = size, size or (allowed[0] if character else MAX_SIZE if word in ANIMALS else DEFAULT_SIZE)
     if size not in allowed and allowed is FACE_SIZES:
         raise ValueError("Portraits are drawn at 32x32: 16 has no room for an expression and bigger faces look like plastic. Leave --size out")
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
+    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING]
     # Animal generators draw at one native size; other sizes clip or shrink them.
-    if word in PRESETS and size != 32:
+    if word in ANIMALS and size != 32:
         skipped, word, creature = word, None, size in SPRITE_SIZES
     if character:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         route = "portrait" if character[0] == "face" else "figure"
         spec, ignored = face_spec(words, size) if route == "portrait" else figure_spec(character[1], words, size)
         if route == "figure" and acts:
             spec = acting_spec(spec, asked_of(spec["ops"][0], words))
     elif word in items:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = item_spec(items[word], words, size, **look)
         route = "item"
     elif word in GREENERY_WORDS:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
         route = "greenery"
     elif word:
-        spec, acts, views, ignored = animal_spec(FARM[word], [w for w in _words(description) if w not in _ARTICLES | _JOINERS], palette)
+        spec, acts, views, ignored = animal_spec(ANIMALS[word], words, palette)
         route = "preset"
         if acts:
             spec = acting_spec(spec, acts, views=views)
     elif world:
-        words = [w for w in _words(description) if w not in _ARTICLES | _JOINERS]
         spec, ignored = world_spec(world, words, size, palette=palette, light=light)
         route = world
         native = max(spec["ops"][0].get("w", 0), spec["height"])
@@ -520,6 +479,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
                               "pixelai items --materials shows them), or texture on walls, roofs, wicker, scales, fur and leaves: a bare "
                               "color looks like plastic. "
                               f"Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+    ignored = [one for one in ignored if one not in subject.said]
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
     return result
@@ -600,7 +560,7 @@ def register(sub):
     review = sub.add_parser("critique", help="Say what makes a finished PNG sprite look flat, plastic or noisy, and how to fix it.",
                             description="Compare one transparent PNG at native size with the measures of professional icon packs. "
                                         "It cannot tell whether the subject is recognizable: look at the image for that.")
-    review.add_argument("image", nargs="+", help="PNG sprite at native size; several files are reported together.")
+    review.add_argument("image", nargs="+", help="PNG sprite at native size, several of them, or a folder; all are reported together.")
     review.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     review.add_argument("--set", choices=("icons", "world"), default=None,
@@ -608,12 +568,14 @@ def register(sub):
                              "between things named in the file names (tree, stump, fence, hero...; Spanish works too).")
 
     def run_critique(args: argparse.Namespace) -> int:
+        from pixelai.finished import gather, names_of
         from pixelai.inspect_tool import load_png_as_canvas
 
-        sprites = [{"image": path, **(_critique_image(path) or {"measures": None, "issues": [], "note":
-                    "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in args.image]
+        paths = gather(args.image)
+        sprites = [{"image": str(path), **(_critique_image(path) or {"measures": None, "issues": [], "note":
+                    "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in paths]
         print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites,
-                          **({"set": set_issues([(Path(path).name, load_png_as_canvas(path)) for path in args.image], args.set == "world")}
+                          **({"set": set_issues([(name, load_png_as_canvas(path)) for name, path in zip(names_of(paths), paths)], args.set == "world")}
                              if args.set else {})}))
         return 0
 

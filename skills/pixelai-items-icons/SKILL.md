@@ -8,11 +8,13 @@ description: Generate pixel art RPG items, inventory icons, potions, swords, shi
 Items are 16x16. Use 32x32 only when the game needs it, and nothing larger: big
 canvases ask for detail that ends up lumpy and plastic. Read
 [small items](../../docs/small-items.md) (`pixelai knowledge get small-items`)
-before drawing one.
+before drawing one, and [criterion](../../docs/criterion.md) once per session: the default
+verdict is **reject**.
 
 ## 1. Start
 
 ```sh
+pixelai plan "war drum" -o drum/               # new design: three silhouettes, one feature, separated values
 pixelai items --size 16 -o sheet.png           # recipes, and a sheet to match their look
 pixelai new "iron sword" --size 16 -o sword/   # editable recipe, already rendered
 pixelai new "war drum" --size 16 -o drum/      # no recipe: an empty drawing and a brief
@@ -64,7 +66,10 @@ from back to front. Full field list: `pixelai guide --op shaded_parts`.
 ```sh
 pixelai check sword/spec.json
 pixelai check sword/spec.json --compare-outlines   # neutral, warm, cool on three backgrounds
+pixelai judge sword/                               # blind: at least three distinct versions, three defects each
 ```
+
+Fix every entry of `critique`, or say why the subject should stay that way.
 
 Open `review.png` and judge it at 1x: is the object recognizable without its
 name? Fix the silhouette before the shading. `grip` in the result is the pixel
@@ -72,6 +77,18 @@ where a hand holds the item. A passing check is not visual approval.
 
 ## Sets
 
-Keep `size`, `light` and `outline` equal across one inventory.
+Keep `size`, `light` and `outline` equal across one inventory. Each item needs its own silhouette **and** its own main color.
+
+```sh
+pixelai critique items/ --set icons                  # items/ holds one folder for each icon. Pairs that get mixed up at a glance, odd sizes, odd borders, too many colors
+pixelai judge items/ -o review/                      # name them blind and rank them; redraw the worst quarter
+pixelai palette share items/ -o pack/ --colors 64    # one palette for the finished set
+pixelai fx pack/ -e sheen_sweep -o animated/         # the same idle for all: strips, times, GIFs and Godot files
+pixelai showcase animated/ -o cover.gif --fit 630x500   # the cover of the pack, with all of them shining in turns
+```
+
+An icon in a menu only shines. A pickup on the ground also floats: add `-e float_bob:amplitude=1 --frames 24`.
+Open `animated/film.png`: a GIF only shows you its first picture. Magic around an item is an [effect](../pixelai-vfx-animations/SKILL.md) in its own file.
+
 `pixelai items --size 16 -o sheet.png --outline warm` previews every recipe with one look.
 The older `item_rig` op still renders existing specs; use recipes for new items.

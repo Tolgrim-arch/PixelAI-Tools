@@ -52,6 +52,8 @@ SURFACE_WORDS = {word: MATERIAL_ALIASES.get(names[0], names[0]) for names in map
                  for word in names if MATERIAL_ALIASES.get(names[0], names[0]) in MATERIALS}
 # Words that name a substance: "stone" alone asks for a rock, "stone golem" does not.
 SUBSTANCES = {*MATERIAL_WORDS, *_by_word(GEM_COLORS), *"rock roca quartz cuarzo lava magma coal carbon ore".split()}
+SPANISH_SUBSTANCES = SUBSTANCES & set("""rubi esmeralda zafiro amatista topacio ambar diamante oro dorado dorada plata plateado plateada acero hierro cobre
+bronce madera cuero piedra obsidiana hueso cristal hielo vidrio roca cuarzo lava magma carbon""".split())  # they lead: "piedra musgosa" is a stone, "stone altar" is not
 
 
 @lru_cache(maxsize=1)

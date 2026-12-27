@@ -6,6 +6,15 @@ describe technique. The designs in `pixelai ui` are our own.
 
 ![The four styles, one command each](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/interface/styles.png)
 
+## What artists say
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "Color, shape, size, fonts, and positioning of all UI elements should follow consistent rules." Do not mix vertical and horizontal gauges | [Raymond Schlitter](https://www.slynyrd.com/blog/2020/2/23/pixelblog-26-uxui-design-basics), Slynyrd | One kit for one game. Change `look`, not single parts |
+| A gauge may take any shape, but "you must be careful the gauge is still readable". Health is the first thing to read and never distracts | Raymond Schlitter | The empty part is dark, the front of the fill is the brightest spot, and nothing else in the corner competes with it |
+| Strong feedback belongs over the character, not in the interface | Raymond Schlitter | A hit is an effect in the scene (`pixelai new "impacto"`). The bar only drops |
+| Detail goes in the corners of a panel that resizes. The edges stay plain | [Pedro Medeiros](https://saint11.art/blog/pixel-art-tutorials/), Celeste | Next section, and *Panels that resize* |
+
 ## A metal frame is three to four rings
 
 | Ring | Lightness (OKLab) | Job |

@@ -107,7 +107,7 @@ def register(sub) -> None:
 
 
 def _run(args: argparse.Namespace) -> int:
-    from pixelai.sprite_cli import _words
+    from pixelai.subject import words_of
     from pixelai.world_request import landscape_in
 
     if args.list:
@@ -116,7 +116,7 @@ def _run(args: argparse.Namespace) -> int:
     if not args.output or not (args.description or args.biome):
         raise ValueError('Say what place and where to save it: pixelai landscape "bosque al amanecer" -o wood/')
     text, size = picture_size(args.description or "")
-    fields, ignored = landscape_in(_words(text))
+    fields, ignored = landscape_in(words_of(text))
     chosen = {"biome": args.biome, "hour": args.hour, "season": args.season, "floor": args.floor}
     fields = {**fields, **{key: value for key, value in chosen.items() if value is not None}, "seed": args.seed}
     if "biome" not in fields:
