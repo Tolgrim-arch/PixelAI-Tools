@@ -9,16 +9,16 @@ tests/test_picture_critique.py does again. They cannot tell whether a place is w
 from __future__ import annotations
 
 from collections import Counter
-from functools import cached_property
 import math
 from typing import Any, Iterable, NamedTuple
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA
-from pixelai.tone_ramp import to_oklab
+from pixelai.tone_ramp import shared_colors, to_oklab
 
-LEAST = 96  # smaller pictures are tiles or props
-CELL = 16  # the piece of a picture that is called calm or noisy
+LEAST = 72  # smaller pictures are tiles or props; the lowest landscape is 128x72
+CELL, SMALL_CELL = 16, 8  # the piece of a picture that is called calm or noisy, and the same in a picture under LOW pixels
+LOW = 160
 CALM = 0.02  # mean OKLab step between neighbors in a calm cell
 PURE = 0.65  # saturation times value from which a color shouts
 GRAY = 0.02  # OKLab chroma under which nobody can name the hue
@@ -27,11 +27,12 @@ FULL = 0.35
 
 
 class Finding(NamedTuple):
-    """The value of a measure, the colors to blame and where it is worst, as [x, y, width, height]."""
+    """The value of a measure, the colors to blame, where it is worst as [x, y, width, height], and how many colors would be enough."""
 
     value: float
     colors: list[RGBA] = []
     area: list[int] | None = None
+    distinct: int = 0
 
 
 class Limit(NamedTuple):
@@ -42,7 +43,7 @@ class Limit(NamedTuple):
 
 
 LIMITS = {
-    "value_range": Limit("min", 0.16, "Light and dark are almost the same: the picture is a gray wash.",
+    "value_range": Limit("min", 0.22, "Light and dark are almost the same: the picture is a gray wash.",
                          "Darken what lies in shadow and lighten what the light hits, or choose an hour with a wide range (noon, sunset). Only fog may stay this flat."),
     "loud_area": Limit("max", 0.20, "{value:.0%} of the picture is pure and bright at once ({colors}), so nothing can stand out.",
                        "Mute or darken the large areas. Keep pure color for the one thing that the player must see."),
@@ -52,8 +53,8 @@ LIMITS = {
                         "Take marks away from the ground and leave at least a third of it almost empty."),
     "lone_pixels": Limit("max", 0.05, "{value:.0%} of the pixels touch none of their color: it looks like noise.",
                          "Join them in clusters of two or more, or remove them. Gradients, blur and scaling leave them too."),
-    "twin_colors": Limit("max", 0.35, "{value:.0%} of the colors have a twin that the eye cannot tell apart (such as {colors}).",
-                         "Set \"color_limit\": 64 in the spec, or run pixelai palette share on the finished PNG."),
+    "twin_colors": Limit("max", 0.12, "{value:.0%} of the colors could be another one of the picture and nobody would notice (such as {colors}).",
+                         "Set \"color_limit\": {distinct} in the spec, or run pixelai palette share --colors {distinct} on the finished PNG."),
 }
 
 
@@ -83,9 +84,9 @@ class Picture:
                 return self.labs[color][0]
         return max(lab[0] for lab in self.labs.values())
 
-    @cached_property
-    def values(self) -> float:
-        return self.light_at(0.95) - self.light_at(0.05)
+    def spread(self, rest: float) -> float:
+        """Lightness between the dark and the light end, without that share of the picture at each end."""
+        return self.light_at(1 - rest) - self.light_at(rest)
 
 
 def is_picture(canvas: Canvas) -> bool:
@@ -128,6 +129,7 @@ def _lone(picture: Picture) -> Finding:
 def _quiet(picture: Picture) -> Finding:
     """Share of cells where neighbors hardly differ."""
     w, pixels, labs, known = picture.width, picture.pixels, picture.labs, {}
+    side = CELL if min(w, picture.height) >= LOW else SMALL_CELL
 
     def step(at: int, other: int) -> float:
         pair = pixels[at], pixels[other]
@@ -137,33 +139,25 @@ def _quiet(picture: Picture) -> Finding:
             known[pair] = math.dist(labs[pair[0]], labs[pair[1]])
         return known[pair]
 
-    cells = [(x, y) for y in range(0, picture.height - CELL + 1, CELL) for x in range(0, w - CELL + 1, CELL)]
+    cells = [(x, y) for y in range(0, picture.height - side + 1, side) for x in range(0, w - side + 1, side)]
     calm = 0
     for left, top in cells:
-        rows = [(top + y) * w + left for y in range(CELL)]
-        total = sum(step(at, at + 1) for row in rows for at in range(row, row + CELL - 1))
-        total += sum(step(at, at + w) for row in rows[:-1] for at in range(row, row + CELL))
-        calm += total / (2 * CELL * (CELL - 1)) < CALM
+        rows = [(top + y) * w + left for y in range(side)]
+        total = sum(step(at, at + 1) for row in rows for at in range(row, row + side - 1))
+        total += sum(step(at, at + w) for row in rows[:-1] for at in range(row, row + side))
+        calm += total / (2 * side * (side - 1)) < CALM
     return Finding(calm / len(cells))
 
 
 def _twins(picture: Picture) -> Finding:
-    """Share of colors with another one that looks the same. A night has few values, so its tones may lie closer."""
-    near = TWIN * min(1.0, picture.values / FULL)
-    ordered = sorted(picture.labs.items(), key=lambda one: one[1])
-    twins, closest = set(), (near, ())
-    for at, (color, lab) in enumerate(ordered):
-        for other, spot in ordered[at + 1:]:
-            if spot[0] - lab[0] >= near:
-                break
-            apart = math.dist(lab, spot)
-            if apart < near:
-                twins |= {color, other}
-                closest = min(closest, (apart, (color, other)))
-    return Finding(len(twins) / len(ordered), list(closest[1]))
+    """Share of colors that a common one could replace unseen. A night has few values, so its tones may lie closer."""
+    near = TWIN * min(1.0, picture.spread(0.05) / FULL)
+    same = shared_colors(picture.counts, near / 2, near)
+    pair = min(same.items(), key=lambda one: (math.dist(picture.labs[one[0]], picture.labs[one[1]]), one), default=())
+    return Finding(len(same) / len(picture.counts), list(pair), distinct=len(picture.counts) - len(same))
 
 
-MEASURES = {"value_range": lambda picture: Finding(picture.values), "loud_area": _loud, "gray_shadow": _gray_shadow,
+MEASURES = {"value_range": lambda picture: Finding(picture.spread(0.01)), "loud_area": _loud, "gray_shadow": _gray_shadow,
             "quiet_area": _quiet, "lone_pixels": _lone, "twin_colors": _twins}
 
 
@@ -179,6 +173,6 @@ def critique(canvas: Canvas) -> dict[str, Any] | None:
             continue
         named = _hexes(found.colors[:3])
         issues.append({"measure": name, "value": measures[name], "limit": limit.value,
-                       "problem": limit.problem.format(value=found.value, colors=", ".join(named)), "fix": limit.fix,
+                       "problem": limit.problem.format(value=found.value, colors=", ".join(named)), "fix": limit.fix.format(distinct=found.distinct),
                        **({"colors": named} if named else {}), **({"area": found.area} if found.area else {})})
     return {"measures": measures, "issues": issues}

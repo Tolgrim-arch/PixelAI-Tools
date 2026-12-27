@@ -21,7 +21,8 @@ Hours and weathers: dawn, noon, sunset, dusk, night, overcast, fog. Sizes from 1
 
 | File | Use |
 | --- | --- |
-| `landscape.png` | The whole picture, with 36 colors at most |
+| `landscape.png` | The whole picture, with 36 colors at most and no two that look the same |
+| `review.png` | What to look at before anybody else does. See below |
 | `layers/01-sky.png` ... | One PNG for each plane, back to front. Each one closes from left to right |
 | `layers.json` | The speed of each plane: draw it at `-camera_x * speed`, modulo its width |
 | `landscape.tscn` | Godot 4.3 or later: one `Parallax2D` per plane. Copy it with the `layers` folder, add it to the level, and it follows the `Camera2D` |
@@ -31,6 +32,9 @@ Hours and weathers: dawn, noon, sunset, dusk, night, overcast, fog. Sizes from 1
 Delete the plane you do not need. In a platform game that is usually `ground`, because the tiles of the level replace it, and `front` if it hides an enemy.
 
 ## Judge it
+
+Open `review.png`: the picture, its values in gray with two actors on the ground, and the three masses that are left when you half close your eyes.
+After an edit, `pixelai check sierra/spec.json` draws it again. Then answer:
 
 1. **Squint.** From back to front, each plane has more contrast than the one behind it. If a far plane jumps forward, the hour is too clear: try `fog` or `overcast`.
 2. **Put the character on it**, in the middle and at native size. The strongest contrast of the screen must be the character.

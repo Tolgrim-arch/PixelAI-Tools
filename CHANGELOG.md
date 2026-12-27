@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `pixelai check` understands maps and landscapes. The review shows the picture, its values in gray with two actors in the light of the place, the three masses that half closed eyes see, every fault boxed with its number, and what moves in a loop. It used to be a strip of 2620 pixels with two equal copies.
+- `critique` finds the faults of a map and names the ops to change: feet in the water, wrong paint order, rows of copies, mixed shadows, paths of one cell, no room to walk, and props that melt with each other or with the ground. It also measures any opaque picture: value range, pure color, gray shadows, calm area, lone pixels and colors that look the same.
+- `color_limit` and `palette share` join copies that the eye cannot tell apart even when a sprite is already under the limit. 40 of the 105 landscapes held pairs such as #4d75a5 and #4e75a4.
+- Three of the finished places had such faults (a log in the pond, two trees that melted, snow on snow) and are repaired. A test keeps all of them clean in every season.
 - `pixelai release`: packs approved sprites for itch.io. `preview` draws a numbered sheet, `approve` freezes what the user accepted with their words, and `build` writes a ZIP (sheets, Aseprite-style JSON, Godot 4, palette, readme, license), a 630x500 cover, screenshots and the page text. It refuses anything not approved or edited later, and strips the recipe that renders embed in their PNG. Guide: `docs/release.md`.
 - The interface font leaves a gap under the tilde of ñ; it used to close the letter.
 - Maps seen from above are drawn again. `pixelai new "pueblo de noche"`, `"bosque en otoño"`, `"campamento"`, `"oasis"`, `"pantano nevado"`: six places composed by hand at 320x192, each with one focal point, framed by groups of trees, in 64 colors.

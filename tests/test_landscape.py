@@ -6,13 +6,15 @@ import math
 from PIL import Image
 import pytest
 
+from pixelai.canvas import Canvas
 from pixelai.cli import main
 from pixelai.color import parse_color
 from pixelai.exporter import _flat
-from pixelai.landscape import COLORS, FRAMES, camera_at, flatten, layers_of
+from pixelai.landscape import COLORS, FRAMES, SIZE, camera_at, flatten, layers_of
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import SEASONS, View
+from pixelai.picture_critique import critique
 from pixelai.runner import run_frames
 from pixelai.tone_ramp import to_oklch
 from pixelai.world_request import landscape_in, route_of
@@ -31,6 +33,15 @@ def test_every_place_fills_the_picture_with_a_short_palette(biome, season):
     seen = flatten(layers_of(biome, "noon", W, H, 3, season))
     assert None not in seen
     assert 16 <= len(set(seen)) <= COLORS
+
+
+@pytest.mark.parametrize("hour", ["night", "overcast"])
+@pytest.mark.parametrize("biome", BIOMES)
+def test_places_under_snow_pass_the_critique_of_pictures(biome, hour):
+    """Winter and low light bring all the tones together: a palette of 36 used to hold pairs like #4d75a5 and #4e75a4."""
+    canvas = Canvas(*SIZE)
+    canvas.pixels = flatten(layers_of(biome, hour, *SIZE, 3, "winter"))
+    assert critique(canvas)["issues"] == []
 
 
 @pytest.mark.parametrize("hour", AIRS)

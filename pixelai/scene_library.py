@@ -170,7 +170,7 @@ PLACES: dict[str, Place] = {
 
 
 # What a season does to a place: letters that change, colors of its grounds, and plants that become others.
-WINTER_PLANTS = {"tree": "pine", "willow": "bare", "palm": "pine", "fern": "rock", "flowers": None, "mushrooms": None, "reeds": None, "lily": None}
+WINTER_PLANTS = {"tree": "pine", "willow": "bare", "palm": "pine", "fern": "bush", "flowers": None, "mushrooms": None, "reeds": None, "lily": None}
 SEASONS: dict[str, dict[str, Any]] = {
     "winter": {"marks": {"f": "n", "g": "n", "a": "n", "m": "i"}, "colors": {"dirt": "#a18576"}, "plants": WINTER_PLANTS},
     # The floor stays duller than the crowns: with both in orange, nothing stands out.

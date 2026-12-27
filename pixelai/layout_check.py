@@ -22,7 +22,7 @@ LOW = {"flowers", "lily", "reeds", "fern", "mushrooms"}  # nothing disappears be
 LINED = {"tree", "pine", "palm", "willow", "bare", "bush", "rock"}
 COVERED = 6  # pixels that one prop hides of another before the order matters
 MELTS = 0.08  # mean OKLab step along a shared border under which two things look like one
-SINKS = 0.10  # the same between a thing and the ground
+SINKS = 0.12  # the same between a thing and the ground
 SHORE = 10  # pixels of shared border that the eye needs to notice it
 ROOM = 0.30  # share of the map where somebody can walk
 

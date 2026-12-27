@@ -21,7 +21,8 @@ from pixelai.tone_ramp import shared_colors, to_oklch
 SPRITE_COLORS = 16
 PACK_COLORS = 64
 DARK_HUE = 0.7  # how much hue counts in the darkest tones; lower, and the shadows of steel turn brown
-_CROWD = 160  # colors from which exact look-alikes are joined first, to keep the search short
+LOOK_ALIKE = 0.01, 0.02  # OKLab distance under which two tones are one, over a large area and for a detail
+_CROWD = 160  # colors from which looser look-alikes join too, to keep the search short
 
 
 def _spot(color):
@@ -47,21 +48,21 @@ def _borders(grids):
 def share_colors(grids, limit) -> dict[RGBA, RGBA]:
     """Map the opaque colors of ``grids``, a list of (pixels, width), to ``limit`` of them at most.
 
-    The cheapest pair joins first: near in color, rare, and seldom side by side,
+    Copies that the eye cannot tell apart join even under the limit, so a short palette is never spent on them.
+    Then the cheapest pair joins first: near in color, rare, and seldom side by side,
     because joining two neighbors erases the edge between them. The survivor is
     always a color that was already there, so no muddy average appears.
     """
     if not isinstance(limit, int) or isinstance(limit, bool) or limit < 2:
         raise ValueError(f"color_limit must be a whole number of 2 or more, not {limit!r}")
     counts = Counter(color for pixels, _ in grids for color in pixels if color[3] == 255)
-    same = {color: color for color in counts}
-    if len(counts) <= limit:
-        return same
-    if len(counts) > _CROWD:
-        same = {color: other for color, other in shared_colors(counts, 0.03).items()}
-        same = {color: same.get(color, color) for color in counts}
+    near = shared_colors(counts, 0.03) if len(counts) > _CROWD else shared_colors(counts, *LOOK_ALIKE)
+    same = {color: near.get(color, color) for color in counts}
+    if near:
         grids = [([same.get(color, color) for color in pixels], width) for pixels, width in grids]
         counts = Counter(color for pixels, _ in grids for color in pixels if color[3] == 255)
+    if len(counts) <= limit:
+        return same
     spots = {color: _spot(color) for color in counts}
     touch = _borders(grids)
 

@@ -11,8 +11,9 @@ import math
 from pathlib import Path
 from typing import Any, Sequence
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from pixelai.canvas import Canvas
 from pixelai.character_request import figure_spec
 from pixelai.inspect_tool import load_frames_as_canvases
 from pixelai.landscape_view import FLOOR
@@ -29,19 +30,17 @@ View = tuple[str, Image.Image]
 Spot = tuple[int, int]
 
 
-def _picture(canvas) -> Image.Image:
+def _picture(canvas: Canvas) -> Image.Image:
     image = Image.new("RGB", (canvas.width, canvas.height))
     image.putdata([color[:3] for color in canvas.pixels])
     return image
 
 
-def values_of(image: Image.Image) -> Image.Image:
+def values_of(canvas: Canvas) -> Image.Image:
     """The picture in gray, as light as each color looks."""
-    known: dict[tuple[int, ...], int] = {}
-    for color in set(image.getdata()):
-        known[color] = round(255 * to_oklab((*color, 255))[0])
-    gray = Image.new("L", image.size)
-    gray.putdata([known[color] for color in image.getdata()])
+    light = {color: round(255 * to_oklab(color)[0]) for color in set(canvas.pixels)}
+    gray = Image.new("L", (canvas.width, canvas.height))
+    gray.putdata([light[color] for color in canvas.pixels])
     return gray
 
 
@@ -60,14 +59,12 @@ def three_values(gray: Image.Image) -> Image.Image:
     return soft.point([round(centers[k]) for k in nearest])
 
 
-def moving(frames: Sequence[Image.Image]) -> Image.Image:
-    """The pixels that change at some moment of the loop."""
-    alive = [False] * (frames[0].width * frames[0].height)
-    for before, after in zip(frames, frames[1:]):
-        alive = [one or a != b for one, a, b in zip(alive, before.getdata(), after.getdata())]
-    view = values_of(frames[0]).point([value // 4 for value in range(256)])
-    view.putdata([255 if one else dim for one, dim in zip(alive, view.getdata())])
-    return view
+def moving(frames: Sequence[Canvas]) -> Image.Image:
+    """The pixels that change at some moment of the loop, in white over the dark picture."""
+    still = [len(set(moments)) == 1 for moments in zip(*(frame.pixels for frame in frames))]
+    alive = Image.new("L", (frames[0].width, frames[0].height))
+    alive.putdata([0 if one else 255 for one in still])
+    return ImageChops.lighter(alive, values_of(frames[0]).point([value // 4 for value in range(256)]))
 
 
 def standing_places(spec: dict[str, Any], stands: Sequence[Stand], size: Spot) -> list[Spot]:
@@ -93,11 +90,11 @@ def standing_places(spec: dict[str, Any], stands: Sequence[Stand], size: Spot) -
     return [first, max(free, key=lambda spot: min(math.dist(spot, first), w / 4) - 0.5 * math.dist(spot, (w / 2, h / 2)))]
 
 
-def _with_actors(spec: dict[str, Any], feet: Sequence[Spot]) -> Image.Image:
+def _with_actors(spec: dict[str, Any], feet: Sequence[Spot]) -> Canvas:
     """The first moment of the picture with two small characters on it, in the light of the place."""
     figures = [(figure_spec(name, [])[0]["ops"][0], spot) for name, spot in zip(ACTORS, feet)]
-    return _picture(still_canvas(spec, *({**figure, "x": x - len(figure["rows"][0]) // 2, "y": y - len(figure["rows"]), "dx": 0, "dy": 0}
-                                         for figure, (x, y) in figures)))
+    return still_canvas(spec, *({**figure, "x": x - len(figure["rows"][0]) // 2, "y": y - len(figure["rows"]), "dx": 0, "dy": 0}
+                                for figure, (x, y) in figures))
 
 
 def _marked(gray: Image.Image, stands: Sequence[Stand], issues: Sequence[dict[str, Any]], zoom: int) -> Image.Image:
@@ -141,29 +138,30 @@ def _sheet(top: View, pairs: Sequence[View]) -> Image.Image:
     return sheet
 
 
-def _pale_on_purpose(spec: dict[str, Any]) -> bool:
-    """Fog leaves few values, and a battle background has few so that the fighters own the rest."""
-    mood = spec.get("mood")
+def _on_purpose(spec: dict[str, Any]) -> set[str]:
+    """Measures that do not count here. Fog takes values and hues away; bare ground and battle backgrounds leave the values to the actors."""
+    mood, ops = spec.get("mood"), {op.get("op") for op in spec["ops"]}
     hours = {mood.get("hour") if isinstance(mood, dict) else mood, *(op.get("hour") for op in spec["ops"])}
-    return "fog" in hours or any(op.get("op") == "backdrop" for op in spec["ops"])
+    if "fog" in hours:
+        return {"value_range", "gray_shadow"}
+    return {"value_range"} if "backdrop" in ops or ops == {"terrain"} else set()
 
 
 def review_picture(spec: dict[str, Any], sprite: str | Path, path: str | Path) -> list[dict[str, Any]] | None:
     """Write the sheet of a rendered picture and return its issues, or None when it is not a whole picture."""
-    canvases = load_frames_as_canvases(sprite)
-    if not is_picture(canvases[0]):
+    frames = load_frames_as_canvases(sprite)
+    first = frames[0]
+    if not is_picture(first):
         return None
-    measured = critique(canvases[0])["issues"]
-    issues = layout_issues(spec) + [issue for issue in measured if issue["measure"] != "value_range" or not _pale_on_purpose(spec)]
-    stands, frames = stands_in(spec), [_picture(canvas) for canvas in canvases]
-    first, gray = frames[0], values_of(frames[0])
-    crowd = values_of(_with_actors(spec, standing_places(spec, stands, first.size)))
-    views: list[View] = [("In gray, with two actors: do they stand out?", crowd), ("Eyes half closed: where do you look first?", three_values(gray))]
+    meant, stands, gray = _on_purpose(spec), stands_in(spec), values_of(first)
+    issues = layout_issues(spec) + [issue for issue in critique(first)["issues"] if issue["measure"] not in meant]
+    crowd = _with_actors(spec, standing_places(spec, stands, (first.width, first.height)))
+    views: list[View] = [("In gray, with two actors: do they stand out?", values_of(crowd)), ("Eyes half closed: where do you look first?", three_values(gray))]
     if any("ops" in issue or "area" in issue for issue in issues):
         views.append(("The numbers of critique", _marked(gray, stands, issues, max(1, WIDTH // 2 // first.width))))
     if len(frames) > 1:
         views.append(("White is what moves in the loop", moving(frames)))
-    _sheet((f"{first.width}x{first.height}" + (f", frame 0 of {len(frames)}" if len(frames) > 1 else ""), first), views).save(path)
+    _sheet((f"{first.width}x{first.height}" + (f", frame 0 of {len(frames)}" if len(frames) > 1 else ""), _picture(first)), views).save(path)
     return issues
 
 
@@ -174,7 +172,8 @@ def with_picture(result: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]
         return result
     issues = result.get("critique", []) + issues
     todo = (f"The numbers on the picture are the entries of critique: fix critique[0] ({issues[0]['measure']}) in the spec and run check again."
-            if issues else "Then change the weakest corner, one thing at a time, and run check again. pixelai knowledge get terrain says how a place is composed.")
+            if issues else "Then change the weakest corner, one thing at a time, and run check again. How a place is composed: pixelai knowledge get "
+            + ("landscapes." if any(op.get("op") == "landscape" for op in spec["ops"]) else "terrain."))
     return {**result, "critique": issues,
             "next": "Open the review image. In gray, both actors must stand out from the ground. With the eyes half closed you must see one mass first, "
                     f"and it must be the heart of the place. {todo}"}

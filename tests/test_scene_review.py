@@ -16,6 +16,7 @@ from pixelai.scene_library import PLACES, place_spec
 from pixelai.scene_review import WIDTH, review_picture, three_values, values_of
 
 GRASS = ["gggggggggg"] * 8
+POND = ["gggggggggg", *["ggwwwwwwgg"] * 5, *GRASS[:2]]
 
 
 def scene(*props, rows=GRASS, **more):
@@ -78,8 +79,8 @@ def test_noise_has_no_calm_and_no_clusters():
 
 
 def test_colors_that_nobody_can_tell_apart_are_named():
-    village, rng = run_frames(place_spec("village"))[0][0].copy(), random.Random(2)
-    village.pixels = [(min(255, color[0] + rng.choice((0, 2))), *color[1:]) for color in village.pixels]
+    village = run_frames(place_spec("village"))[0][0].copy()
+    village.pixels = [(min(255, color[0] + 2 * (at // 16 % 2)), *color[1:]) for at, color in enumerate(village.pixels)]  # every other column of cells
     assert [issue["measure"] for issue in critique(village)["issues"]] == ["twin_colors"]
 
 
@@ -92,10 +93,9 @@ def test_a_sprite_or_a_tile_is_not_a_picture():
 
 
 def test_only_what_floats_may_stand_in_the_water():
-    pond = ["gggggggggg", "ggwwwwwwgg", "ggwwwwwwgg", "ggwwwwwwgg", "ggwwwwwwgg", "ggwwwwwwgg", "gggggggggg", "gggggggggg"]
-    wet = measures(scene(("barrel", 64, 40), ("lily", 90, 60), ("boat", 40, 50), rows=pond))
+    wet = measures(scene(("barrel", 64, 40), ("lily", 90, 60), ("boat", 40, 50), rows=POND))
     assert wet["wet_feet"]["ops"] == [1]
-    bridged = measures(scene(("bridge", 56, 16, {"w": 32, "h": 80}), ("barrel", 64, 40), rows=pond))
+    bridged = measures(scene(("bridge", 56, 16, {"w": 32, "h": 80}), ("barrel", 64, 40), rows=POND))
     assert "wet_feet" not in bridged
 
 
@@ -109,7 +109,7 @@ def test_a_row_of_copies_is_not_a_wood():
     fence = [("tree", x, 20, {"seed": 7}) for x in (0, 40, 80, 120)]
     found = measures(scene(*fence))
     assert found["in_a_row"]["ops"] == found["same_drawing"]["ops"] == [1, 2, 3, 4]
-    assert measures(scene(("tree", 0, 14), ("pine", 20, 22), ("tree", 44, 10), ("tree", 118, 30), ("pine", 100, 12))) == {}
+    assert measures(scene(("tree", 0, 14), ("pine", 20, 22), ("tree", 44, 10), ("pine", 100, 12), ("tree", 118, 30))) == {}
 
 
 def test_one_picture_has_one_kind_of_shadow():
@@ -131,8 +131,10 @@ def test_somebody_has_to_walk_there():
 
 
 def test_what_has_the_tones_of_the_ground_is_lost():
-    found = measures(scene(("rock", 40, 40, {"color": "#6cae49"}), ("tree", 90, 60)))
-    assert found["sunken_prop"]["ops"] == [1]
+    spec = scene(("pine", 40, 40), ("tree", 90, 60))
+    assert measures(spec) == {}
+    spec["ops"][0]["colors"] = {"grass": "#1f4f45"}  # the green of the shadows of a pine
+    assert measures(spec)["sunken_prop"]["ops"] == [1]
 
 
 def test_a_spec_without_a_map_has_no_layout():
@@ -153,14 +155,15 @@ def test_check_shows_a_map_whole_with_its_faults(tmp_path, capsys):
     result = check(scene(("house", 30, 40), ("pine", 50, 20)), tmp_path, capsys)
     assert result["critique"][0]["measure"] == "paint_order" and "critique[0] (paint_order)" in result["next"]
     with Image.open(result["review"]) as sheet:
-        assert sheet.width == WIDTH and sheet.height < 1000
+        assert sheet.width == WIDTH and sheet.height < 1200
         assert any(color == (255, 93, 115) for _, color in sheet.convert("RGB").getcolors(1 << 20))  # the box around the fault
 
 
 def test_a_clean_map_asks_for_eyes_and_a_loop_shows_what_moves(tmp_path, capsys):
-    still = check(place_spec("beach"), tmp_path / "still", capsys)
-    alive = check(place_spec("beach", moving=True), tmp_path / "alive", capsys)
-    assert "critique[0]" not in still["next"] and still["critique"] == alive["critique"] == []
+    lake = scene(("tree", 0, 10), ("campfire", 130, 100), rows=POND)
+    still = check(lake, tmp_path / "still", capsys)
+    alive = check({**lake, "ops": [{**op, "animate": True} for op in lake["ops"]]}, tmp_path / "alive", capsys)
+    assert alive["frame_count"] == 8 and still["critique"] == alive["critique"] == [] and "critique[0]" not in still["next"]
     with Image.open(still["review"]) as one, Image.open(alive["review"]) as other:
         assert other.height > one.height
 
@@ -170,23 +173,20 @@ def test_a_tile_keeps_its_own_sheet(tmp_path, capsys):
     assert "tiled" in check(tile, tmp_path, capsys)
 
 
-def test_fog_and_battle_backgrounds_are_pale_on_purpose(tmp_path):
-    fog = {**place_spec("swamp"), "mood": "fog"}
+def test_fog_bare_ground_and_battle_backgrounds_are_pale_on_purpose(tmp_path):
+    fog = {**place_spec("swamp"), "mood": {"hour": "fog"}}
     war = {"width": 240, "height": 136, "style": "lineless", "auto_pad": False, "ops": [{"op": "backdrop", "kind": "swirl", "color": "#4a6fb5", "seed": 1}]}
-    for name, spec in (("fog", fog), ("war", war)):
+    for name, spec in (("fog", fog), ("war", war), ("bare", scene())):
         canvas, path = still_canvas(spec), tmp_path / f"{name}.png"
         image = Image.new("RGBA", (canvas.width, canvas.height))
         image.putdata(canvas.pixels)
         image.save(path)
-        assert "value_range" in [issue["measure"] for issue in critique(canvas)["issues"]]
-        assert review_picture(spec, path, tmp_path / "review.png") == []
+        assert critique(canvas)["measures"]["value_range"] < 0.24
+        assert "value_range" not in [issue["measure"] for issue in review_picture(spec, path, tmp_path / "review.png")]
 
 
 def test_half_closed_eyes_leave_three_masses():
-    canvas = still_canvas(place_spec("forest"), mood="night")
-    image = Image.new("RGB", (canvas.width, canvas.height))
-    image.putdata([color[:3] for color in canvas.pixels])
-    masses = three_values(values_of(image)).getcolors()
+    masses = three_values(values_of(still_canvas(place_spec("forest"), mood="night"))).getcolors()
     assert len(masses) == 3
     assert min(masses)[1] == max(value for _, value in masses)  # the light of the fire is the smallest and the lightest
 

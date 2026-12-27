@@ -16,6 +16,7 @@ from pixelai.landscape import COLORS, FRAMES, SIZE, camera_at, flatten, layers_o
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import FLOOR, SEASONS, Layer
+from pixelai.scene_review import review_picture
 
 ZOOM = 2  # of the previews
 _SIZE = re.compile(r"\b(\d{2,4})\s*[x\u00d7]\s*(\d{2,4})\b", re.IGNORECASE)
@@ -70,12 +71,13 @@ def make_landscape(fields: dict[str, Any], output, size: tuple[int, int] | None 
     (out / "spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     with Image.open(out / "landscape.png") as image:
         colors = len(image.convert("RGBA").getcolors(w * h))
-    named = {"picture": "landscape.png", "preview": "preview.gif", "layers": "layers.json", "godot": "landscape.tscn", "spec": "spec.json"}
+    faults = review_picture(spec, out / "landscape.png", out / "review.png")
+    named = {"picture": "landscape.png", "review": "review.png", "preview": "preview.gif", "layers": "layers.json", "godot": "landscape.tscn", "spec": "spec.json"}
     return {"ok": True, "schema_version": 1, "command": "landscape", "biome": op.get("biome", "mountains"), "hour": op.get("hour", "noon"),
-            "season": op.get("season", "summer"), "width": w, "height": h, "colors": colors, "planes": planes,
+            "season": op.get("season", "summer"), "width": w, "height": h, "colors": colors, "planes": planes, "critique": faults,
             "files": {key: str((out / name).resolve()) for key, name in named.items()},
-            "next": "Open landscape.png and preview.gif. Put a character on the ground: if the background competes with it, change the hour (fog, overcast) or "
-                    "delete the plane that is in the way. Another --seed is another place. Each plane closes from left to right: repeat it and move it "
+            "next": "Open review.png and preview.gif. In gray, both actors must stand out: if the background competes with them, change the hour (fog, overcast) or "
+                    "skip the plane that is in the way. Another --seed is another place. Each plane closes from left to right: repeat it and move it "
                     "camera_x * speed. Fields to edit in spec.json: pixelai guide --op landscape."}
 
 

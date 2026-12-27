@@ -55,6 +55,33 @@ Loose sprites keep the default, `"shadow": "contact"`, which stays inside the ce
 **Order** props by the y of their feet, back to front, and change `seed` on every copy. Bridges go first. `"color_limit": 64` ties a finished picture together.
 Over water use the `bridge` prop: `planks` is a floor for houses and decks.
 
+## Check it
+
+`pixelai check town/spec.json` treats a map or a landscape as a whole picture. Open `review.png`:
+
+| View | Ask yourself |
+| --- | --- |
+| The picture | What is this place for? Which corner is the weakest? |
+| In gray, with two actors in the light of the place | Do they stand out from the ground? If not, calm or change the ground, never the actors |
+| Eyes half closed: three masses | What do you see first? It must be the heart of the place. If everything is one mass, group the dark things |
+| The numbers of critique | Each box is an entry of `critique` in the answer |
+| White is what moves | Water, fire and leaves. If half of the picture moves, nothing calls the eye |
+
+`critique` finds these faults by itself, and says which `ops` to change:
+
+| Measure | Fault |
+| --- | --- |
+| `wet_feet` | A prop stands in water, sea, swamp or lava. Only boats, lilies, reeds, rocks and bridges may |
+| `paint_order` | Something behind is painted over something in front |
+| `in_a_row`, `same_drawing` | Four of a kind at even steps, or copies with the same `seed` |
+| `mixed_shadows` | Some props cast a shadow on the ground and others do not |
+| `thin_path` | A path or river one cell wide |
+| `no_room` | Less than 30% of the map is free to walk |
+| `melted_props`, `sunken_prop` | Two props, or a prop and its ground, have the same tones where they meet |
+| `value_range`, `loud_area`, `gray_shadow`, `quiet_area`, `lone_pixels`, `twin_colors` | The colors of the whole picture ([color and light](color-and-light.md#before-you-deliver)) |
+
+An empty critique only means that none of these faults is there. `pixelai critique picture.png` measures the colors of any finished picture.
+
 ## Use the tileset in an engine
 
 `tileset.png` has 4 columns. Rows 0 to 3 are the masks 0 to 15: add 1 when the upper ground holds the NW corner, 2 NE, 4 SE, 8 SW.
@@ -102,6 +129,7 @@ Measured on professional terrain sheets, after recovering their native pixel gri
 | `pixelai/scenery_art.py`, `scenery_trees.py`, `scenery_built.py` | Small props as letters, trees, and what people build |
 | `pixelai/scenery_brush.py` | The cell they are painted on, and the woods, stones and leaves that all of them share |
 | `pixelai/scene_library.py` | The six places: rows of letters, and each prop by the middle of its feet. Add one and `pixelai new` finds its words |
+| `pixelai/layout_check.py`, `picture_critique.py`, `scene_review.py` | The faults of a map, the measures of a whole picture and the sheet of `check`. The six places must pass them |
 | `pixelai/backdrop.py` | Battle backgrounds in one color. Real places are in [landscapes](landscapes.md) |
 | `pixelai/world_request.py` | Which words lead to which generator |
 | `pixelai/tileset_cli.py` | Sheets, preview, Tiled and Godot files |

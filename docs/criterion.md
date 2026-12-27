@@ -168,6 +168,8 @@ rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/f
 | `value_range`, `outline_lightness`, `fill` | The references of the user. Under 24px, `fill` allows a 10px object with its border |
 | `tones` under 24px | Four materials with three tones each, an eye and a glint |
 
+Maps and landscapes have measures of their own: [their layout](terrain.md#check-it) and [their colors](color-and-light.md#before-you-deliver).
+
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 
 A measure can be wrong for a subject: a heart or a round shield is symmetrical. Only then,
