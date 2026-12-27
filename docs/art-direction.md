@@ -46,6 +46,7 @@ Answer these in one line each. They decide more than any rendering option.
 | Subject | Build it with |
 | --- | --- |
 | Book, crate, ingot, anvil, radio, cheese, coin, block | `prism`: draw the front face and push it back with `depth` |
+| Can, jar, barrel, pot, tower, well | `drum`, with a `ring` for each hoop, label or course |
 | Fruit, bottle, body, head, sack, rock | `polygon` with `smooth`, `form: round`. Several overlapping volumes, not one |
 | Sword, wand, bone, bolt | `stroke` or `polygon` with `ridge` or `cylinder`, and `angle: 45` on the op |
 | Crystal, rock, ore | `material: crystal` or `stone`: the engine cuts the planes. A cut gem: one `tone` polygon per facet on a `gem` part |

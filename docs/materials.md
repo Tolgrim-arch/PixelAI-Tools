@@ -55,6 +55,17 @@ A part has a material or a texture, never both.
 ```
 
 - `points` draw the near face and `depth` pushes it back. Top, front and side get their own light and a bright line where they meet.
+- Round things in 3/4 are a `drum`, not a rectangle with an ellipse on top:
+
+```json
+{"shape": "drum", "id": "can", "foot": [15, 28], "top": [15, 11], "r": 10, "color": "tin", "material": "metal"},
+{"shape": "ring", "of": "can", "at": 0.42, "width": 10, "color": "label", "material": "paper"}
+```
+
+  `top` is the end the viewer sees, so a barrel on its side has it at the lower left. `belly` swells the middle,
+  `hollow: true` opens the end, `cap` gives it another color. A `ring` follows the curve; `span: [-0.6, 0.2]` keeps a part of it.
+- A part 1 or 2 pixels wide (a post, a hoop, a handle) has no room for grain or glints: a `material` there breaks it
+  into loose pixels. Give it `finish: "matte"` or `form: "flat"` and keep the material for the big parts.
 - `facing: "top"` when the points draw the top, as in a book or a plank seen from above; `depth` then goes down.
 - `taper` scales the far face: 0.85 for a cork or a lid, 0.45 for a wedge of cheese.
 - Draw on one side with `"on": "bar.front"` (`front`, `top`, `bottom`, `left`, `right`; `side` is the shaded one).
@@ -72,7 +83,7 @@ A part has a material or a texture, never both.
 | Rock or coal | Three overlapping `stone` polygons with different `seed` |
 | Ore | The rock, then small `metal` or `gem` polygons with `form: facets` |
 | Sword | `ridge` blade in `metal`; a wide guard; `leather` grip with two `tone: -1` wraps |
-| Can, mug, barrel | `cylinder` body, bands of another material, an `ellipse` for the lid |
+| Can, jar, barrel, tower | One `drum`, then a `ring` for each hoop or label |
 
 `pixelai new "potion" -o p/` and the other recipes are these constructions, ready to read.
 

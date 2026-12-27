@@ -236,6 +236,7 @@ BRIEF = {
     "build_with": {
         "corners (book, crate, ingot, radio)": {"id": "box", "shape": "prism", "points": [[3, 12], [20, 14], [20, 29], [3, 26]],
                                                  "depth": [8, -7], "color": "main", "material": "wood"},
+        "round and long (can, jar, barrel, tower)": {"id": "can", "shape": "drum", "foot": [15, 28], "top": [15, 10], "r": 9, "color": "main", "material": "metal"},
         "volume (fruit, body, sack, rock)": {"id": "body", "shape": "polygon", "points": [[6, 20], [9, 10], [18, 6], [26, 13], [27, 23], [19, 29], [9, 28]],
                                               "smooth": True, "color": "main", "form": "round", "material": "leather"},
         "long (blade, wand, handle)": {"shape": "stroke", "points": [[16, 4], [16, 28]], "width": 3, "color": "main", "form": "cylinder", "material": "wood"},

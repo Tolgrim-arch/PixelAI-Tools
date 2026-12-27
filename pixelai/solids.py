@@ -1,4 +1,4 @@
-"""Expand a ``prism`` part into lit planes: front, top and sides with edge lights.
+"""Expand solids into lit planes: a ``prism`` (front, top and sides) and a ``drum`` (body and round end).
 
 Books, ingots, crates, cheese, coins, radios and anvils are one outline pushed
 back in depth. Painting that shape by hand takes a dozen parts whose values must
@@ -114,3 +114,78 @@ def expand_prism(part, points, angle=0.0):
             ix, iy = 0.5 * (a[1] - b[1]) / length, 0.5 * (b[0] - a[0]) / length  # half a unit inside the front
             line("front", [a[0] + ix, a[1] + iy], [b[0] + ix, b[1] + iy], 1 if part.get("finish") == "matte" else 2)
     return parts
+
+
+LIGHT = (-0.5, -0.866)
+DRUM_CARRIED = ("color", "finish", "texture", "material", "seed", "facets", "vein", "detail", "note", "mirror")
+OPEN = 0.36  # how round the visible end looks: 0 from the side, 1 from straight above
+_ARC = 24
+
+
+class Drum:
+    """A round solid between two points: can, jar, barrel, log, tower, pot. ``at`` runs from the foot (0) to the visible end (1)."""
+
+    def __init__(self, part):
+        (fx, fy), (tx, ty) = ((float(v) for v in part[key]) for key in ("foot", "top"))
+        self.foot, self.length = (fx, fy), math.dist((fx, fy), (tx, ty))
+        self.u = ((tx - fx) / self.length, (ty - fy) / self.length)
+        self.v = (-self.u[1], self.u[0])
+        raw = part["r"]
+        self.ends = (float(raw), float(raw)) if isinstance(raw, (int, float)) else (float(raw[0]), float(raw[1]))
+        self.belly, self.open = float(part.get("belly", 0)), float(part.get("open", OPEN))
+        self.axis = [[fx, fy], [tx, ty]]
+
+    def radius(self, at):
+        return self.ends[0] + (self.ends[1] - self.ends[0]) * at + self.belly * 4 * at * (1 - at)
+
+    def point(self, at, across, bow):
+        """``across`` is -1 to 1 between the two sides; ``bow`` is 1 on the near half of the ring and -1 on the far one."""
+        r = self.radius(max(0.0, min(1.0, at)))
+        along = self.length * at - bow * r * self.open * math.sqrt(max(0.0, 1 - across * across))
+        return [self.foot[0] + self.u[0] * along + self.v[0] * r * across, self.foot[1] + self.u[1] * along + self.v[1] * r * across]
+
+    def arc(self, at, start=-1.0, end=1.0, bow=1):
+        first, last = math.asin(max(-1, start)), math.asin(min(1, end))
+        return [self.point(at, math.sin(first + (last - first) * k / _ARC), bow) for k in range(_ARC + 1)]
+
+    def side(self, across):
+        return [self.point(k / 12, across, 1) for k in range(13)]
+
+    def band(self, low, high, start=-1.0, end=1.0):
+        return self.arc(low, start, end) + self.arc(high, start, end)[::-1]
+
+
+def expand_drum(part):
+    """Body, then the visible end. Their ids are ``ID.body`` and ``ID.top``; ``cap`` colors the end and ``hollow`` opens it."""
+    drum, name = Drum(part), part["id"]
+    base = {key: part[key] for key in DRUM_CARRIED if key in part}
+    body = drum.arc(0) + drum.side(1)[1:] + drum.arc(1, bow=-1)[::-1] + drum.side(-1)[::-1][1:]
+    yield {**base, "shape": "polygon", "points": body, "form": part.get("form", "cylinder"), "axis": drum.axis,
+           "id": f"{name}.body", "group": [name], "cast": part.get("cast", True)}
+    if drum.open < 0.05:
+        return
+    lid = drum.arc(1) + drum.arc(1, bow=-1)[::-1]
+    yield {**{key: value for key, value in base.items() if key != "texture"}, "color": part.get("cap", part["color"]), "shape": "polygon", "points": lid, "form": "face" if part.get("material") else "flat",
+           "id": f"{name}.top", "group": [name], "cast": False}
+    faces_light = drum.u[0] * LIGHT[0] + drum.u[1] * LIGHT[1]
+    tilt = 1 if faces_light > 0.3 else -1 if faces_light < -0.3 else 0
+    if tilt:
+        yield {"shape": "polygon", "points": lid, "tone": tilt, "on": f"{name}.top"}
+    if part.get("hollow"):  # the far wall is seen through the mouth, darker the deeper it goes
+        cx, cy = drum.point(1, 0, 0)
+        inner = [[cx + (x - cx) * 0.8, cy + (y - cy) * 0.74] for x, y in lid]
+        yield {"shape": "polygon", "points": inner, "tone": -2, "on": f"{name}.top"}
+        yield {"shape": "polygon", "points": [[x + drum.u[0] * -0.9, y + drum.u[1] * -0.9] for x, y in inner], "tone": -1, "on": f"{name}.top"}
+
+
+def expand_ring(part, drum_part):
+    """A band painted around a drum: hoops, labels, seams. ``at`` is its middle; ``span`` cuts it to a stretch of the front."""
+    drum, half = Drum(drum_part), float(part.get("width", 2)) / 2
+    at, (start, end) = float(part["at"]), part.get("span", (-1.0, 1.0))
+    out = {key: value for key, value in part.items() if key not in ("of", "at", "width", "span")}
+    band = drum.band(at - half / drum.length, at + half / drum.length, start, end)
+    if "tone" not in part:
+        out.setdefault("form", "cylinder")
+        out.setdefault("cast", False)
+        out["axis"] = drum.axis
+    return {**out, "shape": "polygon", "points": band, "on": part.get("on", f"{part['of']}.body")}

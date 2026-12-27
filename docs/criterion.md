@@ -148,7 +148,7 @@ rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/f
 | `near_tones` | Derek Yu's first mistake: tones that cannot be told apart. At most 18% of the borders between tones |
 | `idle_pixels`, `lone_pixels` | Medeiros and Jeremy: a single pixel softens a step or stands out, or it goes |
 | `pillow`, `largest_area` | All of them: light falls on volumes. The numbers come from the references of the user |
-| `mirror` | 2 of 120 icons in those references are nearly symmetrical; 19 of our 65 at 32px are. Not applied under 24px, where a bottle or a shield is drawn from the front |
+| `mirror` | 2 of 120 icons in those references are nearly symmetrical. None of our 65 at 32px is, since 19 were redrawn. Not applied under 24px, where a bottle or a shield is drawn from the front |
 | `value_range`, `outline_lightness`, `fill` | The references of the user. Under 24px, `fill` allows a 10px object with its border |
 | `tones` under 24px | Four materials with three tones each, an eye and a glint |
 
@@ -185,6 +185,7 @@ This is the most reliable evidence there is. **Add a row for each new verdict.**
 | Rejected | Results "plastic, lifeless" | Hard planes and a gesture instead of soft shading |
 | Rejected | Minimal 16px packs (Tiny Dungeon) as the model: "not the style I am looking for", "learn from experts, not from mediocre art" | The bar is what masters teach and the pictures the user sent |
 | Could be better | Grass and sand | A ground is finished when its repetition cannot be found |
+| Approved as an improvement | The criterion taken from masters, and its first samples ("excellent, an improvement shows") | Turned objects with one surprise: `pixelai items --size 32` shows the 65 recipes ([sheet](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/items/size-32.png)) |
 | Approved | Menus; beach water and its animation | Use them as the bar for finish and movement |
 
 ## When the judge lets something bad through

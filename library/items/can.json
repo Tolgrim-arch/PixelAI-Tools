@@ -4,19 +4,21 @@
   "color_key": "label",
   "material_key": "tin",
   "angle": 0,
-  "colors": {"tin": "#8f9bb0", "label": "#b83a36", "band": "#ecd2a2"},
+  "colors": {"tin": "#98a4b8", "label": "#c23a34", "cream": "#f0d9a8", "soup": "#d8582c"},
   "parts": [
-    {"shape": "polygon", "points": [[4, 8], [28, 8], [28, 26], [24, 29.4], [16, 30.6], [8, 29.4], [4, 26]], "color": "tin", "material": "metal", "form": "cylinder", "axis": [[16, 31], [16, 8]], "id": "c"},
-    {"shape": "polygon", "points": [[4, 12], [10, 15], [16, 15.6], [22, 15], [28, 12], [28, 23], [22, 26], [16, 26.6], [10, 26], [4, 23]], "color": "label", "material": "leather", "form": "cylinder", "axis": [[16, 31], [16, 8]], "cast": false, "id": "l"},
-    {"shape": "ellipse", "cx": 13.4, "cy": 20.4, "rx": 4, "ry": 3.4, "color": "band", "material": "paper", "form": "round", "cast": false},
-    {"shape": "ellipse", "cx": 13.4, "cy": 20.4, "rx": 1.9, "ry": 1.7, "color": "label", "material": "fruit", "cast": false},
-    {"shape": "ellipse", "cx": 16, "cy": 8, "rx": 12, "ry": 5, "color": "tin", "material": "metal", "form": "bevel", "id": "t"},
-    {"shape": "ellipse", "cx": 16, "cy": 8, "rx": 9.6, "ry": 3.6, "tone": -1, "on": "t"},
-    {"shape": "ellipse", "cx": 16, "cy": 8.6, "rx": 8, "ry": 2.6, "tone": 1, "on": "t"},
-    {"shape": "stroke", "points": [[14, 7.6], [20, 8.6]], "width": 2.4, "color": "tin", "material": "metal", "detail": true}
+    {"shape": "ellipse", "cx": 21.6, "cy": 6.2, "rx": 8.2, "ry": 5.4, "color": "tin", "material": "metal", "form": "face", "id": "lid"},
+    {"shape": "ellipse", "cx": 21.6, "cy": 6.4, "rx": 5.6, "ry": 3.4, "tone": -1, "on": "lid"},
+    {"shape": "drum", "id": "c", "foot": [14.6, 28], "top": [14.6, 11], "r": 10.4, "open": 0.38, "color": "tin", "material": "metal"},
+    {"shape": "ring", "of": "c", "at": 0.42, "width": 10.4, "color": "label", "material": "paper", "id": "l"},
+    {"shape": "ring", "of": "c", "at": 0.42, "width": 3.2, "color": "cream", "material": "paper", "id": "s"},
+    {"shape": "ellipse", "cx": 11.4, "cy": 22.4, "rx": 3.4, "ry": 3.6, "color": "cream", "material": "paper", "form": "face"},
+    {"shape": "ellipse", "cx": 11.2, "cy": 22.6, "rx": 1.8, "ry": 1.9, "color": "label", "material": "fruit"},
+    {"shape": "ellipse", "cx": 14.6, "cy": 11, "rx": 8.4, "ry": 2.7, "color": "soup", "material": "liquid", "cast": false, "id": "so"},
+    {"shape": "ellipse", "cx": 12, "cy": 10.6, "rx": 1.6, "ry": 0.8, "tone": 2, "on": "so"}
   ],
   "small": {
     "tones": {"tin": "12345", "label": "abcde", "band": "vwxyz"},
+    "colors": {"tin": "#8f9bb0", "label": "#b83a36", "band": "#ecd2a2"},
     "rows": [
       "..34444433..",
       ".4322222232.",
