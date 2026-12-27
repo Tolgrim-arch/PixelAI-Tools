@@ -1,0 +1,18 @@
+{
+  "name": "ice",
+  "about": "The points shoot past their size, settle, shine once and break into shards.",
+  "words": {"en": "icespike iceburst freeze frostbite", "es": "congelar"},
+  "phrases": {"en": ["ice spike", "ice shard", "ice burst"], "es": ["pico hielo", "pua hielo", "estalagmita hielo"]},
+  "effect_of": "spike pico",
+  "theme": "ice",
+  "loop": false,
+  "durations_ms": [50, 50, 60, 90, 120, 70, 60, 80, 90, 110],
+  "marks": [
+    {"mark": "disc", "born": 0, "life": 1, "at": [16, 29], "r": 10, "squash": 0.3, "heat": 1},
+    {"mark": "spikes", "born": 1, "life": 5, "at": [16, 30], "count": 5, "fan": 95, "base": 14, "length": 25, "width": 7, "grow": [0.55, 1.05, 1, 1, 1], "seed": 4, "heat": 3},
+    {"mark": "cloud", "born": 1, "life": 5, "at": [16, 29], "count": 6, "turn": 270, "fan": 200, "spread": [6, 12], "r": [2, 3, 2.4], "squash": 0.3, "hollow": 0.4, "eat": "below", "heat": [4, 4, 3], "seed": 2, "ramp": "smoke", "lit": "top"},
+    {"mark": "glint", "born": 3, "life": 3, "at": [19, 11], "r": [1, 3, 1], "heat": 4},
+    {"mark": "cloud", "born": 6, "life": 4, "at": [16, 25], "count": 5, "turn": 270, "fan": 190, "spread": [6, 11], "r": [4.2, 3.9, 3], "rise": 2, "hollow": 0.12, "eat": "below", "heat": [3.4, 2.6], "seed": 5, "ramp": "smoke", "lit": "top"},
+    {"mark": "sparks", "born": 6, "life": 4, "at": [16, 25], "count": 6, "turn": 270, "fan": 170, "start": 11, "reach": 8, "gravity": 9, "length": 7, "r": [2, 1.4, 0.6], "seed": 8, "heat": [4, 3]}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "stun",
+  "about": "Stars around the head: put it over the character, with the center of the orbit on its forehead.",
+  "words": {"en": "stun dizzy confusion", "es": "aturdido aturdimiento mareo confusion"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "daze",
+  "theme": "holy",
+  "loop": true,
+  "durations_ms": [90, 90, 90, 90, 90, 90, 90, 90],
+  "marks": [
+    {"mark": "arc", "at": [16, 9], "r": 12.5, "squash": 0.36, "width": 2.4, "from": [180, 540], "to": [300, 660], "head": 0.8, "heat": 2},
+    {"mark": "arc", "at": [16, 9], "r": 12.5, "squash": 0.36, "width": 2.4, "from": [0, 360], "to": [120, 480], "head": 0.8, "heat": 2},
+    {"mark": "rows", "only": 32, "at": [16.5, 9.5], "orbit": [11.5, 4, 1, 190], "rows": ["...4...", "...5...", "2445442", ".25552.", ".25.52.", ".2...2."]},
+    {"mark": "rows", "only": 32, "at": [16.5, 9.5], "orbit": [11.5, 4, 1, 310], "rows": ["...4...", "...5...", "2445442", ".25552.", ".25.52.", ".2...2."]},
+    {"mark": "rows", "only": 32, "at": [16.5, 9.5], "orbit": [11.5, 4, 1, 70], "rows": ["...4...", "...5...", "2445442", ".25552.", ".25.52.", ".2...2."]},
+    {"mark": "rows", "only": 16, "at": [16.5, 9.5], "orbit": [10, 4, 1, 190], "rows": ["..4..", "24542", ".242.", ".2.2."]},
+    {"mark": "rows", "only": 16, "at": [16.5, 9.5], "orbit": [10, 4, 1, 10], "rows": ["..4..", "24542", ".242.", ".2.2."]}
+  ]
+}

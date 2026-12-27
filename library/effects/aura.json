@@ -1,0 +1,20 @@
+{
+  "name": "aura",
+  "about": "A status loop around a character: the middle stays empty.",
+  "words": {"en": "aura charge", "es": "aura"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "energy energia",
+  "theme": "holy",
+  "loop": true,
+  "durations_ms": [80, 80, 80, 80, 80, 80, 80, 80],
+  "marks": [
+    {"mark": "ring", "at": [16, 27], "r": [13, 14, 13], "width": 2, "squash": 0.3, "heat": 2},
+    {"mark": "arc", "at": [16, 27], "r": [13, 14, 13], "squash": 0.3, "width": 4, "from": [200, 560], "to": [330, 690], "head": 0.7, "heat": 4},
+    {"mark": "sparks", "born": 0, "life": 6, "at": [4, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 4, "r": 1.1, "heat": [4, 3]},
+    {"mark": "sparks", "born": 5, "life": 6, "at": [9, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 9, "r": 0.6, "heat": [4, 3]},
+    {"mark": "sparks", "born": 2, "life": 6, "at": [14, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 14, "r": 0.6, "heat": [4, 3]},
+    {"mark": "sparks", "born": 6, "life": 6, "at": [19, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 19, "r": 0.6, "heat": [4, 3]},
+    {"mark": "sparks", "born": 3, "life": 6, "at": [24, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 24, "r": 0.6, "heat": [4, 3]},
+    {"mark": "sparks", "born": 7, "life": 6, "at": [28, 27], "count": 1, "turn": 270, "fan": 1, "start": 0, "reach": 24, "length": 11, "seed": 28, "r": 1.1, "heat": [4, 3]}
+  ]
+}

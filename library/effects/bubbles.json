@@ -1,0 +1,22 @@
+{
+  "name": "bubbles",
+  "about": "Rings with one highlight. Big and small, fast and slow, never in a row.",
+  "words": {"en": "bubble", "es": "burbuja"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "soap jabon underwater",
+  "theme": "water",
+  "loop": true,
+  "durations_ms": [110, 110, 110, 110, 110, 110, 110, 110, 110, 110],
+  "marks": [
+    {"mark": "ring", "born": 0, "life": 10, "at": [9, 31], "go": [2, -26], "pace": 1.05, "r": [2.16, 3.6, 3.6, 4.14], "width": 1, "heat": 3},
+    {"mark": "disc", "born": 0, "life": 10, "at": [7.704, 29.488], "go": [2, -26], "pace": 1.05, "r": [0.7200000000000001, 1.08], "heat": 5},
+    {"mark": "ring", "born": 4, "life": 10, "at": [21, 31], "go": [-2, -26], "pace": 1.05, "r": [2.76, 4.6, 4.6, 5.289999999999999], "width": 1, "heat": 3},
+    {"mark": "disc", "born": 4, "life": 10, "at": [19.344, 29.068], "go": [-2, -26], "pace": 1.05, "r": [0.9199999999999999, 1.38], "heat": 5},
+    {"mark": "ring", "born": 7, "life": 10, "at": [15, 31], "go": [3, -26], "pace": 1.05, "r": [1.44, 2.4, 2.4, 2.76], "width": 1, "heat": 3},
+    {"mark": "disc", "born": 7, "life": 10, "at": [14.136, 29.992], "go": [3, -26], "pace": 1.05, "r": [0.48, 0.72], "heat": 5},
+    {"mark": "ring", "born": 2, "life": 10, "at": [26, 31], "go": [-1, -26], "pace": 1.05, "r": [1.2, 2, 2, 2.3], "width": 1, "heat": 3},
+    {"mark": "disc", "born": 2, "life": 10, "at": [25.28, 30.16], "go": [-1, -26], "pace": 1.05, "r": [0.4, 0.6], "heat": 5},
+    {"mark": "ring", "born": 6, "life": 10, "at": [5, 31], "go": [1, -26], "pace": 1.05, "r": [0.96, 1.6, 1.6, 1.8399999999999999], "width": 1, "heat": 3},
+    {"mark": "disc", "born": 6, "life": 10, "at": [4.424, 30.328], "go": [1, -26], "pace": 1.05, "r": [0.32000000000000006, 0.48], "heat": 5}
+  ]
+}

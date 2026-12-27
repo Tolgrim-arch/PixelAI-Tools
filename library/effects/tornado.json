@@ -1,0 +1,27 @@
+{
+  "name": "tornado",
+  "about": "A pile of discs, dark behind and light in front, that turn together and always the same way.",
+  "words": {"en": "tornado twister whirlwind", "es": "tornado torbellino ciclon vendaval"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "",
+  "theme": "wind",
+  "loop": true,
+  "durations_ms": [60, 60, 60, 60, 60, 60],
+  "marks": [
+    {"mark": "disc", "at": [16, 29], "r": 3, "squash": 0.42, "heat": 1},
+    {"mark": "disc", "at": [17, 26], "r": 4.4, "squash": 0.42, "heat": 2},
+    {"mark": "disc", "at": [17, 22.5], "r": 6, "squash": 0.42, "heat": 1},
+    {"mark": "disc", "at": [16, 18.5], "r": 7.8, "squash": 0.42, "heat": 2},
+    {"mark": "disc", "at": [15, 14], "r": 10, "squash": 0.42, "heat": 1},
+    {"mark": "disc", "at": [16, 9], "r": 12.6, "squash": 0.42, "heat": 2},
+    {"mark": "disc", "at": [16, 7], "r": 10, "squash": 0.3, "heat": 1},
+    {"mark": "arc", "at": [16, 28.5], "r": 3.6, "squash": 0.4, "width": 2, "from": [0, 360], "to": [230, 590], "head": 0.75, "heat": 4},
+    {"mark": "arc", "at": [17, 25], "r": 5.4, "squash": 0.4, "width": 2.6, "from": [80, 440], "to": [310, 670], "head": 0.75, "heat": 4},
+    {"mark": "arc", "at": [17, 21], "r": 7.2, "squash": 0.4, "width": 3.2, "from": [170, 530], "to": [400, 760], "head": 0.75, "heat": 4},
+    {"mark": "arc", "at": [16, 16.5], "r": 9.2, "squash": 0.4, "width": 3.8, "from": [250, 610], "to": [480, 840], "head": 0.75, "heat": 4},
+    {"mark": "arc", "at": [15, 11.5], "r": 11.8, "squash": 0.4, "width": 4.4, "from": [330, 690], "to": [560, 920], "head": 0.75, "heat": 4},
+    {"mark": "arc", "at": [16, 7.5], "r": 14.4, "squash": 0.4, "width": 5, "from": [50, 410], "to": [280, 640], "head": 0.75, "heat": 4},
+    {"mark": "cloud", "born": 0, "life": 5, "at": [11, 29.5], "go": [-6, -2], "r": [2, 2.4, 2], "hollow": 0.3, "eat": "below", "heat": 4, "ramp": "smoke", "lit": "top"},
+    {"mark": "cloud", "born": 3, "life": 5, "at": [21, 29.5], "go": [6, -2], "r": [2, 2.4, 2], "hollow": 0.3, "eat": "below", "heat": 4, "ramp": "smoke", "lit": "top"}
+  ]
+}

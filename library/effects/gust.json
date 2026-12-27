@@ -1,0 +1,16 @@
+{
+  "name": "gust",
+  "about": "Strokes that cross, curl at the end and let go of their start, one after another.",
+  "words": {"en": "gust wind breeze", "es": "viento rafaga brisa"},
+  "phrases": {"en": [], "es": ["rafaga viento"]},
+  "effect_of": "air aire",
+  "theme": "wind",
+  "loop": true,
+  "durations_ms": [70, 70, 70, 70, 70, 70, 70, 70, 70, 70],
+  "marks": [
+    {"mark": "trail", "born": 0, "life": 9, "path": [[-2, 13], [10, 14], [19, 12], [25, 8], [23, 3], [18, 4], [19, 8]], "long": 0.6, "width": 3, "heat": [2.6, 3.4, 2.6]},
+    {"mark": "trail", "born": 4, "life": 9, "path": [[0, 20], [12, 19], [22, 21], [27, 25], [24, 29], [20, 27], [22, 24]], "long": 0.6, "width": 3, "heat": [2.6, 3.4, 2.6]},
+    {"mark": "trail", "born": 7, "life": 7, "path": [[4, 7], [16, 7], [30, 5]], "long": 0.5, "width": 1.4, "heat": [2, 3, 2]},
+    {"mark": "trail", "born": 2, "life": 7, "path": [[2, 28], [10, 27], [18, 28]], "long": 0.6, "width": 1.4, "heat": [2, 3, 2]}
+  ]
+}

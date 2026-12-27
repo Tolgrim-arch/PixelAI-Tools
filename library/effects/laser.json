@@ -1,0 +1,17 @@
+{
+  "name": "laser",
+  "about": "The first piece of a beam. Remove the star for the pieces that continue it.",
+  "words": {"en": "laser", "es": "laser"},
+  "phrases": {"en": ["laser beam", "energy beam", "death ray", "light beam"], "es": ["rayo laser", "rayo energia", "rayo luz"]},
+  "effect_of": "beam ray",
+  "not_with": "gun pistol pistola rifle cannon canon sword espada saber sable weapon arma turret torreta",
+  "theme": "electric",
+  "loop": true,
+  "durations_ms": [50, 50, 50, 50],
+  "marks": [
+    {"mark": "beam", "at": [0, 16], "turn": 0, "width": [9, 11, 9], "length": 32, "heat": 4},
+    {"mark": "sparks", "born": 0, "life": 4, "at": [2, 9], "count": 1, "turn": 0, "fan": 1, "start": 0, "reach": 28, "length": 6, "seed": 1, "heat": [4, 2]},
+    {"mark": "sparks", "born": 2, "life": 4, "at": [2, 23], "count": 1, "turn": 0, "fan": 1, "start": 0, "reach": 28, "length": 6, "seed": 3, "heat": [4, 2]},
+    {"mark": "star", "at": [2, 16], "r": [9, 11, 9], "points": 8, "inner": 0.5, "seed": 3, "heat": 4}
+  ]
+}

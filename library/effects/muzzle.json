@@ -1,0 +1,15 @@
+{
+  "name": "muzzle",
+  "about": "The barrel is on the left edge, at half height.",
+  "words": {"en": "muzzle", "es": "fogonazo canonazo"},
+  "phrases": {"en": ["muzzle flash", "gun flash", "cannon blast"], "es": []},
+  "effect_of": "gun pistola pistol rifle shotgun escopeta cannon canon shoot disparar",
+  "theme": "fire",
+  "loop": false,
+  "durations_ms": [30, 40, 60, 80],
+  "marks": [
+    {"mark": "cloud", "born": 1, "life": 3, "at": [8, 15], "go": [5, -4], "count": 3, "spread": [1, 4.5], "r": [3, 3.6, 3], "hollow": 0.35, "eat": "below", "heat": [3, 3], "seed": 3, "ramp": "smoke", "lit": "top"},
+    {"mark": "spikes", "born": 0, "life": 2, "at": [4, 16], "turn": 0, "count": 5, "fan": 150, "base": 5, "length": 23, "width": 8, "grow": [0.9, 1.1], "lit": "core", "seed": 5, "heat": [4, 3]},
+    {"mark": "sparks", "born": 2, "life": 2, "at": [6, 16], "count": 4, "turn": 0, "fan": 100, "start": 18, "reach": 6, "length": 6, "seed": 6, "heat": [4, 2]}
+  ]
+}

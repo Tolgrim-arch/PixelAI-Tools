@@ -1,0 +1,18 @@
+{
+  "name": "lightning",
+  "about": "Thin guide, thick bolt, one empty frame, another bolt. The gap is what makes it flicker.",
+  "words": {"en": "lightning thunder bolt thunderbolt", "es": "rayo relampago trueno"},
+  "phrases": {"en": ["lightning strike", "thunder strike", "thunder storm", "electric storm"], "es": ["tormenta electrica"]},
+  "effect_of": "storm tormenta",
+  "theme": "electric",
+  "loop": false,
+  "durations_ms": [40, 60, 40, 60, 50, 60, 80],
+  "marks": [
+    {"mark": "bolt", "born": 0, "life": 1, "at": [18, 0], "to": [16, 27], "bends": 5, "sway": 4, "width": 1.4, "seed": 2, "heat": 2},
+    {"mark": "star", "born": 1, "life": 3, "at": [16, 28], "r": [12, 6, 10], "points": 9, "inner": 0.45, "squash": 0.42, "heat": [4, 3, 4], "seed": 3},
+    {"mark": "bolt", "born": 1, "life": 1, "at": [18, 0], "to": [16, 28], "bends": 4, "sway": 5, "width": 6, "branches": 2, "seed": 4, "heat": 4},
+    {"mark": "bolt", "born": 3, "life": 1, "at": [15, 0], "to": [16, 28], "bends": 5, "sway": 4, "width": 4, "seed": 9, "heat": 4},
+    {"mark": "bolt", "born": 4, "life": 2, "at": [15, 0], "to": [16, 27], "bends": 5, "sway": 4, "width": 1.4, "seed": 9, "hold": true, "broken": 0.6, "heat": [3, 2]},
+    {"mark": "sparks", "born": 3, "life": 4, "at": [16, 28], "count": 5, "seed": 6, "turn": 270, "fan": 150, "start": 9, "reach": 7, "gravity": 7, "length": 3, "heat": [5, 3]}
+  ]
+}

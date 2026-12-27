@@ -1,0 +1,17 @@
+{
+  "name": "shock",
+  "about": "A status loop: put it over the character. Frame 3 is empty on purpose.",
+  "words": {"en": "shock electricity paralyze", "es": "electricidad electrocucion paralisis"},
+  "phrases": {"en": [], "es": ["descarga electrica"]},
+  "effect_of": "",
+  "theme": "electric",
+  "loop": true,
+  "durations_ms": [60, 60, 60, 60, 60, 60],
+  "marks": [
+    {"mark": "bolt", "born": 0, "life": 2, "at": [5, 11], "to": [26, 19], "bends": 3, "sway": 4, "width": [3.2, 1], "seed": 4, "heat": [4, 3]},
+    {"mark": "bolt", "born": 1, "life": 2, "at": [22, 4], "to": [10, 27], "bends": 3, "sway": 3.4, "width": [3.2, 1], "seed": 6, "heat": [4, 3]},
+    {"mark": "bolt", "born": 4, "life": 2, "at": [27, 8], "to": [6, 24], "bends": 4, "sway": 4, "width": [3.2, 1], "seed": 8, "heat": [4, 3]},
+    {"mark": "glint", "born": 2, "life": 2, "at": [26.5, 20.5], "r": [3, 1], "heat": 4},
+    {"mark": "glint", "born": 5, "life": 2, "at": [6.5, 23.5], "r": [3, 1], "heat": 4}
+  ]
+}

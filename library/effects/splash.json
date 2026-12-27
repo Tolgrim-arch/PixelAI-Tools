@@ -1,0 +1,17 @@
+{
+  "name": "splash",
+  "about": "A crown, drops with weight and a ring that opens on the surface.",
+  "words": {"en": "splash", "es": "salpicadura chapuzon"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "rain lluvia fish pez",
+  "theme": "water",
+  "loop": false,
+  "durations_ms": [50, 60, 60, 70, 80, 90, 110],
+  "marks": [
+    {"mark": "ring", "born": 0, "life": 7, "at": [16, 27], "r": [5, 14.5], "width": [2.6, 1], "squash": 0.28, "gaps": 4, "heat": [5, 3]},
+    {"mark": "spikes", "only": 32, "born": 0, "life": 4, "at": [16, 28], "count": 5, "fan": 100, "base": 16, "length": 21, "width": 6, "grow": [0.5, 1, 0.8, 0.3], "seed": 3, "heat": [4, 4, 3, 3]},
+    {"mark": "spikes", "only": 16, "born": 0, "life": 4, "at": [16, 28], "count": 3, "fan": 80, "base": 14, "length": 21, "width": 8, "grow": [0.5, 1, 0.85, 0.35], "seed": 3, "heat": [4, 4, 3, 3]},
+    {"mark": "sparks", "only": 32, "born": 1, "life": 6, "at": [16, 26], "count": 6, "turn": 270, "fan": 110, "start": 12, "reach": 11, "gravity": 22, "length": 4, "r": [1.7, 1.2, 0.5], "seed": 5, "heat": [4, 3]},
+    {"mark": "sparks", "only": 16, "born": 1, "life": 6, "at": [16, 26], "count": 4, "turn": 270, "fan": 110, "start": 12, "reach": 10, "gravity": 20, "length": 5, "r": [2, 1.4, 0.8], "seed": 5, "heat": [4, 3]}
+  ]
+}

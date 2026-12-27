@@ -13,6 +13,7 @@ from PIL import Image
 
 from pixelai.character_request import FACE_SIZES, FIGURE_WORDS, PORTRAIT_WORDS, SPECIES, face_spec, figure_spec, figures_by_word
 from pixelai.critique import critique
+from pixelai import effect_library
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORDS, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
@@ -152,6 +153,21 @@ def _review_scale(validation, rendered):
     return ["--zoom", "2", *(part for frame in picked for part in ("--frame", str(frame)))]
 
 
+def _with_film(result, spec, path):
+    """An effect is judged over time: add its strip of film and what the timing says."""
+    from pixelai.animation_contract import durations_ms
+    from pixelai.effect_review import review
+    from pixelai.runner import run_frames
+
+    frames, _ = run_frames(spec)
+    seen = review(spec, frames, durations_ms(len(frames), int(spec.get("fps", 8)), spec.get("durations_ms")), path)
+    issues = seen["critique"] + result.get("critique", [])
+    todo = f"fix critique[0] ({issues[0]['measure']}) and run check again" if issues else (
+        "name it from the third drawing alone, then ask of each drawing if it would stand as a still. Change one mark at a time")
+    return {**result, "film": seen["film"], "critique": issues,
+            "next": f"Open the film: every drawing in order with its millisecond, on night, grass and paper. Then {todo}."}
+
+
 def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large=False):
     """Validate, render and build the review sheet for one spec."""
     from pixelai.cli import _read_spec
@@ -200,6 +216,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
     if result.get("critique"):
         result["next"] = (f"Open the review image, then fix critique[0] ({result['critique'][0]['measure']}) in the spec and "
                           "run check again. Keep an issue only if the subject really is that plain or that noisy.")
+    if any(isinstance(op, dict) and op.get("op") == "effect" for op in spec.get("ops", [])) and animated:
+        result = _with_film(result, spec, directory / "film.png")
     grip = next((item["grip"] for item in (rendered.get("attachments") or [[]])[0]
                  if item.get("type") == "item" and "grip" in item), None)
     if grip:
@@ -274,6 +292,28 @@ def size_in(description):
     return re.sub(r"\s+(?:a|at|de|of|en|in)$", "", rest), size
 
 
+def _new_effect(request, spec_path, size):
+    """An explosion, a flame, a spell: a timeline of marks instead of an object with light and outline."""
+    if size not in SPRITE_SIZES:
+        raise ValueError(f"--size {size} does not fit an effect; choose from {', '.join(map(str, SPRITE_SIZES))}. "
+                         "For a bigger blast put several effect ops in one spec, with start, x and y.")
+    spec = effect_library.effect_spec(request, size)
+    spec_path.parent.mkdir(parents=True, exist_ok=True)
+    spec_path.write_text(effect_library.format_effect(spec), encoding="utf-8")
+    result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()), "route": "effect",
+              "recipe": request.name, "theme": request.color or request.theme or effect_library.recipe(request.name)["theme"],
+              "reason": f"An effect, drawn by the recipe {request.name}: {effect_library.recipe(request.name)['about']}" if request.exact else
+                        "No recipe names this effect, so the spec holds a plain burst of light as a start. pixelai effects lists the recipes.",
+              "check": check_sprite(spec_path)}
+    folder = spec_path.parent
+    result["next"] = (f"Open check.film. ops[0].colors has the ramps, dark to light, and ops[0].marks the timeline: change born, life, r or heat of one mark at a "
+                      f"time (pixelai guide --op effect; rules: pixelai knowledge get effects) and run: pixelai check {spec_path}. For the game: pixelai render {spec_path} "
+                      f"-o {folder / 'strip.png'} --sheet --meta {folder / 'strip.json'}")
+    if request.ignored:
+        result["warnings"] = [f"Not drawn from the request: {', '.join(request.ignored)}. Edit the spec to show it."]
+    return result
+
+
 def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
@@ -300,6 +340,9 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
 
         result = make_tileset(*pair_in(_words(description)), directory, size, mood=split_mood(_words(description))[1])
         return {**result, "command": "new", "route": "tileset"}
+    effect = None if original or world in ("scene", "backdrop") else effect_library.read(_words(description))
+    if effect:
+        return _new_effect(effect, spec_path, size or MAX_SIZE)
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"

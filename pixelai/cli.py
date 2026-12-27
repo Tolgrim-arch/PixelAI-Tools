@@ -1288,8 +1288,10 @@ def build_parser() -> argparse.ArgumentParser:
     register_doctor(sub)
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
+    from pixelai.effects_cli import register as register_effects
     from pixelai.tileset_cli import register as register_tileset
     register_sprite(sub)
+    register_effects(sub)
     from pixelai.judge import register as register_judge
     register_judge(sub)
     from pixelai.calibrate import register as register_calibrate

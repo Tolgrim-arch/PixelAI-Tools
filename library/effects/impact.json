@@ -1,0 +1,16 @@
+{
+  "name": "impact",
+  "about": "A third of a second. The star opens from the middle and only its points fly off.",
+  "words": {"en": "impact hit punch strike", "es": "impacto golpe punetazo"},
+  "phrases": {"en": [], "es": []},
+  "effect_of": "attack ataque damage dano fight pelea fist puno hammer martillo critical critico",
+  "theme": "fire",
+  "loop": false,
+  "durations_ms": [40, 50, 60, 70, 90],
+  "marks": [
+    {"mark": "disc", "born": 0, "life": 1, "at": [16, 16], "r": 5.5, "heat": 1},
+    {"mark": "star", "born": 0, "life": 1, "at": [16, 16], "r": 11, "points": 4, "inner": 0.26, "seed": 2, "turn": -60, "uneven": 0.35, "heat": 5},
+    {"mark": "star", "born": 1, "life": 3, "at": [16, 16], "r": [13.5, 15.5, 16], "points": 7, "inner": 0.5, "seed": 5, "turn": -75, "uneven": 0.3, "hole": [0, 0.42, 0.66], "heat": [4, 4, 3]},
+    {"mark": "sparks", "born": 3, "life": 2, "at": [16, 16], "count": 7, "seed": 4, "start": 10, "reach": 6, "length": 5, "heat": [4, 2]}
+  ]
+}
