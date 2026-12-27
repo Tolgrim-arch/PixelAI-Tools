@@ -10,7 +10,9 @@ from PIL import Image
 
 from pixelai.color import parse_color
 from pixelai.effects_cli import board
+from pixelai.film import farthest, stand_in
 from pixelai.release_files import canvas_of
+from pixelai.rig_acts import split_view
 from pixelai.text_cli import render_bitmap_text
 from pixelai.tone_ramp import _from_oklch, to_oklch
 from pixelai.ui_text import ASCENT, DESCENT, HEIGHT, text_pixels
@@ -86,12 +88,12 @@ def _picked(drawings, wanted):
         small = [drawing for drawing in different if max(drawing.size) <= 64] or different
         count = min(_ON_COVER, len(small))
         chosen = [small[k * len(small) // count] for k in range(count)]
-    return [fullest(drawing) for drawing in chosen]
+    return [best_frame(drawing) for drawing in chosen]
 
 
-def fullest(drawing):
-    """The frame with most drawing on it: an explosion at its peak, not its first spark."""
-    frame = max(drawing.frames, key=lambda image: image.width * image.height - image.getchannel("A").histogram()[0])
+def best_frame(drawing):
+    """An explosion at its peak, a knight at the moment of the blow."""
+    frame = stand_in(drawing.frames, drawing.blow)
     return frame.crop(frame.getbbox())
 
 
@@ -187,10 +189,20 @@ def flow(path: Path, images, zoom, ground, labels=None, width=1200) -> None:
     sheet.convert("RGB").save(path)
 
 
+def _used(drawing):
+    """The part of the cell that some frame uses: the air that a sword needs in one act is not worth showing in all of them."""
+    boxes = [box for box in (frame.getbbox() for frame in drawing.frames) if box]
+    return min(box[0] for box in boxes), min(box[1] for box in boxes), max(box[2] for box in boxes), max(box[3] for box in boxes)
+
+
 def _strip(drawing, most=8):
-    """A few frames in order, on one picture."""
-    count = min(most, len(drawing.frames))
+    """A few frames in order, on one picture. A character shows the strongest pose of each act."""
+    rest, count = drawing.frames[0], min(most, len(drawing.frames))
     frames = [drawing.frames[k * len(drawing.frames) // count] for k in range(count)]
+    if drawing.character:
+        frames = [drawing.frames[clip["frames"][clip["hit_frame"]]] if "hit_frame" in clip else
+                  rest if 0 in clip["frames"] else farthest([drawing.frames[k] for k in clip["frames"]], rest) for clip in drawing.clips.values()]
+        frames = [frame.crop(_used(drawing)) for frame in frames]
     strip = Image.new("RGBA", (sum(frame.width + 2 for frame in frames) - 2, frames[0].height))
     for k, frame in enumerate(frames):
         strip.paste(frame, (k * (frame.width + 2), 0))
@@ -205,28 +217,39 @@ def look(path: Path, drawings, scenes) -> list[str]:
     return names
 
 
-def _padded(drawing, side):
-    frames = []
-    for frame in drawing.frames:
-        square = Image.new("RGBA", (side, side))
-        square.paste(frame, ((side - frame.width) // 2, (side - frame.height) // 2))
-        frames.append(canvas_of(square))
-    return drawing.name, frames, drawing.durations, drawing.loops
+def _moving(drawings):
+    """What fits on a board where everything plays at once."""
+    return [drawing for drawing in drawings if drawing.animated and max(drawing.size) <= 64][:_ON_BOARD]
+
+
+def moving_board(path: Path, drawings, ground=None) -> None:
+    """Every animation at its own pace. Characters stand on the floor of their slot and the rest float in the middle."""
+    moving = _moving(drawings)
+    boxes = [_used(drawing) for drawing in moving]
+    side = max(max(right - left, bottom - top) for left, top, right, bottom in boxes)
+    takes = []
+    for drawing, box in zip(moving, boxes):
+        frames, w, h = [], box[2] - box[0], box[3] - box[1]
+        for frame in drawing.frames:
+            square = Image.new("RGBA", (side, side))
+            square.paste(frame.crop(box), ((side - w) // 2, side - h if drawing.character else (side - h) // 2))
+            frames.append(canvas_of(square))
+        takes.append((drawing.name, frames, drawing.durations, drawing.loops or drawing.character))
+    columns = max(1, math.ceil(math.sqrt(len(moving) * 1.6)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    board(takes, path, columns=columns, zoom=max(1, min(6, 640 // (columns * (side + 4)))), ground=ground)
 
 
 def screenshots(folder: Path, drawings, scenes) -> list[str]:
     """Moving picture first, then every sprite, then each scene."""
     folder.mkdir(parents=True)
     made = []
-    moving = [drawing for drawing in drawings if drawing.animated and max(drawing.size) <= 64][:_ON_BOARD]
-    tones = ground_of([fullest(drawing) for drawing in drawings]) if drawings else None
+    tones = ground_of([best_frame(drawing) for drawing in drawings]) if drawings else None
+    moving = _moving(drawings)
     if moving:
-        side = max(max(drawing.size) for drawing in moving)
-        columns = max(1, math.ceil(math.sqrt(len(moving) * 1.6)))
-        board([_padded(drawing, side) for drawing in moving], folder / "01-animations.gif", columns=columns,
-              zoom=max(1, min(6, 640 // (columns * (side + 4)))), ground="#%02x%02x%02x" % tones[2][:3])
+        moving_board(folder / "01-animations.gif", drawings, "#%02x%02x%02x" % tones[2][:3])
         made.append("01-animations.gif")
-    still = [_strip(drawing) for drawing in drawings if not (drawing.animated and max(drawing.size) <= 64)]
+    still = [_strip(drawing) for drawing in drawings if drawing.character or not any(drawing is one for one in moving)]
     for k in range(0, len(still), _PER_SHOT):
         name = f"{len(made) + 1:02d}-sprites.png"
         flow(folder / name, still[k:k + _PER_SHOT], 5, tones[2])
@@ -238,15 +261,26 @@ def screenshots(folder: Path, drawings, scenes) -> list[str]:
     return made
 
 
+def _acts_told(group) -> str:
+    """Each act once, and in how many directions, instead of the twenty names of the clips."""
+    pairs = [split_view(name) for drawing in group for name in drawing.clips]
+    views = {view for _, view in pairs if view}
+    return ", ".join(dict.fromkeys(act.replace("_", " ") for act, _ in pairs)) + (f", in {len(views)} directions" if views else "")
+
+
 def contents_of(units, drawings) -> list[str]:
     """Plain counts: a buyer compares packs by them."""
     def many(count, one):
         return f"{count} {one}{'' if count == 1 else 's'}"
 
-    lines = [f"{many(count, 'sprite')} of {w}x{h}" for (w, h), count in
-             sorted(Counter(drawing.size for drawing in drawings if not drawing.animated).items())]
+    lines = []
+    for w, h in sorted({drawing.figure for drawing in drawings if drawing.character}):
+        group = [drawing for drawing in drawings if drawing.character and drawing.figure == (w, h)]
+        lines.append(f"{many(len(group), 'character')} of {w}x{h} with {many(sum(len(drawing.clips) for drawing in group), 'animation')}: {_acts_told(group)}")
+    lines += [f"{many(count, 'sprite')} of {w}x{h}" for (w, h), count in
+              sorted(Counter(drawing.size for drawing in drawings if not drawing.animated).items())]
     lines += [f"{many(count, 'animation')} of {w}x{h}" for (w, h), count in
-              sorted(Counter(drawing.size for drawing in drawings if drawing.animated).items())]
+              sorted(Counter(drawing.size for drawing in drawings if drawing.animated and not drawing.character).items())]
     kinds = Counter(unit.kind for unit in units)
     return lines + [many(kinds[kind], one) for kind, one in (("tileset", "tileset"), ("landscape", "parallax background"), ("interface", "interface kit"))
                     if kinds[kind]]
@@ -254,17 +288,19 @@ def contents_of(units, drawings) -> list[str]:
 
 def tagline(units, drawings) -> str:
     """One short line for the cover."""
-    sizes = sorted({drawing.size for drawing in drawings})
+    sizes = sorted({drawing.figure for drawing in drawings})
     if not drawings or len(sizes) > 2:
         return f"{len(units)} pixel art pieces" if len(units) > 1 else "pixel art"
-    what = "animations" if all(drawing.animated for drawing in drawings) else "sprites"
+    what = ("characters" if all(drawing.character for drawing in drawings) else
+            "animations" if all(drawing.animated for drawing in drawings) else "sprites")
     return f"{len(drawings)} pixel art {what if len(drawings) > 1 else what[:-1]} - {' and '.join(f'{w}x{h}' for w, h in sizes)}"
 
 
 def _tags(units, drawings):
-    sizes = [f"{w}x{h}" for (w, h), _ in Counter(drawing.size for drawing in drawings).most_common(2)]
+    sizes = [f"{w}x{h}" for (w, h), _ in Counter(drawing.figure for drawing in drawings).most_common(2)]
     kinds = {unit.kind for unit in units}
-    return ["pixel-art", "2d", "sprites", *sizes, *(["animation"] if any(drawing.animated for drawing in drawings) else []),
+    return ["pixel-art", "2d", "sprites", *sizes, *(["characters"] if any(drawing.character for drawing in drawings) else []),
+            *(["animation"] if any(drawing.animated for drawing in drawings) else []),
             *(["tileset"] if "tileset" in kinds else []), *(["parallax", "backgrounds"] if "landscape" in kinds else []),
             *(["user-interface"] if "interface" in kinds else []), "godot"][:10]
 

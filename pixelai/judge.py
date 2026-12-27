@@ -18,7 +18,7 @@ import shutil
 from PIL import Image, ImageDraw
 
 from pixelai.criterion import CAUSES, MOTION_CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
-from pixelai.film import clips_of, film, fits, picture, zoom_for
+from pixelai.film import clips_of, film, fits, picture, stand_in, zoom_for
 from pixelai.finished import gather, name_of
 from pixelai.motion_review import clip_records, title_of
 from pixelai.quality import assess_artifact, record_assessment, review_template
@@ -59,12 +59,9 @@ class Version:
         return {clip["name"]: clip for clip in clips_of(self.frames, self.motion["clips"])}
 
     def key(self):
-        """The frame that sells it: the blow, the first one, or the fullest when it starts from nothing."""
+        """The frame that sells it."""
         strike = next((clip for clip in self.motion["clips"] if "hit_frame" in clip), None)
-        if strike:
-            return self.frames[strike["frames"][strike["hit_frame"]]]
-        covers = [sum(frame.getchannel("A").histogram()[128:]) for frame in self.frames]
-        return self.frames[0 if covers[0] >= .6 * max(covers) else covers.index(max(covers))]
+        return stand_in(self.frames, strike and strike["frames"][strike["hit_frame"]])
 
 
 def _what_changed(one, other):

@@ -37,6 +37,20 @@ def fits(width, height, count):
     return count > 1 and max(width, height) <= SMALL and count <= MOST
 
 
+def stand_in(images, hit=None):
+    """The picture that stands for an animation: the blow, else the pose it starts from, else the fullest when it starts from almost nothing."""
+    if hit is not None:
+        return images[hit]
+    covers = [sum(image.getchannel("A").histogram()[128:]) for image in images]
+    return images[0 if covers[0] >= .6 * max(covers) else covers.index(max(covers))]
+
+
+def farthest(images, rest):
+    """The pose that looks the least like standing still: the strongest one of an act."""
+    still = pixels_of(rest)
+    return max(images, key=lambda image: sum(a != b for a, b in zip(pixels_of(image), still)))
+
+
 def _box(images):
     """What the clip uses of its cell, down to the ground, with one free pixel around."""
     boxes = [box for box in (image.getbbox() for image in images) if box]

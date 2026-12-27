@@ -8,6 +8,7 @@ from PIL import Image
 import pytest
 
 from pixelai import release_assets
+from pixelai.acting_cli import act_set
 from pixelai.cli import main
 from pixelai.effect_library import Request, effect_spec, format_effect
 from pixelai.item_library import item_spec
@@ -157,6 +158,29 @@ def test_finished_images_effect_folders_and_names(tmp_path, capsys):
     Image.new("RGBA", (16, 16), "blue").save(tmp_path / "other" / "gem.png")
     with pytest.raises(ValueError, match="NAME=PATH"):
         find_all([str(tmp_path / "gem.png"), str(tmp_path / "other" / "gem.png")])
+
+
+def test_a_character_is_sold_as_one_piece_with_its_acts(tmp_path, capsys):
+    """One row per act, the frame of the blow and the size of the figure, not of the cell that its sword needs."""
+    act_set("knight", tmp_path / "cast/knight", ["idle", "walk", "attack"])
+    act_set("slime", tmp_path / "cast/slime", ["idle", "attack"])
+    act_set("gallina", tmp_path / "cast/hen", ["idle", "walk"])
+    assert main(["release", "preview", str(tmp_path / "cast"), "-o", str(tmp_path / "look.png")]) == 0
+    assert Path(json.loads(capsys.readouterr().out)["moving"]).suffix == ".gif" and (tmp_path / "look.gif").is_file(), "motion cannot be approved from a still"
+    for unit in find_all([str(tmp_path / "cast")]):
+        approve(unit, "sí")
+    result = build([str(tmp_path / "cast")], tmp_path / "out", "Cast", license_choice="commercial")
+    assert result["contents"] == ["2 characters of 16x16 with 5 animations: idle, walk, attack", "1 character of 24x24 with 8 animations: idle, walk, in 4 directions"]
+    assert "--cell 48x32" in result["warnings"][-1], "a cast in one cell is easier to use"
+    with zipfile.ZipFile(tmp_path / "out" / result["zip"]) as archive:
+        knight = json.loads(archive.read("cast/animations/knight/knight.json"))
+        with archive.open("cast/animations/knight/knight.png") as stream, Image.open(stream) as image:
+            assert image.size == (knight["frames"][0]["frame"]["w"] * 5, knight["frames"][0]["frame"]["h"] * 3)
+        readme = archive.read("cast/README.txt").decode()
+        resource = archive.read("cast/animations/knight/knight.tres").decode()
+    where = {frame["filename"]: (frame["frame"]["x"], frame["frame"]["y"]) for frame in knight["frames"]}
+    assert where["knight-idle-0"] == (0, 0) and where["knight-walk-0"] == (0, 32) and where["knight-attack-1"] == (48, 64)
+    assert knight["meta"]["clips"]["attack"]["hit_frame"] == 2 and "hit_frame" in readme and "Rect2(48, 64, 48, 32)" in resource
 
 
 def test_an_empty_sprite_cannot_be_approved(tmp_path):
