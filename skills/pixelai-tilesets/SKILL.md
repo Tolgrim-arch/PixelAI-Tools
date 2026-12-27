@@ -11,7 +11,8 @@ pixelai tileset "hierba y agua" -o lake/            # border tiles for a game: P
 pixelai tileset "arena y mar" -o shore/ --animate   # 8-frame water; --tile-size 16|24|32, --seed, --color grass=#c9a24a
 pixelai new "bosque nevado" -o snow/                # a finished scene: playa, pradera, bosque, pantano, pueblo; add nevado or otoño
 pixelai new "camino de piedra" -o floor/            # one seamless ground
-pixelai new "fondo de combate remolino azul" -o bg/ # battle background: flow, swirl, rays or ridges
+pixelai new "fondo de combate remolino azul" -o bg/ # battle background in one color: flow, swirl or rays
+pixelai landscape "fondo de combate en el bosque" -o duel/ # a real place from the side, in planes for parallax
 ```
 Cells are 16x16, props 16x16 and trees 32x32: never larger. For a bigger scene add cells and props.
 Then open the preview or the review sheet. To design your own map, edit the letters in `ops[0].rows` of a scene

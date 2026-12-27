@@ -19,7 +19,7 @@ from pixelai.item_library import MATERIAL_SAMPLES, SMALL, SUBSTANCES, COLOR_WORD
 from pixelai.mood import split_mood
 from pixelai.palettes import list_palettes, resolve_palette
 from pixelai.schema import OP_SPECS
-from pixelai.world_request import pair_in, route_of, world_spec
+from pixelai.world_request import landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
@@ -158,7 +158,7 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
 
     spec_path = Path(spec_path)
     spec = _read_spec(str(spec_path))
-    placed = any(isinstance(op, dict) and op.get("op") in ("terrain", "backdrop") for op in spec.get("ops", []))
+    placed = any(isinstance(op, dict) and op.get("op") in ("terrain", "backdrop", "landscape") for op in spec.get("ops", []))
     large = None if allow_large else oversized(spec)
     if large and not placed:
         raise ValueError(f"{large} Set width, height and size to {MAX_SIZE} or less (parts keep their coordinates). "
@@ -279,7 +279,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
-    description, asked = size_in(description)
+    request, (description, asked) = description, size_in(description)
     size = size or asked
     directory = Path(output_dir)
     spec_path = directory / "spec.json"
@@ -300,6 +300,13 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
 
         result = make_tileset(*pair_in(_words(description)), directory, size, mood=split_mood(_words(description))[1])
         return {**result, "command": "new", "route": "tileset"}
+    if world == "landscape":
+        from pixelai.landscape_cli import make_landscape, picture_size
+
+        fields, ignored = landscape_in(_words(picture_size(request)[0]))
+        result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1])
+        return {**result, "command": "new", "route": "landscape",
+                **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
     items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"

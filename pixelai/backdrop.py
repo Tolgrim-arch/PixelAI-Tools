@@ -15,6 +15,7 @@ from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import Domain, tidy
 from pixelai.tone_ramp import _from_oklch, to_oklch
+from pixelai.world_ops import place
 
 KINDS = {"flow": "#a02a56", "swirl": "#6f4a66", "rays": "#7a4d47", "ridges": "#5b7fa6"}
 FRAMES = 8
@@ -131,10 +132,4 @@ def draw_backdrop(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: 
         raise ValueError(f"backdrop contrast must be a number from 0.2 to 1, not {contrast!r}")
     ramp = backdrop_ramp(parse_color(op.get("color", KINDS[kind]), palette), contrast)
     turn = math.tau * (frame % frames) / frames if op.get("animate") else 0.0
-    out = _paint(kind, tuple(ramp), w, h, int(op.get("seed", 0)), turn)
-    before = canvas.mark_no_outline
-    canvas.mark_no_outline = True
-    for i, color in enumerate(out):
-        if canvas.in_bounds(x + i % w, y + i // w):
-            canvas.set_pixel(x + i % w, y + i // w, color)
-    canvas.mark_no_outline = before
+    place(canvas, x, y, _paint(kind, tuple(ramp), w, h, int(op.get("seed", 0)), turn), w)
