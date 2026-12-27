@@ -18,7 +18,7 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | --- | --- | --- |
 | `item` | An editable inventory-item recipe matches, already rendered. | Open `check.review`. Edit `ops[0].colors` and `ops[0].parts` (`pixelai guide --op shaded_parts`). |
 | `portrait` | A 32x32 face, already rendered. | Open `check.review`. Edit traits (`pixelai guide --op face`), then `pixelai expressions SPEC` for the set. |
-| `figure` | A character, creature or enemy recipe at 16x16 (`--size 32` is the maximum), already rendered. | Open `check.review`. Edit colors, `style`, `idle`, and `rows` at 16 or `parts` at 32 (`pixelai guide --op pixel_figure` or `cel_parts`). |
+| `figure` | A character, creature or enemy recipe at 16x16 (`--size 32` is the maximum), already rendered. | Open `check.review`. Edit colors, `style`, and `rows` with `joints` at 16 or `parts` at 32 (`pixelai guide --op pixel_figure` or `cel_parts`). Then `pixelai act SPEC` for its idle, walk, attack and the rest. A request with a verb ("caballero atacando") already comes animated: open `check.film`. |
 | `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
 | `tileset` | Two grounds with every border tile, for Tiled and Godot. | Open `files.preview`. Another `--seed` or `--color` ([terrain](terrain.md)). |
 | `scene` | A painted map with trees, rocks and fences ("bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops. |
@@ -65,5 +65,6 @@ silhouette, color budget and review steps.
 - Every command accepts `--json`; errors then arrive as JSON on stderr.
 - Colors: `#RRGGBB`, a palette key, or `white`, `black`, `red`, `green`, `blue`,
   `yellow`, `orange`, `purple`, `pink`, `brown`, `gray`, `cyan`.
-- Animations, tilesets, buildings and isometric art: use the specialized skills
+- Characters that move: [characters and motion](characters-and-motion.md). An animation is judged in `film.png`, never in its GIF.
+- Other animations, tilesets, buildings and isometric art: use the specialized skills
   listed in `SKILL.md`.

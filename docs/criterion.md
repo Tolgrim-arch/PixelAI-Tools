@@ -2,7 +2,7 @@
 
 Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
-Two subjects have their own page: [color and light](color-and-light.md), and [effects](effects.md), which are judged in time.
+Three subjects have their own page: [color and light](color-and-light.md), [characters and motion](characters-and-motion.md), and [effects](effects.md). The last two are judged in time.
 
 The default verdict is **reject**. Two honest blind challenges losing only make
 a shortlist, never commercial approval. Review at least three distinct rendered
@@ -105,6 +105,10 @@ Then pick A or B if there are two versions, name three defects of the winner, an
 Change **one bold thing** for each round. An ornament that dirties the outline
 usually loses, however nice the idea was. When two changes in a row lose, polishing is over: try another thumbnail.
 
+**Something that moves is judged the same way, in its film.** The sheet shows every frame with its time and its black shape. When there are two
+versions it only shows the acts that changed, so repair one act for each round. A defect also names its `clip` and `frame`. `reads_as` says what it does:
+"a knight", not "a knight that attacks", means that the blow is not read. The acts of a recipe from the library need no plan, because its drawing is settled.
+
 The judge saves each reviewed version's pixel identity and the selected defects
 in `judge/state.json`. It refuses an exact repeat and carries recurring defect
 causes into the next round, so the review can target known weaknesses instead
@@ -152,6 +156,16 @@ worst quarter are redrawn.
 | `palette` | Near-identical colors, gray shadows | Share tones; shift the hue of shadows | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) |
 | `border`, `grounding`, `stiff`, `generic` | Double lines, floating objects, mirrored outline, nothing to remember | One pixel outside, a flat base, a turned view, one sign of use | [Lospec](https://lospec.com/articles/pixel-art-outlines) |
 
+Only for what moves, and explained with their sources in [characters and motion](characters-and-motion.md):
+
+| Cause | Pattern | Repair |
+| --- | --- | --- |
+| `weak_pose` | As a black shape, the blow could be the resting pose | Push hips, lean and hand further than feels right, then hold it |
+| `weightless` | No dip when a foot lands, no crouch before the effort | Hips down on contact and up when the feet pass |
+| `slides` | Feet skate, or the drawing moves as one piece | One foot stays in every step. Move parts, never the picture |
+| `off_model`, `flickers` | Parts change size or tone from frame to frame | Move the same parts with their clusters |
+| `timing`, `unison` | Equal times. Everything starts and stops together | Hold the poses, rush the rest. Cloth and tail arrive one frame later |
+
 A curated gallery rejects for the same reasons: placement without intention, uncontrolled palettes,
 rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/forum_posts.asp?TID=26266)).
 
@@ -167,6 +181,8 @@ rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/f
 | `mirror` | 2 of 120 icons in those references are nearly symmetrical. None of our 65 at 32px is, since 19 were redrawn. Not applied under 24px, where a bottle or a shield is drawn from the front |
 | `value_range`, `outline_lightness`, `fill` | The references of the user. Under 24px, `fill` allows a 10px object with its border |
 | `tones` under 24px | Four materials with three tones each, an eye and a glint |
+
+What moves has its own measures, from `barely_moves` to `twin_steps`: [the list](characters-and-motion.md#what-critique-measures-in-motion).
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 

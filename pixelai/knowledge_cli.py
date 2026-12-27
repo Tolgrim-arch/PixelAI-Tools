@@ -44,6 +44,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before drawing or editing an effect: beats and milliseconds, shapes, color, and what to change when it looks weak or noisy, with sources.",
         "body": _shared_doc("effects.md"),
     },
+    "characters-and-motion": {
+        "title": "Characters and Motion: Poses, Acts and How to Judge Them",
+        "category": "animation",
+        "tags": ["animation", "character", "creature", "enemy", "pose", "act", "walk", "idle", "run", "jump", "attack", "hurt", "defeat", "frames", "subpixel", "anticipation", "smear", "hitstop"],
+        "summary": "Read before drawing or moving a character, creature or enemy: stance, black shapes, milliseconds of every act and what to change when it looks stiff, with sources.",
+        "body": _shared_doc("characters-and-motion.md"),
+    },
     "art-direction": {
         "title": "Art Direction: From a Request to a Sprite Worth Selling",
         "category": "craft",
@@ -145,35 +152,21 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
     "proportions": {
         "title": "Character Proportions by Sprite Size",
         "category": "characters",
-        "tags": ["anatomy", "16x16", "32x32", "64x64", "chibi", "heads", "hands"],
-        "summary": "Size budgets for 16px, 32px, and 64px characters: head-to-body ratio, eyes, and limbs.",
+        "tags": ["anatomy", "16x16", "32x32", "chibi", "heads", "hands"],
+        "summary": "Size budgets for characters of 16 and 32 pixels: head, body, legs, eyes and hands.",
         "body": """# Character Proportions by Sprite Size
 
 ## Size Budgets
-- **16x16 (micro RPG):** Head = 45-50% of height (7-8px), torso = 4px, legs = 3-4px. Eyes are 1x2px or 1x1px; omit mouth.
-- **32x32 (classic indie):** Head = 35-40% of height (11-12px), torso = 8-9px, legs = 8-9px. Clear hair silhouette, 2px arms, distinct footwear.
-- **64x64 (detailed / action):** Head = 25-30% of height, articulated joints, readable clothing folds, distinct weapon/tool silhouettes.
+- **16x16:** head with its hat 7-9px of 14, body 3-5px, legs 1-3px. Eyes are 1x2px with a free pixel between them; a mouth only if it names the character. A hand is one pixel, lighter than the body.
+- **32x32:** head with its hat 12-14px of 28, body 8-10px, legs 4-9px. Eyes are 2x3px, arms 3px thick with a round hand, feet two blobs that can be told apart.
+- **Nothing bigger is drawn.** For a boss on screen enlarge the finished PNG by a whole number.
+- The share of the head says who it is: half of the height is a hero or a child, a quarter is a giant (a golem).
 
-## Top-Down 4-Direction Rule
-- Always generate and inspect `down`, `up`, `left`, and `right` views separately.
+## Four Directions
+- Generate and inspect `down`, `up`, `left`, and `right` views separately.
 - Never mirror a side view to fake a front or back view.
-""",
-    },
-    "animation": {
-        "title": "Animation Timing, Cycles & Game Feel",
-        "category": "animation",
-        "tags": ["walk", "idle", "attack", "timing", "frames", "subpixel"],
-        "summary": "Frame counts, contact/passing poses, anticipation/impact holds, and looping discipline.",
-        "body": """# Animation Timing, Cycles & Game Feel
 
-## Standard Frame Counts
-- **Idle / Breathing:** 2-4 frames (180-250ms per frame); subtle 1px vertical chest/head bob.
-- **Walk Cycle:** 4-8 frames (100-140ms per frame); contact -> down -> passing -> up. Keep feet grounded on contact frames.
-- **Attack / Action:** 4-6 frames with variable `durations_ms` — fast anticipation, snappy 1-2 frame smear/impact, longer recovery hold.
-
-## Continuity Checks
-- Keep limb lengths and head volume constant across frames.
-- Use `spine_rig` or `pixelai rig` for consistent joint kinematics; inspect with `pixelai inspect anim.gif --all-frames`.
+How they stand and move: `pixelai knowledge get characters-and-motion`.
 """,
     },
     "tiles-and-iso": {
@@ -247,7 +240,7 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
     "sdf-3d-multidir": {
         "title": "3D SDF Modeling & Procedural Animation for 4/8/16-Direction Sprites",
         "category": "craft",
-        "tags": ["sdf", "3d", "8dir", "16dir", "multidir", "animation", "idle", "creatures", "turnaround"],
+        "tags": ["sdf", "3d", "8dir", "16dir", "multidir", "turnaround"],
         "summary": "Build ONE smooth-blended 3D SDF model to guarantee 100% silhouette, volume, and lighting consistency across 4, 8, or 16 directions plus looping procedural animations.",
         "body": """# 3D SDF Modeling & Procedural Animation (4 / 8 / 16 Directions)
 

@@ -771,10 +771,11 @@ def _draw_cow_front_back(
     local.clip_to_opaque = False
 
     # Left & Right legs drawn after body so both hooves always protrude cleanly below belly
-    local.draw_rect(11, by + 22 + l_off, 3, 3, c["body_d"])
-    local.draw_rect(11, by + 25 + l_off, 3, 1, c["hoof"])
-    local.draw_rect(18, by + 22 + r_off, 3, 3, c["body_d"])
-    local.draw_rect(18, by + 25 + r_off, 3, 1, c["hoof"])
+    stand = 0 if pose == "idle" else by  # a breath lowers the back, never the feet
+    local.draw_rect(11, stand + 22 + l_off, 3, 3, c["body_d"])
+    local.draw_rect(11, stand + 25 + l_off, 3, 1, c["hoof"])
+    local.draw_rect(18, stand + 22 + r_off, 3, 3, c["body_d"])
+    local.draw_rect(18, stand + 25 + r_off, 3, 1, c["hoof"])
 
     if is_up:
         # Back view: broad head & ears seamlessly above shoulders + swaying tail

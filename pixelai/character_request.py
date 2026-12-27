@@ -236,5 +236,5 @@ def figure_spec(name, words, size=16, *, style=None):
     else:
         op = {"op": "cel_parts", "size": size, **look, "parts": recipe["parts"]}
     op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
-    return ({"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
+    return ({"subject": recipe["name"], "width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])

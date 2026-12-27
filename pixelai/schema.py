@@ -719,6 +719,7 @@ def build_json_schema() -> dict[str, Any]:
             "width": {"type": "integer", "minimum": 1},
             "height": {"type": "integer", "minimum": 1},
             "creation": CREATION_SCHEMA,
+            "subject": {"type": "string", "minLength": 1, "description": "The recipe a figure comes from. pixelai judge expects its acts to be read as this."},
             "asset_id": {"type": "string", "minLength": 1},
             "runtime": {"type": "object", "properties": {"regions_from_structure": {"const": "footprints"}},
                         "dependentRequired": {"regions_from_structure": ["derive"]},

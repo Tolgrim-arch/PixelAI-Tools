@@ -2,6 +2,10 @@
 
 `animation-check` encuentra defectos medibles en los **cuadros exportados**, sin necesitar anotar cada pose. Añade las reglas de `motion-check` cuando quieras comprobar pies, agarres y empalmes específicos. No cambia el sprite ni juzga si una pose o efecto intencional se ve bien.
 
+Para personajes y criaturas empieza por la [guía de personajes y movimiento](characters-and-motion.md): `pixelai act` da las acciones ya con sus tiempos, y
+`pixelai check` escribe `film.png`, con cada cuadro, su duración y su silueta, y mide si el golpe se anticipa, se sostiene y se lee. Este detector viene después:
+busca fallos de exportación y de continuidad.
+
 ## Cómo usarlo
 
 ```sh

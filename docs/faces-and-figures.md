@@ -2,7 +2,7 @@
 
 Three ops draw characters: `pixel_figure` (16x16 characters, creatures and
 enemies), `cel_parts` (the same subjects at 32x32) and `face` (32x32 portraits
-with expressions). The rules below were measured on professional expression
+with expressions). How they stand, walk and attack is in [characters and motion](characters-and-motion.md). The rules below were measured on professional expression
 sheets and RPG battle sprites after recovering their native pixel grid. They are
 built into the ops; read them to judge a result or to extend the engine.
 
@@ -63,21 +63,22 @@ stamp in the same file. Never redraw the head for an emotion.
 - **No ground shadow in the sprite.** The game engine adds it; `"shadow": true` in `cel_parts` draws one if asked.
 
 ```sh
-pixelai figures -o cast.png                  # every recipe at 16x16; --size 32, --style ink for silhouettes
+pixelai figures -o cast.png                  # every recipe at 16x16; --size 32, --style ink for silhouettes, cast.gif to see them move
 pixelai new "enemigo lobo oscuro" -o lobo/   # shadow, dark, silueta: black figure with glowing eyes
 pixelai new "red slime" -o slime/ --size 32
+pixelai new "golem de hielo" -o golem/       # fuego, hielo, veneno, lava... color a figure
+pixelai act lobo/spec.json                   # idle, walk, run, jump, attack, hurt and defeat, ready for a game
 pixelai guide --op pixel_figure              # design another one at 16x16; --op cel_parts for 32x32
 ```
 
-Set `"idle": true` in `ops[0]` for a 4-frame loop. For a subject without a
-recipe, copy the nearest file of `library/figures/`: `tiny` holds the 16x16 rows
+For a subject without a recipe, copy the nearest file of `library/figures/`: `tiny` holds the 16x16 rows
 and `parts` the 32x32 drawing, back to front, feet near y=29. To make it
-permanent, save it there with both, plus `name`, `aliases`, `color_key` and
-optional `follow` (colors that darken with the main one).
+permanent, save it there with both, plus `name`, `aliases`, `color_key`, `acting` (its body, its attack and its stance), `joints` for the rows,
+a `bone` for each part and the optional `follow` (colors that darken with the main one). `pixelai act` guesses joints and bones: copy them from its spec.
 
 ## Limits
 
 - `check` reports only noise, light direction and `dark_mass` for figures: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
 - `face` draws human-like heads. Animal heads need a figure.
-- Figure recipes face front. For walking in four directions use `char_rig`.
+- Figures are seen from the front, looking to the right, and a game mirrors them for the left. For walking in four directions use `char_rig`.
 - Study references for technique only. Do not copy a character from one or commit the image.

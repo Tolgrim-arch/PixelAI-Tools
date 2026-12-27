@@ -213,9 +213,27 @@ def _measured(directory):
     return sprite, Version(strip, {"count": len(frames), "clips": clip_records(effective, len(frames), title_of(path))}), issues
 
 
-def _plan_path(directory):
-    """The acts of a character share the plan of its drawing, one directory up."""
-    return next((path for path in (directory / "plan.json", directory.resolve().parent / "plan.json") if path.exists()), None)
+def _subject(directory):
+    """What the sprite has to be read as, once its drawing was decided: by a ready plan, or by a recipe when only its acts are judged.
+
+    The acts of a character share the plan of its drawing, one directory up.
+    """
+    spec, home = _read(directory / "spec.json"), directory
+    acts = any(isinstance(op, dict) and op.get("act") for op in spec.get("ops", []))
+    above = directory.resolve().parent
+    if acts and not (home / "plan.json").exists() and any((above / name).exists() for name in ("plan.json", "spec.json")):
+        home = above
+    if (home / "plan.json").exists():
+        plan = _read(home / "plan.json")
+        stops = check_plan(plan)["stops"]
+        if not stops:
+            return plan["subject"]
+        what = f"Its plan is not ready ({stops[0]['field']}: {stops[0]['problem']})"
+    elif acts and spec.get("subject"):
+        return spec["subject"]
+    else:
+        what = "It has no plan"
+    raise ValueError(f"{what}. A sprite is decided before it is drawn: pixelai plan \"SUBJECT\" -o {home}")
 
 
 def _pair(first, second):
@@ -228,11 +246,7 @@ def judge_sprite(directory):
     directory = Path(directory)
     if not (directory / "spec.json").exists():
         raise ValueError(f"{directory} has no spec.json. Use the directory of pixelai new, or several PNG files to rank a set.")
-    planned = _plan_path(directory)
-    plan = check_plan(_read(planned)) if planned else None
-    if not plan or not plan["ready"]:
-        what = "It has no plan" if not plan else f"Its plan is not ready ({plan['stops'][0]['field']}: {plan['stops'][0]['problem']})"
-        raise ValueError(f"{what}. A sprite is decided before it is drawn: pixelai plan \"SUBJECT\" -o {directory}")
+    _subject(directory)
     work = directory / "judge"
     state = _read(work / "state.json") if (work / "state.json").exists() else {"round": 0, "defenses": 0, "history": []}
     if state.get("open"):
@@ -339,7 +353,7 @@ def close_round(directory, answers):
     if not (work / "state.json").exists() or not _read(work / "state.json").get("open"):
         raise ValueError(f"No open round. Start one: pixelai judge {directory}")
     state, form = _read(work / "state.json"), _read(answers)
-    plan = _read(_plan_path(directory))
+    subject = _subject(directory)
     now, best = Version.kept(work, "now", state), Version.kept(work, "best", state)
     for field in ("reads_as", "could_be"):
         if not plain_words(form.get(field, "")):
@@ -370,8 +384,8 @@ def close_round(directory, answers):
                              "causes": tally(one["cause"] for one in defects), "defects": defects, "remove": form["remove"]})
     blocking = [one for one in defects if _CAUSES[one["cause"]][0]]
     reasons = []
-    if not _named(form["reads_as"], plan["subject"]):
-        reasons.append(f"It reads as {form['reads_as']!r}, not as {plan['subject']!r}. Go back to the silhouette (pixelai plan -o {directory}).")
+    if not _named(form["reads_as"], subject):
+        reasons.append(f"It reads as {form['reads_as']!r}, not as {subject!r}. Go back to the silhouette and its plan.")
     reasons += [f"{one['cause']} at {one['where']}{' of {} {}'.format(one['clip'], one['frame']) if one.get('clip') else ''}: {one['see']}" for one in blocking]
     reasons += [f"measured {one['measure']}: {one['fix']}" for one in state.get("best_measured", [])]
     versions_reviewed = len(state.get("seen_versions", []))
