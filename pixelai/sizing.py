@@ -11,6 +11,7 @@ from __future__ import annotations
 from statistics import median
 
 from pixelai.canvas import Canvas
+from pixelai.color_economy import PACK_COLORS
 from pixelai.greenery import ALIASES, SEAMLESS
 
 SPRITE_SIZES = (16, 32)
@@ -33,6 +34,8 @@ WORLD = {
 }
 _NAMES = {word: name for name, (words, _, _) in WORLD.items() for word in words.split()}
 SLACK = 1.6  # games exaggerate small props so they read; beyond this they look wrong
+PAIRS = 12  # look-alikes to report; more than these and the set needs another plan, not a longer list
+SMALL_SHARE = 0.65  # length of an icon in its tile, against the middle of the set
 
 
 def subject_size(spec) -> int:
@@ -115,6 +118,28 @@ def _world_issues(things):
     return issues
 
 
+def _icon_issues(sprites):
+    """What makes an inventory hard to scan: two items that look the same, one that reads as far away, or a palette for each."""
+    from pixelai.likeness import confusable
+
+    issues = [_issue("same_look", [one, other], f"{one} and {other} are nearly the same at a glance: the same silhouette with the same colors.",
+                     "Give one of them another silhouette first: turn it, change its proportions or enlarge the part that names it. "
+                     "Then move its main color away. A new detail inside does not help.")
+              for _, one, other in confusable(sprites)[:PAIRS]]
+    sides = {label: max(len(rows), max(rows)) / max(canvas.width, canvas.height) for label, canvas in sprites if (rows := _rows(canvas))}
+    if len(sides) >= 3:
+        middle = median(sides.values())
+        small = [label for label, side in sides.items() if side < SMALL_SHARE * middle]
+        if small:
+            issues.append(_issue("mixed_scale", small, "These fill much less of their tile than the rest, so they read as farther away.",
+                                 "Draw them bigger: in an inventory a ring and a sword have the same length."))
+    colors = {color for _, canvas in sprites for color in canvas.pixels if color[3] == 255}
+    if len(colors) > PACK_COLORS:
+        issues.append(_issue("many_colors", [label for label, _ in sprites], f"The set uses {len(colors)} colors, a palette for each sprite.",
+                             f"Let the materials share tones: pixelai palette share *.png -o pack/ --colors {PACK_COLORS}"))
+    return issues
+
+
 def set_issues(sprites, world=False):
     """Compare sprites that will be seen together. ``sprites`` is a list of (label, canvas)."""
     from pixelai.critique import measure
@@ -143,9 +168,7 @@ def set_issues(sprites, world=False):
             odd = [label for label, one in found if gap(one[name], middle)]
             if odd:
                 issues.append(_issue(f"mixed_{name}", odd, problem, fix))
-    if world:
-        issues += _world_issues([(label, world_name(label), _rows(canvas)) for label, canvas in sprites])
-    return issues
+    return issues + (_world_issues([(label, world_name(label), _rows(canvas)) for label, canvas in sprites]) if world else _icon_issues(sprites))
 
 
 def scene_issues(spec):

@@ -98,7 +98,8 @@ def test_icon_sets_share_canvas_and_pixel_size():
     small = block((16, 16), [(3, 3, 9, 7)])
     grown = block((32, 32), [(6, 6, 18, 14)])
     names = [one["measure"] for one in set_issues([("a", small), ("b", small), ("c", grown)])]
-    assert names == ["mixed_pixels", "mixed_canvas"]
+    assert names[:2] == ["mixed_pixels", "mixed_canvas"]
+    assert set(names[2:]) == {"same_look"}  # the same block three times
 
 
 def test_small_sprites_are_critiqued_for_too_much_detail():

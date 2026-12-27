@@ -50,6 +50,8 @@ The criterion comes from artists explaining their own work, not from the average
 | At most five colors for a character. A generic first version got an orange apron against the blue: a new shape and the opposite color | [Yacht Club Games](https://old.yachtclubgames.com/2020/03/creating-a-shovel-knight-character-sprite), Shovel Knight | If it is `generic`, add one object of its trade in the opposite hue |
 | "Collect similar colors in one single color, simplify complex shapes" | [Yuuta Toyoi](https://www.pixivision.net/en/a/2686), 1041uuu | Fewer materials: a pail in the wood of the beam, not a third brown |
 | Symbols that are "simple - not too many extraneous details - and meaningful" last. She tried many versions and asked people what they saw | [Susan Kare](https://creativebloq.com/apple/mac-os-icons-susan-kare-5132740), Macintosh ([method](https://web.stanford.edu/dept/SUL/sites/mac/primary/interviews/kare/trans.html)) | Three ideas in `plan`; `reads_as` and `could_be` in `judge` |
+| "Every item icon needs to have a distinct silhouette and color palette so that it's instantly recognizable" | [Riot Games](https://www.leagueoflegends.com/en-us/news/dev/preseason-item-shop-update/), League of Legends | `critique --set icons` reports `same_look`: two items that get mixed up at a glance. Change the silhouette before the color |
+| Start from one good drawing. In an animation, the design holds in every frame | Jason Keyser and Chris Graf, Riot Games ([talk](https://media.gdcvault.com/gdc2017/Presentations/Chamberlin_Keyser_ArtisticPrinciplesVFX.pdf)) | Open the film, not the GIF, and fix its ugliest drawing: [effects](effects.md) |
 | The restrictions an artist chooses are "the most important decision in their artwork" | [Cyangmou](https://pixeljoint.com/2020/07/03/6189/Pixel_Artist_-_Cyangmou.htm), Pixel Joint | Size, colors, light and border are fixed before drawing, and are the same for the whole set |
 
 They agree on one point that this tool had backwards: **a weak sprite needs fewer and clearer
@@ -167,6 +169,7 @@ rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/f
 | `mirror` | 2 of 120 icons in those references are nearly symmetrical. None of our 65 at 32px is, since 19 were redrawn. Not applied under 24px, where a bottle or a shield is drawn from the front |
 | `value_range`, `outline_lightness`, `fill` | The references of the user. Under 24px, `fill` allows a 10px object with its border |
 | `tones` under 24px | Four materials with three tones each, an eye and a glint |
+| `same_look`, `mixed_scale`, `many_colors` (with `--set icons`) | The pairs of our own 65 items that were easiest to mix up, such as a loaf and an ingot; the palette of 64 that serves a whole pack |
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 

@@ -86,10 +86,35 @@ def test_rotation_keeps_the_item_on_canvas_and_the_light_fixed():
     ({**BALL, "colour": "red"}, "unknown field colour"),
     ({**BALL, "on": "body"}, "not the id of an earlier part"),
     ({key: value for key, value in BALL.items() if key != "color"}, "needs a color"),
+    ({**BALL, "tone": -1}, "color paints a new surface and tone lightens or darkens the one below"),
 ])
 def test_part_errors_name_the_fix(part, message):
     with pytest.raises(ValueError, match=message):
         _render({"parts": [part]})
+
+
+BOX = {"shape": "prism", "points": [[3, 12], [20, 12], [20, 28], [3, 28]], "depth": [8, -6], "color": "#a9713f", "id": "b"}
+LINE = {"shape": "stroke", "points": [[21, 12], [27, 20]], "width": 2, "tone": -1}
+
+
+def test_a_wrong_face_lists_the_ones_that_the_box_has():
+    with pytest.raises(ValueError, match="it has b.front, b.side, b.top"):
+        _render({"parts": [BOX, {**LINE, "on": "b.right"}]})
+    assert _render({"parts": [{**BOX, "material": "wood"}, {**LINE, "on": "b.right"}]})
+    assert _render({"parts": [BOX, {**LINE, "on": "b.side"}]})
+
+
+def test_a_mark_with_an_id_can_hold_later_marks():
+    ball = {**BALL, "id": "ball"}
+    shade = {"shape": "rect", "x": 6, "y": 6, "w": 8, "h": 20, "tone": -1, "on": "ball", "id": "shade"}
+    band = {"shape": "rect", "x": 0, "y": 14, "w": 32, "h": 3, "color": "#4fc3f7", "form": "flat"}
+    changed = []
+    for marks in ([shade], [{**band, "on": "ball"}], [shade, {**band, "on": "shade"}]):
+        plain, marked = (_render({"parts": parts}).pixels for parts in ([ball], [ball, *marks]))
+        changed.append({k for k, pair in enumerate(zip(plain, marked)) if pair[0] != pair[1]})
+    dark, across, inside = changed
+    blue = {k for k in inside if marked[k][2] > 150}
+    assert blue and blue <= dark and blue < across
 
 
 def test_color_and_material_words_reach_the_recipe():

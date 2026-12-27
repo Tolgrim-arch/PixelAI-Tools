@@ -74,9 +74,22 @@ the border.
 | --- | --- |
 | Sword, spear, arrow, staff, axe, pickaxe | Diagonal from bottom left to top right. A shaft is `dcb` moved one pixel per row; a blade is four letters wide |
 | Shield, heart, helmet, armor, hat | From the front, symmetrical outline, with the light on one side only |
-| Book, crate, chest, scroll, can, jar | From the front with a light top row or lid. A 3/4 view needs 32px |
+| Book, chest, scroll, can, jar | From the front with a light top row or lid. A 3/4 view needs 32px |
+| Crate, box | Turned to 3/4: a lit top of three rows, the front with a pale frame, a dark inside and one brace, and a side three pixels wide |
 | Rock, ore, coal, loaf | Wider than tall, flat base, highest point off center |
 | Animal | Big head, `#` eyes with one glint above or beside, body smaller than the head |
+
+## A set of icons
+
+A player finds an item by its shape and its main colors, before any detail.
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "Every item icon needs to have a distinct silhouette and color palette so that it's instantly recognizable" | [Riot Games](https://www.leagueoflegends.com/en-us/news/dev/preseason-item-shop-update/), League of Legends | `pixelai critique */sprite.png --set icons` compares every pair at a glance and names the ones that get mixed up (`same_look`). Change the silhouette first |
+| 16x16 for a world of 16px tiles, about 6 colors or fewer, and the same projection for all | [Raymond Schlitter](https://www.slynyrd.com/blog/2019/12/21/pixelblog-24-items), Slynyrd | One `--size`, `--light` and `--outline`. `pixelai palette share */sprite.png -o pack/` when the set is finished |
+| "Idle animations should be simple and non-distracting", and equal in the whole set | Raymond Schlitter | In an inventory, only a shine: `pixelai fx */sprite.png -e sheen_sweep -o pack/`. On the ground, add `-e float_bob:amplitude=1 --frames 24` |
+
+Two items with the same material need two silhouettes: our loaf was an ingot in brown until it became round.
 
 ## When it fails
 
