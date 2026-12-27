@@ -71,6 +71,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Bars, panels, buttons, hearts, slots | [interface](skills/pixelai-ui-hud/SKILL.md) |
 | Effects and animation | [effects](skills/pixelai-vfx-animations/SKILL.md), [articulated rig](skills/pixelai-articulated-rig/SKILL.md) |
 | Fake 3D and rotations | [sprite stacks](skills/pixelai-sprite-stack/SKILL.md), [3D shapes](skills/pixelai-sdf-3d/SKILL.md) |
+| Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
 | A mood or a console look | [palettes](skills/pixelai-vibe-palettes/SKILL.md) |
 | Export, Godot, itch.io, final review | [export](skills/pixelai-export-qa/SKILL.md) |
 | Everything else: managed projects, references, rigs, layers | [capabilities](docs/capabilities.md) |

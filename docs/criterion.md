@@ -2,6 +2,7 @@
 
 Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
+Color, light, hours of the day and depth have their own page: [color and light](color-and-light.md).
 
 The default verdict is **reject**. Two honest blind challenges losing only make
 a shortlist, never commercial approval. Review at least three distinct rendered

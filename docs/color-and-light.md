@@ -1,0 +1,110 @@
+# Color, light and depth
+
+Read this before choosing colors, lighting anything, or drawing what stands behind the actors. [Criterion](criterion.md)
+says how to reject a drawing; this page says how to give it color. The rules come from artists who explain their own work.
+Take the technique, never their pictures or their exact palettes: our art is sold.
+
+## Decide in this order
+
+1. **Values.** In gray, can you still tell the actor, the ground it walks on and the backdrop apart? Color never repairs that.
+2. **One light.** Its color, the side it comes from and the hour. The shadow takes the opposite temperature.
+3. **One dominant color**, a second one, and one accent that covers 10 to 20%.
+4. **Ramps** whose darkest and lightest tones are shared by several materials.
+5. **Depth.** What is far loses color and contrast, and takes the color of the sky.
+6. **Where the detail goes.** One focal point. The rest is quiet on purpose.
+
+## Values and contrast
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| Take the color away and check that what you can stand on still reads. The edge of a walkable surface is the lightest line, and the background beside it the darkest | [Adam Saltsman](https://gamedeveloper.com/art/sexy-tiles-sidescrollers), Canabalt | Look at the gray view. Turf, ledges and floors get a light rim |
+| Characters must "stand out distinctly from the background" | [Jesús Campos](https://blog.playstation.com/2025/07/24/a-behind-the-scenes-look-at-ninja-gaiden-ragebounds-art-direction/), Ninja Gaiden: Ragebound | Actors own the strongest contrast. A backdrop that competes is lowered, not the actor |
+| Background and collision contrast strongly. What can hurt you has the most saturation, contrast and light on screen | [Gwenaël Massé](https://gamedeveloper.com/production/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-i-dead-cells-i-), Dead Cells | Keep the purest color for enemies, projectiles and pickups |
+| Much can be done with three values | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | Block a scene in three grays before any hue |
+| A material goes from light to shadow in about five of ten steps of gray. Haze narrows it | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) | Full range only near the viewer |
+
+## Palette
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "The biggest mistake" is high saturation together with high brightness | [Raymond Schlitter](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes), Slynyrd | Light tones are pale, pure tones are middle or dark. Neon only for things that emit light |
+| Large areas low in saturation, small details high | [Pedro Medeiros](https://medium.com/pixel-grimoire/how-to-start-making-pixel-art-6-a74f562a4056), Celeste | Mute grass, walls and sky first. Then the flag can be red |
+| One dominant color, a secondary and an accent. Grays tie them together | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) | Name the three before you draw |
+| About 15 colors hold a whole landscape, because the planes reuse them. About 32 hold a detailed animated scene | [Slynyrd](https://www.slynyrd.com/blog/2026/5/27/pixelblog-62-landscape-backgrounds), [Yuuta Toyoi](https://www.pixivision.net/en/a/2686) (1041uuu) | Before adding a color, try one you already have |
+| Cover the whole range of brightness. Darks are blue and violet; lower middles green and brown; upper middles sky, sand and skin | [DawnBringer](https://pixeljoint.com/forum/forum_posts.asp?TID=12795), author of DB16 and DB32 | A black that is not gray, a white that is not white |
+| Each place is "a base and a highlight" color, and neighboring places must differ | [Chevy Ray Johnston](https://gamedeveloper.com/design/the-art-visual-language-of-ikenfell) (Ikenfell), [Gwenaël Massé](https://gamedeveloper.com/production/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-i-dead-cells-i-) | One pair of colors for each biome, written down before its tiles |
+| Neighboring hues outdoors, opposite hues indoors | [Gwenaël Massé](https://gamedeveloper.com/production/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-i-dead-cells-i-) | Forest: greens to teal. Dungeon: blue stone and orange torch |
+
+## Ramps
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| Turn the hue up to 20 degrees for each step. Saturation peaks in the middle and never reaches 0 or 100. Steps shrink near white | [Slynyrd](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes) | The engine does it for `material`. For typed colors, copy the shape of its ramps |
+| Yellow is purest when light, blue when dark | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) | Yellow darkens through orange to red brown. Never through olive |
+| No long ramps of fully saturated color | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | Three to five tones, one of them pure |
+| Light and shadow have opposite temperature | [Pedro Medeiros](https://saint11.art/pixel_art_articles/article6/) | `"light": "warm"` gives violet shadows, `"cool"` gives brown ones |
+
+## Light and the hour
+
+One light for a set, from the upper left. Fix its color and hour before the first sprite.
+
+| Hour or weather | Light | Shadow | What changes |
+| --- | --- | --- | --- |
+| Noon | near white | blue, short, crisp | widest range of values |
+| Dawn | peach and pink, low | pale violet | haze: darks lift, contrast drops |
+| Sunset | gold to orange | violet | warm colors get richer, cool ones go gray |
+| Dusk | the last pink of the sky | blue violet | lamps start to matter |
+| Night | dim blue green | navy, never black | values sink to the lower half, color fades, only lamps stay warm |
+| Overcast, rain | pale gray blue | soft, almost none | less color everywhere |
+| Fog | the color of the fog | none | far things melt first, feet before tops |
+| Cave | none but the torch | violet brown | focal points are the pools of light |
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| Hours and weather are "all the same piece of art 'shifted' to different palettes" | [Mark Ferrari](https://www.effectgames.com/effect/article-Q_A_with_Mark_J_Ferrari.html), LucasArts | Draw once. Change the palette, not the drawing |
+| Ten color tables for the times of the day, and light sources that change with them. Fog covers feet more than tops | [Graveyard Keeper](https://www.gamedeveloper.com/programming/graveyard-keeper-how-the-graphics-effects-are-made), Lazy Bear Games | Move every color together, so the set stays a set |
+| Set the light first. Haze softens shadows, clear air makes them dark and crisp | [Slynyrd](https://www.slynyrd.com/blog/2018/6/15/pixelblog-6-light-and-shadow) | The weather decides the edge of a shadow |
+| Cast shadows "should not exceed a tile in length", and keep that length for everything | [Slynyrd](https://www.slynyrd.com/blog/2023/3/26/pixelblog-43-top-down-tiles-part-2) | A tower and a bush cast the same length in a top-down map |
+| Fog and sun beams tell dawn from dusk, and different heights make a place feel dense | [Pixpil](https://www.gamedeveloper.com/art/eastward-s-creators-share-insights-on-making-pixel-art-adventures), Eastward | Two pale bands of light do more than ten props |
+| Light sets a rhythm that leads the eye, and complex screens use few colors | [Yongcheng Liu](https://www.gamedeveloper.com/game-platforms/how-to-make-a-game-graphics-more-dramatic-take-pixel-games-as-example) | Alternate lit and dark areas. The brightest one is where the player must go |
+
+## Depth
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "The further the object, the more it takes on the color of atmospheric haze" | [Slynyrd](https://slynyrd.com/blog/2018/11/16/pixelblog-11-landscape-pixeling) | Each plane moves toward the color of the horizon: lighter, grayer, less contrast |
+| Begin with flat horizontal bars that fix the horizon. The near plane has blades of grass, the next one clusters of one or two pixels, the far ones no texture. A band of haze at the feet of the mountains | [Slynyrd](https://www.slynyrd.com/blog/2026/5/27/pixelblog-62-landscape-backgrounds) | Detail shrinks with distance. Never draw leaves on the far forest |
+| Several simple layers beat one or two detailed ones | [Slynyrd](https://www.slynyrd.com/blog/2020/5/21/pixelblog-28-side-view-tiles) | Four to six planes, each with one job |
+| Warm comes forward, cool goes back | [Adam Saltsman](https://gamedeveloper.com/art/sexy-tiles-sidescrollers) | If a far plane jumps forward, cool it before you darken it |
+| Saturated things are focal points, and the foreground comes last, without hiding the play | [Thomas Goubier](https://80.lv/articles/interview-castlevania-belmont-s-curse-built-its-2d-look-with-layers-of-3d-depth), Belmont's Curse | A dark foreground frames the borders and leaves the middle free |
+| Sculpt silhouettes first, color after | [Alex Kubodera](https://www.superjumpmagazine.com/the-art-of-the-pixel/) | Every plane must read as a black shape |
+
+## Quiet ground and texture
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "Grass is flat in games and shouldn't interfere with the characters treading upon it" | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | One tone rules a ground; two neighbors describe it |
+| Even visual weight. Strong clusters do not touch. No two busy textures side by side | [Slynyrd](https://www.slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles) | If the path is cobbled, the grass beside it is calm |
+| Detail in chosen areas, the rest empty | [Slynyrd](https://www.slynyrd.com/blog/2018/2/15/pixelblog-2-texture) | At least a third of a scene has almost nothing in it |
+| Taking things away is what made the scenes harmonious | [Thomas van den Berg](https://80.lv/articles/kingdom-developer-on-creating-pixel-environments/), Kingdom | In each round remove one prop before you add one |
+
+## Dithering
+
+Decide without it first. Most art of this tool has none.
+
+- It is "rarely" necessary, and never helps small or animated sprites ([Pixel Parmesan](https://pixelparmesan.com/dithering-for-pixel-artists)).
+- Use it where you need a gradient and a texture at once ([Arne](https://www.androidarts.com/pixtut/pixelart.htm)): old stone, dust, a painted sky.
+- "The greater the contrast between the two colors you are blending, the more dithering steps you will need" (Pixel Parmesan). Two near tones need one step.
+- Mixing two colors in a pattern is "kind of like mixing paint" ([Mark Ferrari](https://www.cgmagonline.com/articles/an-interview-with-pixel-artist-extraordinaire-mark-ferrari)). It saves a color; it does not add quality.
+- One pattern in a picture. Extra dithering is noise.
+
+## Before you deliver
+
+Answer in this order and stop at the first no.
+
+1. In gray, do the actor, the ground and the backdrop separate?
+2. Does every shadow lean to one hue, away from the hue of the light?
+3. Is the purest color on the smallest area, and is it where the player must look?
+4. Does each plane have less contrast than the one in front of it?
+5. Is there a third of the picture where nothing happens?
+6. Could a color be replaced by one that is already there?

@@ -71,7 +71,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
   - 8- or 16-direction turnaround: `pixelai sdf model.json --directions 8 -o sheet.png --contact-sheet contact.png`
   - Full 8- or 16-direction **animated** spritesheet + multi-dir GIF: `pixelai sdf model.json --directions 8 --frames 6 --all-dirs -o anim_8x6.png --gif anim_8dir.gif --fps 8`
   - Single-direction loop (e.g. idle/fly): `pixelai sdf model.json --frames 6 --yaw 45 --gif fly.gif`
-  - Run `pixelai knowledge show sdf-3d-multidir` for the full 3D SDF modeling & animation guide.
+  - Run `pixelai knowledge get sdf-3d-multidir` for the full 3D SDF modeling & animation guide.
 - Surgical Pixel Grid Edit: `pixelai grid read out.png --region x,y,w,h --save-palette pal.json` then `pixelai grid patch out.png -o fixed.png --region x,y,w,h --palette-file pal.json --stdin`
 - On-Demand Craft Knowledge: `pixelai knowledge list` / `pixelai knowledge get <topic>` / `pixelai knowledge search <query>`
 - Curated Palettes & Bitmap Text: `pixelai palette search cozy` / `pixelai text "PACK TITLE" -o title.png --font 5x7 --outline #21181b --scale 3`
