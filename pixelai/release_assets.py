@@ -142,7 +142,7 @@ def _from_sheet(sheet: Path, meta: dict, folder: Path) -> None:
     with Image.open(sheet) as image:
         whole = image.convert("RGBA")
     frames = [whole.crop((one["x"], one["y"], one["x"] + one["w"], one["y"] + one["h"])) for one in meta["frames"]]
-    clips = {name: {"frames": clip["frames"], "loop": clip["loop"]} for name, clip in
+    clips = {name: {key: clip[key] for key in ("frames", "loop", "hit_frame") if key in clip} for name, clip in
              (meta.get("clips") or {"default": {"frames": list(range(len(frames))), "loop": True}}).items()}
     _save_frames(frames, [one.get("duration_ms", 125) for one in meta["frames"]], clips, folder)
 

@@ -107,6 +107,12 @@ def timeline(op):
             for name in names for view in _views(op, table[name]) for index, ms in enumerate(times(op, name))]
 
 
+def split_view(clip):
+    """("walk", "down") for walk_down, and (name, None) for a clip that says no direction."""
+    act, _, view = str(clip).rpartition("_")
+    return (act, view) if act and view in (*MAP, *ISO.values()) else (str(clip), None)
+
+
 def loops(op, clip):
     return RIGS[op["op"]][clip.rpartition("_")[0]].loop
 

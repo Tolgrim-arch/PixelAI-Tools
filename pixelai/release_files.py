@@ -10,20 +10,23 @@ import zipfile
 
 from PIL import Image
 
+from pixelai.animation_contract import grid_places
 from pixelai.canvas import Canvas
 from pixelai.palette_files import write_palette
 from pixelai.exporter import export_gif, export_godot_tres
+from pixelai.motion_critique import kind_of
 from pixelai.release_assets import Unit, slug
 from pixelai.resources import library_root
 
 FOLDERS = {"tileset": "tilesets", "landscape": "landscapes", "interface": "interfaces"}
 _WIDEST = 2048  # side of a sheet every engine and phone can load
+_SIDES = (16, 24, 32, 48, 64)  # sizes of a character, in the words of a buyer
 _ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # the same pack gives the same ZIP
 _FPS = 10
 
 
 class Drawing:
-    """The frozen copy of a sprite: its frames, their times and its clips."""
+    """The frozen copy of a sprite: its frames, their times and its clips. One that walks, attacks or gets hurt is a character."""
 
     def __init__(self, unit: Unit):
         self.name, files = unit.name, unit.frozen / "files"
@@ -36,6 +39,30 @@ class Drawing:
         self.size = self.frames[0].size
         self.animated = len(self.frames) > 1
         self.loops = all(clip["loop"] for clip in self.clips.values())
+        self.character = len(self.clips) > 1 and any(kind_of(name) for name in self.clips)
+        self.blow = next((clip["frames"][clip["hit_frame"]] for clip in self.clips.values() if "hit_frame" in clip), None)
+
+    @property
+    def figure(self) -> tuple[int, int]:
+        """The size a buyer looks for. A knight of 16x16 stays one in the wide cell that its sword needs."""
+        if not self.character:
+            return self.size
+        left, top, right, bottom = self.frames[0].getbbox()
+        side = next((side for side in _SIDES if bottom - top <= side and right - left <= 1.5 * side), None)
+        return (side, side) if side else self.size
+
+    @property
+    def columns(self) -> int | str:
+        """A row for each clip, as engines and buyers expect. One run of frames when clips share some, or are too long for a sheet."""
+        own = sorted(k for clip in self.clips.values() for k in clip["frames"]) == list(range(len(self.frames)))
+        if len(self.clips) > 1 and own and max(len(clip["frames"]) for clip in self.clips.values()) * self.size[0] <= _WIDEST:
+            return "clips"
+        return min(len(self.frames), max(1, _WIDEST // self.size[0]))
+
+    def names(self) -> list[str]:
+        """knight-attack-2 says more to somebody who writes a game than knight-17."""
+        told = {k: f"{self.name}-{slug(name) or name}-{at}" for name, clip in self.clips.items() for at, k in enumerate(clip["frames"])} if self.columns == "clips" else {}
+        return [told.get(k, f"{self.name}-{k}") for k in range(len(self.frames))]
 
 
 def load_licenses() -> dict:
@@ -58,39 +85,32 @@ def _text(path: Path, text: str) -> None:
     path.write_text(text.rstrip("\n") + "\n", encoding="utf-8", newline="\n")
 
 
-def _grid(images, columns: int) -> Image.Image:
+def _sheet(path: Path, images, names, columns, durations=None, clips=None) -> None:
+    """The pictures on one sheet, and where each one is in the JSON layout of Aseprite and TexturePacker, which Phaser, Unity importers and most engines read."""
     w, h = images[0].size
-    sheet = Image.new("RGBA", (w * columns, h * -(-len(images) // columns)))
-    for k, image in enumerate(images):
-        sheet.paste(image, (k % columns * w, k // columns * h))
-    return sheet
-
-
-def _aseprite(sheet_name, sheet_size, size, columns, names, durations=None, clips=None) -> str:
-    """The JSON layout of Aseprite and TexturePacker, which Phaser, Unity importers and most engines read."""
-    w, h = size
-    frames = [{"filename": name, "frame": {"x": k % columns * w, "y": k // columns * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
+    places, across, down = grid_places(len(images), columns, clips)
+    sheet = Image.new("RGBA", (w * across, h * down))
+    for image, (x, y) in zip(images, places):
+        sheet.paste(image, (x * w, y * h))
+    sheet.save(path)
+    frames = [{"filename": name, "frame": {"x": x * w, "y": y * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
                "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h}, "sourceSize": {"w": w, "h": h},
-               **({"duration": durations[k]} if durations else {})} for k, name in enumerate(names)]
-    meta = {"app": "pixelai-tools", "image": sheet_name, "format": "RGBA8888", "size": {"w": sheet_size[0], "h": sheet_size[1]}, "scale": "1"}
+               **({"duration": durations[k]} if durations else {})} for k, (name, (x, y)) in enumerate(zip(names, places))]
+    meta = {"app": "pixelai-tools", "image": path.name, "format": "RGBA8888", "size": {"w": sheet.width, "h": sheet.height}, "scale": "1"}
     if clips:
         # A tag is a run of frames; "clips" also holds the order when a clip repeats or skips frames.
         meta["frameTags"] = [{"name": name, "from": clip["frames"][0], "to": clip["frames"][-1], "direction": "forward"}
                              for name, clip in clips.items() if clip["frames"] == list(range(clip["frames"][0], clip["frames"][-1] + 1))]
         meta["clips"] = clips
-    return json.dumps({"frames": frames, "meta": meta}, indent=1, ensure_ascii=False)
+    _text(path.with_suffix(".json"), json.dumps({"frames": frames, "meta": meta}, indent=1, ensure_ascii=False))
 
 
 def _save_animation(drawing: Drawing, folder: Path) -> None:
     folder.mkdir(parents=True)
-    columns = min(len(drawing.frames), max(1, _WIDEST // drawing.size[0]))
-    sheet = _grid(drawing.frames, columns)
     path = folder / f"{drawing.name}.png"
-    sheet.save(path)
-    names = [f"{drawing.name}-{k}" for k in range(len(drawing.frames))]
-    _text(folder / f"{drawing.name}.json", _aseprite(path.name, sheet.size, drawing.size, columns, names, drawing.durations, drawing.clips))
+    _sheet(path, drawing.frames, drawing.names(), drawing.columns, drawing.durations, drawing.clips)
     canvases = [canvas_of(frame) for frame in drawing.frames]
-    resource = export_godot_tres(path, folder / f"{drawing.name}.tres", canvases, columns=columns, fps=_FPS,
+    resource = export_godot_tres(path, folder / f"{drawing.name}.tres", canvases, columns=drawing.columns, fps=_FPS,
                                  durations_ms=drawing.durations, clips=drawing.clips)
     # Godot looks for a plain name next to the resource, so the folder works wherever the buyer puts it.
     _text(resource, resource.read_text(encoding="utf-8").replace(f'path="res://{path.name}"', f'path="{path.name}"'))
@@ -113,11 +133,8 @@ def write_art(units, drawings, folder: Path) -> Counter:
     for size, group in still.items():
         if len(group) < 2:
             continue
-        columns = max(1, min(8, len(group), _WIDEST // size[0]))
-        sheet = _grid([drawing.frames[0] for drawing in group], columns)
-        name = f"all-sprites-{size[0]}x{size[1]}"
-        sheet.save(folder / f"{name}.png")
-        _text(folder / f"{name}.json", _aseprite(f"{name}.png", sheet.size, size, columns, [drawing.name for drawing in group]))
+        _sheet(folder / f"all-sprites-{size[0]}x{size[1]}.png", [drawing.frames[0] for drawing in group], [drawing.name for drawing in group],
+               max(1, min(8, len(group), _WIDEST // size[0])))
     for unit in units:
         if unit.kind in FOLDERS:
             shutil.copytree(unit.frozen / "files", folder / FOLDERS[unit.kind] / unit.name)
@@ -146,7 +163,18 @@ def license_of(choice: str | None, author: str) -> dict:
             "text": f"{head}LICENSE: {terms['name']}\nAuthor: {author}\n\n{body}\n"}
 
 
-def write_papers(folder: Path, title, version, author, terms, contents) -> None:
+def _about_characters(drawings) -> list[str]:
+    """What a programmer needs to use a character without measuring its sheet."""
+    cast = [drawing for drawing in drawings if drawing.character]
+    lines = ["- A character has one row per animation on its sheet, and one name per frame: NAME-walk-0."] if any(drawing.columns == "clips" for drawing in cast) else []
+    if cast and all(any((frame.getbbox() or (0, 0, 0, 0))[3] == frame.height for frame in drawing.frames) for drawing in cast):
+        lines.append("- The last row of the cell is the ground and the body is in the middle: flip a character in place to turn it around.")
+    if any(drawing.blow is not None for drawing in cast):
+        lines.append("- hit_frame, in the clips of the .json, is the frame of its clip where the blow lands, counted from 0. Do the damage there, not when the button is pressed.")
+    return ["", "CHARACTERS", *lines] if lines else []
+
+
+def write_papers(folder: Path, title, version, author, terms, contents, drawings=()) -> None:
     _text(folder / "LICENSE.txt", terms["text"])
     files = ["- all-sprites-*.png: the still sprites of one size on a sheet, with a .json of names and positions."] if list(folder.glob("all-sprites-*")) else []
     if (folder / "sprites").is_dir():
@@ -161,7 +189,7 @@ def write_papers(folder: Path, title, version, author, terms, contents) -> None:
     if (folder / "palette.hex").is_file():
         files.append("- palette.hex, palette.gpl: the colors, for Aseprite, GIMP, Krita and Lospec.")
     _text(folder / "README.txt", "\n".join([
-        f"{title} {version}", f"by {author}", "", "CONTENTS", *(f"- {line}" for line in contents), "", "FILES", *files, "",
+        f"{title} {version}", f"by {author}", "", "CONTENTS", *(f"- {line}" for line in contents), "", "FILES", *files, *_about_characters(drawings), "",
         "KEEP THE PIXELS SHARP", "- Scale by whole numbers only: 2x, 3x, 4x.", "- Godot: Project Settings > Rendering > Textures > Default Texture Filter: Nearest.",
         "- Unity: Filter Mode: Point (no filter), Compression: None.", "- GameMaker: turn off Interpolate colors between pixels.", "",
         "LICENSE", terms["short"], "Full terms in LICENSE.txt."]))
