@@ -4,7 +4,7 @@
   "color_key": "wood",
   "material_key": "wood",
   "angle": 35,
-  "colors": {"wood": "#a5683a", "string": "#e8dcc0", "grip": "#8a4b34"},
+  "colors": {"wood": "#a5683a", "string": "#e8dcc0", "grip": "#2f8f8a"},
   "grip": [11, 16],
   "parts": [
     {"shape": "stroke", "points": [[25, 2], [24.4, 30]], "width": 1, "color": "string", "form": "flat", "cast": false},

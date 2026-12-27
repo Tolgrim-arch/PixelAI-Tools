@@ -1335,6 +1335,13 @@ def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     return frames, names, effective
 
 
+def _limit_colors(frames, spec):
+    if spec.get("color_limit") is not None:
+        from pixelai.color_economy import limit_frames
+
+        limit_frames(frames, spec["color_limit"])
+
+
 def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str]]:
     from pixelai.runtime_contract import attach_runtime
     craft_checks = craft.settings(spec)
@@ -1402,8 +1409,10 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
                 total_frames=spec.get("frame_count"),
             )
             names = [f"frame_{i}" for i in range(len(fx_frames))]
+            _limit_colors(fx_frames, spec)
             craft.review(fx_frames, names, craft_checks)
             return fx_frames, names
+        _limit_colors([base_frame], spec)
         craft.review([base_frame], ["frame_0"], craft_checks)
         return [base_frame], ["frame_0"]
 
@@ -1425,6 +1434,7 @@ def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
     frames = _apply_animation_post(frames, post_ops, palette)
     if fx_list:
         frames = fx.apply_fx_pipeline(frames, fx_list, palette=palette)
+    _limit_colors(frames, spec)
     craft.review(frames, names, craft_checks)
     return frames, names
 

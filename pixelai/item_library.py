@@ -7,6 +7,7 @@ from functools import lru_cache
 import json
 
 from pixelai.color import COMMON_COLORS
+from pixelai.color_economy import SPRITE_COLORS
 from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
 
@@ -128,7 +129,7 @@ def blank_spec(size, *, palette="cozy24", outline="neutral", light="warm", angle
 
 def _spec(op, size, palette, outline):
     return {"width": size, "height": size, "fresh": True, "palette": palette,
-            "style": "ext_outline", "outline": outline, "auto_pad": False, "ops": [op]}
+            "style": "ext_outline", "outline": outline, "auto_pad": False, "color_limit": SPRITE_COLORS, "ops": [op]}
 
 
 def format_spec(spec):

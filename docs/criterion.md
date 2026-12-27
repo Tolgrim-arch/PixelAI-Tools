@@ -40,8 +40,24 @@ The criterion comes from artists explaining their own work, not from the average
 | Pick a few "sweet spots" for detail "and prune the rest". Dull materials get no highlight | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | `focal` and `rest` in the plan |
 | One light, never more. Filling every empty spot makes "an incoherent mess" | [Metal Slug style guide](https://6th-divisions-den.com/ms_tutorial.html), by fans of the series | `lights`, `even` |
 
+| Set the color limit first "and then try to get the most out of" it, and keep one or two colors for the finish. "Light and darkness have their own color", so every ramp ends in the same darks and lights | [iLKke](https://pixeljoint.com/2009/02/20/2758/Pixel_Artist_-_iLKke.htm), Pixel Joint | `color_limit`: 16 in every new item. Materials end in shared tones |
+| Remove colors "by creating tones that can be shared by several color ramps". One palette of 45 colors serves all his work | [Jinn](https://pixeljoint.com/2011/05/31/3475/Pixel_Artist_-_Jinn.htm), Pixel Joint | `pixelai palette share` gives a finished pack one palette |
+| "Pixel art looks best when there is no wasted colors" | [Syosa](https://pixeljoint.com/2009/10/03/2938/Pixel_Artist_-_Syosa.htm), Pixel Joint | The same limit. A color used by three pixels must be an eye, a glint or an accent |
+| Main color, then light, then shadow. An orange goes to yellow in the light and to red in the shadow | [Gas13](https://pixeljoint.com/2007/10/03/2335/Pixel_Artist_-_Gas13.htm), Pixel Joint | The ramps of the engine do this. Do the same with typed colors |
+| Halfway, ask "what colors are missing here?" His answer is usually a blue accent. And "good colors with bad forms makes bad images" | [Adarias](https://pixeljoint.com/2008/01/05/2408/Pixel_Artist_-_Adarias.htm), Pixel Joint | One small accent from the other side of the wheel: a teal grip on brown wood. `plan` warns when all is one hue. Form first |
+| Shapes in clusters first, "somewhat similar to sculpting", in gray. The middle tones set the mood, and a few areas get the strong color | [a3um](https://pixeljoint.com/2013/11/01/4154/Pixel_Artist_-_a3um.htm), Pixel Joint | Judge the gray view before the color |
+| No clean line art to fill in later. If the style needs a border, it goes on at the end | [Vierbit](https://pixeljoint.com/2015/05/26/4653/Pixel_Artist_-_Vierbit.htm), Pixel Joint | Draw `parts` or letters; `outline` is added by the engine |
+| At most five colors for a character. A generic first version got an orange apron against the blue: a new shape and the opposite color | [Yacht Club Games](https://old.yachtclubgames.com/2020/03/creating-a-shovel-knight-character-sprite), Shovel Knight | If it is `generic`, add one object of its trade in the opposite hue |
+| "Collect similar colors in one single color, simplify complex shapes" | [Yuuta Toyoi](https://www.pixivision.net/en/a/2686), 1041uuu | Fewer materials: a pail in the wood of the beam, not a third brown |
+| Symbols that are "simple - not too many extraneous details - and meaningful" last. She tried many versions and asked people what they saw | [Susan Kare](https://creativebloq.com/apple/mac-os-icons-susan-kare-5132740), Macintosh ([method](https://web.stanford.edu/dept/SUL/sites/mac/primary/interviews/kare/trans.html)) | Three ideas in `plan`; `reads_as` and `could_be` in `judge` |
+| The restrictions an artist chooses are "the most important decision in their artwork" | [Cyangmou](https://pixeljoint.com/2020/07/03/6189/Pixel_Artist_-_Cyangmou.htm), Pixel Joint | Size, colors, light and border are fixed before drawing, and are the same for the whole set |
+
 They agree on one point that this tool had backwards: **a weak sprite needs fewer and clearer
 marks, not more.** `critique` no longer asks for more tones or more shapes.
+
+They also agree on **few colors, shared**. Our items used up to 44 colors each and 702 in a set of 65, because each
+material brought its own ramp. With 16 for each and 64 for the set they look the same or better, and belong together.
+Portraits keep more: joining tones takes the color out of the eyes.
 
 ### The style this user wants
 
