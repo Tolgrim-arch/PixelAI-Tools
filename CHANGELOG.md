@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `pixelai release` packs a character as one piece: a row per act, a name for each frame, the frame of the blow, its real size on the page (16x16, not the 48x32 of its cell) and the strongest pose of each act on the screenshots. It used to be one row of 31 frames sold as "1 animation of 48x32". `preview` also writes a GIF, because motion cannot be approved from a still.
 - `pixelai act "caballero" -o knight/`: characters, enemies and creatures act. The 15 figure recipes breathe, walk, run, jump, attack, get hurt and fall, at 16 and at 32px. It writes one sheet with a row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and `film.png`. The cell grows only as much as the weapon needs and the feet stay on its last row.
 - A figure that you drew acts too: the tool guesses its arms, legs and weapon and paints them in `joints.png`, so a wrong guess can be corrected. `acting.poses` changes one pose of one act without touching the shared ones.
 - `pixelai new` understands what somebody does: `"caballero atacando"`, `"mage casting fire"`, `"slime saltando"`, `"golem de hielo"`. They used to come out still, or as an effect or an item. Someone without a recipe (`"pirata corriendo"`) starts from a plain body to draw on.

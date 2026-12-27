@@ -53,11 +53,16 @@ def preview_units(sources, output) -> dict:
             folder.mkdir()
             snapshot(unit, folder)
             loose.append(_Loose(unit.name, unit.kind, folder))
-        names = page.look(Path(output), *_open(loose))
+        drawings, scenes = _open(loose)
+        names, moving = page.look(Path(output), drawings, scenes), Path(output).with_suffix(".gif")
+        alive = any(drawing.animated for drawing in drawings)
+        if alive:
+            page.moving_board(moving, drawings)
     paths = {unit.name: str(unit.path) for unit in units}
-    return {"ok": True, "schema_version": 1, "command": "release preview", "sheet": str(Path(output).resolve()),
+    return {"ok": True, "schema_version": 1, "command": "release preview", "sheet": str(Path(output).resolve()), **({"moving": str(moving.resolve())} if alive else {}),
             "pieces": [{"number": k, "name": name, "source": paths[name]} for k, name in enumerate(names, 1)],
-            "next": "Show the sheet to the user and ask which numbers they approve. Then, only with those: pixelai release approve SOURCE... --said \"their words\""}
+            "next": f"Show the sheet{' and the GIF where they move' if alive else ''} to the user and ask which numbers they approve. "
+                    "Then, only with those: pixelai release approve SOURCE... --said \"their words\""}
 
 
 def approve_units(sources, said) -> dict:
@@ -95,9 +100,13 @@ def _warnings(units, states, drawings, colors) -> list[str]:
         same = seen.setdefault(fingerprint(unit.frozen / "files"), unit.name)
         if same != unit.name:
             found.append(f"{same} and {unit.name} are the same drawing: a buyer will count one.")
-    sizes = sorted({drawing.size for drawing in drawings})
+    sizes, cells = sorted({drawing.figure for drawing in drawings}), sorted({drawing.size for drawing in drawings if drawing.character})
     if len(sizes) > 2:
         found.append(f"Sprites of {len(sizes)} sizes ({', '.join(f'{w}x{h}' for w, h in sizes)}): a set reads better with one or two.")
+    if len(cells) > 1:
+        whole = "x".join(str(max(side)) for side in zip(*cells))
+        found.append(f"The characters come in cells of {', '.join(f'{w}x{h}' for w, h in cells)}. One cell is easier to use: pixelai act SPEC --cell {whole} for each of them, "
+                     "and the user must approve the new versions.")
     if drawings and len(units) == len(drawings) and len(colors) > PACK_COLORS:
         found.append(f"{len(colors)} colors in all; packs that look like one set use up to {PACK_COLORS}. pixelai palette share gives them one palette, "
                      "and the user must approve the new versions.")
@@ -137,7 +146,7 @@ def build(sources, output, title, *, version="1.0", author=None, license_choice=
         folder.mkdir()
         ready.mkdir()
         colors = write_art(units, drawings, folder)
-        write_papers(folder, title, version, author, terms, contents)
+        write_papers(folder, title, version, author, terms, contents, drawings)
         names = zip_folder(folder, ready / f"{base}.zip")
         page.cover(ready / "cover.png", title, page.tagline(units, drawings), drawings, [scene for _, scene in scenes], heroes)
         shots = page.screenshots(ready / "screenshots", drawings, scenes)
