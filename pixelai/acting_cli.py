@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from pixelai import rig_acts
-from pixelai.acting import ACTORS, BODIES, acts_in, can, library
+from pixelai.acting import ACTORS, BODIES, acts_in, can, library, read_key
 from pixelai.exporter import export_gif
 from pixelai.film import picture
 from pixelai.joint_guess import guess_bones, guess_joints
@@ -259,8 +259,8 @@ def catalog():
     from pixelai.acting import POSE
 
     return {"ok": True, "schema_version": 1, "command": "act",
-            "acts": [{"name": name, "words": act["aliases"], "loop": act["loop"], "why": act["why"], "bodies": sorted({key.partition("/")[0] for key in act["scores"]}),
-                      **({"kinds": sorted(key.partition("/")[2] for key in act["scores"] if "/" in key)} if name == "attack" else {})} for name, act in library().items()],
+            "acts": [{"name": name, "words": act["aliases"], "loop": act["loop"], "why": act["why"], "bodies": sorted({read_key(key)[0] for key in act["scores"]}),
+                      **({"kinds": sorted({kind for _, kind, _ in map(read_key, act["scores"]) if kind})} if name == "attack" else {})} for name, act in library().items()],
             "bodies": BODIES, "pose_fields": {**POSE, "ms": "how long the pose lasts"},
             "next": "pixelai act \"knight\" -o knight/ writes them all. Change one frame with ops[0].acting.poses, e.g. {\"attack\": {\"0\": {\"ms\": 200}}}."}
 

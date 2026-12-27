@@ -6,7 +6,7 @@ from PIL import Image
 import pytest
 
 from pixelai import rig_acts
-from pixelai.acting import BODIES, beats, expand, library, timeline
+from pixelai.acting import BODIES, beats, expand, library, read_key, timeline
 from pixelai.acting_cli import acting_spec, acts_of
 from pixelai.character_request import FARM, figure_spec, figures
 from pixelai.cli import main
@@ -118,10 +118,11 @@ def test_acts_bring_times_clips_and_the_frame_of_the_blow():
 def test_the_shared_rhythm_is_uneven_and_every_act_says_why():
     for name, act in library().items():
         assert act["why"] and act["aliases"][0] == name
-        for body, score in act["scores"].items():
-            assert body.partition("/")[0] in BODIES
+        for key, score in act["scores"].items():
+            body, _, view = read_key(key)
+            assert body in BODIES and view in ("", "map", "down", "up")
             if not act["loop"]:
-                assert max(beat["ms"] for beat in score) > 1.5 * min(beat["ms"] for beat in score), (name, body)
+                assert max(beat["ms"] for beat in score) > 1.5 * min(beat["ms"] for beat in score), (name, key)
 
 
 def test_a_character_changes_the_shared_pose_by_its_stance_and_its_own_frames():

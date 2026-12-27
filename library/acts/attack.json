@@ -34,8 +34,8 @@
     ],
     "biped/smash@down": [
       {"ms": 260, "hips": [0, -1], "head": [0, -1], "hand": ["over", 1, -2], "off": ["over", -1, -2], "loose": [0, 1]},
-      {"ms": 50, "hips": [0, 1], "head": [0, 2], "hand": [-2, 3], "off": [2, 3], "loose": [0, -1], "streak": 1},
-      {"ms": 240, "hips": [0, 2], "head": [0, 2], "hand": [-2, 3], "off": [2, 3], "loose": [0, 1], "impact": 2, "hit": true},
+      {"ms": 50, "hips": [0, 1], "head": [0, 1], "hand": [-2, 3], "off": [2, 3], "loose": [0, -1], "streak": 1},
+      {"ms": 240, "hips": [0, 1], "head": [0, 2], "hand": [-2, 4], "off": [2, 4], "loose": [0, 1], "impact": 2, "hit": true},
       {"ms": 110, "hips": [0, 1], "head": [0, 1], "hand": [-1, 1], "off": [1, 1], "impact": 1},
       {"ms": 80, "lean": [0, -1]}
     ],
@@ -97,8 +97,8 @@
     ],
     "biped/cast@down": [
       {"ms": 240, "hips": [0, -1], "hand": [0, -3], "off": [0, 1], "loose": [0, 1], "burst": 1},
-      {"ms": 50, "hips": [0, 1], "head": [0, 1], "hand": [-1, 1], "aim": -135, "off": [0, -1], "loose": [0, -1], "burst": 3},
-      {"ms": 160, "hips": [0, 1], "head": [0, 1], "hand": [-1, 1], "aim": -135, "off": [0, -1], "loose": [0, 1], "burst": 2, "hit": true},
+      {"ms": 50, "hips": [0, 1], "head": [0, 1], "hand": [1, 1], "aim": -180, "off": [0, -1], "loose": [0, -1], "burst": 3},
+      {"ms": 160, "hips": [0, 1], "head": [0, 1], "hand": [1, 1], "aim": -180, "off": [0, -1], "loose": [0, 1], "burst": 2, "hit": true},
       {"ms": 90, "hips": [0, 1], "hand": [0, 0], "loose": [0, 1]},
       {"ms": 70, "hand": [0, -1]}
     ],

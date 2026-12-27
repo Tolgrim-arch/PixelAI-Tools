@@ -12,7 +12,7 @@ import math
 
 from pixelai.acting import advance
 from pixelai.figure_views import LIGHTS, TURNED
-from pixelai.pixel_actor import JOINTS, LYING, far_leg, over_the_edge
+from pixelai.pixel_actor import JOINTS, LYING, far_leg, lit_end, over_the_edge, pounds_with_both
 
 MIRRORED = {"L": "R", "R": "L", "l": "r", "r": "l", "S": "W", "W": "S", "A": "B", "B": "A"}
 SIDES = ("front", "back")
@@ -404,8 +404,13 @@ class CelActor:
         chest = chest[0] + (float(pose.get("hips", (0, 0))[0]) + float(pose.get("lean", (0, 0))[0])) * STEP, chest[1]
         points = [p for part in item for p in _points(part)]
         tip = max(points, key=lambda p: math.dist(p, chest)) if points else hand
+        light = lit_end(points, [p for part in item if part.get("glow") for p in _points(part)], hand, pose.get("aim", held["rest"]))
         eyes = [part for part in parts if part["bone"] == "E"] or parts
         eye, box = _box(eyes), _box(parts)
-        on_ground = points and max(p[1] for p in points) >= GROUND - 2 * STEP
-        fall = (min(p[0] for p in points) + max(p[0] for p in points)) / 2 if on_ground else (box[0] + box[2]) / 2
-        return {"hand": hand, "tip": tip, "center": chest, "eye": (eye[2], (eye[1] + eye[3]) / 2), "box": box, "fall": fall, "floor": GROUND - 1, "blade": bool(points) and held["long"]}
+        low = max((p[1] for p in points), default=0)
+        if pounds_with_both(pose, held["long"], hands["L"][1], hands["R"][1], STEP):
+            fall = (whole.move(hands["L"])[0] + hand[0]) / 2
+        else:
+            fall = (min(p[0] for p in points) + max(p[0] for p in points)) / 2 if low >= GROUND - 2 * STEP else (box[0] + box[2]) / 2
+        return {"hand": hand, "tip": tip, "center": chest, "eye": (eye[2], (eye[1] + eye[3]) / 2), "box": box, "fall": fall, "floor": max(GROUND, low) - 1,
+                "light": light, "blade": bool(points) and held["long"]}

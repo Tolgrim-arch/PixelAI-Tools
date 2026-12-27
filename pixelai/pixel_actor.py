@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 import math
 
-from pixelai.acting import advance
+from pixelai.acting import FACING, advance
 
 SIDES = ((0, 1), (1, 0), (-1, 0), (0, -1))
 AROUND = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
@@ -52,10 +52,30 @@ def _darker(value, steps=1):
 
 
 def over_the_edge(pose, planted):
-    """Parts that may go lower than the ground line: a blow toward the viewer lands in front of the feet. A staff that stands stays where it stands."""
+    """Parts that may go lower than the ground line: a blow toward the viewer lands in front of the feet.
+
+    A pose asks for it by pointing the weapon down or by reaching two pixels lower. A staff that stands stays where it stands.
+    """
     if pose.get("view") != "down" or pose.get("lie"):
         return ""
-    return "RLS" if planted and not nearest(pose.get("aim", 0) / 45) % 8 else "RLSW"
+    turn = nearest(pose.get("aim", 0) / 45) % 8
+    if not 3 <= turn <= 5 and all(pose.get(key, (0, 0))[0] == "over" or pose.get(key, (0, 0))[1] < 2 for key in ("hand", "off")):
+        return ""
+    return "RLS" if planted and not turn else "RLSW"
+
+
+def pounds_with_both(pose, armed, left, right, slack=1):
+    """On a map two fists that come down together raise the dust between them; from the side the near one hides the other."""
+    return pose.get("view") in FACING and not armed and abs(left - right) <= slack
+
+
+def lit_end(points, glowing, hand, aim):
+    """Where a staff shines: the middle of what glows on it, else the end it points with. The butt can be further from the body than the orb."""
+    if glowing:
+        xs, ys = [x for x, _ in glowing], [y for _, y in glowing]
+        return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    angle = math.radians(aim)
+    return max(points, key=lambda q: -(q[0] - hand[0]) * math.sin(angle) - (q[1] - hand[1]) * math.cos(angle), default=hand)
 
 
 def far_leg(leg, pose):
@@ -424,9 +444,14 @@ class Actor:
         end, item = hands["R"][1], carried["W"]
         chest = nearest(self.axis) + body[0] + 1, end[1] - 1
         tip = max(item, key=lambda q: math.hypot(q[0] - chest[0], q[1] - chest[1])) if item else end
-        fall = nearest(sum(x for x, _ in item) / len(item)) if item and max(y for _, y in item) >= self.floor - 1 else nearest(self.axis) + body[0]
-        return cells, owner, {"hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air),
-                              "fall": fall + slide, "floor": self.floor, "blade": bool(item) and self.items["W"].long}
+        light = lit_end(item, [q for q, (letter, _) in item.items() if letter in self.glowing], end, pose.get("aim", 0))
+        low = max((y for _, y in item), default=0)
+        if pounds_with_both(pose, self.items["W"].long, hands["L"][1][1], hands["R"][1][1]):
+            fall = nearest((hands["L"][1][0] + hands["R"][1][0]) / 2)
+        else:
+            fall = nearest(sum(x for x, _ in item) / len(item)) if low >= self.floor - 1 else nearest(self.axis) + body[0]
+        return cells, owner, {"hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air), "light": (light[0] + slide, light[1] - air),
+                              "fall": fall + slide, "floor": max(self.floor, low), "blade": bool(item) and self.items["W"].long}
 
     @staticmethod
     def _separate(cells, owner, behind=False):

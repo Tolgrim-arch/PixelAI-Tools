@@ -110,10 +110,10 @@ def burst(tip, size, unit):
     return out
 
 
-def impact(x, floor, size, unit):
-    """Dust that leaves the point of contact along the ground."""
+def impact(x, floor, size, unit, wide=0):
+    """Dust that leaves the point of contact along the ground. ``wide`` is how much further out it starts, past what would hide it."""
     puffs = ((-5.5, -.3, .8, 1), (5.5, -.3, .8, 1), (-4, 0, .6, 0), (4, 0, .6, 0), (-7, -3, .5, 1), (7, -3, .5, 1)) if size == 2 else ((-7, 0, .5, 0), (-8, -2, .5, 1), (7, 0, .5, 0), (8, -2, .5, 1))
-    return {q: ("dust", step) for dx, dy, radius, step in puffs for q in _disc((round(x + dx * unit), round(floor + dy * unit)), radius * unit)}
+    return {q: ("dust", step) for dx, dy, radius, step in puffs for q in _disc((round(x + dx * unit + math.copysign(wide, dx)), round(floor + dy * unit)), radius * unit)}
 
 
 def ball(center, unit):
@@ -135,7 +135,7 @@ def glare(eye, size, length, unit, way=0):
 
 
 def marks(pose, places, unit):
-    """(behind the figure, in front of it) for one pose. ``places`` says where hand, tip, center, eye, box and floor ended.
+    """(behind the figure, in front of it) for one pose. ``places`` says where hand, tip, center, light, eye, box and floor ended.
 
     Somebody who comes strikes between the body and the viewer. Somebody who leaves strikes on the far side, where the body hides it.
     """
@@ -151,9 +151,10 @@ def marks(pose, places, unit):
     if pose.get("streak"):
         behind.update(streak(places["box"], 7 * unit, unit, way))
     if pose.get("impact"):
-        behind.update(impact(places["fall"], places["floor"], int(pose["impact"]), unit))
+        wide = max(0, places["box"][2] - places["fall"] - 3 * unit) if way else 0
+        behind.update(impact(places["fall"], places["floor"], int(pose["impact"]), unit, wide))
     if pose.get("burst"):
-        front.update(burst(tip, int(pose["burst"]), unit))
+        front.update(burst(places["light"], int(pose["burst"]), unit))
     if pose.get("ball"):
         front.update(ball((hand[0] + pose["ball"][0] * unit, hand[1] + pose["ball"][1] * unit), unit))
     if pose.get("glare"):

@@ -74,8 +74,15 @@ def _toward(beat, way):
         if key in out and out[key][0] != "over":
             out[key] = [0, out[key][1]]
     if "loose" in out:
-        out["loose"] = [0, out["loose"][1] + way * out["loose"][0]]
+        out["loose"] = [0, max(-1, min(1, out["loose"][1] + way * out["loose"][0]))]  # ears and antennae that fold more than this cut the head
     return out
+
+
+def read_key(key):
+    """("biped", "slash", "down") for "biped/slash@down". What a key does not say is empty."""
+    who, _, view = key.partition("@")
+    body, _, kind = who.partition("/")
+    return body, kind, view
 
 
 def _score(name, acting, fine=False, view=None):
@@ -87,7 +94,7 @@ def _score(name, acting, fine=False, view=None):
     if body not in BODIES:
         raise ValueError(f"Unknown body {body!r}. Choose from " + "; ".join(f"{key}: {text}" for key, text in BODIES.items()))
     kind = acting.get("attack") if name == "attack" else acting.get("attack") if f"{body}/{acting.get('attack')}" in act["scores"] else None
-    kinds = [key.partition("/")[2] for key in act["scores"] if key.startswith(body + "/") and "@" not in key]
+    kinds = list(dict.fromkeys(kind for one, kind, _ in map(read_key, act["scores"]) if one == body and kind))
 
     def written(key):
         return act.get("fine", {}).get(key, act["scores"].get(key)) if fine else act["scores"].get(key)
