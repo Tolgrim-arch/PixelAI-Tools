@@ -53,6 +53,30 @@ def test_mistakes_say_where_they_are(fields, message):
         _frame(**fields)
 
 
+FIRE = ["#5a1f35", "#b5322f", "#ef7a2a", "#ffcc4d", "#fff6d6"]
+
+
+def _colors_of(op):
+    spec = {"width": 32, "height": 32, "style": "lineless", "auto_pad": False, "ops": [op]}
+    return {"#%02x%02x%02x" % pixel[:3] for pixel in run_frames(spec)[0][0].pixels if pixel[3]}
+
+
+@pytest.mark.parametrize("op", (
+    {"op": "tone_rows", "colors": {"blade": FIRE}, "rows": ["12345"]},
+    {"op": "shaded_parts", "size": 32, "colors": {"blade": FIRE}, "parts": [
+        {"shape": "ellipse", "cx": 16, "cy": 16, "rx": 13, "ry": 13, "color": "blade", "material": "metal"}]},
+    {"op": "shaded_parts", "size": 32, "colors": {"blade": FIRE}, "parts": [
+        {"shape": "ellipse", "cx": 16, "cy": 16, "rx": 13, "ry": 13, "color": "blade", "form": "round", "texture": "scales"}]},
+))
+def test_five_tones_picked_by_hand_are_the_only_ones(op):
+    assert _colors_of(op) == set(FIRE)
+
+
+def test_a_short_list_of_tones_is_refused():
+    with pytest.raises(ValueError, match="colors.blade is one color, or a list of 5 tones"):
+        _colors_of({"op": "tone_rows", "colors": {"blade": FIRE[:3]}, "rows": ["123"]})
+
+
 def test_words_recolor_the_small_drawing():
     colors = item_spec("sword", ["gold", "sword"], 16)[0]["ops"][0]["colors"]
     assert colors["blade"] == "#dfa23a"

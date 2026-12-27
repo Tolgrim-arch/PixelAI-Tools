@@ -15,10 +15,11 @@ from pixelai.color import RGBA, parse_color
 from pixelai.form_shading import (
     _LIGHT, _NEAR, Mask, check_material, is_leafy, leafy_mask, leafy_ramp, material_mask, paint, paint_textured, ramp_for, shade_mask,
 )
-from pixelai.material_shading import settle, shift, surface_ramp, worn_seams
+from pixelai.material_shading import settle, shift, stretched, surface_ramp, worn_seams
 from pixelai.solids import expand_drum, expand_prism, expand_ring
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
+from pixelai.tone_rows import chosen_tones
 
 GRID = 32.0
 BOX_FACES = ("front", "top", "bottom", "left", "right")
@@ -359,7 +360,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         raise ValueError("shaded_parts needs a size of at least 8")
     parts = _expand([part for part in op["parts"] if size >= _least_size(part)], float(op.get("angle", 0)))
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
-    colors = {**palette, **{key: parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
+    chosen = {key: tones for key, value in op.get("colors", {}).items() if (tones := chosen_tones(key, value, palette))}
+    colors = {**palette, **{key: chosen[key][2] if key in chosen else parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
     masks: dict[str, Mask] = {}
     owner: dict[tuple[int, int], int] = {}
     level: dict[tuple[int, int], int] = {}
@@ -434,6 +436,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         if part.get("material"):
             vein = parse_color(part["vein"], colors) if part.get("vein") else None
             ramps[index] = surface_ramp(base, op.get("light", "warm"), part["material"], vein)
+            if part["color"] in chosen:
+                ramps[index] = stretched(chosen[part["color"]], ramps[index] if vein else None)
             level.update(_material_tones(part, mask, faces, size, axis, vein is not None, index))
             owner.update(dict.fromkeys(mask, index))
             continue
@@ -446,6 +450,9 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             if size >= MIN_SIZE:
                 ramps[index] = texture_ramp(base, op.get("light", "warm"))
             tones, marks[index] = apply_texture(tones, size, part["texture"], **surface)
+        if part["color"] in chosen:
+            tones_of = stretched(chosen[part["color"]])[:LEVELS]
+            ramps[index] = tones_of if len(ramps[index]) == LEVELS else (tones_of[0], *tones_of)
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))
 
