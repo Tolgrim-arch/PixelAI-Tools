@@ -20,7 +20,7 @@ from pixelai.world_ops import FRAMES
 from pixelai.world_request import pair_in
 
 COLUMNS, ROWS = 4, 6  # 16 border tiles, then four versions of each full ground
-WEIGHTS = (12, 2, 2, 1)  # the quiet version fills most of a map
+WEIGHTS = (6, 3, 3, 1)  # the quiet version leads, and the others come often enough to hide its repetition
 UPPER, LOWER = 15, 0
 
 

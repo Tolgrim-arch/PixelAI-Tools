@@ -141,6 +141,13 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
     )
 
 
+@lru_cache(maxsize=4096)
+def in_shade(color: RGBA) -> RGBA:
+    """The same surface in a cast shadow under a clear sky: darker, a little cooler, and never gray."""
+    level, chroma, hue = to_oklch(color)
+    return (*_tinted(level * 0.84, chroma * 0.86, hue, COOL_HUE, 10)[:3], color[3])
+
+
 def shift_family(tones: list[RGBA], old: RGBA, new: RGBA) -> list[RGBA]:
     """Move hand-picked tones together so that ``old`` becomes ``new`` and the steps between them survive."""
     level, chroma, hue = to_oklch(old)

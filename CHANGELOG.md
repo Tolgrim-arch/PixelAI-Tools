@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Maps seen from above are drawn again. `pixelai new "pueblo de noche"`, `"bosque en otoño"`, `"campamento"`, `"oasis"`, `"pantano nevado"`: six places composed by hand at 320x192, each with one focal point, framed by groups of trees, in 64 colors.
+- New map props: palm, willow, bare tree, log, barrel, crate, sign, mushrooms, reeds, lily, campfire, lamp, well, tent, boat, and a house built from cells with walls of plaster, logs or stone. `"casa para mapa"` or `"palm tree"` ask for one; `"árbol"` and `"arbusto"` give the map prop instead of a flat icon.
+- `"shadow": "cast"` on a prop lays its shadow on the ground, to the side that belongs to the hour of `mood`. It has the color of that ground and never darkens it twice. Windows, lamps and campfires light up after sunset, and `"animate": true` moves the fire.
+- Grounds: grass without plus-shaped sparkles or hard steps between two kinds of grass, dirt with worn tones and pebbles, ponds with depth and short ripples. Flowers are no longer cut in half at the side of a map.
+- Snow lies over the outline of a prop, so a crate or a fence keeps its shape on white ground.
+- Under a colored light, a surface of the opposite hue loses part of its color: sand at night is slate blue, no longer gray.
+
 - Effects: `pixelai new "explosión de hielo"`, `"bola de fuego azul 16x16"`, `"ice spell"` or `"efecto de espada"` start from 39 editable recipes in 14 elements or any color, at 16 or 32px. They used to come out as an empty icon or as blurred 64px noise.
 - `effect` op: an effect is a timeline of flat marks (clouds, stars, rings, sparks, flames, bolts, arcs, trails and more), each with its birth, life and heat. See `pixelai guide --op effect`.
 - `pixelai check` writes `film.png` for an animated effect, with every drawing in order on three grounds, and `critique` measures its rhythm: a late peak, an end that is switched off, drawings of equal length, one single beat, loose pixels, cuts at the border.

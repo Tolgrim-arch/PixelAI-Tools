@@ -21,9 +21,9 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `figure` | A character, creature or enemy recipe at 16x16 (`--size 32` is the maximum), already rendered. | Open `check.review`. Edit colors, `style`, `idle`, and `rows` at 16 or `parts` at 32 (`pixelai guide --op pixel_figure` or `cel_parts`). |
 | `greenery` | Grass, leaves, a bush, an island or a tree, already rendered. | Open `check.review` and, for tiles, `check.tiled`. Adjust `color` and `seed` ([greenery](greenery.md)). |
 | `tileset` | Two grounds with every border tile, for Tiled and Godot. | Open `files.preview`. Another `--seed` or `--color` ([terrain](terrain.md)). |
-| `scene` | A painted map with trees, rocks and fences ("bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops. |
+| `scene` | A finished map from above ("pueblo de noche", "bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops ([terrain](terrain.md)). |
 | `landscape` | A place from the side, in planes for parallax ("paisaje de bosque", "fondo de montañas"). | Open `files.picture` and `files.preview` ([landscapes](landscapes.md)). |
-| `floor`, `prop`, `backdrop` | One seamless ground, one map prop, or a battle background. | Open `check.review`. Adjust `ops[0]` (`pixelai guide --op terrain`, `scenery`, `backdrop`). |
+| `floor`, `prop`, `backdrop` | One seamless ground, one map prop ("palmera", "casa para mapa"), or a battle background. | Open `check.review`. Adjust `ops[0]` (`pixelai guide --op terrain`, `scenery`, `backdrop`). |
 | `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
 | `draw` | Nothing covers it. The spec has empty `ops[0].rows` (16) or `ops[0].parts` (32). | At 16 type the rows ([small items](small-items.md)). At 32 describe parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 

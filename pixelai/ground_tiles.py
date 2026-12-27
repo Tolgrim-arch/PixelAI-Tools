@@ -8,10 +8,12 @@ from functools import lru_cache
 from pixelai.color import RGBA
 from pixelai.ground import GROUNDS, WET, Scene, tones_of
 from pixelai.terrain import FAR, PAVED, Domain, Tile, bilinear, cells, region, tidy
+from pixelai.turf import mingle
 
 CORNERS = ((1, 0, 0), (2, 1, 0), (4, 1, 1), (8, 0, 1))  # bit, x, y of NW, NE, SE, SW
 SIZES = (16, 24, 32)
 ALTERNATES = 4  # interchangeable versions of each full tile
+TURF = {"grass", "forest", "autumn"}
 LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
           "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "=": "planks"}
 
@@ -107,8 +109,19 @@ def _plan(rows: tuple[tuple[str, ...], ...], n: int, seed: int):
         # Water wins: its bank is the border that needs the extra drawing.
         neighbor = next((other for other in touching if other in WET), touching[0] if touching else "")
         seen = [a > 0 and b > 0 for a, b in zip(own, outside)]
-        layers.append((name, Scene(dom, own, outside, neighbor, cover=covers.get(name), seen=seen)))
+        turf = _turf_under(name, touching, layers) if name in TURF else None
+        layers.append((name, Scene(dom, own, outside, neighbor, cover=covers.get(name), seen=seen, turf_below=turf)))
     return layers
+
+
+def _turf_under(name: str, touching: list[str], layers) -> list[bool] | None:
+    """Where the ground that shows next to a kind of grass is another kind of grass."""
+    if not TURF & set(touching):
+        return None
+    top = [None] * len(layers[0][1].inside)
+    for other, scene in layers:  # from the bottom up, so the last one that covers a pixel is the one that shows
+        top = [other if v > 0 else before for v, before in zip(scene.inside, top)]
+    return [other in TURF for other in top]
 
 
 @lru_cache(maxsize=64)
@@ -121,6 +134,8 @@ def _still(rows, n, seed, name, tones):
 def paint_map(rows: list[list[str]], n: int, *, seed=0, phase=0.0, tones=None) -> tuple[list[RGBA], int, int]:
     """A whole map in one piece: marks and stones ignore the cells, so nothing repeats."""
     fixed = tuple(tuple(row) for row in rows)
+    if not any(GROUNDS[name].animated for row in fixed for name in row):
+        phase = 0.0  # nothing moves, so every frame of a loop is the same map
     pixels = _map_frame(fixed, n, seed, phase, tuple((name, tuple(colors.items())) for name, colors in sorted((tones or {}).items())))
     return list(pixels), len(rows[0]) * n, len(rows) * n
 
@@ -136,5 +151,7 @@ def _map_frame(fixed, n, seed, phase, own_tones) -> tuple[RGBA, ...]:
         layer = (GROUNDS[name].paint(replace(scene, phase=phase), colors) if GROUNDS[name].animated
                  else _still(fixed, n, seed, name, tuple(colors.items())))
         out = list(layer) if not out else [a if v > 0 else b for a, b, v in zip(layer, out, scene.inside)]
+        if scene.turf_below:
+            mingle(scene, out, colors)
     tidy(out, w, h)
     return tuple(out)

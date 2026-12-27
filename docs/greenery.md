@@ -8,9 +8,11 @@ do not draw blades, dithering or shadows by hand.
 ## Ask for one
 
 ```sh
-pixelai new "arbusto rojo" -o bush/               # English or Spanish; 16x16, or --size 32
-pixelai check bush/spec.json
+pixelai new "seto rojo" -o hedge/                 # English or Spanish; 16x16, or --size 32
+pixelai check hedge/spec.json
 ```
+
+Trees and bushes for a map are props of the `scenery` op: `pixelai new "árbol"`, `"arbusto"`, `"palmera"`, `"sauce"` ([terrain](terrain.md)).
 
 | Words | You get |
 | --- | --- |
@@ -18,12 +20,12 @@ pixelai check bush/spec.json
 | hojas, follaje, leaves | Seamless tile of leaves |
 | borde de hierba, grass edge | Turf hanging over a ledge, transparent below |
 | isla de hierba, grass island | Floating island or mound |
-| arbusto, seto, bush, hedge | Bush with a ground shadow |
+| seto, hedge | Bush with outline and a ground shadow |
 | mata de hierba, grass tuft | Standing blades |
 | topiario, topiary | Clipped ball |
-| arbol, tree | Trunk and leafy crown, as editable `shaded_parts` |
+| arbol, tree with `--size 16` | A small tree as an icon, in editable `shaded_parts` |
 
-Color words work on all of them: `"árbol rosa"`, `"orange bush"`.
+Color words work on all of them: `"seto rosa"`, `"orange hedge"`.
 
 ## Tune it
 
