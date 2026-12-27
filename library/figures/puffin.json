@@ -1,9 +1,11 @@
 {
   "name": "puffin",
   "aliases": ["puffin", "seagull", "gull", "gaviota", "bird", "pajaro", "ave", "frailecillo", "pinguino", "penguin"],
+  "wears": ["scarf", "bufanda"],
   "color_key": "feather",
   "colors": {"feather": "#5b8fe0", "white": "#fffdf4", "beak": "#ffc93a", "beak2": "#ff8f4a", "scarf": "#e0586a", "eye": "#28356e"},
   "line": "#33489c",
+  "acting": {"body": "biped", "attack": "lunge", "stance": {"look": 1, "hand": [1, -1], "off": [-1, 0]}},
   "tiny": {
     "map": {"a": "feather+1", "b": "feather", "w": "white", "K": "eye", "o": "beak", "O": "beak2", "r": "scarf", "R": "scarf-1"},
     "burn": "K",
@@ -22,24 +24,40 @@
       ".a.bwwwwwwbab.",
       "...bbwwwwbb...",
       "....oo..oo...."
+    ],
+    "joints": [
+      ".....P.P......",
+      "......HH......",
+      "....HHHHHH....",
+      "...HHHHHHHH...",
+      "..HFFFHHFFFH..",
+      "..HFEFFFFEFH..",
+      "..HFFFFFFFFH..",
+      "...HFFFFFFH...",
+      "...TTTTTTTT...",
+      "..LTTTTTTTTR..",
+      ".LLTTTTTTTTRR.",
+      ".L.TTTTTTTTRR.",
+      "...TTTTTTTT...",
+      "....ll..rr...."
     ]
   },
   "parts": [
-    {"shape": "limb", "points": [[13.5, 26.5], [13.5, 29.0]], "width": 1.5, "color": "beak2", "mirror": true, "root": 1, "tip": 1},
-    {"shape": "polygon", "points": [[10.0, 28.5], [15.0, 28.5], [15.3, 30.0], [9.3, 30.0]], "color": "beak", "mirror": true},
-    {"shape": "polygon", "points": [[22.0, 23.0], [27.5, 23.5], [26.0, 25.5], [28.0, 27.0], [23.0, 27.0]], "color": "feather", "dark": 1},
-    {"shape": "polygon", "points": [[16.0, 5.0], [21.5, 7.0], [24.0, 13.0], [25.0, 21.0], [22.5, 26.5], [16.0, 28.2], [9.5, 26.5], [7.0, 21.0], [8.0, 13.0], [10.5, 7.0]], "color": "feather", "smooth": true, "id": "body", "shade": 0.16},
-    {"shape": "polygon", "points": [[16.0, 18.0], [20.5, 18.5], [22.0, 22.0], [20.0, 27.0], [16.0, 28.5], [12.0, 27.0], [10.0, 22.0], [11.5, 18.5]], "color": "white", "on": "body", "smooth": true, "shade": 0.16, "line": false},
-    {"shape": "ellipse", "cx": 12.5, "cy": 12.25, "rx": 3.7, "ry": 4.0, "color": "white", "on": "body", "line": false, "mirror": true, "shade": 0, "lit": 0},
-    {"shape": "polygon", "points": [[8.5, 17.0], [23.5, 17.0], [24.0, 19.7], [16.0, 21.0], [8.0, 19.7]], "color": "scarf", "smooth": true, "shade": 0.25},
-    {"shape": "limb", "points": [[20.5, 19.5], [22.5, 23.0], [21.5, 26.0]], "width": 2.8, "color": "scarf", "root": 0.8, "tip": 0.9, "move": [0.8, 0]},
-    {"shape": "limb", "points": [[8.0, 19.0], [4.5, 22.5], [4.0, 26.0]], "width": 4.0, "color": "feather", "root": 0.8, "tip": 0.5, "move": [-1.5, -1]},
-    {"shape": "limb", "points": [[24.0, 19.0], [27.5, 16.5], [29.5, 13.0]], "width": 4.0, "color": "feather", "root": 0.8, "tip": 0.5, "move": [0, -2]},
-    {"shape": "polygon", "points": [[13, 14], [16, 11.8], [19, 14], [18.2, 15.8], [16, 17.5], [13.8, 15.8]], "color": "beak", "smooth": true, "shade": 0.2, "lit": 2, "line": false},
-    {"shape": "polygon", "points": [[13.0, 14.8], [16.0, 15.5], [19.0, 14.8], [18.0, 16.5], [16.0, 18.0], [14.0, 16.5]], "color": "beak2", "smooth": true, "shade": 0, "line": false},
-    {"shape": "stamp", "at": [10.5, 12.6], "rows": ["KW", "KK", "KK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": true, "burn": true},
-    {"shape": "stamp", "at": [10.4, 15.4], "rows": ["p"], "map": {"p": "scarf"}, "mirror": true},
-    {"shape": "limb", "points": [[16.0, 5.5], [15.0, 2.5], [12.5, 2.0]], "width": 1.4, "color": "feather", "root": 1, "tip": 0.2},
-    {"shape": "limb", "points": [[16.5, 5.5], [17.5, 3.0], [19.5, 3.0]], "width": 1.4, "color": "feather", "root": 1, "tip": 0.2}
+    {"shape": "limb", "bone": "l", "points": [[13.5, 26.5], [13.5, 29.0]], "width": 1.5, "color": "beak2", "mirror": true, "root": 1, "tip": 1},
+    {"shape": "polygon", "bone": "l", "points": [[10.0, 28.5], [15.0, 28.5], [15.3, 30.0], [9.3, 30.0]], "color": "beak", "mirror": true},
+    {"shape": "polygon", "bone": "C", "points": [[22.0, 23.0], [27.5, 23.5], [26.0, 25.5], [28.0, 27.0], [23.0, 27.0]], "color": "feather", "dark": 1},
+    {"shape": "polygon", "bone": "T", "points": [[16.0, 5.0], [21.5, 7.0], [24.0, 13.0], [25.0, 21.0], [22.5, 26.5], [16.0, 28.2], [9.5, 26.5], [7.0, 21.0], [8.0, 13.0], [10.5, 7.0]], "color": "feather", "smooth": true, "id": "body", "shade": 0.16},
+    {"shape": "polygon", "bone": "T", "points": [[16.0, 18.0], [20.5, 18.5], [22.0, 22.0], [20.0, 27.0], [16.0, 28.5], [12.0, 27.0], [10.0, 22.0], [11.5, 18.5]], "color": "white", "on": "body", "smooth": true, "shade": 0.16, "line": false},
+    {"shape": "ellipse", "bone": "F", "cx": 12.5, "cy": 12.25, "rx": 3.7, "ry": 4.0, "color": "white", "on": "body", "line": false, "mirror": true, "shade": 0, "lit": 0},
+    {"shape": "polygon", "bone": "T", "points": [[8.5, 17.0], [23.5, 17.0], [24.0, 19.7], [16.0, 21.0], [8.0, 19.7]], "color": "scarf", "smooth": true, "shade": 0.25},
+    {"shape": "limb", "bone": "C", "points": [[20.5, 19.5], [22.5, 23.0], [21.5, 26.0]], "width": 2.8, "color": "scarf", "root": 0.8, "tip": 0.9, "move": [0.8, 0]},
+    {"shape": "limb", "bone": "L", "points": [[8.0, 19.0], [4.5, 22.5], [4.0, 26.0]], "width": 4.0, "color": "feather", "root": 0.8, "tip": 0.5, "move": [-1.5, -1]},
+    {"shape": "limb", "bone": "R", "points": [[24.0, 19.0], [27.5, 16.5], [29.5, 13.0]], "width": 4.0, "color": "feather", "root": 0.8, "tip": 0.5, "move": [0, -2]},
+    {"shape": "polygon", "bone": "F", "points": [[13, 14], [16, 11.8], [19, 14], [18.2, 15.8], [16, 17.5], [13.8, 15.8]], "color": "beak", "smooth": true, "shade": 0.2, "lit": 2, "line": false},
+    {"shape": "polygon", "bone": "M", "points": [[13.0, 14.8], [16.0, 15.5], [19.0, 14.8], [18.0, 16.5], [16.0, 18.0], [14.0, 16.5]], "color": "beak2", "smooth": true, "shade": 0, "line": false},
+    {"shape": "stamp", "bone": "E", "at": [10.5, 12.6], "rows": ["KW", "KK", "KK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": true, "burn": true},
+    {"shape": "stamp", "bone": "F", "at": [10.4, 15.4], "rows": ["p"], "map": {"p": "scarf"}, "mirror": true},
+    {"shape": "limb", "bone": "P", "points": [[16.0, 5.5], [15.0, 2.5], [12.5, 2.0]], "width": 1.4, "color": "feather", "root": 1, "tip": 0.2},
+    {"shape": "limb", "bone": "P", "points": [[16.5, 5.5], [17.5, 3.0], [19.5, 3.0]], "width": 1.4, "color": "feather", "root": 1, "tip": 0.2}
   ]
 }

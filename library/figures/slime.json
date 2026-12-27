@@ -4,6 +4,7 @@
   "color_key": "goo",
   "colors": {"goo": "#4fb86a", "core": "#2f8a5a", "eye": "#1c2430", "shine": "#e8ffe0"},
   "follow": ["core"],
+  "acting": {"body": "hopper", "stance": {"look": 1}},
   "tiny": {
     "map": {"a": "goo+1", "b": "goo", "c": "goo-1", "W": "shine", "K": "eye", "M": "eye"},
     "burn": "K",
@@ -20,16 +21,29 @@
       "abbbbbbbbbbbcc",
       "abbbbbbbbbcccc",
       ".cccccccccccc."
+    ],
+    "joints": [
+      "......TT......",
+      "....TTTTTT....",
+      "...TTTTTTTT...",
+      "..TTTTTTTTTT..",
+      "..TTTTTTTTTT..",
+      ".TTTETTTTETTT.",
+      ".TTTETTTTETTT.",
+      "TTTTTTMMTTTTTT",
+      "TTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTT",
+      ".TTTTTTTTTTTT."
     ]
   },
   "parts": [
-    {"shape": "polygon", "points": [[16.0, 12.0], [21.5, 14.0], [25.0, 20.0], [27.0, 26.0], [25.5, 29.25], [21.0, 30.0], [16.0, 29.7], [11.0, 30.0], [6.5, 29.25], [5.0, 26.0], [7.0, 20.0], [10.5, 14.0]], "color": "goo", "smooth": true, "id": "goo", "shade": 0.2, "lit": 2, "move": [0, -1.2]},
-    {"shape": "ellipse", "cx": 16.0, "cy": 25.5, "rx": 6.5, "ry": 3.0, "color": "core", "on": "goo", "shade": 0, "lit": 0},
-    {"shape": "polygon", "points": [[16.0, 12.0], [17.5, 8.5], [19.5, 7.0], [19.25, 10.0], [20.5, 13.5]], "color": "goo", "smooth": true, "line": false, "shade": 0, "move": [0, -1.2]},
-    {"shape": "stamp", "at": [12.5, 21.5], "rows": ["KW", "KK", "KK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": true, "burn": true, "move": [0, -1]},
-    {"shape": "stamp", "at": [16, 24.4], "rows": ["K..K", "KrrK", ".KK."], "map": {"K": "eye", "r": "#e0606c"}, "move": [0, -1]},
-    {"shape": "stamp", "at": [10.5, 17], "rows": [".W", "WW"], "map": {"W": "shine"}, "move": [0, -1.2]},
-    {"shape": "ellipse", "cx": 21.5, "cy": 18.5, "rx": 0.9, "ry": 0.9, "color": "shine", "line": false, "shade": 0},
-    {"shape": "ellipse", "cx": 8.5, "cy": 26.5, "rx": 0.75, "ry": 0.75, "color": "shine", "line": false, "shade": 0}
+    {"shape": "polygon", "bone": "T", "points": [[16.0, 12.0], [21.5, 14.0], [25.0, 20.0], [27.0, 26.0], [25.5, 29.25], [21.0, 30.0], [16.0, 29.7], [11.0, 30.0], [6.5, 29.25], [5.0, 26.0], [7.0, 20.0], [10.5, 14.0]], "color": "goo", "smooth": true, "id": "goo", "shade": 0.2, "lit": 2, "move": [0, -1.2]},
+    {"shape": "ellipse", "bone": "T", "cx": 16.0, "cy": 25.5, "rx": 6.5, "ry": 3.0, "color": "core", "on": "goo", "shade": 0, "lit": 0},
+    {"shape": "polygon", "bone": "P", "points": [[16.0, 12.0], [17.5, 8.5], [19.5, 7.0], [19.25, 10.0], [20.5, 13.5]], "color": "goo", "smooth": true, "line": false, "shade": 0, "move": [0, -1.2]},
+    {"shape": "stamp", "bone": "E", "at": [12.5, 21.5], "rows": ["KW", "KK", "KK"], "map": {"K": "eye", "W": "#ffffff"}, "mirror": true, "burn": true, "move": [0, -1]},
+    {"shape": "stamp", "bone": "M", "at": [16, 24.4], "rows": ["K..K", "KrrK", ".KK."], "map": {"K": "eye", "r": "#e0606c"}, "move": [0, -1]},
+    {"shape": "stamp", "bone": "T", "at": [10.5, 17], "rows": [".W", "WW"], "map": {"W": "shine"}, "move": [0, -1.2]},
+    {"shape": "ellipse", "bone": "T", "cx": 21.5, "cy": 18.5, "rx": 0.9, "ry": 0.9, "color": "shine", "line": false, "shade": 0},
+    {"shape": "ellipse", "bone": "T", "cx": 8.5, "cy": 26.5, "rx": 0.75, "ry": 0.75, "color": "shine", "line": false, "shade": 0}
   ]
 }

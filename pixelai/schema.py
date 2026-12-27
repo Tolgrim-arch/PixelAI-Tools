@@ -309,7 +309,8 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     },
     "pixel_figure": {
         "summary": "16x16 character, creature or enemy written as rows of letters; the op adds material ramps, tinted ink outline, silhouette style and idle.",
-        "required": ["rows", "map"], "optional": ["x", "y", "dx", "dy", "colors", "style", "accent", "tint", "burn", "line", "outline", "idle", "idle_kind", "waist", "frame"],
+        "required": ["rows", "map"], "optional": ["x", "y", "dx", "dy", "colors", "style", "accent", "tint", "burn", "line", "outline", "idle", "idle_kind", "waist", "frame",
+                                                  "joints", "act", "acting", "pose"],
         "example": {"op": "pixel_figure", "colors": {"body": "#d08a4a", "cloth": "#4a69a8", "eye": "#1c2438"},
                     "map": {"l": "body+1", "b": "body", "d": "body-1", "C": "cloth+1", "c": "cloth", "e": "cloth-1", "K": "eye"}, "burn": "K",
                     "rows": ["...lbbbbb...", "..lbbbbbbd..", "..lbbbbbbd..", "..lbKbbKbd..", "..lbKbbKbd..", "..bbbbbbbd..", "...bbbbdd...",
@@ -319,12 +320,19 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "map gives each letter a color name plus an optional tone step: body, body+1 (lit), body-1 (shade), body-2 (deep). '.' is empty.",
             "Design order: silhouette in one letter, then the head at a third to half of the height, eyes 1x2 pixels, then one shade side and one accent. No texture, no single stray pixels.",
             "Name a color glow to keep it lit in style ink; letters in burn (the eyes) take accent there.",
-            "idle: true loops 4 frames. idle_kind breathe sinks the rows above waist one pixel; hover lifts the whole figure. Recipes to copy: pixelai figures.",
+            "Recipes to copy: pixelai figures. idle: true is the old 4-frame loop (idle_kind breathe or hover); to animate a figure use its acts:",
+            "act: idle, walk, run, jump, attack, hurt, defeat, or a list of them. The spec becomes an animation with its own times and clips. `pixelai act spec.json`",
+            "  writes them all with the smallest cell that holds them, a sheet, GIFs, Godot frames and film.png to judge.",
+            "joints: a grid like rows that names the part of every pixel: H head and hat, E eyes, M mouth, F other face marks, P loose on the head (plume, ears), T body,",
+            "  L and R arms on the left and right of the picture, S and W what each one carries, l and r legs, K hem of a robe, C loose on the body (cape, tail), A and B wings.",
+            "  Without joints `pixelai act` guesses them and paints joints.png for you to correct.",
+            "acting: {body: biped | hopper | flyer | floater, attack: slash | smash | claw | thrust | cast | lunge | throw | gaze, stance: a pose added to all of them,",
+            "  poses: {act: {frame: changes}}}. pose: one pose, for a still. Every field of a pose: pixelai act --list. Craft: pixelai knowledge get characters-and-motion.",
         ],
     },
     "cel_parts": {
         "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
-        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis"],
+        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis", "act", "acting", "pose"],
         "example": {"op": "cel_parts", "size": 32, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
             {"shape": "limb", "points": [[13.5, 24], [13, 29]], "width": 3, "color": "body", "mirror": True},
             {"id": "body", "shape": "polygon", "points": [[16, 9], [22.5, 13], [23.5, 22], [16, 26.5], [8.5, 22], [9.5, 13]], "smooth": True, "color": "body"},
@@ -337,7 +345,12 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "shade 0-0.5 sizes the shadow plane, lit 0-2 the lit edge, dark 1-2 sends a part back. Do not draw shadows as parts.",
             "style ink: near-black figure tinted by tint; parts with glow keep their color and stamps with burn (the eyes) take accent.",
             "line: one ink color for the whole figure, e.g. navy on a white bird. shadow: true or a color adds a ground ellipse.",
-            "idle: true renders a 4-frame loop; move: [dx, dy] is how far a part swings. Recipes: pixelai figures.",
+            "Recipes: pixelai figures. idle: true is the old 4-frame loop, where move: [dx, dy] is how far a part swings; to animate a figure use its acts:",
+            "act: idle, walk, run, jump, attack, hurt, defeat, or a list. `pixelai act spec.json` writes them all, with film.png to judge. Light and ink are computed again in every pose.",
+            "bone on every part says what it follows: H head and hat, E eyes, M mouth, F other face marks, P loose on the head (plume, ears), T body, L and R arms on the left and",
+            "  right of the picture, S and W what each one carries, l and r legs, K hem of a robe, C loose on the body (cape, tail), A and B wings. Arms and legs drawn as one limb",
+            "  of three points bend at the middle one. Without bones `pixelai act` guesses them and paints joints.png. lid: the color an eye takes when it closes.",
+            "acting and pose work as in pixel_figure (pixelai guide --op pixel_figure).",
         ],
     },
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},
@@ -486,9 +499,9 @@ OP_SPECS: dict[str, dict[str, Any]] = {
 _GENERATOR_FIELDS = {
     "material": "x y w h seed color colors kind",
     "building": "x y w h roof_style variant seed shadow_color wall_color roof_color trim_color foundation_color depth roof_h foundation_h ground_shadow shadow_opacity shadow_dx shadow_dy windows timber_frame door dormer chimney smoke name architecture massing_only",
-    "char_rig": "x y size dir pose perspective frame skin hair eye shirt pants shoes hat tool handle shadow_color hair_style outfit trim morphology posture layers emit_anchors",
+    "char_rig": "x y size dir pose perspective frame act views acting skin hair eye shirt pants shoes hat tool handle shadow_color hair_style outfit trim morphology posture layers emit_anchors",
     "portrait_rig": "x y width height style preset face_dir dir expression gesture hat scar beard hair_style headband cheek_marks fill_background skin skin_l skin_d hair hair_l hair_d shirt shirt_d garment garment_d accent eye_color hat_color hat_light hat_dark ink beard_color headband_color headband_plate headband_emblem background cheek_mark_color",
-    "animal_rig": "x y species variant dir pose frame total_frames perspective body shade deep_shade nest_prop ground_prop emotes shadow_color",
+    "animal_rig": "x y species variant dir pose frame act views acting total_frames perspective body shade deep_shade nest_prop ground_prop emotes shadow_color",
     "item_rig": "x y kind item orientation size shine frame shadow_color color secondary_color glass_color cork_color fill_level state flame_color",
     "nature_rig": "x y kind variant stage sway ground_base frame w h seed color trunk_color accent_color shadow_color foliage_color bark_ramp band_colors ramp fruit bush_ramp shape layout r style growth trunk_only fracture fracture_only deposit",
     "ui_rig": "x y kind component theme state selected color count w h frame_width inner_fill fill value fill_color segmented filled composition",
@@ -513,7 +526,16 @@ OP_SPECS["nature_rig"]["notes"] = [
     "Growth trees require native w>=32, h>=40. trunk_only:true requires growth and reveals the complete trunk/root structure for review.",
     "The same graph drives trunk geometry and canopy supports. Inspect trunk-only and full renders; profile differences do not certify artistic quality.",
 ]
+_RIG_ACTS = ("The spec becomes an animation with one clip per act and direction (walk_down, walk_left...), its own times and the frame of the blow. "
+             "views: any of down, left, right, up (default: the ones the act has). Rhythm: \"acting\": {\"poses\": {\"walk\": {\"0\": {\"ms\": 160}}}}. "
+             "`pixelai act spec.json` writes the whole set with sheet, GIFs, Godot frames and film.png to judge.")
+OP_SPECS["animal_rig"]["notes"] = [
+    "act: idle, walk, run, eat, sleep, rest, happy, angry, sad, surprised, sick, or a list of them. " + _RIG_ACTS,
+    "variant: chicken white|brown|golden|dark; duck white|mallard|golden; rabbit white|brown|gray|golden; cow holstein|brown|cream|dark; pig pink|spotted|boar|golden; sheep white|cream|black|golden.",
+    "shadow, emotes and nest_prop take true or false; ground_prop auto|grass|seeds|none. Leave out what the map already draws. Any other animal is an error: draw it as a pixel_figure.",
+]
 OP_SPECS["char_rig"]["notes"] = [
+    "act: idle, walk, run, attack (a tool swing), or a list of them. " + _RIG_ACTS,
     "Optional morphology for top-down native size>=32 only: body_plan = balanced|stocky|slender|compact|long_legged|broad_shouldered|heavy.",
     "Morphology independently controls head_width, head_height, shoulder_width, waist_width, pelvis_width, torso_length and leg_length. Unknown keys and proportions exceeding headroom fail.",
     "Head_height and torso_length accept [0.7,1.2], leg_length [0.65,1.3], widths [0.65,1.5]. All four views share the same body proportions and ground anchor.",
@@ -714,6 +736,7 @@ def build_json_schema() -> dict[str, Any]:
             "width": {"type": "integer", "minimum": 1},
             "height": {"type": "integer", "minimum": 1},
             "creation": CREATION_SCHEMA,
+            "subject": {"type": "string", "minLength": 1, "description": "The recipe a figure comes from. pixelai judge expects its acts to be read as this."},
             "asset_id": {"type": "string", "minLength": 1},
             "runtime": {"type": "object", "properties": {"regions_from_structure": {"const": "footprints"}},
                         "dependentRequired": {"regions_from_structure": ["derive"]},

@@ -1,78 +1,50 @@
 ---
 name: pixelai-characters-topdown
-description: Generate top-down 3/4 humanoid character sprites and 4-direction animations (idle, walk, run, work/tool swings) for Stardew Valley, Zelda, RPG Maker, or cozy farming RPGs using pixelai-tools char_rig. Use when asked for top-down RPG heroes, farmers, villagers, or NPCs in 16x16, 32x32, 64x64, or 128x128. DO NOT trigger for animals/creatures (use pixelai-creatures-topdown), side-scroller platformer characters (use pixelai-characters-platformer), isometric characters (use pixelai-characters-iso), or dialogue bust portraits (use pixelai-portraits).
+description: Use when the user asks for people who turn in four directions on a map seen from above - farmers, villagers, merchants, NPCs or the player of an RPG, farming or adventure game - standing, walking, running or using a tool. Not for animals (pixelai-creatures-topdown), heroes and monsters that only face the front or one side (pixelai-characters-enemies), side-scrollers (pixelai-characters-platformer), isometric units (pixelai-characters-iso) or dialogue faces (pixelai-portraits).
 ---
 
-# pixelai-characters-topdown
+# People in four directions
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
-- **Render CLI:** `python -m pixelai render - -o char.png` (or `.gif --fps 8`, or `--sheet --columns 4 --meta sheet.json --godot char.tres`).
+Choose the engine by what the game shows:
 
-## Art direction checklist
-Use the following design choices to interpret the brief. Use sensible defaults for choices the user leaves open so a single prompt can produce a first asset. Ask one plain-language question only if a missing choice would make the result unusable.
-1. **Tamaño y detalle:** ¿Personaje chiquito estilo retro clásico (16x16), tamaño estándar cozy tipo Stardew (32x32), o grande con mucho detalle (64x64)?
-2. **Direcciones:** ¿Las 4 direcciones (frente, espalda, izquierda, derecha) o solo una vista?
-3. **Animaciones:** ¿Quieto + caminando, o también corriendo y usando herramienta/arma?
-4. **Sombra en el piso:** ¿Incluimos sombra suave bajo los pies o la dejamos sin sombra para el motor del juego?
-5. **Apariencia y equipo:** ¿Color de pelo, ropa, piel, sombrero o herramienta?
-6. **Globitos de emoción:** ¿Necesitas iconos flotantes aparte (corazón, enojo, sueño `ZZZ`, sorpresa)?
+| The game shows | Use |
+| --- | --- |
+| Battles, shops, menus, enemies that always face the player | A figure with a design of its own: [characters and enemies](../pixelai-characters-enemies/SKILL.md) |
+| A person seen from the front, both sides and the back | `char_rig`, here |
 
-## `char_rig` Reference (Top-Down)
-- `"op": "char_rig"`, `"perspective": "topdown"`
-- `"size"`: `16 | 32` (32 is the maximum for a sprite)
-- `"dir"`: `"down" | "up" | "left" | "right"`
-- `"pose"`: `"idle" | "walk" | "run" | "work"` (`frame`: `0..3`)
-- `"shadow"`: `true | false` (default `true`)
-- **Colors:** `skin`, `hair`, `eye`, `shirt`, `pants`, `shoes`, `hat` (optional), `tool`, `handle`, `shadow_color`.
-- **Native rig at 32 px and above:** `hair_style` accepts `swept` (default), `crop`, or `ponytail`. `outfit` accepts `overalls` (default), `coat`, or `apron`. `trim` sets the accents and apron color. At 16 px, the compact rig uses the original overalls and hairstyle.
-- **Custom Overlays:** Layer hats, scarves, or backpacks after `char_rig` using `"inside": true` (for shading/patterns) or normal ops on the same canvas.
+`char_rig` gives four views that match, with plain people. Its good size is 32x32, the maximum; at 16x16 it only changes hair, hat and clothes colors.
+The default verdict is **reject**, as for any sprite: [criterion](../../docs/criterion.md).
 
-## JSON Example (32x32 Farmer 4-Frame Walk Right, No Shadow)
+```sh
+pixelai plan "aldeana con delantal" -o villager/   # what makes this person different from the next one
+pixelai check villager/spec.json                   # after every edit; open review.png
+pixelai judge villager/                            # the still from the front, until it wins
+pixelai act villager/spec.json                     # villager/acts/: idle, walk, run and attack in four directions, and film.png
+pixelai judge villager/acts/                       # the movement, now and after each change
+```
+
+`villager/spec.json` is one person, still and from the front:
+
 ```json
 {
-  "width": 32,
-  "height": 32,
-  "palette": "cozy24",
-  "style": "ext_outline",
-  "fps": 8,
-  "frames": [
-    {"ops": [{"op": "char_rig", "size": 32, "dir": "right", "pose": "walk", "frame": 0, "hat": "wheat", "shirt": "roof", "pants": "water_d", "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "dir": "right", "pose": "walk", "frame": 1, "hat": "wheat", "shirt": "roof", "pants": "water_d", "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "dir": "right", "pose": "walk", "frame": 2, "hat": "wheat", "shirt": "roof", "pants": "water_d", "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "dir": "right", "pose": "walk", "frame": 3, "hat": "wheat", "shirt": "roof", "pants": "water_d", "shadow": false}]}
+  "width": 32, "height": 32, "palette": "cozy24", "style": "ext_outline",
+  "ops": [
+    {"op": "char_rig", "size": 32, "dir": "down", "pose": "idle", "hair": "wheat_d", "hair_style": "ponytail",
+     "outfit": "apron", "trim": "cream", "shirt": "water_d", "morphology": {"body_plan": "stocky"}, "shadow": false}
   ]
 }
 ```
 
-## Four-direction acceptance
-- Native sizes 32 and above can use `morphology` with `body_plan` set to
-  `balanced`, `stocky`, `slender`, `compact`, `long_legged`, `broad_shouldered`
-  or `heavy`. Independent overrides control head width/height, shoulder,
-  waist and pelvis widths, torso length and leg length. Run the single-op
-  guide for ranges; unsupported views/sizes and unknown fields are errors.
-- Keep the same morphology in every direction and gameplay action. Compare
-  unclothed body landmarks and silhouettes before changing hair or colors.
-  `pixelai structure candidate.json --compare prior.json --json` includes
-  label-independent anatomy comparisons; translated or rescaled copies are
-  not new body plans.
-- Equipment stays rigid and is fitted to the mapped hand; review the actual
-  elbow/wrist poses and all tool phases after fitting. The graph records
-  whether fitting occurred. A clearance test does not establish good acting.
-- For one morphology-enabled character per source, `runtime.derive: "structure"`
-  derives stable ground/pivot/sorting coordinates, view/action tags and actual
-  hand/foot sockets. Set collision regions explicitly. Multiple characters in
-  one source make automatic derivation ambiguous.
-- A declared `frame_count` advances an implicit `char_rig` frame across the
-  existing four-pose cycle. Explicit `frame` values still select a fixed pose.
-  Longer sequences hold poses; they do not invent in-between acting.
-- Inspect `specs/morphology_profiles.json` for development examples. These
-  proportions extend the existing pose library; do not describe them as a
-  completed expressive animation system or commercial art approval.
+- **Two people must differ as black shapes**: `morphology.body_plan` (`stocky`, `slender`, `heavy`...), `hair_style`, `hat`, `outfit`. A new shirt color is the same person.
+  All options: `pixelai guide --op char_rig`.
+- **The set** has one row for each act and direction, in the order down, left, right, up. `--views down,right,up` leaves out the side that the game mirrors;
+  `--acts idle,walk` leaves out what this person never does. `attack` is the swing of a tool.
+- **The rhythm** comes with it. Change one frame in `ops[0]`: `"acting": {"poses": {"walk": {"0": {"ms": 160}}}}`. An old man is slower, a child faster.
+  Reasons and sources: [characters and motion](../../docs/characters-and-motion.md).
+- **Shadow**: the game draws it, so the set has none.
 
-- Default to a complete down/up/left/right set unless the user requests one view. One operation produces one direction; explicitly generate all four.
-- Inspect the contact sheet: front and back must differ; left and right must preserve the requested facing in every action, including jump/surprised.
-- Create fresh specs. Do not use discarded sheets as a new source. Check body proportions and animation contacts at native resolution before delivery.
-- At 32 px and above, check that boots alternate through all four walk frames, the tool stays gripped through all four work frames, and the coat or apron remains readable from the back and both sides.
-- The native rig uses stylized RPG proportions and three built-in costumes. For anatomy or garments outside these presets, inspect the requested silhouette and use a primitive-based spec when the preset cannot express it.
-- Render `specs/commercial_humans.json` to review 32px and 64px examples. Each size has three rows per character (idle, walk, work). Across each row, the four-frame groups run down, up, left, then right.
+## Look before you deliver
+
+1. In film.png the black shapes of front and back are alike and the side one is narrower. The head has the same height in all of them.
+2. Left and right step are two different pictures and the head bobs 1 pixel.
+3. The tool never leaves the hand, and the red frame is the strongest shape of its row.

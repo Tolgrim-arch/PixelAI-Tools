@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from pixelai import __version__, filters, fx
+from pixelai import __version__, filters, fx, rig_acts
 from pixelai.exporter import (
     export_gif,
     export_godot_tres,
@@ -47,6 +47,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Portraits: `pixelai new "retrato de maga de pelo azul" -o maga/`, then `pixelai expressions maga/spec.json` for 26 expressions (`pixelai guide --op face`).
 - Effects (explosions, fire, magic, hits, status loops): `pixelai new "explosión de hielo" -o blast/`, then open `film.png`. `pixelai effects` lists recipes and elements; `pixelai knowledge get effects` teaches rhythm and shape; fields: `pixelai guide --op effect`.
 - Characters and enemies: `pixelai new "wolf enemy" -o wolf/`; say shadow or silueta for a black figure with glowing eyes. 16x16 by default, `--size 32` is the maximum. `pixelai figures` lists recipes; `pixelai guide --op pixel_figure` (16) and `--op cel_parts` (32) explain how to design another.
+- Animate a character: `pixelai act "knight" -o knight/`, or `pixelai act wolf/spec.json` for one you drew: idle, walk, run, jump, attack, hurt and defeat with a sheet, GIFs, times and Godot frames. `pixelai new "knight attacking" -o x/` makes one act. Then open `film.png`, which shows every frame, and fix `critique`. Craft and timing: `pixelai knowledge get characters-and-motion`.
 - Grass, leaves, bushes, islands and trees: `pixelai new "hierba" -o grass/`, or the `greenery` op (`pixelai guide --op greenery`). Tiles are seamless; plants fill a 32x32 or 64x64 canvas.
 - Shade a drawing you made with other ops: draw flat colors only and add `{"op": "form_shade"}` to `post` (`pixelai guide --op form_shade`).
 - New assets: `pixelai validate spec.json --fresh` then `pixelai render spec.json -o out.png --fresh --json`. Top-level `"fresh": true` also rejects external reuse in nested frames, layers, and definitions.
@@ -316,22 +317,22 @@ def _cmd_render(args: argparse.Namespace) -> int:
             print(message)
 
     artifacts = {}
-    fps = args.fps if args.fps is not None else int(spec.get("fps", 8))
-    cols = args.columns if args.columns is not None else spec.get("columns")
+    fps = args.fps if args.fps is not None else int(effective.get("fps", 8))
+    cols = args.columns if args.columns is not None else effective.get("columns")
 
     if is_gif and (args.sheet or args.meta or args.godot or args.manifest):
         raise ValueError("GIF output cannot be combined with --sheet, --meta, --godot or --manifest")
     if fps <= 0:
         raise ValueError("fps: expected a positive value")
-    if cols is not None and (not isinstance(cols, int) or cols <= 0):
-        raise ValueError("columns: expected a positive integer")
 
-    from pixelai.animation_contract import durations_ms, clips_by_index, validate_transitions
-    timings = durations_ms(len(frames), fps, spec.get("durations_ms"))
-    clips = clips_by_index(len(frames), spec.get("clips"))
+    from pixelai.animation_contract import durations_ms, clips_by_index, grid_places, validate_transitions
+    timed = effective.get("durations_ms")
+    timings = durations_ms(len(frames), fps, timed)
+    clips = clips_by_index(len(frames), effective.get("clips"))
+    grid_places(len(frames), cols, clips)
     from pixelai.animation_score import source_records, validate_scores
     validate_scores(clips, source_records(frames, timings))
-    validate_transitions(spec.get("transitions", []), clips)
+    validate_transitions(effective.get("transitions", []), clips)
     manifest = None
     if args.manifest:
         from pixelai.manifest import build_manifest
@@ -369,7 +370,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     if is_gif:
         out = export_gif(frames, out_path, fps=fps, durations_ms=timings, scale=gif_scale)
         gif_width, gif_height = frames[0].width * gif_scale, frames[0].height * gif_scale
-        timing_label = "recipe timing" if spec.get("durations_ms") is not None else f"{fps}fps"
+        timing_label = "recipe timing" if timed is not None else f"{fps}fps"
         report(f"Rendered GIF ({len(frames)} frames @ {timing_label}, {gif_width}x{gif_height}) -> {out}")
     elif args.sheet or len(frames) > 1 or args.godot or args.meta:
         out = export_spritesheet(
@@ -401,7 +402,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     if args.godot:
         tres_out = export_godot_tres(
             out_path, args.godot, frames, frame_names=names, columns=cols, fps=fps,
-            durations_ms=timings if "durations_ms" in spec else None, clips=clips
+            durations_ms=timings if timed is not None else None, clips=clips
         )
         artifacts["godot"] = str(tres_out.resolve())
         report(f"Exported Godot 4 SpriteFrames -> {tres_out}")
@@ -418,7 +419,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
         report(f"Exported coordinate ruler ({ruler_canvas.width}x{ruler_canvas.height}) -> {ruler_out}")
 
     if args.contact_sheet:
-        cs_canvas = render_contact_sheet(frames, names=names, scale=args.contact_scale, cols=cols)
+        cs_canvas = render_contact_sheet(frames, names=names, scale=args.contact_scale, cols=grid_places(len(frames), cols, clips)[1] if cols else None)
         cs_out = export_png(cs_canvas, args.contact_sheet)
         artifacts["contact_sheet"] = str(cs_out.resolve())
         report(f"Exported contact sheet ({len(frames)} frames, {cs_canvas.width}x{cs_canvas.height}) -> {cs_out}")
@@ -536,33 +537,23 @@ def _cmd_pack(args: argparse.Namespace) -> int:
     elif species == "pig" and raw_var == "white":
         raw_var = "pink"
     variants = [v.strip() for v in raw_var.split(",") if v.strip()]
-    is_large = species in ("cow", "pig", "sheep")
-    w, h = (32, 32) if is_large else (24, 24)
+    animal = {"op": "animal_rig", "species": species}
+    w = h = rig_acts.native(animal)
     jobs = [
-        ("walk_down", "down", "walk", 4, 8),
-        ("walk_up", "up", "walk", 4, 8),
-        ("walk_left", "left", "walk", 4, 8),
-        ("walk_right", "right", "walk", 4, 8),
-        ("graze_left" if is_large else "peck_left", "left", "graze" if is_large else "peck", 6, 8 if is_large else 10),
-        ("graze_right" if is_large else "peck_right", "right", "graze" if is_large else "peck", 6, 8 if is_large else 10),
-        ("lie_right" if is_large else "nest_right", "right", "lie" if is_large else "nest", 4, 4),
-        ("sleep_right", "right", "sleep", 4, 4),
-        ("surprised", "down", "surprised", 4, 8),
-        ("sick", "right", "sick", 4, 5),
-        ("angry", "right", "angry", 4, 8),
-        ("sad", "right", "sad", 4, 5),
-        ("happy", "right", "happy", 4, 7),
+        (f"{pose}_{view}" if len(act.views) > 1 else pose, view, pose, rig_acts.times(animal, name), act.loop)
+        for name, act in rig_acts.ANIMALS.items() for pose in [rig_acts.drawn(animal, name)] for view in act.views
     ]
     gif_paths: list[Path] = []
     for var in variants:
         prefix = f"{species}_{var}_" if len(variants) > 1 else f"{species}_"
-        for suffix, direction, pose, fc, fps in jobs:
+        for suffix, direction, pose, timings, loop in jobs:
             spec = {
                 "width": w,
                 "height": h,
                 "palette": "cozy24",
                 "style": "lineless" if args.lineless else "ext_outline",
-                "frame_count": fc,
+                "frame_count": len(timings),
+                "durations_ms": timings,
                 "ops": [
                     {
                         "op": "animal_rig",
@@ -575,12 +566,13 @@ def _cmd_pack(args: argparse.Namespace) -> int:
             }
             frames, names = run_frames(spec)
             gif_p = out_dir / f"{prefix}{suffix}.gif"
-            export_gif(frames, gif_p, fps=fps)
+            export_gif(frames, gif_p, durations_ms=timings)
             gif_paths.append(gif_p)
             if args.sheets:
                 sheet_p = out_dir / "sheets" / f"{prefix}{suffix}.png"
                 meta_p = out_dir / "sheets" / f"{prefix}{suffix}.json"
-                export_spritesheet(frames, sheet_p, frame_names=names, meta_path=meta_p, spec_json=json.dumps(spec))
+                export_spritesheet(frames, sheet_p, frame_names=names, meta_path=meta_p, spec_json=json.dumps(spec), durations_ms=timings,
+                                   clips={suffix: {"frames": list(range(len(timings))), "loop": loop}})
 
     from pixelai.showcase import showcase, take
 
@@ -830,9 +822,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     render_p.add_argument(
         "--columns",
-        type=int,
+        type=lambda text: text if text == "clips" else int(text),
         default=None,
-        help="Number of columns in exported spritesheet.",
+        metavar="N|clips",
+        help="Number of columns in exported spritesheet, or clips: one row per named clip.",
     )
     render_p.add_argument(
         "--meta",
@@ -966,13 +959,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     pack_p = sub.add_parser(
         "pack",
-        help="Generate a complete Itch.io creature animation pack (13 animations + sheets + showcase) in one call.",
+        help="Generate a complete Itch.io farm animal pack (every act and direction as GIFs + sheets + showcase) in one call.",
     )
     pack_p.add_argument(
         "species",
         default="chicken",
         nargs="?",
-        help="Creature species preset (default: 'chicken').",
+        help="chicken, duck, rabbit, cow, pig or sheep (default: chicken).",
     )
     pack_p.add_argument(
         "-o", "--output",
@@ -982,7 +975,8 @@ def build_parser() -> argparse.ArgumentParser:
     pack_p.add_argument(
         "--variant",
         default="white",
-        help="Breed/color variant or comma-separated list: 'white,brown,golden,dark' (default: 'white').",
+        help="Coat or comma-separated list. chicken: white, brown, golden, dark. duck: white, mallard, golden. rabbit: white, brown, gray, golden. "
+             "cow: holstein, brown, cream, dark. pig: pink, spotted, boar, golden. sheep: white, cream, black, golden (default: the first of each).",
     )
     pack_p.add_argument(
         "--sheets",
@@ -1172,6 +1166,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_sdf(sub)
     from pixelai.doctor_cli import register as register_doctor
     register_doctor(sub)
+    from pixelai.acting_cli import register as register_acting
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
     from pixelai.effects_cli import register as register_effects
@@ -1187,6 +1182,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_tileset(sub)
     from pixelai.ui_kit import register as register_ui_kit
     register_ui_kit(sub)
+    register_acting(sub)
     register_characters(sub)
     register_cli_discovery(sub, parser)
     add_universal_json(parser)

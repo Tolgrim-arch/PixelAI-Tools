@@ -141,6 +141,11 @@ def _any(main: list[str]) -> tuple[str, set[str]] | None:
     return (_shelf()["defaults"][element], set()) if element else None
 
 
+def asked(words: list[str]) -> bool:
+    """Whether a request says that it wants an effect: "slash effect" is one, "knight slash" is a knight."""
+    return bool(_TRIGGERS & set(words))
+
+
 def read(words: list[str]) -> Request | None:
     """What effect a request asks for, or None when it asks for something else, such as "fire sword"."""
     stop = next((k for k, word in enumerate(words) if word in _WITH and k), len(words))

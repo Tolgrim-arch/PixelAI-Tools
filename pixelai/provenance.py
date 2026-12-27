@@ -6,6 +6,7 @@ import tempfile
 
 from PIL import Image, ImageSequence
 
+from pixelai.acting import expand as expand_acts
 from pixelai.animation_contract import clips_by_index, durations_ms
 from pixelai.exporter import export_gif
 from pixelai.manifest import load_manifest
@@ -48,7 +49,7 @@ def verify_construction(project, submission, native_size=None):
     validate_managed_fields(spec)
     spec.setdefault("style", "ext_outline")
     spec["fresh"] = True
-    expanded = _resolve_extends(resolve_spec_paths(spec, source_path.parent))
+    expanded = spec = expand_acts(_resolve_extends(resolve_spec_paths(spec, source_path.parent)))
     validate_managed_fields(expanded)
     frames, _ = run_frames(expanded)
     if native_size is not None and any([frame.width, frame.height] != native_size for frame in frames):

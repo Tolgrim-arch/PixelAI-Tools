@@ -46,7 +46,8 @@ HELP = {
     "seen_as": "Where the player sees it. It fixes the view: icons on the diagonal or 3/4, map props from above in 3/4.",
     "names_it": "The one feature that names the subject, and the share of the longest side you give it (at least 0.3). Make it bigger than in real life.",
     "mistaken_for": "Two real things its black shape could be, and what in the drawing rules each one out. A shape, not a color or a label.",
-    "gesture": "What leans, bends, breaks or sticks out. A subject that is symmetrical on purpose: say what carries the interest instead.",
+    "gesture": "What leans, bends, breaks or sticks out. A character: the line from head to feet, the leg that carries the weight and the hand that leaves the body. "
+               "A subject that is symmetrical on purpose: say what carries the interest instead.",
     "ideas": "Three black thumbnails, rows of '#' and '.', at most 14 wide and tall. Change the view, the pose or the proportions, not the details.",
     "chosen": "Number of the idea, 1 to 3, picked by looking at plan.png at 1x. The first idea is usually the cliche.",
     "why": "Why that shape names the subject faster than the other two.",
@@ -215,6 +216,16 @@ CAUSES = {
     "material": (False, "It is not clear what it is made of.", "Change the order of tones: metal jumps, wood runs along the grain, cloth folds."),
     "grounding": (False, "It floats, or its shadow disagrees with the light.", "Give it a flat base and a short contact shadow."),
     "generic": (False, "Correct and forgettable: any pack has it.", "Add one sign of use or one exaggeration near the focal point."),
+}
+# The same for what moves.
+MOTION_CAUSES = {
+    "weak_pose": (True, "As a black shape, the strongest frame of the act could be the resting one.", "Push hips, lean and the acting hand further than feels right, then hold that frame."),
+    "weightless": (True, "The body ignores its own weight: no dip when a foot lands, no crouch before a jump or a blow.", "Hips down on contact and up on the passing step. One crouched frame before the effort."),
+    "slides": (True, "Feet skate, or the whole drawing moves as one piece.", "Plant one foot in every step and move parts, never the picture."),
+    "off_model": (True, "Proportions, colors or parts change between frames.", "Move the same parts. Never redraw the figure for one frame."),
+    "flickers": (True, "Tones or pixels of a part that rests change from frame to frame.", "Keep its clusters and move them whole."),
+    "timing": (False, "The poses last the same, the blow is gone before it is seen, or the wind-up delays the button.", "Hold the strong poses and rush the rest: 120, 40, 130, 80, 70 ms."),
+    "unison": (False, "Everything starts and stops in the same frame.", "Hips lead, head and hands follow, cloth and tail arrive one frame later."),
 }
 
 
