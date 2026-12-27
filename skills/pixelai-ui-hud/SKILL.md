@@ -17,6 +17,7 @@ pixelai ui kit/kit.json                            # render again after an edit
 1. Pass the user's own sentence. Do not ask for technical settings. A missing choice gets a default.
 2. **Open `screen_x4.png` and `sheet.png`.** The screen is a made-up game view: check that text reads, that the normal, hover, pressed and disabled buttons differ at a glance, and that full and empty bars differ in value.
 3. Read `warnings`: words the tool did not use. Set them in `kit.json`.
+   The default verdict is **reject** ([criterion](../../docs/criterion.md)). Look at the screen at 1x and answer: what do you read first, and is it the health? Which button is chosen? Could you read the text in half a second? One "no" and you change `look`.
 4. To change the set edit `look` (all parts) or one entry of `parts`, then run the last command. Add parts freely: any `ui_part` fields work (`pixelai guide --op ui_part`).
 
 | Style | Looks like | Words that pick it |

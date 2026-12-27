@@ -15,13 +15,15 @@ from pixelai.color import RGBA, parse_color
 from pixelai.form_shading import (
     _LIGHT, _NEAR, Mask, check_material, is_leafy, leafy_mask, leafy_ramp, material_mask, paint, paint_textured, ramp_for, shade_mask,
 )
-from pixelai.material_shading import settle, shift, surface_ramp, worn_seams
+from pixelai.material_shading import settle, shift, stretched, surface_ramp, worn_seams
 from pixelai.solids import expand_drum, expand_prism, expand_ring
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
+from pixelai.tone_rows import chosen_tones
 
 GRID = 32.0
 BOX_FACES = ("front", "top", "bottom", "left", "right")
+PLAIN_FACES = ("front", "top", "side")  # planes of a prism without a material
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
@@ -258,6 +260,8 @@ def check_parts(op: dict[str, Any]) -> None:
             raise ValueError(f"{name}: with a material, color the front by painting a part on: '{part.get('id', 'ID')}.front'")
         if not part.get("cut") and "tone" not in part and "color" not in part:
             raise ValueError(f"{name}: needs a color, a tone (-2..2) or cut:true")
+        if "tone" in part and "color" in part:
+            raise ValueError(f"{name}: color paints a new surface and tone lightens or darkens the one below; use one of them")
         if "texture" in part:
             try:
                 check_texture(part["texture"])
@@ -267,7 +271,9 @@ def check_parts(op: dict[str, Any]) -> None:
             raise ValueError(f"{name}: detail must be true or the smallest sprite size that shows the part, such as 48")
         for field in ("on", "of"):
             if field in part and part[field] not in known:
-                raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part")
+                faces = sorted(one for one in known if one.startswith(f"{str(part[field]).partition('.')[0]}."))
+                raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part"
+                                 + (f"; it has {', '.join(faces)}" if faces else ""))
         if shape == "prism" and (part.get("cut") or "tone" in part or not any(part["depth"]) or len(part["depth"]) != 2):
             raise ValueError(f"{name}: a prism needs a color and depth [dx, dy], such as [6, -5]; mark its planes with on: 'ID.top'")
         if shape == "drum":
@@ -293,7 +299,7 @@ def check_parts(op: dict[str, Any]) -> None:
                 drums.add(part["id"])
                 known.update((f"{part['id']}.body", f"{part['id']}.top"))
             if shape == "prism":
-                known.update(f"{part['id']}.{plane}" for plane in ("side", *BOX_FACES))
+                known.update(f"{part['id']}.{plane}" for plane in (("side", *BOX_FACES) if part.get("material") else PLAIN_FACES))
 
 
 def _expand(parts, angle):
@@ -354,7 +360,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         raise ValueError("shaded_parts needs a size of at least 8")
     parts = _expand([part for part in op["parts"] if size >= _least_size(part)], float(op.get("angle", 0)))
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
-    colors = {**palette, **{key: parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
+    chosen = {key: tones for key, value in op.get("colors", {}).items() if (tones := chosen_tones(key, value, palette))}
+    colors = {**palette, **{key: chosen[key][2] if key in chosen else parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
     masks: dict[str, Mask] = {}
     owner: dict[tuple[int, int], int] = {}
     level: dict[tuple[int, int], int] = {}
@@ -389,6 +396,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         if "tone" in part:
             for key in mask & owner.keys():
                 level[key] = shift(level[key], int(part["tone"]))
+            if part.get("id"):
+                masks[part["id"]] = mask & owner.keys()
             continue
         form = part.get("form", "round")
         axis = [frame(p) for p in part["axis"]] if part.get("axis") else None
@@ -427,6 +436,8 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
         if part.get("material"):
             vein = parse_color(part["vein"], colors) if part.get("vein") else None
             ramps[index] = surface_ramp(base, op.get("light", "warm"), part["material"], vein)
+            if part["color"] in chosen:
+                ramps[index] = stretched(chosen[part["color"]], ramps[index] if vein else None)
             level.update(_material_tones(part, mask, faces, size, axis, vein is not None, index))
             owner.update(dict.fromkeys(mask, index))
             continue
@@ -439,6 +450,9 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             if size >= MIN_SIZE:
                 ramps[index] = texture_ramp(base, op.get("light", "warm"))
             tones, marks[index] = apply_texture(tones, size, part["texture"], **surface)
+        if part["color"] in chosen:
+            tones_of = stretched(chosen[part["color"]])[:LEVELS]
+            ramps[index] = tones_of if len(ramps[index]) == LEVELS else (tones_of[0], *tones_of)
         level.update(tones)
         owner.update(dict.fromkeys(mask, index))
 
