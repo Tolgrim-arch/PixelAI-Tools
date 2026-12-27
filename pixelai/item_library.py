@@ -20,9 +20,9 @@ GEM_COLORS = {
 }
 MATERIAL_COLORS = {
     "#dfa23a": "gold golden oro dorado dorada", "#c3cbd6": "silver plata plateado plateada",
-    "#a3adba": "steel acero", "#8a93a2": "iron hierro", "#b8693d": "copper cobre", "#a87a3c": "bronze bronce",
+    "#a3adba": "steel acero metal", "#8a93a2": "iron hierro", "#b8693d": "copper cobre", "#a87a3c": "bronze bronce",
     "#94603a": "wood wooden madera", "#9a5b38": "leather cuero", "#8d8b93": "stone piedra", "#4b4660": "obsidian obsidiana",
-    "#e6dcc3": "bone hueso", "#7cc4ee": "crystal cristal ice hielo", "#a9cfdc": "glass vidrio",
+    "#e6dcc3": "bone hueso", "#7cc4ee": "crystal cristal ice hielo", "#a9cfdc": "glass vidrio", "#d8b25a": "straw paja thatch",
 }
 MATERIAL_SAMPLES = {  # a mid tone that suits each material
     "metal": "#8f9bb0", "glass": "#a9cfdc", "liquid": "#cf2f48", "gem": "#2f7fd8", "crystal": "#8d4fd0", "wood": "#a5683a",

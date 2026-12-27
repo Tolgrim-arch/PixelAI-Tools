@@ -151,7 +151,7 @@ def _look(piece: _Piece, recipe: dict[str, Any], own: Collection[str]) -> None:
     """Find what each word of a piece is: the item, a part of it, a paint, an element or something else."""
     words, colors = piece.words, recipe["colors"]
     whole = any(word in own for word in words)
-    piece.elements = elements_in(words, recipe)
+    piece.elements = elements_in(words, recipe) if "charge" in recipe else {}
     for k, word in enumerate(words):
         keys = _find(_KEYS.get(known_form(word, _KEYS), []), colors)
         if word in own:
@@ -195,13 +195,26 @@ def _owner(pieces: list[_Piece], i: int, k: int) -> Place | None:
     return next(((j, max(pieces[j].things)) for j in range(i - 1, -1, -1) if pieces[j].things), None)
 
 
+def _colors(pieces: list[_Piece], places: list[Place]) -> list[Place]:
+    return [(i, k) for i, k in places if pieces[i].words[k] in COLOR_WORDS]
+
+
 def _mix(pieces: list[_Piece], places: list[Place]) -> tuple[Paint, set[Place]]:
     """One paint from the words that describe a thing, and the places it took: "cuero rojo" is leather, and red."""
-    colors = [(i, k) for i, k in places if pieces[i].words[k] in COLOR_WORDS]
+    colors = _colors(pieces, places)
     stuffs = [place for place in places if place not in colors]
     i, k = (colors or stuffs)[0]
     surface = SURFACE_WORDS.get(pieces[stuffs[0][0]].words[stuffs[0][1]]) if stuffs else None
     return Paint(color_at(pieces[i].words, k)[0], surface), {(i, k), *stuffs[:1]}
+
+
+def _bind(pieces: list[_Piece]) -> dict[Place | None, list[Place]]:
+    """The paints of each thing. The blue of "con llamas azules" belongs to the fire, so it stays with the words of the item."""
+    said: dict[Place | None, list[Place]] = {}
+    for i, piece in enumerate(pieces):
+        for k in piece.paints if piece.things or not piece.elements else ():
+            said.setdefault(_owner(pieces, i, k), []).append((i, k))
+    return said
 
 
 def _second_colors(pieces: list[_Piece], places: list[Place], recipe: dict[str, Any]) -> list[Place]:
@@ -216,22 +229,10 @@ def _second_colors(pieces: list[_Piece], places: list[Place], recipe: dict[str, 
     return second
 
 
-def read_parts(text: str, recipe: dict[str, Any], own: Collection[str]) -> Reading:
-    """Tell what describes the whole item from what describes its parts. ``own`` are the words of the request that name the item."""
-    pieces, reading, colors = _cut(text), Reading(), recipe["colors"]
-    charge = recipe.get("charge", [])
-    parts: set[Place] = set()  # places that describe a part, so they say nothing of the whole
-    lost: set[Place] = set()  # places that nothing in this drawing shows
-    said: dict[Place | None, list[Place]] = {}  # thing -> its paints
-    for i, piece in enumerate(pieces):
-        if piece.way in _WITHOUT:
-            lost |= {(i, k) for k in range(len(piece.words))}
-        else:
-            _look(piece, recipe, {_as_paint(word) for word in own})
-    for i, piece in enumerate(pieces):
-        if piece.things or not piece.elements:  # the blue of "con llamas azules" is the blue of the fire
-            for k in piece.paints:
-                said.setdefault(_owner(pieces, i, k), []).append((i, k))
+def _paint_things(pieces: list[_Piece], recipe: dict[str, Any], paint: dict[str, Paint]) -> tuple[set[Place], set[Place]]:
+    """Fill ``paint``. Returns the places that describe a part, which say nothing of the whole, and those that this drawing cannot show."""
+    charge = {recipe["charge"]} if isinstance(recipe.get("charge"), str) else set(recipe.get("charge", ()))
+    said, parts, lost = _bind(pieces), set(), set()
     for i, piece in enumerate(pieces):
         for k, keys in piece.things.items():
             if keys is _WHOLE:
@@ -241,25 +242,43 @@ def read_parts(text: str, recipe: dict[str, Any], own: Collection[str]) -> Readi
             if not keys:
                 lost |= {(i, k), *paints, *((i, n) for n in piece.strangers)}
             elif paints:
-                paint, used = _mix(pieces, paints)
-                reading.paint.update(dict.fromkeys(keys, paint))
+                colors, used = _colors(pieces, paints), set()
+                for n, key in enumerate(keys):  # "gemas rojas y azules": the big one is red and the small ones are blue
+                    paint[key], took = _mix(pieces, colors[n:n + 1] + paints)
+                    used |= took
                 lost |= set(paints) - used
-            elif piece.elements and _WHOLE not in piece.things.values() and not set(keys) & set([charge] if isinstance(charge, str) else charge):
+            elif piece.elements and _WHOLE not in piece.things.values() and not charge & set(keys):  # "con gema de fuego"
                 n, element = next(iter(piece.elements.items()))
-                reading.paint.update(dict.fromkeys(keys, Paint(body_ramp(element))))
+                paint.update(dict.fromkeys(keys, Paint(body_ramp(element))))
                 parts.add((i, n))
     whole = sorted(place for places in said.values() for place in places)
+    if recipe["color_key"] in paint and recipe["material_key"] not in paint:  # "corona negra con rubíes": black is the metal
+        for place in _colors(pieces, whole)[:1]:
+            paint[recipe["material_key"]] = _mix(pieces, [place])[0]
+            whole.remove(place)
+            parts.add(place)
+    free = [key for key in _SECOND if key in recipe["colors"] and key not in {*paint, recipe["color_key"], recipe["material_key"]}]
     for place in _second_colors(pieces, whole, recipe):
-        key = next((key for key in _SECOND if key in colors and key not in reading.paint and key not in (recipe["color_key"], recipe["material_key"])), None)
-        (lost if key is None else parts).add(place)
-        if key:
-            reading.paint[key] = _mix(pieces, [place])[0]
+        (parts if free else lost).add(place)
+        if free:
+            paint[free.pop(0)] = _mix(pieces, [place])[0]
+    return parts, lost
+
+
+def read_parts(text: str, recipe: dict[str, Any], own: Collection[str]) -> Reading:
+    """Tell what describes the whole item from what describes its parts. ``own`` are the words of the request that name the item."""
+    pieces, reading = _cut(text), Reading()
+    for piece in pieces:
+        if piece.way not in _WITHOUT:
+            _look(piece, recipe, {_as_paint(word) for word in own})
+    parts, lost = _paint_things(pieces, recipe, reading.paint)
     for i, piece in enumerate(pieces):
-        reading.undrawn += [piece.way] if piece.way in _WITHOUT else []
+        absent = piece.way in _WITHOUT
+        reading.undrawn += [piece.way] if absent else []
         for k, word in enumerate(piece.words):
             beside = shaded_by(piece.words, k)  # "oscuro" goes with its color
             place = (i, k if beside is None else beside)
-            if place in lost:
+            if absent or place in lost:
                 reading.undrawn.append(word)
             elif place not in parts:
                 reading.words.append(word)

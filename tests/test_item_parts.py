@@ -34,6 +34,10 @@ def drawn(text, folder, size=32):
     ("sword with a red leather grip", {"grip": "red"}), ("espada de hoja azul y mango rojo", {"blade": "blue", "grip": "red"}),
     # several gems are all the gems, and one gem is a gem
     ("corona de plata con gemas azules", {"gold": "silver", "gem": "blue", "stone": "blue"}), ("silver crown with blue gems", {"gold": "silver", "gem": "blue", "stone": "blue"}),
+    ("corona dorada con gemas rojas y azules", {"gold": "gold", "gem": "red", "stone": "blue"}),
+    # a color of the item goes to its body when a part has the place of its color
+    ("corona negra con rubíes", {"gold": "negro", "gem": "ruby", "stone": "ruby"}), ("varita blanca con orbe rojo", {"handle": "blanco", "orb": "red"}),
+    ("varita de madera blanca con orbe rojo", {"handle": "blanco", "orb": "red"}), ("anillo de hierro negro", {"band": "negro"}), ("báculo de cristal", {"orb": "crystal"}),
     # a comma works as well as "with"
     ("espada, mango negro, gema roja", {"grip": "negro", "gem": "red"}), ("red axe, black handle", {"head": "red", "handle": "black"}),
     # a substance can be the thing itself
@@ -62,7 +66,7 @@ def test_a_part_takes_its_material_too(tmp_path):
 @pytest.mark.parametrize("text, size, painted, missing", [
     ("escudo azul con un león dorado", 32, {"field": "blue"}, "leon, dorado"), ("espada con cadena dorada", 32, {}, "cadena, dorada"),
     ("cofre de madera, cerradura negra", 32, {"wood": "wood"}, "cerradura, negra"), ("espada con gema azul", 16, {}, "gema, azul"),
-    ("espada sin gema", 32, {}, "sin, gema"), ("espada con mango rojo y negro", 32, {"grip": "red"}, "negro"),
+    ("pozo con agua roja", 16, {}, "agua, roja"), ("espada sin gema", 32, {}, "sin, gema"), ("espada con mango rojo y negro", 32, {"grip": "red"}, "negro"),
 ])
 def test_what_cannot_be_drawn_is_said_and_paints_nothing(text, size, painted, missing, tmp_path):
     result, colors = drawn(text, tmp_path, size)

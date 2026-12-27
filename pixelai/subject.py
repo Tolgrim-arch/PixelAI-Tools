@@ -28,7 +28,7 @@ mi my me""".split())
 # They hold or count the thing: "slice of bread", "par de botas", "botella de poción". The others ask for several, and a sprite holds one.
 ONE_OF = set("""par pares pair pairs trozo trozos pedazo pedazos pieza piece rebanada slice porcion portion tipo type clase kind version bottle botella vial phial tile
 tiles texture textura""".split())
-_MEASURES = ONE_OF | set("monton montones pile stack heap punado handful grupo group set conjunto coleccion collection".split())
+_MEASURES = ONE_OF | set("monton montones pila pilas pile stack heap punado handful grupo group set conjunto coleccion collection".split())
 QUALITIES = set("""gran grande grandes big large huge enorme gigante giant pequeno pequena pequenos pequenas small tiny mini little viejo vieja old antiguo
 antigua ancient nuevo nueva new magico magica magic magical legendario legendaria legendary epico epica epic raro rara rare comun common roto rota
 broken""".split())
