@@ -54,10 +54,13 @@ Read `pixelai knowledge get release` first.
   ```powershell
   python -m pixelai render spec.json -o sheet.png --sheet --columns 4 --meta sheet.json --godot sheet.tres --fps 8
   ```
-- **Itch.io Showcase / Contact Sheet (4x nearest-neighbor):**
+- **Pictures for the store page.** Give the folder of the pack: each sprite counts once, at its own speed, and films and reviews stay out.
   ```powershell
-  python -m pixelai showcase assets_dir/ -o showcase.png --scale 4
+  python -m pixelai showcase pack/ -o cover.gif --fit 630x500                     # cover: exact size, largest whole scale, everything moves
+  python -m pixelai showcase pack/ -o icons.png --scale 4 --ground "#d9cfb4"      # screenshot with the whole set; try a light and a dark ground
   ```
+  [itch.io](https://itch.io/docs/creators/getting-started) asks for a cover of at least 315x250, better 630x500, and three to five screenshots of any size.
+  A cover is seen small: choose from 6 to 20 of your best sprites, not all of them.
 - **Extract an explicitly approved PNG for a requested edit (`pixelai_spec` metadata):**
   ```powershell
   python -m pixelai extract sprite.png

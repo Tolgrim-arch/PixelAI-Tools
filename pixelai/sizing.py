@@ -11,7 +11,9 @@ from __future__ import annotations
 from statistics import median
 
 from pixelai.canvas import Canvas
+from pixelai.color_economy import PACK_COLORS
 from pixelai.greenery import ALIASES, SEAMLESS
+from pixelai.tone_ramp import to_oklch
 
 SPRITE_SIZES = (16, 32)
 DEFAULT_SIZE = 16
@@ -33,6 +35,8 @@ WORLD = {
 }
 _NAMES = {word: name for name, (words, _, _) in WORLD.items() for word in words.split()}
 SLACK = 1.6  # games exaggerate small props so they read; beyond this they look wrong
+PAIRS = 12  # look-alikes to report; more than these and the set needs another plan, not a longer list
+SMALL_SHARE = 0.65  # length of an icon in its tile, against the middle of the set
 
 
 def subject_size(spec) -> int:
@@ -89,6 +93,13 @@ def _pixel_scale(canvas: Canvas) -> int:
     return best
 
 
+def _border(canvas: Canvas) -> float:
+    """Mean lightness of the border. The lit side is lighter, so the middle value of a thin diagonal item depends on a single pixel."""
+    solid = {(k % canvas.width, k // canvas.width): color for k, color in enumerate(canvas.pixels) if color[3] == 255}
+    edge = [to_oklch(color)[0] for (x, y), color in solid.items() if not {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} <= solid.keys()]
+    return sum(edge) / len(edge)
+
+
 def _issue(measure, sprites, problem, fix):
     return {"measure": measure, "sprites": sprites, "problem": problem, "fix": fix}
 
@@ -115,6 +126,28 @@ def _world_issues(things):
     return issues
 
 
+def _icon_issues(sprites):
+    """What makes an inventory hard to scan: two items that look the same, one that reads as far away, or a palette for each."""
+    from pixelai.likeness import confusable
+
+    issues = [_issue("same_look", [one, other], f"{one} and {other} are nearly the same at a glance: the same silhouette with the same colors.",
+                     "Give one of them another silhouette first: turn it, change its proportions or enlarge the part that names it. "
+                     "Then move its main color away. A new detail inside does not help.")
+              for _, one, other in confusable(sprites)[:PAIRS]]
+    sides = {label: max(len(rows), max(rows)) / max(canvas.width, canvas.height) for label, canvas in sprites if (rows := _rows(canvas))}
+    if len(sides) >= 3:
+        middle = median(sides.values())
+        small = [label for label, side in sides.items() if side < SMALL_SHARE * middle]
+        if small:
+            issues.append(_issue("mixed_scale", small, "These fill much less of their tile than the rest, so they read as farther away.",
+                                 "Draw them bigger: in an inventory a ring and a sword have the same length."))
+    colors = {color for _, canvas in sprites for color in canvas.pixels if color[3] == 255}
+    if len(colors) > PACK_COLORS:
+        issues.append(_issue("many_colors", [label for label, _ in sprites], f"The set uses {len(colors)} colors, a palette for each sprite.",
+                             f"Let the materials share tones: pixelai palette share items/ -o pack/ --colors {PACK_COLORS}"))
+    return issues
+
+
 def set_issues(sprites, world=False):
     """Compare sprites that will be seen together. ``sprites`` is a list of (label, canvas)."""
     from pixelai.critique import measure
@@ -132,20 +165,18 @@ def set_issues(sprites, world=False):
         usual = max(sizes, key=lambda size: sum((c.width, c.height) == size for _, c in sprites))
         issues.append(_issue("mixed_canvas", [label for label, c in sprites if (c.width, c.height) != usual],
                              f"Most sprites are {usual[0]}x{usual[1]} and these are not.", "Redraw them at the size of the set. Do not resize the image."))
-    found = [(label, one) for label, one in ((label, measure(canvas)) for label, canvas in sprites) if one]
+    found = [(label, {**one, "outline": _border(canvas)}) for label, canvas, one in ((label, canvas, measure(canvas)) for label, canvas in sprites) if one]
     if len(found) >= 3:
         for name, gap, problem, fix in (
-                ("outline_lightness", lambda value, middle: abs(value - middle) > 0.18, "The border does not match the rest of the set.",
+                ("outline", lambda value, middle: abs(value - middle) > 0.12, "The border does not match the rest of the set.",
                  "Render every sprite with the same outline option."),
-                ("tones", lambda value, middle: value > 2 * middle + 2 or 2 * value + 2 < middle, "The amount of color detail does not match the rest of the set.",
-                 "Use the same number of tones per material in every sprite: simplify the busy ones first.")):
+                ("tones", lambda value, middle: value > 2 * middle + 2, "Much more color detail than the rest of the set.",
+                 "Use the same number of tones per material in every sprite. A coin needs fewer than a house, and that is fine.")):
             middle = median(one[name] for _, one in found)
             odd = [label for label, one in found if gap(one[name], middle)]
             if odd:
                 issues.append(_issue(f"mixed_{name}", odd, problem, fix))
-    if world:
-        issues += _world_issues([(label, world_name(label), _rows(canvas)) for label, canvas in sprites])
-    return issues
+    return issues + (_world_issues([(label, world_name(label), _rows(canvas)) for label, canvas in sprites]) if world else _icon_issues(sprites))
 
 
 def scene_issues(spec):

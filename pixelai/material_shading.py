@@ -143,6 +143,12 @@ def surface_ramp(base: RGBA, light: str, material: str, vein: RGBA | None = None
     )
 
 
+def stretched(tones: tuple[RGBA, ...], veins: tuple[RGBA, ...] | None = None) -> tuple[RGBA, ...]:
+    """Five tones chosen by hand, in the places of ``surface_ramp``: no color is added to them."""
+    six = (*tones, tones[-1])
+    return (*six, *(six[PLAIN[place]] for place in (BOUNCE, GLOW, PATINA)), *(veins[VEIN:] if veins else (six[3], six[4])))
+
+
 def shift(level: int, by: int) -> int:
     """Move a tone up or down; special tones first turn into the plain one they stand for."""
     return max(0, min(LEVELS - 1, PLAIN.get(level, level) + by)) if by else level

@@ -11,7 +11,6 @@ from pixelai.exporter import (
     export_godot_tres,
     export_layers,
     export_png,
-    export_showcase,
     export_spritesheet,
     extract_spec_from_png,
 )
@@ -61,7 +60,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Spritesheet + Metadata + Godot 4 `.tres`:
   `pixelai render spec.json -o sheet.png --sheet --columns 4 --meta sheet.json --godot sheet.tres`
 - Apply Reusable FX & Material Recolor to Any Finished PNG or Spec:
-  `pixelai fx sprite.png -o enchanted.gif --material gold_specular --effect sheen_sweep --effect sparkle_glint --effect float_bob`
+  `pixelai fx pack/ -o animated/ -e sheen_sweep` (a shine for a whole set; add `-e float_bob:amplitude=1 --frames 24` for pickups, or `--material gold_specular` to recolor first)
 - Terminal Inspection (Metrics + Edge Quality + ASCII + Coordinate Ruler):
   `pixelai inspect out.png --ascii --ruler ruler.png`
 - Commercial QA Template: `pixelai qa out.png --template reviews/out.review.json`
@@ -122,8 +121,8 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Top-level `"imports": ["@foliage/leaf_clusters", "@fx/gold_enchant"]` imports reusable defs, material ramps, and FX presets from `library/`.
 - Top-level `"style_profile": "cozy_modern|16bit_cluster|crisp_retro|enchanted_hd"` configures directional selout and jaggy cleanup automatically.
 - Top-level `"material": "gold_specular|silver_chrome|bronze_aged|emerald_crystal|ruby_enchanted|amethyst_void|frost_ice|obsidian_dark"` recolors a sprite with physical reflectance curves.
-- Top-level `"fx": [{"type": "sheen_sweep|sparkle_glint|bounce|float_bob|aura_glow|hit_flash|wind_sway", ...}]` animates any static sprite or rig automatically!
-- Showcase Exporter (Itch.io Pack Banner / Contact Sheet): `pixelai showcase <dir_or_files...> -o showcase.png --scale 4`
+- Top-level `"fx": [{"type": "sheen_sweep"}, {"type": "float_bob", "amplitude": 1}]` animates any still sprite or rig: `sheen_sweep` (color, width, angle, pause_frames, on: shiny|all), `sparkle_glint` (count, color, on_surface), `hit_flash` (color, frames), `aura_glow` (color, radius, pulse), `float_bob` (amplitude), `bounce` (height, squash), `wind_sway` (amplitude, anchor). Light uses the tones of the sprite and skips wood and leather. Loops take `cycles`.
+- Picture of a whole pack for the store page: `pixelai showcase pack/ -o cover.gif --fit 630x500` (exact size, every sprite at its own speed), or `-o sheet.png --scale 4`
 - Complete Creature Asset Pack (13 GIFs + Spritesheets + Showcase): `pixelai pack chicken -o chicken_pack/ --variant white`
 
 ## 2:1 Isometric Operations (`ops`)
@@ -301,6 +300,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
     elif "style_ref" not in spec:
         spec.setdefault("style", "ext_outline")
     frames, names, effective = run_frames_with_spec(spec)
+    if args.fps is None and fx.sets_the_time(effective):
+        spec["durations_ms"] = fx.timing(effective["fx"], frames)
     _enforce_fresh_catalog_gate(frames, spec)
     layers = run_layers(spec) if args.layers_dir else []
     warnings = _diagnostics(frames, names) + _diagnostics(
@@ -525,18 +526,6 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_showcase(args: argparse.Namespace) -> int:
-    out = export_showcase(
-        args.sources,
-        args.output,
-        scale=args.scale,
-        columns=args.columns,
-        fps=args.fps,
-    )
-    print(f"Exported showcase -> {out}")
-    return 0
-
-
 def _cmd_pack(args: argparse.Namespace) -> int:
     out_dir = Path(args.output)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -593,9 +582,12 @@ def _cmd_pack(args: argparse.Namespace) -> int:
                 meta_p = out_dir / "sheets" / f"{prefix}{suffix}.json"
                 export_spritesheet(frames, sheet_p, frame_names=names, meta_path=meta_p, spec_json=json.dumps(spec))
 
-    sheet_out = export_showcase(gif_paths, out_dir / "itch_showcase_sheet.png", scale=args.scale)
-    banner_out = export_showcase(gif_paths, out_dir / "itch_showcase_banner.gif", scale=args.scale, columns=5)
-    print(f"Generated {len(gif_paths)} animations + showcase ({sheet_out.name}, {banner_out.name}) -> {out_dir}")
+    from pixelai.showcase import showcase, take
+
+    takes = [take(path) for path in gif_paths]
+    for name in ("itch_showcase_sheet.png", "itch_showcase_banner.gif"):
+        showcase(takes, out_dir / name, scale=args.scale)
+    print(f"Generated {len(gif_paths)} animations + showcase (itch_showcase_sheet.png, itch_showcase_banner.gif) -> {out_dir}")
     return 0
 
 
@@ -790,56 +782,6 @@ def _cmd_style_compare(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_fx(args: argparse.Namespace) -> int:
-    src_path = Path(args.source)
-    if src_path.suffix.lower() == ".json":
-        spec = _read_spec(str(src_path))
-        spec.setdefault("style", "ext_outline")
-        frames, names = run_frames(spec)
-    else:
-        frames = [load_png_as_canvas(src_path)]
-        names = ["frame_0"]
-
-    fx_list: list[dict] = []
-    material = args.material
-    if args.preset:
-        from pixelai.runner import _resolve_import_path
-        preset_data = json.loads(_resolve_import_path(args.preset).read_text(encoding="utf-8-sig"))
-        if not material and isinstance(preset_data.get("material"), str):
-            material = preset_data["material"]
-        if isinstance(preset_data.get("fx"), list):
-            fx_list.extend(preset_data["fx"])
-
-    if material:
-        frames = [filters.recolor_material(f, material) for f in frames]
-
-    for eff_name in args.effect or []:
-        eff_spec: dict = {"type": eff_name}
-        if eff_name == "sheen_sweep":
-            eff_spec["color"] = args.sheen_color
-            eff_spec["blend"] = args.sheen_blend
-        fx_list.append(eff_spec)
-
-    if fx_list:
-        frames = fx.apply_fx_pipeline(frames, fx_list, total_frames=args.frames)
-        names = [f"frame_{i}" for i in range(len(frames))]
-
-    if args.scale and args.scale > 1:
-        frames = [filters.scale(f, args.scale) for f in frames]
-
-    out_path = Path(args.output)
-    if out_path.suffix.lower() == ".gif":
-        out = export_gif(frames, out_path, fps=args.fps)
-        print(f"Exported FX GIF ({len(frames)} frames @ {args.fps}fps) -> {out}")
-    elif len(frames) > 1 or args.sheet or args.meta:
-        out = export_spritesheet(frames, out_path, frame_names=names, meta_path=args.meta)
-        print(f"Exported FX spritesheet ({len(frames)} frames) -> {out}")
-    else:
-        out = export_png(frames[0], out_path)
-        print(f"Exported FX PNG ({frames[0].width}x{frames[0].height}) -> {out}")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     from pixelai.cli_discovery import AgentArgumentParser, add_universal_json, register as register_cli_discovery
 
@@ -1019,39 +961,8 @@ def build_parser() -> argparse.ArgumentParser:
     qa_p.add_argument("--style", default=None, help="Optional `.style.json` profile to evaluate style fidelity against.")
     qa_p.set_defaults(func=_cmd_qa)
 
-    showcase_p = sub.add_parser(
-        "showcase",
-        help="Generate an Itch.io showcase contact sheet (.png) or animated pack banner (.gif).",
-    )
-    showcase_p.add_argument(
-        "sources",
-        nargs="+",
-        help="Directory or list of .png/.gif files to include in the showcase.",
-    )
-    showcase_p.add_argument(
-        "-o", "--output",
-        required=True,
-        help="Output showcase path (.png for frame contact sheet, .gif for animated pack grid).",
-    )
-    showcase_p.add_argument(
-        "--scale",
-        type=int,
-        default=4,
-        help="Integer upscale factor (default: 4).",
-    )
-    showcase_p.add_argument(
-        "--columns",
-        type=int,
-        default=4,
-        help="Columns when rendering an animated .gif showcase grid (default: 4).",
-    )
-    showcase_p.add_argument(
-        "--fps",
-        type=int,
-        default=8,
-        help="Frames per second for animated .gif showcase (default: 8).",
-    )
-    showcase_p.set_defaults(func=_cmd_showcase)
+    from pixelai.showcase import register as register_showcase
+    register_showcase(sub)
 
     pack_p = sub.add_parser(
         "pack",
@@ -1098,36 +1009,8 @@ def build_parser() -> argparse.ArgumentParser:
     extract_p.add_argument("image", help="Path to PNG file.")
     extract_p.set_defaults(func=_cmd_extract)
 
-    fx_p = sub.add_parser(
-        "fx",
-        help="Apply reusable FX (sheen_sweep, bounce, sparkle_glint, float_bob, aura_glow, wind_sway) and material recoloring to any finished PNG or spec.",
-    )
-    fx_p.add_argument("source", help="Path to input .png or .json spec.")
-    fx_p.add_argument("-o", "--output", required=True, help="Output .gif or .png path.")
-    fx_p.add_argument(
-        "-e", "--effect",
-        action="append",
-        choices=["sheen_sweep", "sparkle_glint", "bounce", "float_bob", "aura_glow", "hit_flash", "wind_sway"],
-        help="Reusable FX to apply (repeatable).",
-    )
-    fx_p.add_argument(
-        "--preset",
-        default=None,
-        help="Optional library FX/material preset (e.g. '@fx/gold_enchant', '@fx/enchanted_aura').",
-    )
-    fx_p.add_argument(
-        "--material",
-        default=None,
-        help="Physical material recolor preset (e.g. gold_specular, silver_chrome, emerald_crystal, ruby_enchanted).",
-    )
-    fx_p.add_argument("--frames", type=int, default=None, help="Override frame count (default: inferred from FX).")
-    fx_p.add_argument("--fps", type=int, default=10, help="Frames per second for GIF output (default: 10).")
-    fx_p.add_argument("--scale", type=int, default=1, help="Optional integer upscale factor (default: 1).")
-    fx_p.add_argument("--sheen-color", default="#fff6b8", help="Hex color for sheen_sweep bar (default: #fff6b8).")
-    fx_p.add_argument("--sheen-blend", default="add", choices=["add", "screen", "tint"], help="Blend mode for sheen_sweep.")
-    fx_p.add_argument("--sheet", action="store_true", help="Force spritesheet export.")
-    fx_p.add_argument("--meta", default=None, help="Optional spritesheet JSON metadata output path.")
-    fx_p.set_defaults(func=_cmd_fx)
+    from pixelai.fx_cli import register as register_fx
+    register_fx(sub)
 
     guide_p = sub.add_parser(
         "guide",

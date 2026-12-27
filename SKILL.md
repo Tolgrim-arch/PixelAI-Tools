@@ -87,12 +87,14 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Every effect and element, or a pack of them with times and Godot files | `pixelai effects`, then `pixelai effects --only fireball --theme fire,ice -o pack/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Measure any finished PNG | `pixelai critique sprite.png` |
-| Rank a set and find what to redraw | `pixelai judge */sprite.png -o review/` |
+| Rank a set and find what to redraw | `pixelai judge items/ -o review/`. `items/` holds one folder for each sprite; files and `*/sprite.png` work too, also in PowerShell |
 | Measure a pack the user approves as the goal | `pixelai calibrate pack.zip --sheet` (measures only; never copy it) |
 | The same picture at sunset, at night, in fog | `pixelai mood scene.png -o hours/`, or the hour in the request |
-| Judge sprites that go together | `pixelai critique *.png --set icons` or `--set world` |
+| Judge sprites that go together | `pixelai critique items/ --set icons` or `--set world` |
 | Compare two versions | `pixelai ab compare old.png new.png -o ab.png` |
-| Give a finished pack one palette, before packing it | `pixelai palette share */sprite.png -o pack/ --colors 64` |
+| Give a finished pack one palette, before packing it | `pixelai palette share items/ -o pack/ --colors 64` |
+| The same shine, float or flash for a whole finished set | `pixelai fx pack/ -e sheen_sweep -o animated/`: strips, times, GIFs and Godot files |
+| The picture that sells a pack | `pixelai showcase animated/ -o cover.gif --fit 630x500` (the cover of itch.io); without `--fit`, a sheet at `--scale 4` |
 | Pack for sale on itch.io: ZIP, license, cover, page text | `pixelai release preview DIR -o look.png`, then `approve` with the user's words, then `build` ([release](docs/release.md)) |
 | Find a command and its flags | `pixelai commands --json`, then `pixelai commands NAME --json` |
 

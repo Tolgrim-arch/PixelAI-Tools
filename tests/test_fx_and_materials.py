@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pixelai import cli, filters, fx
+from pixelai import cli, filters, fx, item_library
 from pixelai.canvas import Canvas
 from pixelai.color import TRANSPARENT
 from pixelai.exporter import export_png
@@ -57,6 +57,101 @@ class TestFxAndMaterials(unittest.TestCase):
         self.assertEqual(len(frames), 8)
         unique_frames = {tuple(f.pixels) for f in frames}
         self.assertGreaterEqual(len(unique_frames), 4)
+
+    def _item(self, name, size=16):
+        spec = item_library.item_spec(name, [], size, outline="ink")[0]
+        return run_spec({**spec, "color_limit": 16})
+
+    def _changed(self, base, frame):
+        return [(i % base.width, i // base.width) for i, (a, b) in enumerate(zip(base.pixels, frame.pixels)) if a != b]
+
+    def test_sheen_travels_along_a_diagonal_blade(self):
+        for size in (16, 32):
+            with self.subTest(size=size):
+                sword = self._item("sword", size)
+                frames = fx.apply_fx_pipeline([sword], [{"type": "sheen_sweep"}])
+                lit = [spots for spots in (self._changed(sword, frame) for frame in frames) if spots]
+                inside = sum(1 for px in sword.pixels if px[3])
+                self.assertGreaterEqual(len(lit), 5)
+                self.assertLess(max(map(len, lit)), inside * 0.3)  # a band, never the whole blade at once
+                way = [sum(x - y for x, y in spots) / len(spots) for spots in lit]
+                self.assertEqual(way, sorted(way))  # from the hilt to the tip
+
+    def test_sheen_is_thin_wide_thin_and_adds_no_color(self):
+        gem = self._item("gem")
+        frames = fx.apply_fx_pipeline([gem], [{"type": "sheen_sweep"}])
+        bands = [len({x + y for x, y in self._changed(gem, frame)}) for frame in frames]
+        bands = [n for n in bands if n]
+        self.assertGreater(max(bands), bands[0])
+        self.assertGreater(max(bands), bands[-1])
+        self.assertLessEqual({px for frame in frames for px in frame.pixels}, set(gem.pixels))
+
+    def test_sheen_leaves_wood_dull_unless_there_is_nothing_else(self):
+        axe = self._item("axe")
+        spots = {axe.pixels[y * axe.width + x] for frame in fx.apply_fx_pipeline([axe], [{"type": "sheen_sweep"}])
+                 for x, y in self._changed(axe, frame)}
+        self.assertTrue(spots)
+        self.assertFalse([color for color in spots if fx.is_dull(color)])
+        everywhere = fx.apply_fx_pipeline([axe], [{"type": "sheen_sweep", "on": "all"}])
+        self.assertTrue([1 for frame in everywhere for x, y in self._changed(axe, frame)
+                         if fx.is_dull(axe.pixels[y * axe.width + x])])
+        plank = self._item("plank")
+        self.assertTrue(any(self._changed(plank, frame) for frame in fx.apply_fx_pipeline([plank], [{"type": "sheen_sweep"}])))
+
+    def test_hit_flash_is_one_flat_color_inside_the_border(self):
+        sword = self._item("sword")
+        flash, _, after = fx.apply_fx_pipeline([sword], [{"type": "hit_flash", "frames": [0, 1]}], total_frames=3)
+        self.assertEqual(after.pixels, sword.pixels)
+        inside = {px for before, px in zip(sword.pixels, flash.pixels) if before != px}
+        self.assertEqual(inside, {(255, 255, 255, 255)})
+        self.assertTrue(set(flash.pixels) - inside - {TRANSPARENT})  # the border keeps it readable on snow
+
+    def test_aura_is_flat_and_never_transparent(self):
+        potion = self._item("potion")
+        frames = fx.apply_fx_pipeline([potion], [{"type": "aura_glow", "color": "#bd7ef2b0", "radius": 2}])
+        self.assertEqual({px[3] for frame in frames for px in frame.pixels}, {0, 255})
+        self.assertLessEqual(len({px for frame in frames for px in frame.pixels} - set(potion.pixels)), 3)
+        sizes = {sum(1 for px in frame.pixels if px[3]) for frame in frames}
+        self.assertGreater(len(sizes), 1)  # it breathes
+
+    def test_sheen_ignores_an_aura_that_came_first(self):
+        potion = self._item("potion")
+        both = [{"type": "aura_glow", "radius": 1, "pulse": False}, {"type": "sheen_sweep"}]
+        glow = fx.apply_fx_pipeline([potion], both[:1], total_frames=1)[0]
+        for frame in fx.apply_fx_pipeline([potion], both):
+            for x, y in self._changed(glow, frame):
+                self.assertTrue(potion.pixels[y * potion.width + x][3], "the band painted the aura")
+
+    def test_loops_of_different_length_share_a_file(self):
+        coin = self._item("coin")
+        frames = fx.apply_fx_pipeline([coin], [{"type": "float_bob", "amplitude": 2}], total_frames=24)
+        self.assertEqual(frames[0].pixels, frames[8].pixels)
+        self.assertNotEqual(frames[0].pixels, frames[2].pixels)
+        once = fx.apply_fx_pipeline([coin], [{"type": "float_bob", "amplitude": 2, "cycles": 1}], total_frames=24)
+        self.assertTrue(once[6].pixels != once[14].pixels and frames[6].pixels == frames[14].pixels)
+
+    def test_a_shine_passes_fast_and_then_rests(self):
+        sheen = [{"type": "sheen_sweep"}]
+        coin = self._item("coin")
+        frames = fx.apply_fx_pipeline([coin], sheen)
+        times = fx.timing(sheen, frames)
+        self.assertEqual(len(times), len(frames))
+        moving = [ms for ms, frame in zip(times, frames) if frame.pixels != coin.pixels]
+        resting = [ms for ms, frame in zip(times, frames) if frame.pixels == coin.pixels]
+        self.assertLessEqual(max(moving), 70)
+        self.assertGreater(sum(resting), 2 * sum(moving))
+        self.assertEqual(len(set(fx.timing([*sheen, {"type": "float_bob"}], frames))), 1)
+
+    def test_glints_take_turns_and_keep_their_distance(self):
+        coin = self._item("coin", 32)
+        frames = fx.apply_fx_pipeline([coin], [{"type": "sparkle_glint", "count": 3}], total_frames=12)
+        lit = [self._changed(coin, frame) for frame in frames]
+        self.assertLessEqual(max(len(spots) for spots in lit), 13)  # never two big crosses at once
+        self.assertGreaterEqual(sum(1 for spots in lit if spots), 8)
+
+    def test_unknown_fx_says_what_exists(self):
+        with self.assertRaisesRegex(ValueError, "sheen_sweep"):
+            fx.apply_fx_pipeline([Canvas(8, 8)], [{"type": "shine"}], total_frames=2)
 
     def test_bounce_and_wind_sway_keep_shadow_anchored(self):
         c = Canvas(16, 16)

@@ -36,6 +36,15 @@ def small_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     )
 
 
+def chosen_tones(name: str, value: Any, palette: dict[str, RGBA]) -> tuple[RGBA, ...] | None:
+    """The five tones that an author picked for one color, or None when it is a single color and the engine builds them."""
+    if not isinstance(value, (list, tuple)) or not any(isinstance(one, str) for one in value):
+        return None
+    if len(value) != TONES:
+        raise ValueError(f"colors.{name} is one color, or a list of {TONES} tones from dark to light; it has {len(value)}")
+    return tuple(parse_color(one, palette) for one in value)
+
+
 def tone_keys(op: dict[str, Any]) -> dict[str, str]:
     """The five characters of each color, dark to light."""
     colors, given = op["colors"], op.get("tones", {})
@@ -79,7 +88,7 @@ def draw_tone_rows(canvas: Canvas, palette: dict[str, RGBA], op: dict[str, Any])
     rows, light = op["rows"], op.get("light", "warm")
     left = int(op["x"]) if "x" in op else (canvas.width - len(rows[0])) // 2
     top = int(op["y"]) if "y" in op else (canvas.height - len(rows)) // 2
-    ramps = {name: small_ramp(parse_color(value, palette), light) for name, value in op["colors"].items()}
+    ramps = {name: chosen_tones(name, value, palette) or small_ramp(parse_color(value, palette), light) for name, value in op["colors"].items()}
     ink = _ink_of(ramps, rows, names)
     for y, row in enumerate(rows):
         for x, letter in enumerate(row):

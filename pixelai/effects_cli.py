@@ -11,7 +11,6 @@ from pixelai.effect_review import film
 from pixelai.sizing import MAX_SIZE, SPRITE_SIZES
 
 OWN = "own"
-_STEP = 40  # ms between two pictures of the board
 _REST = 450  # ms of silence before a one-shot plays again
 
 
@@ -36,28 +35,18 @@ def _take(request, size):
     return request.name, run_frames(spec)[0], spec["durations_ms"]
 
 
-def board(takes, path, columns: int = 8, zoom: int = 3, ground: str = "#2b2a3a") -> Path:
+def board(takes, path, columns: int = 8, zoom: int = 3, ground: str | None = None) -> Path:
     """Every effect playing at its own pace on one GIF: the picture that sells a pack."""
-    from pixelai.canvas import Canvas
-    from pixelai.color import parse_color
-    from pixelai.exporter import export_gif
+    from PIL import Image
 
-    side = takes[0][1][0].width + 4
-    columns = min(columns, len(takes))
-    rows = -(-len(takes) // columns)
-    lengths = [sum(durations) + (0 if loop else _REST) for _, _, durations, loop in takes]
-    pictures = []
-    for now in range(0, max(2400, 2 * max(lengths)), _STEP):
-        picture = Canvas(side * columns, side * rows, fill=parse_color(ground))
-        for k, (_, frames, durations, _) in enumerate(takes):
-            spot = (now + k * 170) % lengths[k]  # they do not all start together
-            for frame, duration in zip(frames, durations):
-                if spot < duration:
-                    picture.blit(frame, k % columns * side + 2, k // columns * side + 2)
-                    break
-                spot -= duration
-        pictures.append(picture)
-    return export_gif(pictures, path, durations_ms=[_STEP] * len(pictures), scale=zoom)
+    from pixelai.exporter import _canvas_to_image
+    from pixelai.showcase import GROUND, showcase
+
+    ready = []
+    for _, frames, durations, loop in takes:
+        pictures = [_canvas_to_image(frame) for frame in frames]
+        ready.append((pictures, durations) if loop else ([*pictures, Image.new("RGBA", pictures[0].size)], [*durations, _REST]))
+    return Path(showcase(ready, path, scale=zoom, columns=columns, ground=ground or GROUND)["image"])
 
 
 def export(requests, folder, size: int) -> list[str]:

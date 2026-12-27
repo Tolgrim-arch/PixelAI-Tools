@@ -10,7 +10,7 @@ from pixelai.form_shading import material_mask
 from pixelai.item_library import MATERIAL_SAMPLES, item_spec, material_spec
 from pixelai.material_shading import ALIASES, BOUNCE, GLOW, MATERIALS, VEIN, VEIN_CORE, material_named, surface_ramp
 from pixelai.runner import run_frames
-from pixelai.sprite_cli import match_subject
+from pixelai.subject import match_subject
 
 DISC = {(x, y) for x in range(32) for y in range(32) if (x - 16) ** 2 + (y - 16) ** 2 <= 169}
 BOX = {"id": "b", "shape": "prism", "points": [[3, 13], [19, 17], [19, 30], [3, 25]], "depth": [10, -9], "color": "#a5683a", "material": "wood"}

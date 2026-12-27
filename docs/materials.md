@@ -11,7 +11,6 @@ light, and you only decide shape and color.
 
 `pixelai items --materials -o sheet.png` draws this sheet and returns a color that suits each one.
 
-
 This page is for 32x32. Items at 16x16 are typed by tones: see [small items](small-items.md).
 
 ## Choose the material
@@ -100,6 +99,19 @@ pixel grid:
 5. **Edges are worn in runs.** Bright for a few pixels, then nothing. A complete outline of light looks like a sticker.
 6. **Dark things reflect.** One or two pixels of light on the far edge separate the form from the border.
 7. **Glints are compact and rare.** One spot and one spark, only on wet, polished or clear surfaces.
+
+### What artists say about surfaces
+
+| Surface | Lesson | Who says it | What you do with it |
+| --- | --- | --- | --- |
+| Metal | Its light is colder and less saturated than the metal, its dark is warmer. The highlight is narrow and sits next to a dark tone | [Pedro Medeiros](https://saint11.art/blog/pixel-art-tutorials/), Celeste | Never a wide soft highlight: that is satin or plastic. One bright line against a dark one |
+| Gem | Facet by facet | Pedro Medeiros | One flat tone for each, and two neighbors never share it. Add glints only when the facets read |
+| Wood | Big shapes first, and no strong highlight | Pedro Medeiros | Boards, then a few lines of grain. A shine never crosses it |
+| Rock | Large clean areas, few colors in the details, no loose pixels | Pedro Medeiros | Three planes and two chips. If it looks sandy, delete marks |
+| Ice | A glow inside, cracks and light from behind | Pedro Medeiros | `crystal`. Keep the light tones inside the body and one bright edge at the back; two cracks, no more |
+| Slime, jelly | One small hard highlight and no sharp corners | Pedro Medeiros | `liquid` or `gem` in one or two big round parts |
+| Food | The same few colors for all of it, and an outline. With too many colors it looks like "down scaled photos" | [Raymond Schlitter](https://www.slynyrd.com/blog/2020/9/30/pixelblog-30-food), Slynyrd | One ramp for crust, one for meat and one for cream in the whole menu. "If you're not getting hungry", redraw it |
+| Anything polished, in motion | The shine is a slanted band with hard edges: thin, wide and thin again | Pedro Medeiros | `pixelai fx sprite.png -e sheen_sweep -o shine.gif`. It borrows the tones of the sprite and skips wood and leather |
 
 If a result still looks flat, check the design before the material: one big part
 with nothing on it, a front view, or neighbors with the same value.
