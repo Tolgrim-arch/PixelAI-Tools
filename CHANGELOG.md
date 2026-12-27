@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Items hold an element: `pixelai new "espada de fuego"`, `"poisoned dagger"`, `"escudo de hielo"` or `"blue fire axe"` put one of 14 elements on 36 items, at 16 and 32px, as a still or as a loop of 8 drawings (`"animada"`). Flames climb and let go, venom drips, lightning jumps, frost grows. `"Poción de maná"` and other powers color what a vessel holds. These words used to be ignored.
+- `pixelai fx sprite.png -e enchant:element=fire` does the same on finished sprites of any origin, or on a whole folder. It finds the part that holds the element, keeps wood, leather and gold, and adds the air that the flames need. `matter` names another part by its color.
+- `docs/enchanted-items.md` (`pixelai knowledge get enchanted-items`): what each element does, rules with sources, and repairs.
+- `"Explosion staff"`, `"tornado sword"` and `"spell book of fire"` are items, no longer effects. `"Libro de hechizos"`, `"báculo"`, `"zafiro"`, `"piedra preciosa"` and `"roca de lava"` have a drawing.
+- An item with `"animada"` in its request moves: a shine if it has no element.
+- `margin` in `shaded_parts` sets the empty pixels around a design. `check` judges a sprite with `fx` by the drawing under them.
 - `pixelai act "caballero" -o knight/`: characters, enemies and creatures act. The 15 figure recipes breathe, walk, run, jump, attack, get hurt and fall, at 16 and at 32px. It writes one sheet with a row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and `film.png`. The cell grows only as much as the weapon needs and the feet stay on its last row.
 - A figure that you drew acts too: the tool guesses its arms, legs and weapon and paints them in `joints.png`, so a wrong guess can be corrected. `acting.poses` changes one pose of one act without touching the shared ones.
 - `pixelai new` understands what somebody does: `"caballero atacando"`, `"mage casting fire"`, `"slime saltando"`, `"golem de hielo"`. They used to come out still, or as an effect or an item. Someone without a recipe (`"pirata corriendo"`) starts from a plain body to draw on.

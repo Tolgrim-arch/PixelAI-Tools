@@ -3,6 +3,8 @@
   "aliases": ["amulet", "necklace", "pendant", "amuleto", "collar", "colgante", "medallon"],
   "color_key": "stone",
   "material_key": "chain",
+  "charge": "stone",
+  "vessel": "open",
   "angle": 0,
   "colors": {"chain": "#e0a030", "stone": "#2fa37c"},
   "parts": [

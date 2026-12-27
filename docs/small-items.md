@@ -90,6 +90,7 @@ A player finds an item by its shape and its main colors, before any detail.
 | "Idle animations should be simple and non-distracting", and equal in the whole set | Raymond Schlitter | In an inventory, only a shine: `pixelai fx pack/ -e sheen_sweep -o animated/`. On the ground, add `-e float_bob:amplitude=1 --frames 24` |
 
 Two items with the same material need two silhouettes: our loaf was an ingot in brown until it became round.
+An item with fire, ice or venom on it: see [enchanted items](enchanted-items.md).
 
 ## When it fails
 

@@ -3,6 +3,8 @@
   "aliases": ["ring", "anillo", "sortija"],
   "color_key": "stone",
   "material_key": "band",
+  "charge": "stone",
+  "vessel": "open",
   "angle": 18,
   "colors": {"band": "#e0a030", "stone": "#d2283f"},
   "parts": [

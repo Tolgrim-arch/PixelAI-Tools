@@ -419,13 +419,14 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     },
     "shaded_parts": {
         "summary": "Any subject at 32px from described parts (shape, color, form, finish); the engine adds warm/cool shading. At 16px use tone_rows.",
-        "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "light", "colors", "grip"],
+        "required": ["parts"], "optional": ["x", "y", "size", "angle", "fit", "margin", "light", "colors", "grip"],
         "example": {"op": "shaded_parts", "size": 32, "light": "warm", "colors": {"body": "#a9713f"}, "parts": [
             {"id": "ball", "shape": "ellipse", "cx": 16, "cy": 16, "rx": 12, "ry": 12, "color": "body", "form": "round", "material": "wood"},
             {"shape": "stroke", "points": [[16, 7], [12, 16], [16, 25]], "width": 1.2, "smooth": True, "tone": -1, "on": "ball"}]},
         "notes": [
             "Author on a 32x32 grid whatever the output size; parts are painted from back to front, then the item is",
             "rotated by `angle` and fitted to the canvas (`fit: false` keeps the grid). Light comes from the upper left.",
+            "`margin` is the empty border around it: 1 or 2 pixels, or 4 when flames, sparks or an aura need air.",
             "",
             "Shapes: polygon `points` | ellipse `cx cy rx ry` | rect `x y w h` | stroke `points width` (width may be [start, end])",
             "  | inset `of by` (a part's silhouette, shrunk by `by`). `smooth: true` curves points; `mirror: true` adds the copy about x=16.",

@@ -93,6 +93,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before drawing any item: how to type a 16x16 icon by tones, templates by type of object, and what makes it fail.",
         "body": _shared_doc("small-items.md"),
     },
+    "enchanted-items": {
+        "title": "Enchanted Items: Fire, Venom and Magic on a Sword",
+        "category": "craft",
+        "tags": ["fire", "ice", "poison", "magic", "element", "enchant", "sword", "potion", "items", "loop"],
+        "summary": "Read when an item burns, freezes, drips or holds magic: what each element does to it, how to edit it and what makes it fail.",
+        "body": _shared_doc("enchanted-items.md"),
+    },
     "materials": {
         "title": "Materials: What Makes Metal Metal and Bread Bread",
         "category": "craft",

@@ -7,6 +7,7 @@ description: Use when the user asks for VFX, "efectos", or anything that plays o
 
 Read [effects](../../docs/effects.md) once (`pixelai knowledge get effects`): beats in milliseconds, shapes, color, and what to change when it looks weak.
 The default verdict is **reject**, as for any sprite: [criterion](../../docs/criterion.md).
+Fire on a sword or venom on a dagger belongs to the item: `pixelai new "espada de fuego animada"`, with the rules of [enchanted items](../../docs/enchanted-items.md).
 
 ## From a request to a finished effect
 

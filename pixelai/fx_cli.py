@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from pixelai import filters, fx
+from pixelai.enchant import missing_air
 from pixelai.finished import gather, names_of
 
 
@@ -49,8 +50,9 @@ def _play(frames, effects, total, margin) -> list:
 
 
 def _room(frames, effects, total) -> int:
-    """Air needed around a sprite so nothing is cut: an icon that fills its tile has no room to float or glow."""
-    return next((margin for margin in range(16) if not any(frame.clipped_pixels for frame in _play(frames, effects, total, margin))), 16)
+    """Air needed around a sprite so nothing is cut: an icon that fills its tile has no room to float, glow or burn."""
+    least = max(missing_air(frame) for frame in frames) if any(one["type"] == "enchant" and not one.get("closed") for one in effects) else 0
+    return next((margin for margin in range(least, 16) if not any(frame.clipped_pixels for frame in _play(frames, effects, total, margin))), 16)
 
 
 def _game_files(folder: Path, name: str, frames, times) -> None:
@@ -132,7 +134,8 @@ def register(sub) -> None:
         "fx", help="Shine, glints, flash, aura and idle motion for finished sprites (PNG or spec), one or a whole set.",
         description="Animate finished sprites without redrawing them. Light uses the tones the sprite already has and skips wood and leather. "
                     "An icon in an inventory only shines: -e sheen_sweep. A pickup on the ground also floats: "
-                    "-e sheen_sweep -e float_bob:amplitude=1 --frames 24. Give the same line to a whole set: "
+                    "-e sheen_sweep -e float_bob:amplitude=1 --frames 24. A weapon turns into fire, ice, poison or any other element: "
+                    "-e enchant:element=fire. Give the same line to a whole set: "
                     "pixelai fx pack/ -e sheen_sweep -o animated/")
     parser.add_argument("source", nargs="+", help="Finished .png files or .json specs, or the folder of a set.")
     parser.add_argument("-o", "--output", required=True, help="A .gif or .png for one sprite; a folder for several: strips, times, Godot files and GIFs.")

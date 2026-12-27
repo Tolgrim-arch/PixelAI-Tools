@@ -3,6 +3,7 @@
   "aliases": ["shield", "escudo"],
   "color_key": "field",
   "material_key": "field",
+  "charge": "field",
   "angle": -8,
   "colors": {"rim": "#8f9bb0", "field": "#3a63b8", "emblem": "#e6aa36"},
   "grip": [16, 16],

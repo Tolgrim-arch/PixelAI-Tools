@@ -3,6 +3,7 @@
   "aliases": ["pickaxe", "pico"],
   "color_key": "head",
   "material_key": "head",
+  "charge": "head",
   "angle": 40,
   "colors": {"head": "#8f9bb0", "handle": "#a5683a", "wrap": "#c23b3f"},
   "grip": [16, 24],

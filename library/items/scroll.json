@@ -3,6 +3,7 @@
   "aliases": ["scroll", "pergamino", "mapa", "map"],
   "color_key": "paper",
   "material_key": "paper",
+  "charge": "seal",
   "angle": -6,
   "colors": {"paper": "#ecd0a0", "rod": "#a5683a", "seal": "#c4303c", "ink": "#8a5638"},
   "parts": [

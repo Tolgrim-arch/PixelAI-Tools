@@ -11,7 +11,8 @@ pixelai effects -o board.gif                        # all of them playing togeth
 pixelai effects --only fireball,explosion --theme fire,ice --size 16 -o pack/   # strips, times and Godot files
 ```
 
-`new` understands "bola de fuego azul", "ice spell", "wall of fire" or "efecto de espada". Without the word *efecto*, a "fire sword" is a sword.
+`new` understands "bola de fuego azul", "ice spell", "wall of fire" or "efecto de espada". Without the word *efecto*, a "fire sword" is a sword
+that burns: see [enchanted items](enchanted-items.md).
 A GIF tells you nothing, because you only see its first picture. **Open the film.**
 
 ## Decide in this order

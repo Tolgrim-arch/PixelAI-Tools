@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from pixelai import effect_library
+from pixelai import effect_library, elements
 from pixelai.effect_review import film
 from pixelai.sizing import MAX_SIZE, SPRITE_SIZES
 
@@ -18,12 +18,12 @@ def _chosen(names: str | None, themes: str | None) -> list[effect_library.Reques
     """One request per recipe and element. "own" is the element each recipe was drawn for."""
     library = effect_library.recipes()
     wanted = [name.strip() for name in names.split(",")] if names else list(library)
-    colors = list(effect_library.themes()) if themes == "all" else [theme.strip() for theme in (themes or OWN).split(",")]
+    colors = list(elements.themes()) if themes == "all" else [theme.strip() for theme in (themes or OWN).split(",")]
     found = []
     for name in wanted:
         own = effect_library.recipe(name)["theme"]
         for theme in dict.fromkeys(own if theme == OWN else theme for theme in colors):
-            effect_library.ramps_of(theme)  # fail before drawing anything
+            elements.ramps_of(theme)  # fail before drawing anything
             found.append(effect_library.Request(name, theme))
     return found
 
@@ -83,7 +83,7 @@ def register(sub) -> None:
             result["effects"] = [{"name": name, "words": " ".join(one["words"].values()), "theme": one["theme"], "loop": one["loop"],
                                   "frames": len(one["durations_ms"]), "ms": sum(one["durations_ms"]), "about": one["about"]}
                                  for name, one in effect_library.recipes().items() if any(request.name == name for request in requests)]
-            result["themes"] = list(effect_library.themes())
+            result["themes"] = list(elements.themes())
             result["next"] = "pixelai new \"ice explosion\" -o x/ writes an editable one; -o sheet.png, -o board.gif or -o folder/ here draws them all."
         else:
             output, kind = Path(args.output), Path(args.output).suffix.lower()

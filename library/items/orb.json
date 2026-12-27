@@ -3,6 +3,8 @@
   "aliases": ["orb", "orbe", "esfera", "crystal_ball", "bola", "pearl", "perla"],
   "color_key": "orb",
   "material_key": "trim",
+  "charge": "orb",
+  "vessel": "open",
   "angle": 0,
   "colors": {"orb": "#3f98dc", "pillow": "#9a3a78", "trim": "#e8b040"},
   "parts": [

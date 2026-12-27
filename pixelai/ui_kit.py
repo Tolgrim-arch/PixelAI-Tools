@@ -10,13 +10,13 @@ import re
 from PIL import Image
 
 from pixelai.color import parse_color, rgba_to_hex
+from pixelai.elements import RESOURCES, RESOURCE_WORDS
 from pixelai.item_library import COLOR_WORDS, item_spec, recipes
 from pixelai.subject import words_of
 from pixelai.ui_look import FRAMES, PATTERNS, STYLES, ramp
 from pixelai.ui_parts import BUTTON_STATES, PATTERN_TILE, SLOT_STATES, paint_part
 from pixelai.ui_text import text_pixels
 
-RESOURCES = {"health": "#c8262c", "mana": "#2c62d0", "stamina": "#3fa648", "xp": "#e0a52a"}
 GROUPS = ("panel", "button", "icon", "slot", "bar", "orb", "pip", "tab", "banner", "extras")
 KIT_ICONS = ("check", "cross", "left", "right", "menu", "gear")
 _LOOK_KEYS = ("style", "frame", "content", "accent", "pattern")
@@ -34,9 +34,6 @@ STYLE_WORDS = _table(
 FRAME_WORDS = _table(
     silver="silver plata plateado plateada", iron="iron hierro acero steel", gold="gold golden oro dorado dorada dorados doradas",
     bronze="bronze bronce cobre copper", wood="wood wooden madera", bone="bone hueso marfil ivory")
-RESOURCE_WORDS = _table(
-    health="health vida vidas salud hp life", mana="mana mp magia energia energy", stamina="stamina aguante resistencia vigor",
-    xp="xp exp experiencia experience")
 GROUP_WORDS = _table(
     panel="panel paneles panels ventana ventanas window windows marco marcos frame frames cuadro dialogo dialogos dialogue dialog caja box",
     button="button buttons boton botones menu menus", icon="icon icons icono iconos",

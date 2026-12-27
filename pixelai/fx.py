@@ -20,6 +20,7 @@ from pixelai.color import (
     luminance,
     parse_color,
 )
+from pixelai.enchant import apply_enchant
 from pixelai.tone_ramp import to_oklch
 from pixelai.tone_rows import small_ramp
 
@@ -31,15 +32,16 @@ FX_DEFAULTS: dict[str, int] = {
     "aura_glow": 8,
     "hit_flash": 6,
     "wind_sway": 8,
+    "enchant": 8,
 }
-LOOPS = ("bounce", "float_bob", "aura_glow", "wind_sway")  # they repeat inside a longer file
+LOOPS = ("bounce", "float_bob", "aura_glow", "wind_sway", "enchant")  # they repeat inside a longer file
 PASS_MS, REST_MS, STEADY_MS = 60, 360, 100
 STEP = 3.2  # pixels that the band of light moves in one frame
 WHITE: RGBA = (255, 255, 255, 255)
 _BLENDS = {"add": blend_add, "screen": blend_screen, "tint": lambda px, light, amount: lerp_rgba(px, (*light[:3], px[3]), amount)}
 
 
-def _sprite_bounds(canvas: Canvas) -> tuple[int, int, int, int] | None:
+def sprite_bounds(canvas: Canvas) -> tuple[int, int, int, int] | None:
     """Return (min_x, min_y, max_x, max_y) of non-shadow opaque pixels."""
     min_x, min_y = canvas.width, canvas.height
     max_x, max_y = -1, -1
@@ -79,7 +81,7 @@ def is_dull(color: RGBA) -> bool:
     return 20 <= hue <= 82 and 0.03 <= chroma <= 0.125 and light <= 0.8
 
 
-def _surface(canvas: Canvas, on: str, include_outline: bool = False) -> list[tuple[int, int]]:
+def surface(canvas: Canvas, on: str, include_outline: bool = False) -> list[tuple[int, int]]:
     """Pixels that take light: the sprite inside its border, without the wood and leather unless there is little else."""
     if on not in ("shiny", "all"):
         raise ValueError(f"on must be 'shiny' (skips wood and leather) or 'all', not {on!r}")
@@ -136,7 +138,7 @@ def apply_sheen_sweep(
 ) -> Canvas:
     """A hard band of light crosses the sprite, thin, wide and thin again, and then the sprite rests."""
     out = canvas.copy()
-    spots = _surface(canvas, on, include_outline)
+    spots = surface(canvas, on, include_outline)
     if not spots:
         return out
     turn = math.radians(_heading(spots) if angle is None else angle)
@@ -185,11 +187,11 @@ def apply_sparkle_glint(
 ) -> Canvas:
     """Four-pointed glints that take turns, over the brightest places or around the sprite."""
     out = canvas.copy()
-    bounds = _sprite_bounds(canvas)
+    bounds = sprite_bounds(canvas)
     if bounds is None or count <= 0:
         return out
     if on_surface:
-        spots = sorted(_surface(canvas, "shiny"), key=lambda at: -luminance(canvas.pixels[at[1] * canvas.width + at[0]]))
+        spots = sorted(surface(canvas, "shiny"), key=lambda at: -luminance(canvas.pixels[at[1] * canvas.width + at[0]]))
         spots = spots[: max(count * 4, len(spots) // 3)]
     else:
         near = [(dx, dy) for dx in range(-2, 3) for dy in range(-2, 3)]
@@ -227,7 +229,7 @@ def _shift_non_shadow(canvas: Canvas, dx: int = 0, dy: int = 0, squash_y: int = 
         out.no_outline.add(idx)
         out.pixels[idx] = canvas.pixels[idx]
 
-    bounds = _sprite_bounds(canvas)
+    bounds = sprite_bounds(canvas)
     bottom_y = bounds[3] if bounds else canvas.height - 1
 
     for y in range(canvas.height):
@@ -335,7 +337,7 @@ def apply_hit_flash(
     """One flat color inside the border for a moment. A mix with the sprite would only look washed out."""
     out = canvas.copy()
     if frame_idx in (set(flash_frames) if flash_frames is not None else {0, 1}):
-        for x, y in _surface(canvas, "all", include_outline):
+        for x, y in surface(canvas, "all", include_outline):
             idx = y * canvas.width + x
             out.pixels[idx] = lerp_rgba(canvas.pixels[idx], (*color[:3], canvas.pixels[idx][3]), intensity)
     return out
@@ -349,7 +351,7 @@ def apply_wind_sway(
     anchor: str = "bottom",
 ) -> Canvas:
     """Apply height-graduated horizontal wind shear across non-shadow pixels."""
-    bounds = _sprite_bounds(canvas)
+    bounds = sprite_bounds(canvas)
     if bounds is None or amplitude == 0:
         return canvas.copy()
     _, min_y, _, max_y = bounds
@@ -395,6 +397,7 @@ _FX: dict[str, tuple[Any, dict[str, Any]]] = {
     "aura_glow": (apply_aura_glow, {"color": RGBA, "radius": int, "pulse": bool}),
     "hit_flash": (apply_hit_flash, {"color": RGBA, "intensity": float, "frames": list, "include_outline": bool}),
     "wind_sway": (apply_wind_sway, {"amplitude": int, "anchor": str}),
+    "enchant": (apply_enchant, {"element": str, "color": RGBA, "matter": RGBA, "closed": bool, "seed": int}),
 }
 KINDS = tuple(_FX)
 _SHARED = ("type", "op", "period", "cycles", "note")

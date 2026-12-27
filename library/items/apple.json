@@ -3,6 +3,7 @@
   "aliases": ["apple", "manzana"],
   "color_key": "skin",
   "material_key": "skin",
+  "charge": "skin",
   "angle": 0,
   "colors": {"skin": "#cf2a34", "leaf": "#5c9e34", "stem": "#6e422c"},
   "parts": [

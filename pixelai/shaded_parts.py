@@ -116,7 +116,7 @@ def _widths(part, count):
 class _Frame:
     """Map grid units to canvas pixels: rotate, then fit inside the outline margin."""
 
-    def __init__(self, size, angle, parts, fit):
+    def __init__(self, size, angle, parts, fit, margin=None):
         self.size, self.angle = size, math.radians(angle)
         self.scale, self.dx, self.dy = size / GRID, 0.0, 0.0
         if not fit:
@@ -136,7 +136,7 @@ class _Frame:
                     ys += (py - r, py + r)
         if not xs:
             return
-        margin = 1 if size < 24 else 2 if size < 48 else 3
+        margin = margin if margin is not None else 1 if size < 24 else 2 if size < 48 else 3
         self.scale = (size - 2 * margin) / max(max(xs) - min(xs), max(ys) - min(ys), 1e-6)
         self.dx = size / 2 - self.scale * (min(xs) + max(xs)) / 2
         self.dy = size / 2 - self.scale * (min(ys) + max(ys)) / 2
@@ -359,7 +359,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     if size < 8:
         raise ValueError("shaded_parts needs a size of at least 8")
     parts = _expand([part for part in op["parts"] if size >= _least_size(part)], float(op.get("angle", 0)))
-    frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)))
+    frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)), op.get("margin"))
     chosen = {key: tones for key, value in op.get("colors", {}).items() if (tones := chosen_tones(key, value, palette))}
     colors = {**palette, **{key: chosen[key][2] if key in chosen else parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
     masks: dict[str, Mask] = {}

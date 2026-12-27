@@ -3,6 +3,7 @@
   "aliases": ["chest", "cofre", "baul"],
   "color_key": "wood",
   "material_key": "wood",
+  "charge": "metal",
   "angle": 0,
   "colors": {"wood": "#a5683a", "metal": "#e0a030", "dark": "#2a1c28"},
   "parts": [
