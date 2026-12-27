@@ -73,6 +73,10 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
+<p align="center"><img src="samples/items/shining-set.gif" width="630" alt="Twenty-three pixel art icons in inventory slots: a hard band of light crosses each one in turn" /></p>
+
+A set is finished as a set. `pixelai critique items/ --set icons` names two icons that look the same at a glance, `pixelai palette share items/ -o pack/` gives all of them one palette, `pixelai fx pack/ -e sheen_sweep -o animated/` makes them shine, and `pixelai showcase animated/ -o cover.gif --fit 630x500` draws the picture above for a store page.
+
 ## Effects
 
 <p align="center"><img src="samples/effects/board.gif" width="720" alt="Animated pixel art effects: explosions, fire, magic, hits, status loops and projectiles in several elements" /></p>
@@ -117,7 +121,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | Stack pixel repair | [`--pixel-perfect auto`](docs/stack-motion.md#pixel-perfect-projection-repair) | Clean native stack projections before outlining. Use `diagnose` to inspect candidates. |
 | Rigged humanoid | [`pixelai stack animate --preset humanoid -o hero --directions 8`](docs/stack-motion.md) | Editable joints, walk and idle cycles, PNG atlas and GIF |
 | 3D inspired assets | `pixelai stack`, `pixelai sdf` | Rotating sprite stacks and multi-direction sheets |
-| Finishing | [`pixelai fx */sprite.png -e sheen_sweep -o pack/`](docs/small-items.md#a-set-of-icons), `pixelai palette` | The same shine, float or flash for a whole set, and color variants |
+| Finishing | [`pixelai fx pack/ -e sheen_sweep -o animated/`](docs/small-items.md#a-set-of-icons), `pixelai palette`, `pixelai showcase` | The same shine, float or flash for a whole set, one palette for a pack, and its picture for the store page |
 | Quality checks | `pixelai inspect`, `pixelai tilecheck` | Pixel diagnostics and tile seam checks |
 
 ## Built for AI coding agents

@@ -16,6 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 from pixelai.color import RGBA
+from pixelai.finished import gather, names_of
 from pixelai.tone_ramp import shared_colors, to_oklch
 
 SPRITE_COLORS = 16
@@ -106,23 +107,14 @@ def limit_frames(frames, limit) -> None:
         frame.pixels = [same.get(color, color) for color in frame.pixels]
 
 
-def _names(paths):
-    """File names, with the folder in front when two would collide (a/sprite.png, b/sprite.png)."""
-    repeated = {name for name, times in Counter(path.name for path in paths).items() if times > 1}
-    names = [f"{path.resolve().parent.name}.png" if path.name in repeated else path.name for path in paths]
-    if len(set(names)) < len(names):
-        raise ValueError("Two images would be saved with the same name: rename them or share the palette folder by folder")
-    return names
-
-
 def share_pack(sources, output_dir, limit=PACK_COLORS) -> dict:
     """Write copies of finished PNG sprites that use one palette, plus the palette for other programs."""
-    paths = [Path(source) for source in sources]
+    paths = gather(sources)
     folder = Path(output_dir)
     if any(path.resolve().parent == folder.resolve() for path in paths):
         raise ValueError("Choose another folder with -o: the originals are never overwritten")
     images = [Image.open(path).convert("RGBA") for path in paths]
-    names = _names(paths)
+    names = [f"{name}.png" for name in names_of(paths)]
     grids = [([image.getpixel((x, y)) for y in range(image.height) for x in range(image.width)], image.width) for image in images]
     before = {color for pixels, _ in grids for color in pixels if color[3] == 255}
     same = share_colors(grids, limit)
@@ -153,7 +145,7 @@ def register(palette_commands) -> None:
     parser = palette_commands.add_parser("share", help="Give a pack of finished sprites one palette, as a studio would.",
                                          description="Write copies of PNG sprites that share one palette, and the palette as .hex (Lospec) and "
                                                      ".gpl (GIMP, Aseprite, Krita). Colors join only when they look alike.")
-    parser.add_argument("input", nargs="+", help="Finished PNG sprites or sheets.")
+    parser.add_argument("input", nargs="+", help="Finished PNG sprites or sheets, or the folder that holds them.")
     parser.add_argument("-o", "--output", required=True, help="Folder for the copies. The originals stay as they are.")
     parser.add_argument("--colors", type=int, default=PACK_COLORS, help=f"Most colors for the whole pack (default {PACK_COLORS}).")
     parser.add_argument("--json", action="store_true", help="Accepted for consistency; the output is always JSON.")

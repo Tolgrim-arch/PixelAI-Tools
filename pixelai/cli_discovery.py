@@ -8,6 +8,7 @@ import re
 import sys
 
 from pixelai import __version__
+from pixelai.finished import with_files
 
 
 _JSON_PARSE_ERRORS = ContextVar("pixelai_json_parse_errors", default=False)
@@ -48,7 +49,7 @@ class AgentArgumentParser(argparse.ArgumentParser):
 
 
 def parse_args(parser, argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
+    argv = with_files(list(sys.argv[1:] if argv is None else argv))
     # A literal filename after the end-of-options marker isn't a JSON opt-in.
     options = argv[:argv.index("--")] if "--" in argv else argv
     token = _JSON_PARSE_ERRORS.set("--json" in options)

@@ -85,9 +85,9 @@ A player finds an item by its shape and its main colors, before any detail.
 
 | Lesson | Who says it | What you do with it |
 | --- | --- | --- |
-| "Every item icon needs to have a distinct silhouette and color palette so that it's instantly recognizable" | [Riot Games](https://www.leagueoflegends.com/en-us/news/dev/preseason-item-shop-update/), League of Legends | `pixelai critique */sprite.png --set icons` compares every pair at a glance and names the ones that get mixed up (`same_look`). Change the silhouette first |
-| 16x16 for a world of 16px tiles, about 6 colors or fewer, and the same projection for all | [Raymond Schlitter](https://www.slynyrd.com/blog/2019/12/21/pixelblog-24-items), Slynyrd | One `--size`, `--light` and `--outline`. `pixelai palette share */sprite.png -o pack/` when the set is finished |
-| "Idle animations should be simple and non-distracting", and equal in the whole set | Raymond Schlitter | In an inventory, only a shine: `pixelai fx */sprite.png -e sheen_sweep -o pack/`. On the ground, add `-e float_bob:amplitude=1 --frames 24` |
+| "Every item icon needs to have a distinct silhouette and color palette so that it's instantly recognizable" | [Riot Games](https://www.leagueoflegends.com/en-us/news/dev/preseason-item-shop-update/), League of Legends | `pixelai critique items/ --set icons` compares every pair at a glance and names the ones that get mixed up (`same_look`). Change the silhouette first |
+| 16x16 for a world of 16px tiles, about 6 colors or fewer, and the same projection for all | [Raymond Schlitter](https://www.slynyrd.com/blog/2019/12/21/pixelblog-24-items), Slynyrd | One `--size`, `--light` and `--outline`. `pixelai palette share items/ -o pack/` when the set is finished |
+| "Idle animations should be simple and non-distracting", and equal in the whole set | Raymond Schlitter | In an inventory, only a shine: `pixelai fx pack/ -e sheen_sweep -o animated/`. On the ground, add `-e float_bob:amplitude=1 --frames 24` |
 
 Two items with the same material need two silhouettes: our loaf was an ingot in brown until it became round.
 

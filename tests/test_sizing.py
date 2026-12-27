@@ -102,6 +102,18 @@ def test_icon_sets_share_canvas_and_pixel_size():
     assert set(names[2:]) == {"same_look"}  # the same block three times
 
 
+@pytest.mark.parametrize("size", (16, 32))
+def test_the_items_of_the_library_belong_together_and_a_missing_border_does_not(size):
+    from pixelai.item_library import item_spec
+    from pixelai.runner import run_spec
+
+    names = ("sword", "bow", "spear", "coin", "gem", "crate", "house", "potion", "loaf", "anvil", "book")
+    icons = [(name, run_spec(item_spec(name, [], size, outline="ink")[0])) for name in names]
+    assert not {one["measure"] for one in set_issues(icons)} & {"mixed_outline", "mixed_tones"}  # a bow is all edge, a coin has one material
+    icons[3] = ("coin", run_spec({**item_spec("coin", [], size)[0], "style": "lineless"}))
+    assert [one["sprites"] for one in set_issues(icons) if one["measure"] == "mixed_outline"] == [["coin"]]
+
+
 def test_small_sprites_are_critiqued_for_too_much_detail():
     busy = Canvas(16, 16)
     for y in range(1, 15):

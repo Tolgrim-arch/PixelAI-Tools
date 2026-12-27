@@ -44,7 +44,7 @@ def test_critique_names_the_pair_and_the_repair(tmp_path, capsys):
         export_png(one, paths[-1])
     assert cli.main(["critique", *paths, "--set", "icons"]) == 0
     found = [one for one in json.loads(capsys.readouterr().out)["set"] if one["measure"] == "same_look"]
-    assert [sorted(one["sprites"]) for one in found] == [["blade.png", "sword.png"]]
+    assert [sorted(one["sprites"]) for one in found] == [["blade", "sword"]]
     assert "silhouette" in found[0]["fix"]
     assert cli.main(["critique", *paths, "--set", "world"]) == 0  # two equal trees are a forest, not a mistake
     assert not [one for one in json.loads(capsys.readouterr().out)["set"] if one["measure"] == "same_look"]

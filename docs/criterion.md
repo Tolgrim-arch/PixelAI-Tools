@@ -130,7 +130,7 @@ If the artifact changes, its review is stale. An optional `--catalog` checks
 past rejections and records the result. Passing this independent gate still
 does not promise a particular sale price or replace the user's final approval.
 
-For a set, `pixelai judge */sprite.png -o review/` mixes the sprites and hides
+For a set, `pixelai judge items/ -o review/` mixes the sprites and hides
 their names. You name each one and order them from worst to best. The misread ones and the
 worst quarter are redrawn.
 

@@ -554,7 +554,7 @@ def register(sub):
     review = sub.add_parser("critique", help="Say what makes a finished PNG sprite look flat, plastic or noisy, and how to fix it.",
                             description="Compare one transparent PNG at native size with the measures of professional icon packs. "
                                         "It cannot tell whether the subject is recognizable: look at the image for that.")
-    review.add_argument("image", nargs="+", help="PNG sprite at native size; several files are reported together.")
+    review.add_argument("image", nargs="+", help="PNG sprite at native size, several of them, or a folder; all are reported together.")
     review.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     review.add_argument("--set", choices=("icons", "world"), default=None,
@@ -562,12 +562,14 @@ def register(sub):
                              "between things named in the file names (tree, stump, fence, hero...; Spanish works too).")
 
     def run_critique(args: argparse.Namespace) -> int:
+        from pixelai.finished import gather, names_of
         from pixelai.inspect_tool import load_png_as_canvas
 
-        sprites = [{"image": path, **(_critique_image(path) or {"measures": None, "issues": [], "note":
-                    "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in args.image]
+        paths = gather(args.image)
+        sprites = [{"image": str(path), **(_critique_image(path) or {"measures": None, "issues": [], "note":
+                    "Not measured: needs a sprite of at least 40 opaque pixels on a transparent background."})} for path in paths]
         print(json.dumps({"ok": True, "schema_version": 1, "command": "critique", "sprites": sprites,
-                          **({"set": set_issues([(Path(path).name, load_png_as_canvas(path)) for path in args.image], args.set == "world")}
+                          **({"set": set_issues([(name, load_png_as_canvas(path)) for name, path in zip(names_of(paths), paths)], args.set == "world")}
                              if args.set else {})}))
         return 0
 

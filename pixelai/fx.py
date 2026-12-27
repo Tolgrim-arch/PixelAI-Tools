@@ -33,7 +33,7 @@ FX_DEFAULTS: dict[str, int] = {
     "wind_sway": 8,
 }
 LOOPS = ("bounce", "float_bob", "aura_glow", "wind_sway")  # they repeat inside a longer file
-PASS_MS, REST_MS, STEADY_MS = 60, 350, 100
+PASS_MS, REST_MS, STEADY_MS = 60, 360, 100
 STEP = 3.2  # pixels that the band of light moves in one frame
 WHITE: RGBA = (255, 255, 255, 255)
 _BLENDS = {"add": blend_add, "screen": blend_screen, "tint": lambda px, light, amount: lerp_rgba(px, (*light[:3], px[3]), amount)}
@@ -434,11 +434,15 @@ def sets_the_time(spec: dict[str, Any]) -> bool:
     return bool(spec.get("fx")) and not spec.get("frames") and not {"fps", "durations_ms", "frame_count"} & spec.keys()
 
 
-def timing(fx_list: list[dict[str, Any]], frames: list[Canvas]) -> list[int]:
-    """Milliseconds of each frame of a still sprite: light passes fast and then rests, and what moves keeps an even pace."""
+def timing(fx_list: list[dict[str, Any]], *sprites: list[Canvas]) -> list[int]:
+    """Milliseconds of each frame of a still sprite: light passes fast and then rests, and what moves keeps an even pace.
+
+    Several sprites of a set get one timing, so they stay together in a loop: a frame rests when all of them rest.
+    """
     if any(_kind(one) not in ("sheen_sweep", "hit_flash") for one in fx_list):
-        return [STEADY_MS] * len(frames)
-    return [REST_MS if frame.pixels == frames[-1].pixels else PASS_MS for frame in frames]
+        return [STEADY_MS] * len(sprites[0])
+    rests = [all(frames[k].pixels == frames[-1].pixels for frames in sprites) for k in range(len(sprites[0]))]
+    return [REST_MS if rest else PASS_MS for rest in rests]
 
 
 def apply_fx_to_frame(

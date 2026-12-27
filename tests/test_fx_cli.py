@@ -39,6 +39,12 @@ def test_a_set_shares_one_frame_size_and_gets_game_files(items, tmp_path, capsys
     assert (tmp_path / "pack" / "film.png").exists()
 
 
+def test_a_set_shares_one_timing_so_it_stays_together(items, tmp_path, capsys):
+    run(capsys, *items, "-e", "sheen_sweep", "-o", tmp_path / "pack")
+    times = [[frame["duration_ms"] for frame in json.loads((tmp_path / "pack" / f"{name}.json").read_text())["frames"]] for name in ("sword", "gem", "coin")]
+    assert times[0] == times[1] == times[2] and len(set(times[0])) == 2
+
+
 def test_nothing_is_cut_when_an_icon_fills_its_tile(tmp_path, capsys):
     full = tmp_path / "block.png"
     Image.new("RGBA", (16, 16), "#8f9bb0").save(full)

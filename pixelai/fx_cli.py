@@ -7,8 +7,7 @@ import json
 from pathlib import Path
 
 from pixelai import filters, fx
-
-_PLAIN = {"sprite", "spec"}  # file names that say nothing: the folder is the name
+from pixelai.finished import gather, names_of
 
 
 def _effect(text: str) -> dict:
@@ -54,10 +53,6 @@ def _room(frames, effects, total) -> int:
     return next((margin for margin in range(16) if not any(frame.clipped_pixels for frame in _play(frames, effects, total, margin))), 16)
 
 
-def _name(path: Path) -> str:
-    return path.resolve().parent.name if path.stem in _PLAIN else path.stem
-
-
 def _game_files(folder: Path, name: str, frames, times) -> None:
     from pixelai.exporter import export_gif, export_godot_tres, export_spritesheet
 
@@ -85,23 +80,23 @@ def run(args: argparse.Namespace) -> int:
     if not effects and not material:
         raise ValueError("nothing to apply: add -e sheen_sweep, --preset or --material")
 
-    sources = [Path(source) for source in args.source]
+    sources = gather(args.source)
     sprites = [_frames_of(source) for source in sources]
     if material:
         sprites = [[filters.recolor_material(frame, material) for frame in frames] for frames in sprites]
     margin = max(_room(frames, effects, args.frames) for frames in sprites) if effects else 0  # one frame size for the whole set
+    played = [_play(frames, effects, args.frames, margin) if effects else frames for frames in sprites]
+    stills = [frames for frames, source in zip(played, sprites) if len(source) == 1]
+    shared = fx.timing(effects, *stills) if effects and stills else []  # the set stays together in a loop
     takes = []
-    for source, frames in zip(sources, sprites):
-        still = len(frames) == 1
-        if effects:
-            frames = _play(frames, effects, args.frames, margin)
+    for name, frames, source in zip(names_of(sources), played, sprites):
         if args.fps:
             times = [round(1000 / args.fps)] * len(frames)
         else:
-            times = fx.timing(effects, frames) if effects and still else [fx.STEADY_MS] * len(frames)
+            times = shared if effects and len(source) == 1 else [fx.STEADY_MS] * len(frames)
         if args.scale > 1:
             frames = [filters.scale(frame, args.scale) for frame in frames]
-        takes.append((_name(source), frames, times))
+        takes.append((name, frames, times))
 
     output, result = Path(args.output), {"ok": True, "schema_version": 1, "command": "fx"}
     kind = output.suffix.lower()
@@ -138,8 +133,8 @@ def register(sub) -> None:
         description="Animate finished sprites without redrawing them. Light uses the tones the sprite already has and skips wood and leather. "
                     "An icon in an inventory only shines: -e sheen_sweep. A pickup on the ground also floats: "
                     "-e sheen_sweep -e float_bob:amplitude=1 --frames 24. Give the same line to a whole set: "
-                    "pixelai fx items/*/sprite.png -e sheen_sweep -o pack/")
-    parser.add_argument("source", nargs="+", help="Finished .png files or .json specs.")
+                    "pixelai fx pack/ -e sheen_sweep -o animated/")
+    parser.add_argument("source", nargs="+", help="Finished .png files or .json specs, or the folder of a set.")
     parser.add_argument("-o", "--output", required=True, help="A .gif or .png for one sprite; a folder for several: strips, times, Godot files and GIFs.")
     parser.add_argument("-e", "--effect", action="append", metavar="NAME[:FIELD=VALUE,...]",
                         help=f"Repeatable. {', '.join(fx.KINDS)}. Fields go after a colon: aura_glow:color=#66aaff,radius=2")

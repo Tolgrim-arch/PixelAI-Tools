@@ -18,6 +18,7 @@ import shutil
 from PIL import Image, ImageDraw
 
 from pixelai.criterion import CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+from pixelai.finished import gather, name_of
 from pixelai.quality import assess_artifact, record_assessment, review_template
 
 DEFECTS = 3  # each round names at least this many
@@ -360,7 +361,7 @@ def judge_set(images, output):
     output = Path(output)
     paths = sorted({Path(path).resolve() for path in images}, key=lambda path: hashlib.sha256(_load(path).tobytes()).hexdigest())
     if len(paths) < 4:
-        raise ValueError("A ranking needs at least 4 sprites; for one sprite pass its directory instead")
+        raise ValueError(f"A ranking needs at least 4 sprites and got {len(paths)}. One sprite is judged from the folder of pixelai new, with its spec.json and plan.json")
     loaded = [_load(path) for path in paths]
     side = max(max(image.size) for image in loaded)
     zoom, columns = max(2, 96 // side), 8
@@ -393,9 +394,7 @@ def close_set(answers):
         raise ValueError(f"worst_first must list each number from 1 to {len(key)} once")
     if any(not plain_words(reads.get(number, "")) for number in key):
         raise ValueError("reads_as needs a name for every number")
-    names = {number: " ".join(plain_words(Path(path).stem)) or Path(path).stem for number, path in key.items()}
-    if any(names[number] in ("sprite", "best", "now") for number in key):  # the usual layout is NAME/sprite.png
-        names = {number: Path(path).parent.name for number, path in key.items()}
+    names = {number: name_of(path) for number, path in key.items()}
     misread = [{"sprite": key[number], "is": names[number], "reads_as": reads[number]} for number in order if not _named(reads[number], names[number])]
     worst = order[:max(1, len(order) // 4)]
     redo = list(dict.fromkeys([one["sprite"] for one in misread] + [key[number] for number in worst]))
@@ -421,7 +420,7 @@ def register(sub):
 
     judge = sub.add_parser("judge", help="Compare distinct sprite versions blind, then require independent commercial review.",
                            description="Give one sprite directory and review at least three distinct rendered versions blind. The shortlist is not commercially ready until an independent reviewer completes all eleven QA criteria. Or give four or more PNG files to rank as a set.")
-    judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json, or several PNG files.")
+    judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json; or a set: several PNG files, or the folder that holds them.")
     judge.add_argument("--answers", default=None, help="The filled form: closes the round and returns the verdict.")
     judge.add_argument("--commercial-review", default=None, help="Independent QA review JSON for the blind-judged shortlist.")
     judge.add_argument("--catalog", default=None, help="Optional rejection/approval catalog used by the commercial review.")
@@ -429,7 +428,7 @@ def register(sub):
     judge.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_judge(args: argparse.Namespace) -> int:
-        single = len(args.target) == 1 and Path(args.target[0]).is_dir()
+        single = len(args.target) == 1 and any((Path(args.target[0]) / name).exists() for name in ("spec.json", "plan.json"))
         if args.commercial_review:
             if not single or args.answers:
                 raise ValueError("--commercial-review requires one sprite directory and cannot be combined with --answers")
@@ -441,7 +440,7 @@ def register(sub):
         elif single:
             result = judge_sprite(args.target[0])
         else:
-            result = judge_set(args.target, args.output)
+            result = judge_set(gather(args.target), args.output)
         print(json.dumps(result, ensure_ascii=False))
         return 0
 

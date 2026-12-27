@@ -80,10 +80,11 @@ where a hand holds the item. A passing check is not visual approval.
 Keep `size`, `light` and `outline` equal across one inventory. Each item needs its own silhouette **and** its own main color.
 
 ```sh
-pixelai critique */sprite.png --set icons                  # pairs that get mixed up at a glance, odd sizes, odd borders, too many colors
-pixelai judge */sprite.png -o review/                      # name them blind and rank them; redraw the worst quarter
-pixelai palette share */sprite.png -o pack/ --colors 64    # one palette for the finished set
-pixelai fx */sprite.png -e sheen_sweep -o animated/        # the same idle for all: strips, times, GIFs and Godot files
+pixelai critique items/ --set icons                  # items/ holds one folder for each icon. Pairs that get mixed up at a glance, odd sizes, odd borders, too many colors
+pixelai judge items/ -o review/                      # name them blind and rank them; redraw the worst quarter
+pixelai palette share items/ -o pack/ --colors 64    # one palette for the finished set
+pixelai fx pack/ -e sheen_sweep -o animated/         # the same idle for all: strips, times, GIFs and Godot files
+pixelai showcase animated/ -o cover.gif --fit 630x500   # the cover of the pack, with all of them shining in turns
 ```
 
 An icon in a menu only shines. A pickup on the ground also floats: add `-e float_bob:amplitude=1 --frames 24`.

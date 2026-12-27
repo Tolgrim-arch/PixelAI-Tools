@@ -195,7 +195,7 @@ def test_the_command_lists_draws_and_exports(tmp_path, capsys):
     assert main(["effects", "--only", "fire,slash", "--size", "16", "-o", str(tmp_path / "sheet.png")]) == 0
     assert main(["effects", "--only", "fire,slash", "--size", "16", "-o", str(tmp_path / "board.gif")]) == 0
     with Image.open(tmp_path / "board.gif") as board:
-        assert board.n_frames > 10 and board.size == (2 * 20 * 3, 20 * 3)
+        assert board.n_frames > 10 and board.size == (2 * 22 * 3, 22 * 3)
     capsys.readouterr()
 
     assert main(["effects", "--only", "fire", "--theme", "own,ice", "--size", "16", "-o", str(tmp_path / "pack")]) == 0

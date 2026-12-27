@@ -11,7 +11,6 @@ from pixelai.exporter import (
     export_godot_tres,
     export_layers,
     export_png,
-    export_showcase,
     export_spritesheet,
     extract_spec_from_png,
 )
@@ -61,7 +60,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Spritesheet + Metadata + Godot 4 `.tres`:
   `pixelai render spec.json -o sheet.png --sheet --columns 4 --meta sheet.json --godot sheet.tres`
 - Apply Reusable FX & Material Recolor to Any Finished PNG or Spec:
-  `pixelai fx items/*/sprite.png -o pack/ -e sheen_sweep` (a shine for a whole set; add `-e float_bob:amplitude=1 --frames 24` for pickups, or `--material gold_specular` to recolor first)
+  `pixelai fx pack/ -o animated/ -e sheen_sweep` (a shine for a whole set; add `-e float_bob:amplitude=1 --frames 24` for pickups, or `--material gold_specular` to recolor first)
 - Terminal Inspection (Metrics + Edge Quality + ASCII + Coordinate Ruler):
   `pixelai inspect out.png --ascii --ruler ruler.png`
 - Commercial QA Template: `pixelai qa out.png --template reviews/out.review.json`
@@ -123,7 +122,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Top-level `"style_profile": "cozy_modern|16bit_cluster|crisp_retro|enchanted_hd"` configures directional selout and jaggy cleanup automatically.
 - Top-level `"material": "gold_specular|silver_chrome|bronze_aged|emerald_crystal|ruby_enchanted|amethyst_void|frost_ice|obsidian_dark"` recolors a sprite with physical reflectance curves.
 - Top-level `"fx": [{"type": "sheen_sweep"}, {"type": "float_bob", "amplitude": 1}]` animates any still sprite or rig: `sheen_sweep` (color, width, angle, pause_frames, on: shiny|all), `sparkle_glint` (count, color, on_surface), `hit_flash` (color, frames), `aura_glow` (color, radius, pulse), `float_bob` (amplitude), `bounce` (height, squash), `wind_sway` (amplitude, anchor). Light uses the tones of the sprite and skips wood and leather. Loops take `cycles`.
-- Showcase Exporter (Itch.io Pack Banner / Contact Sheet): `pixelai showcase <dir_or_files...> -o showcase.png --scale 4`
+- Picture of a whole pack for the store page: `pixelai showcase pack/ -o cover.gif --fit 630x500` (exact size, every sprite at its own speed), or `-o sheet.png --scale 4`
 - Complete Creature Asset Pack (13 GIFs + Spritesheets + Showcase): `pixelai pack chicken -o chicken_pack/ --variant white`
 
 ## 2:1 Isometric Operations (`ops`)
@@ -527,18 +526,6 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_showcase(args: argparse.Namespace) -> int:
-    out = export_showcase(
-        args.sources,
-        args.output,
-        scale=args.scale,
-        columns=args.columns,
-        fps=args.fps,
-    )
-    print(f"Exported showcase -> {out}")
-    return 0
-
-
 def _cmd_pack(args: argparse.Namespace) -> int:
     out_dir = Path(args.output)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -595,9 +582,12 @@ def _cmd_pack(args: argparse.Namespace) -> int:
                 meta_p = out_dir / "sheets" / f"{prefix}{suffix}.json"
                 export_spritesheet(frames, sheet_p, frame_names=names, meta_path=meta_p, spec_json=json.dumps(spec))
 
-    sheet_out = export_showcase(gif_paths, out_dir / "itch_showcase_sheet.png", scale=args.scale)
-    banner_out = export_showcase(gif_paths, out_dir / "itch_showcase_banner.gif", scale=args.scale, columns=5)
-    print(f"Generated {len(gif_paths)} animations + showcase ({sheet_out.name}, {banner_out.name}) -> {out_dir}")
+    from pixelai.showcase import showcase, take
+
+    takes = [take(path) for path in gif_paths]
+    for name in ("itch_showcase_sheet.png", "itch_showcase_banner.gif"):
+        showcase(takes, out_dir / name, scale=args.scale)
+    print(f"Generated {len(gif_paths)} animations + showcase (itch_showcase_sheet.png, itch_showcase_banner.gif) -> {out_dir}")
     return 0
 
 
@@ -971,39 +961,8 @@ def build_parser() -> argparse.ArgumentParser:
     qa_p.add_argument("--style", default=None, help="Optional `.style.json` profile to evaluate style fidelity against.")
     qa_p.set_defaults(func=_cmd_qa)
 
-    showcase_p = sub.add_parser(
-        "showcase",
-        help="Generate an Itch.io showcase contact sheet (.png) or animated pack banner (.gif).",
-    )
-    showcase_p.add_argument(
-        "sources",
-        nargs="+",
-        help="Directory or list of .png/.gif files to include in the showcase.",
-    )
-    showcase_p.add_argument(
-        "-o", "--output",
-        required=True,
-        help="Output showcase path (.png for frame contact sheet, .gif for animated pack grid).",
-    )
-    showcase_p.add_argument(
-        "--scale",
-        type=int,
-        default=4,
-        help="Integer upscale factor (default: 4).",
-    )
-    showcase_p.add_argument(
-        "--columns",
-        type=int,
-        default=4,
-        help="Columns when rendering an animated .gif showcase grid (default: 4).",
-    )
-    showcase_p.add_argument(
-        "--fps",
-        type=int,
-        default=8,
-        help="Frames per second for animated .gif showcase (default: 8).",
-    )
-    showcase_p.set_defaults(func=_cmd_showcase)
+    from pixelai.showcase import register as register_showcase
+    register_showcase(sub)
 
     pack_p = sub.add_parser(
         "pack",
