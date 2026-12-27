@@ -23,7 +23,7 @@ import math
 from pixelai.color import RGBA
 from pixelai.organic import _hash2d as _hash
 from pixelai.organic import value_noise
-from pixelai.tone_ramp import COOL_HUE, LEVELS, LIGHTS, WARM_HUE, _tinted, to_oklch
+from pixelai.tone_ramp import COOL_HUE, LEVELS, LIGHTS, WARM_HUE, _tinted, lit_levels, to_oklch
 
 # Tones past the six of the ramp. Each one stands in for a plain tone when a mark or a shadow falls on it.
 BOUNCE, GLOW, PATINA, VEIN, VEIN_CORE = range(LEVELS, LEVELS + 5)
@@ -124,7 +124,7 @@ def surface_ramp(base: RGBA, light: str, material: str, vein: RGBA | None = None
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
     level, chroma, hue = to_oklch(base)
     room = 1 - level
-    c = own.chroma
+    c, lights = own.chroma, lit_levels(level, *own.lit)
     seam = vein or base
     seam_level, seam_chroma, seam_hue = to_oklch(seam)
     warm = 45.0 if light != "cool" else 250.0
@@ -132,9 +132,9 @@ def surface_ramp(base: RGBA, light: str, material: str, vein: RGBA | None = None
         _tinted(level * own.dark[0], chroma * c[0], hue, dark, 42),
         _tinted(level * own.dark[1], chroma * c[1], hue, dark, 21),
         (*base[:3], 255),
-        _tinted(level + room * own.lit[0], chroma * c[2], hue, lit, 8),
-        _tinted(level + room * own.lit[1], chroma * c[3], hue, lit, 18),
-        _tinted(level + room * own.lit[2], chroma * c[4], hue, lit, 30),
+        _tinted(lights[0], chroma * c[2], hue, lit, 8),
+        _tinted(lights[1], chroma * c[3], hue, lit, 18),
+        _tinted(lights[2], chroma * c[4], hue, lit, 30),
         _tinted(level * 0.80, max(chroma * 0.72, 0.045), hue, dark, 38),
         _tinted(level + room * 0.34, chroma * 1.12, hue, lit, 15),
         _tinted(level * 0.88, max(chroma * 0.8, 0.012), hue if chroma > 0.05 else warm, warm if light != "neutral" else None, 24),

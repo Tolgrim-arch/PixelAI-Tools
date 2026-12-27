@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- `pixelai calibrate`: measures a pack by another artist (files, folders or zip, single icons or sheets) and says which `critique` limits it supports. It stores no picture.
-- The 16x16 limits of `critique` are checked against 113 hand-made 16px icons. `fill` accepts small objects of 11px or more, as the 16px guide already asked; the other limits stay stricter than those icons on purpose.
+- The criterion now comes from artists explaining their own work (Shibuya, Nieborg, Derek Yu, Medeiros, Arne and others), with sources in `docs/criterion.md`, and describes the style the user wants. Limits taken from volunteer packs are gone.
+- `critique` no longer asks for more tones or more shapes: those limits came from compressed pictures. New measures: `near_tones` (tones that cannot be told apart) and `idle_pixels` (single pixels that do no work).
+- Pale materials (bread, horn, paper, cheese) get lights that can be seen: every ramp keeps a minimum step above its base color.
+- `pixelai plan` asks for the solid under each main part. `pixelai judge` shows the mirror image and asks for one detail to remove.
+- `pixelai calibrate`: measures a pack by another artist (files, folders or zip, single icons or sheets) against the `critique` limits. It stores no picture, and says when the pictures were compressed and cannot be compared.
+- The 16x16 coin bag redrawn through `plan` and `judge`.
 - `pixelai plan`: a sprite is decided before it is drawn. It asks for three black thumbnails, the feature that names the subject, what it could be mistaken for and materials with different values, and lists what is missing.
 - `pixelai judge`: rejects by default. It compares the new version blind with the best one, asks for three defects with place and repair, and calls a sprite a candidate only after two challengers lose. With several PNG files it ranks a set with the names hidden.
 - `critique` finds mirrored outlines and pillow shading, with limits from 120 professional icons.

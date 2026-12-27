@@ -18,6 +18,8 @@ LIGHTS = ("warm", "cool", "neutral")
 LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
 TEXTURE_TONES = LEVELS + 1  # joint ink, then the tones of the material
 WARM_HUE, COOL_HUE = 85.0, 285.0
+STEP = 0.08  # OKLab lightness from a color to its first light: under 0.07 the two blur into one soft tone at 1x
+WHITE = 0.985
 
 
 def check_outline_mode(tone: str) -> str:
@@ -102,6 +104,24 @@ def _tinted(light: float, chroma: float, hue: float, target: float | None, degre
     return _from_oklch(light, math.hypot(a, b), math.degrees(math.atan2(b, a)))
 
 
+def lit_levels(level: float, *shares: float) -> tuple[float, ...]:
+    """Lightness of the tones above a base, each a share of the room up to white.
+
+    Bread, horn, paper and other pale materials have little room, so their lights
+    used to be too close to be seen. The first step is never smaller than ``STEP``,
+    and a later one that would blur into it repeats it: fewer tones, not a white glare.
+    """
+    out, last = [], level
+    for k, share in enumerate(shares):
+        goal = level + (1 - level) * share
+        if k == 0:
+            last = max(level, min(WHITE, max(goal, level + STEP)))
+        elif goal - last >= STEP / 2:
+            last = goal
+        out.append(last)
+    return tuple(out)
+
+
 @lru_cache(maxsize=512)
 def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tuple[RGBA, ...]:
     """Six tones around ``base``. A warm light gives cool shadows, and the reverse."""
@@ -109,15 +129,15 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
     level, chroma, hue = to_oklch(base)
-    room = 1 - level
+    first, second = lit_levels(level, 0.24 * contrast, min(0.85, 0.52 * contrast))
     # Shadows lose color as they lose light; saturated darks look like ink stains.
     return (
         _tinted(level * (1 - 0.40 * contrast), chroma * 0.56, hue, dark, 24),
         _tinted(level * (1 - 0.20 * contrast), chroma * 0.78, hue, dark, 12),
         (*base[:3], 255),
-        _tinted(level + room * 0.24 * contrast, chroma * 0.92, hue, lit, 10),
-        _tinted(level + room * min(0.85, 0.52 * contrast), chroma * 0.72, hue, lit, 20),
-        _tinted(max(0.95, level), min(chroma, 0.03), hue, lit, 30),
+        _tinted(first, chroma * 0.92, hue, lit, 10),
+        _tinted(second, chroma * 0.72, hue, lit, 20),
+        _tinted(max(0.95, second), min(chroma, 0.03), hue, lit, 30),
     )
 
 

@@ -22,6 +22,38 @@ You are a language model looking at your own picture. This is measured, not mode
 
 Never write "intentional", "stylized" or "charming" about something you did not plan.
 
+## What the masters teach
+
+The criterion comes from artists explaining their own work, not from the average of free packs.
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| Start with surfaces, refine them "like sculpting", and add lines last. Imagine the subject as a solid you can turn | Kazuko Shibuya, Final Fantasy ([1](https://novacrystallis.com/2023/07/final-fantasy-35th-anniversary-special-interview-part-2-of-2-transcription/), [2](https://shmuplations.com/kazukoshibuya/)) | `volumes` in the plan. Fill the big areas before any mark |
+| "You should add no more than is needed" of shading. If a sprite is stuck, start from zero. Each character has its own pose | [Kazuko Shibuya](https://shmuplations.com/kazukoshibuya/) | After two lost rounds, take another idea. Do not reuse a pose |
+| Too much detail "will clutter things up". He removes details after not looking at the piece for a while | [Henk Nieborg](https://www.sega-16.com/2016/04/interview-henk-nieborg/), Lionheart, Contra 4 | `remove` in every round of `judge` |
+| Four to six tones for a color. The sixteen of an older game were "a little bit overdoing it" | [Henk Nieborg](https://nfgworld.com/interview-with-henk-nieborg-2/) | Five letters at 16px. Never add a tone to fix a form |
+| Similar colors "blend together and get lost". Nothing one pixel thick. Build a tree from a few balls. Flip the picture and take its color away to see the flaws | Derek Yu, Spelunky ([basics](https://derekyu.com/makegames/pixelart.html), [mistakes](https://derekyu.com/makegames/pixelart2.html)) | `near_tones`, `cardboard`, `volumes`, and the gray and mirrored views |
+| A flat face has one uniform color; only curves have a ramp. The border between light and shadow is sharp. "Good pixel art eliminates all unnecessary detail" | [Pedro Medeiros](https://saint11.art/pixel_art_articles/article4/), Celeste | `lights`, `plastic`, `soft` |
+| As few clusters as possible, and one-pixel clusters avoided "by all means" except glints, eyes and smoothing | [Pedro Medeiros](https://saint11.art/pixel_art_articles/article2/) | `idle_pixels`, `noise` |
+| Each pixel changes hue, value or smooths an edge. Another shade "often creates more of a mess" | [Jeremy](https://pixeljoint.com/2022/03/29/6589/Pixel_Artist_-_Jeremy.htm), Pixel Joint | Ask what a pixel does. If nothing, delete it |
+| Highlights look shinier when they cover less. Even a good drawing is "ruined" by careless placement of color | [Snake](https://pixeljoint.com/2015/10/06/4781/Pixel_Artist_-_Snake.htm), Pixel Joint | One to three glints. Decide where each material goes in the plan |
+| Pick a few "sweet spots" for detail "and prune the rest". Dull materials get no highlight | [Arne Niklas Jansson](https://www.androidarts.com/pixtut/pixelart.htm) | `focal` and `rest` in the plan |
+| One light, never more. Filling every empty spot makes "an incoherent mess" | [Metal Slug style guide](https://6th-divisions-den.com/ms_tutorial.html), by fans of the series | `lights`, `even` |
+
+They agree on one point that this tool had backwards: **a weak sprite needs fewer and clearer
+marks, not more.** `critique` no longer asks for more tones or more shapes.
+
+### The style this user wants
+
+Taken from the pictures the user sent as the goal. Look at them if they are in the project; never copy one.
+
+- **Items**: a chunky object, turned to 3/4 or on the diagonal, with a near-black tinted border and a silhouette that is not a box.
+- **Light**: few planes with hard edges and a wide jump from light to dark. Shadows change hue: gold goes to orange and red brown, blue to violet.
+- **Materials** that differ at a glance: metal jumps, gems glow on the far side, wood and leather stay dull.
+- **One surprise** in each object: an ember, a leaf, a bookmark, a broken corner.
+- **Portraits**: clean skin and all the contrast in eyes and hair. **Ground**: quiet, in soft shapes, below the actors.
+- **Not wanted**: minimal flat 16px packs, soft plastic shading, frontal clip art.
+
 ## 1. Plan: decide before you draw
 
 ```sh
@@ -34,6 +66,7 @@ It refuses to be ready until you have:
 - **Three black thumbnails that really differ** in view, pose or proportions. Pick by looking at them at 1x. The first idea is usually the cliche.
 - **One feature that names the subject**, at least a third of its longest side.
 - **Two things it could be mistaken for** and the shape that rules each one out. It also compares your thumbnail with the shapes of the library.
+- **The solid under each main part** (box, cylinder, ball, cone, wedge, ring, slab, sheet), so that light has something to fall on.
 - **Two or three materials with different values** before shading, one of them dominant.
 - One focal point, one quiet area, a gesture, and two real details you leave out.
 
@@ -50,8 +83,9 @@ Look in this order, and stop at the first failure. Do not polish what fails earl
 2. **Black shape.** Does it still name the subject?
 3. **Gray.** Do the parts separate? Does it sink into the background?
 4. **Color, enlarged.** Only now look at clusters, edges and materials.
+5. **Mirror image.** Your eye is used to the drawing. Flipped, a crooked handle or a heavy side shows at once.
 
-Then pick A or B if there are two versions, and name three defects of the winner.
+Then pick A or B if there are two versions, name three defects of the winner, and one detail to `remove`.
 Change **one bold thing** for each round. An ornament that dirties the outline
 usually loses, however nice the idea was. When two changes in a row lose, polishing is over: try another thumbnail.
 
@@ -91,25 +125,32 @@ worst quarter are redrawn.
 | `values` | In gray, two parts are one blob | Separate materials by value before adding tones | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) |
 | `plastic`, `material` | The same soft highlight on wood, cloth and metal | Dull materials get no glint; metal jumps from light to dark | [Arne](https://www.androidarts.com/pixtut/pixelart.htm) |
 | `pillow` | Tones follow the outline like rings | Light upper left planes, dark lower right, a hard terminator | [Pixel art tutorial](https://gwern.net/doc/www/pixeljoint.com/ddfba8b00ecdc232df4936b61575ca99d5aba345.html) |
+| `soft` | Neighboring tones nearly the same | Fewer tones, farther apart | [Derek Yu](https://derekyu.com/makegames/pixelart2.html) |
+| `lights` | Parts lit from different sides, or a gradient on a flat face | One light; one tone for each flat face | [Saint11](https://saint11.art/pixel_art_articles/article4/) |
+| `cardboard` | Limbs and handles like cut paper | Thicker than in real life, with a lit and a shaded side | [Derek Yu](https://derekyu.com/makegames/pixelart2.html) |
 | `noise` | Single pixels that belong to no cluster | Join or delete. Keep only eyes and glints | [Saint11](https://saint11.art/pixel_art_articles/article2/) |
 | `banding`, `jagged` | Lines of tone that end together; a step longer than its neighbors | Offset the ends; order the steps 1, 1, 2, 3 | [Pixel Parmesan](https://pixelparmesan.com/anti-aliasing-fundamentals-for-pixel-artists), [Lospec](https://lospec.com/articles/pixel-art-outlines) |
 | `even` | Texture everywhere | Imply it in a few places and leave the rest empty | [Slynyrd](https://www.slynyrd.com/blog/2018/2/15/pixelblog-2-texture) |
 | `grid` | The repetition shows, or the ground is louder than what stands on it | Several versions of the tile, less contrast | [OpenGameArt](https://opengameart.org/content/chapter-8-a-world-of-tiles) |
 | `mixed` | Another pixel size, border, light or level of detail | Redraw with the options of the set | [icon design](https://pixune.com/blog/how-to-design-game-icons/) |
-| `palette` | Near-identical colors, gray shadows | Share tones; shift the hue of shadows | [buyer comments](https://fartfish.itch.io/pixelike-ii/comments) |
+| `palette` | Near-identical colors, gray shadows | Share tones; shift the hue of shadows | [Pixel Parmesan](https://pixelparmesan.com/color-theory-for-pixel-artists-its-all-relative/) |
 | `border`, `grounding`, `stiff`, `generic` | Double lines, floating objects, mirrored outline, nothing to remember | One pixel outside, a flat base, a turned view, one sign of use | [Lospec](https://lospec.com/articles/pixel-art-outlines) |
 
 A curated gallery rejects for the same reasons: placement without intention, uncontrolled palettes,
 rescaled images and minimal effort ([Pixel Joint](https://pixeljoint.com/forum/forum_posts.asp?TID=26266)).
-Buyers add that they must recognize every icon and be able to combine the whole pack ([example](https://cyangmou.itch.io/pixel-fantasy-rpg-icons-16x16/comments)).
 
 ## 4. What the numbers catch
 
-`critique` runs inside `judge`, and a measured failure blocks a candidate. Two of its limits
-come from comparing 120 professional 24-34px icons with our library:
+`critique` runs inside `judge`, and a measured failure blocks a candidate.
 
-- **`mirror`**: 2 of the 120 are nearly symmetrical. At 32px, 20 of our 65 items were. It is the clearest difference between a pack and clip art. Under 24px it is not applied: 36% of the 16px icons we measured are nearly symmetrical, and so are bottles, shields and armor in general.
-- **`pillow`**: 118 of 120 stay under the limit.
+| Measure | Where the limit comes from |
+| --- | --- |
+| `near_tones` | Derek Yu's first mistake: tones that cannot be told apart. At most 18% of the borders between tones |
+| `idle_pixels`, `lone_pixels` | Medeiros and Jeremy: a single pixel softens a step or stands out, or it goes |
+| `pillow`, `largest_area` | All of them: light falls on volumes. The numbers come from the references of the user |
+| `mirror` | 2 of 120 icons in those references are nearly symmetrical; 19 of our 65 at 32px are. Not applied under 24px, where a bottle or a shield is drawn from the front |
+| `value_range`, `outline_lightness`, `fill` | The references of the user. Under 24px, `fill` allows a 10px object with its border |
+| `tones` under 24px | Four materials with three tones each, an eye and a glint |
 
 Numbers cannot tell that a horn looks like a duck. Nothing replaces reading the sheet.
 
@@ -117,41 +158,19 @@ A measure can be wrong for a subject: a heart or a round shield is symmetrical. 
 write why in `keep` inside `answers.json`, in a sentence of four words or more. An empty or
 shorter reason leaves the block in place. "It looks fine" is not a reason; redraw instead.
 
-### At 16x16
+### Do not calibrate with whatever is at hand
 
-Measured on 113 different shapes (248 icons, recolors counted once) from Luanti / Minetest Game and its mods
-ethereal, xdecor, 3d_armor, mobs_redo, basic_materials, nether, moreores and throwing_arrows, in the Ubuntu
-packages `minetest-data` and `minetest-mod-*`. They are free licenses (CC BY-SA, MIT, WTFPL, zlib, MPL). No picture is stored here.
+Two mistakes were made here and undone. Do not repeat them.
 
-| Measure | Limit | References (10%, half, 90%) | Our 65 items | Beyond the limit | Decision |
-| --- | --- | --- | --- | --- | --- |
-| `value_range` | at least 0.24 | 0.12, 0.37, 0.65 | 0.32, 0.49, 0.73 | 27% | Keep. Those beyond it look washed out |
-| `tones` | at most 16 | 3, 6, 17 | 5, 8, 11 | 12% | Keep. Most are fish with one-pixel shading. Aim for 6 to 9 |
-| `lone_pixels` | at most 0.30 | 0.01, 0.14, 0.45 | 0.01, 0.03, 0.09 | 20% | Keep. Those beyond it are the noisy ones |
-| `outline_lightness` | at most 0.36 | 0.22, 0.48, 0.73 | 0.17, 0.17, 0.17 | 69% | Keep. They use a border of the local color; ours is ink so an icon stands out on any ground |
-| `fill` | at least 0.69, was 0.80 | 0.69, 0.88, 1.00 | 0.88, 1.00, 1.00 | 5% | Changed. The old limit rejected a 10px drawing plus its border, which the 16px guide asks for |
-| `pillow`, `dark_mass` | 0.55, 0.77 | up to 0.36, 0.74 | up to 0.12, 0.31 | 4%, 10% | Keep |
+1. **Counting shapes and tones in compressed pictures.** The references arrived as JPEG: only 2% of their neighboring pixels
+   have exactly the same color, against about half in our sprites. The counts of 21 tones and 24 shapes per 100 pixels were in part
+   compression, and the limits built on them asked agents for more detail. They are gone.
+2. **Taking a volunteer or minimal pack as a ruler.** Its numbers say what is common, not what is excellent, and the user
+   rejected that style.
 
-**These icons are a floor, not a goal.** They are hand-made and shipped in a real game, but by volunteers, and side by side most
-of our recipes have more volume. Passing these limits means "not broken". For how good a sprite must be, use the
-references of the user and `judge`. A set by a professional at 16px is still missing.
-
-What they do better than us: an apple, a key or a lump of coal is drawn small next to a sword, so a full inventory
-has rhythm. Ours nearly all fill the canvas.
-
-### Calibrating with another pack
-
-```sh
-pixelai calibrate pack.zip --sheet --gap 1      # files, folders or zip; --size 32 for bigger icons
-```
-
-It says which share of the references is beyond each limit, with names to open. Loosen a limit only when the sprites
-beyond it look better than ours at 1x, never to make more sprites pass.
-
-Where to get packs: opengameart.org forbids AI agents in its `robots.txt` and kenney.nl answers 403 to them (December 2026).
-Opening the network does not change that, so do not download from them or disguise the client. Ask the user to download the pack and
-attach the zip, or use what package registries distribute (`apt-get download`, npm, PyPI). Check the license of each
-work, keep the files out of the repository, and never trace or recolor them: our sprites are sold.
+`pixelai calibrate PACK` still compares sprites with the limits and says when they are compressed. Use it only on
+sprites the user has approved as the goal. To learn something new, look for artists who explain their own work, and add
+the lesson with its source to the table above. Respect sites that do not admit AI agents, and never trace or recolor a reference: our sprites are sold.
 
 ## 5. What this user has already rejected and approved
 
@@ -164,6 +183,7 @@ This is the most reliable evidence there is. **Add a row for each new verdict.**
 | Rejected | A bridge made of tiles "like the floor of a bar" | Use the material and the structure of the real thing, not the closest texture |
 | Rejected | Ugly trunks under good crowns, fences and flower pots out of place | A prop is as good as its worst part, and must match its scene |
 | Rejected | Results "plastic, lifeless" | Hard planes and a gesture instead of soft shading |
+| Rejected | Minimal 16px packs (Tiny Dungeon) as the model: "not the style I am looking for", "learn from experts, not from mediocre art" | The bar is what masters teach and the pictures the user sent |
 | Could be better | Grass and sand | A ground is finished when its repetition cannot be found |
 | Approved | Menus; beach water and its animation | Use them as the bar for finish and movement |
 

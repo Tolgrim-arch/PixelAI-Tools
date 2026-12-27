@@ -1,8 +1,11 @@
-"""Point at what separates a finished sprite from commercial icon packs.
+"""Point at what professional pixel artists repair first and can be counted.
 
-The limits come from 154 professional 24-34px sprites measured at native size:
-at least nine in ten of them pass each limit. They catch flat, plastic or
-muddy rendering. Under 24px only the limits that still make sense apply. They cannot tell whether the subject is recognizable or good.
+Sources of the limits, all explained in docs/criterion.md: what the artists teach
+(single pixels with a job, tones that can be told apart, few tones at 16px) and
+the references the user chose (value range, border, outline, fill). A limit here
+never asks for more detail: counting shapes in compressed references did that,
+and it made agents add marks where the artists would remove them.
+They cannot tell whether the subject is recognizable or good.
 """
 
 from __future__ import annotations
@@ -15,32 +18,28 @@ from pixelai.tone_ramp import to_oklch
 
 SAME = 0.035  # OKLab distance under which two tones read as one
 _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
-# measure: (limit, median of the professional sprites)
-LIMITS = {"value_range": (0.33, 0.55), "tones": (9, 21), "largest_area": (0.30, 0.10),
-          "clusters_per_100px": (12, 24), "lone_pixels": (0.50, 0.23), "outline_lightness": (0.36, 0.15),
-          "fill": (0.80, 0.94)}
-# Under 24px, checked against 113 hand-made 16px icons with `pixelai calibrate` (docs/criterion.md). Those
-# icons are a floor, not a goal: a limit stays stricter than they are when the ones beyond it look worse.
-SMALL_TONES = 16
+# measure: (limit, median of the references the user chose, 24-34px)
+LIMITS = {"value_range": (0.33, 0.55), "largest_area": (0.30, 0.10), "outline_lightness": (0.36, 0.15), "fill": (0.80, 0.94)}
+SMALL_TONES = 14  # under 24px: four materials with three tones each, an eye and a glint
 SMALL_VALUES = 0.24
-SMALL_FILL = 0.69  # nine in ten reach it. An apple or a key is drawn smaller than a sword
+SMALL_FILL = 0.75  # a 10px drawing plus its border, the smallest object docs/small-items.md asks for
 GLOOM = 0.77  # share of dark, nearly gray pixels; by eye on our own sprites, where wings, fur and body melted together above it
-MIRROR = 0.95  # 2 of 120 professional 24-34px icons are more symmetrical than this
+MIRROR = 0.95  # 2 of 120 reference icons are more symmetrical than this
 PILLOW = 0.55  # 118 of the same 120 stay under it
-SMALL_LONE = 0.30  # single pixels with no diagonal neighbor of their tone
+LONE = 0.30  # single pixels with no neighbor of their tone, diagonals included
+IDLE = 0.08  # those of them that neither soften a step nor stand out
+NEAR_TONES = 0.18  # share of the borders between tones that the eye cannot see
+_FAINT, _ACCENT = 0.07, 0.15  # OKLab distances: two tones that blur together, a pixel that stands out
 
 
 def limits(side):
     """measure: ("min" or "max", limit) for every limit applied to a sprite of that side."""
-    if side < 24:
-        return {"value_range": ("min", SMALL_VALUES), "tones": ("max", SMALL_TONES), "lone_pixels": ("max", SMALL_LONE),
-                "outline_lightness": ("max", LIMITS["outline_lightness"][0]), "fill": ("min", SMALL_FILL),
-                "pillow": ("max", PILLOW), "dark_mass": ("max", GLOOM)}
-    return {"value_range": ("min", LIMITS["value_range"][0]), "tones": ("min", LIMITS["tones"][0]),
-            "largest_area": ("max", LIMITS["largest_area"][0]),
-            "clusters_per_100px": ("min", round(LIMITS["clusters_per_100px"][0] * min(1.0, 34 / side), 1)),
-            "lone_pixels": ("max", LIMITS["lone_pixels"][0]), "outline_lightness": ("max", LIMITS["outline_lightness"][0]),
-            "fill": ("min", LIMITS["fill"][0]), "mirror": ("max", MIRROR), "pillow": ("max", PILLOW), "dark_mass": ("max", GLOOM)}
+    small = side < 24
+    found = {"value_range": ("min", SMALL_VALUES if small else LIMITS["value_range"][0]), "outline_lightness": ("max", LIMITS["outline_lightness"][0]),
+             "fill": ("min", SMALL_FILL if small else LIMITS["fill"][0]), "lone_pixels": ("max", LONE), "idle_pixels": ("max", IDLE),
+             "near_tones": ("max", NEAR_TONES), "pillow": ("max", PILLOW), "dark_mass": ("max", GLOOM)}
+    more = {"tones": ("max", SMALL_TONES)} if small else {"largest_area": ("max", LIMITS["largest_area"][0]), "mirror": ("max", MIRROR)}
+    return {**found, **more}
 
 
 def _lab(color):
@@ -105,6 +104,36 @@ def _depths(solid):
     return depth
 
 
+def _single(tones):
+    """Pixels with no neighbor of their tone, and those of them that do no work.
+
+    A single pixel earns its place in two ways: it softens a step (its value lies
+    between its neighbors) or it is an accent (it stands out from all of them).
+    """
+    spots = {tone: _lab(tone) for tone in set(tones.values())}
+    alone, idle = 0, []
+    for (x, y), tone in tones.items():
+        if any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy):
+            continue
+        alone += 1
+        around = [spots[tones[x + dx, y + dy]] for dx, dy in _NEAR if (x + dx, y + dy) in tones]
+        if len(around) < 3:  # a link of a chain, a cord, the tip of a blade
+            continue
+        lights = [spot[0] for spot in around]
+        softens = min(lights) + 0.01 < spots[tone][0] < max(lights) - 0.01
+        if not softens and min(math.dist(spots[tone], spot) for spot in around) < _ACCENT:
+            idle.append((x, y))
+    return alone, idle
+
+
+def _faint(tones):
+    """Share of the borders between two tones that are too alike to be seen, and the pair that does it most."""
+    pairs = Counter(tuple(sorted((tone, tones[x + dx, y + dy]))) for (x, y), tone in tones.items() for dx, dy in ((1, 0), (0, 1))
+                    if tones.get((x + dx, y + dy), tone) != tone)
+    faint = Counter({pair: count for pair, count in pairs.items() if math.dist(_lab(pair[0]), _lab(pair[1])) < _FAINT})
+    return sum(faint.values()) / max(1, sum(pairs.values())), max(faint, key=lambda pair: (faint[pair], pair), default=())
+
+
 def measure(canvas: Canvas):
     """Measures of one still sprite on transparency, or None when they do not apply."""
     skip = canvas.shadow_pixels | canvas.no_outline
@@ -130,22 +159,26 @@ def measure(canvas: Canvas):
     keys, depth = list(inside), _depths(solid)
     shades = [light[inside[key]] for key in keys]
     rings, slope = _together(shades, [depth[key] for key in keys]), _together(shades, [-x - y for x, y in keys])
+    alone, idle = _single(tones)
+    faint, alike = _faint(tones)
     gloomy = {key: color for key, color in inside.items() if to_oklch(color)[0] < 0.55 and to_oklch(color)[1] < 0.06}
     return {
         "value_range": round(high - low, 2),
         "tones": len(set(tones.values())),
         "largest_area": round(len(biggest) / len(inside), 2),
         "clusters_per_100px": round(100 * len(areas) / len(inside), 1),
-        "lone_pixels": round(sum(len(area) == 1 for area in areas) / len(inside), 2),
+        "lone_pixels": round(alone / len(inside), 2),
+        "idle_pixels": round(len(idle) / len(inside), 2),
+        "near_tones": round(faint, 2),
         "outline_lightness": round(_at([light[solid[key]] for key in edge], 0.5), 2),
         "fill": round(max(right - left + 1, bottom - top + 1) / max(canvas.width, canvas.height), 2),
         "light_offset": [round((bx - sx) / (right - left + 1), 2), round((by - sy) / (bottom - top + 1), 2)],
-        "_specks": sum(not any(tones.get((x + dx, y + dy)) == tone for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
-                       for (x, y), tone in tones.items()) / len(inside),
         "mirror": round(sum((left + right - x, y) in solid for x, y in solid) / len(solid), 2),
         "pillow": round(rings, 2) if slope < 0.2 else 0.0,
         "dark_mass": round(len(gloomy) / len(inside), 2),
         "_dark": ["#%02x%02x%02x" % color[:3] for color, _ in Counter(gloomy.values()).most_common(3)],
+        "_idle": [list(key) for key in sorted(idle, key=lambda key: (key[1], key[0]))[:6]],
+        "_alike": ["#%02x%02x%02x" % color[:3] for color in alike],
         "_flat": {"color": "#%02x%02x%02x" % tones[biggest[0]][:3], "pixels": len(biggest),
                   "box": [min(x for x, _ in biggest), min(y for _, y in biggest),
                           max(x for x, _ in biggest), max(y for _, y in biggest)]},
@@ -157,18 +190,15 @@ def critique(canvas: Canvas):
     found = measure(canvas)
     if found is None:
         return None
-    flat, specks, dark = found.pop("_flat"), found.pop("_specks"), found.pop("_dark")
+    flat, dark, idle, alike = (found.pop(name) for name in ("_flat", "_dark", "_idle", "_alike"))
     issues = []
 
     def report(name, problem, fix, limit=None):
         issues.append({"measure": name, "value": found[name], "limit": round(limit or LIMITS[name][0], 2),
-                       "professional_median_at_32px": LIMITS[name][1], "problem": problem, "fix": fix})
+                       "references_median_at_32px": LIMITS[name][1], "problem": problem, "fix": fix})
 
     small = max(canvas.width, canvas.height) < 24  # icons this small live on three or four tones
-    if small:  # the stripes of a small diagonal blade touch only at their corners: lines, not noise
-        found["lone_pixels"] = round(specks, 2)
     narrow = SMALL_VALUES if small else LIMITS["value_range"][0]
-    noisy = SMALL_LONE if small else LIMITS["lone_pixels"][0]
     if found["value_range"] < narrow:
         report("value_range", "Lights and shadows are too close: the sprite looks washed out and flat.",
                "Give each plane its own value: a light top, a mid front and a dark side (shape prism does it), or use "
@@ -181,23 +211,23 @@ def critique(canvas: Canvas):
     if found["largest_area"] > LIMITS["largest_area"][0] and not small:
         report("largest_area", f"{flat['pixels']} connected pixels of {flat['color']} inside box {flat['box']} have no "
                "drawing in them: this is what reads as plastic.",
-               "Break that area with structure the subject really has: a second plane, a fold, a seam, a dent, a strap, "
-               "grain or a texture. Use two or three tone marks with on, of different sizes, not an even pattern.")
-    if found["tones"] < LIMITS["tones"][0] and not small:
-        report("tones", "Too few tones for the size.",
-               "Add a second material (metal fitting, cord, leaf, label) or an accent color, then a light and a dark tone mark on the main part.")
-    # Bigger canvases enlarge the shapes as well as adding some, so density falls with the side.
-    crowd = LIMITS["clusters_per_100px"][0] * min(1.0, 34 / max(canvas.width, canvas.height))
-    if found["clusters_per_100px"] < crowd and not small:
-        report("clusters_per_100px", "The shapes inside the silhouette are few and large.",
-               "Add medium shapes first (panels, folds, facets, planks), then two or three small accents near the focal point.", crowd)
+               "Turn part of it away from the light: a second plane with a hard edge, a fold, a cast shadow. One plane, "
+               "not a texture and not scattered marks.")
     if small and found["tones"] > SMALL_TONES:
         issues.append({"measure": "tones", "value": found["tones"], "limit": SMALL_TONES, "problem": "Too many tones for a sprite this "
                        "small: details blur into each other.",
                        "fix": "Remove details until two or three materials remain, with three tones each. Keep the one that names the subject."})
-    if found["lone_pixels"] > noisy:
-        report("lone_pixels", "Many single pixels: the surface reads as noise.",
-               "Drop the texture, or replace dots by strokes of 2 to 4 pixels.", noisy)
+    if found["lone_pixels"] > LONE:
+        issues.append({"measure": "lone_pixels", "value": found["lone_pixels"], "limit": LONE, "problem": "Many single pixels: the surface reads as noise.",
+                       "fix": "Drop the texture, or join dots into shapes of three pixels or more."})
+    if found["idle_pixels"] > IDLE:
+        issues.append({"measure": "idle_pixels", "value": found["idle_pixels"], "limit": IDLE,
+                       "problem": f"Single pixels that neither soften a step nor stand out, first ones at {idle}.",
+                       "fix": "Give each the tone of its largest neighbor. Keep only eyes, glints and the pixels that smooth a curve."})
+    if found["near_tones"] > NEAR_TONES:
+        issues.append({"measure": "near_tones", "value": found["near_tones"], "limit": NEAR_TONES,
+                       "problem": f"Tones too alike to be told apart ({' and '.join(alike)} most of all): the form turns soft and blurry.",
+                       "fix": "Merge the two tones, or move one until the step is visible at 1x. Fewer tones, farther apart."})
     if found["outline_lightness"] > LIMITS["outline_lightness"][0]:
         report("outline_lightness", "The border is pale and the sprite will sink into a mid-tone background.",
                'Set "outline": "ink" for icons that must stand out; keep neutral, warm or cool for scenery that should blend in.')

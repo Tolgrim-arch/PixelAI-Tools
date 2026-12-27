@@ -26,7 +26,7 @@ def ready_plan(subject="iron sword"):
         mistaken_for=[{"thing": "key", "told_apart_by": "no teeth at the end"}, {"thing": "torch", "told_apart_by": "crossguard wider than handle"}],
         gesture="blade leans to the right", ideas=[{"note": "diagonal", "rows": SWORD}, {"note": "upright", "rows": TALL}, {"note": "lying", "rows": WIDE}],
         chosen=1, why="diagonal gives the longest blade", materials=[{"name": "steel", "color": "#aeb8c8", "share": 0.7}, {"name": "leather", "color": "#6e422c", "share": 0.3}],
-        focal="tip of the blade", rest="middle of the blade", left_out=["rivets", "engraving"])
+        volumes=[{"part": "blade", "solid": "wedge"}, {"part": "handle", "solid": "cylinder"}], focal="tip of the blade", rest="middle of the blade", left_out=["rivets", "engraving"])
     return plan
 
 
@@ -35,7 +35,7 @@ def fields(plan):
 
 
 def answers(tmp_path, **changes):
-    form = {"reads_as": "a sword", "could_be": "a key", "defects": [
+    form = {"reads_as": "a sword", "could_be": "a key", "remove": "second rivet on the guard", "defects": [
         {"cause": "even", "where": [k, 1, k + 3, 5], "see": "blade tones have equal width", "change": "widen the light tone row"} for k in range(1, 4)]}
     path = tmp_path / "filled.json"
     path.write_text(json.dumps({**form, **changes}), encoding="utf-8")
@@ -87,6 +87,7 @@ def test_an_empty_plan_is_never_ready_and_a_full_one_is():
 
 @pytest.mark.parametrize("field, value", [
     ("size", 64), ("names_it", {"feature": "blade", "share": 0.1}), ("focal", "very nice"), ("left_out", ["rivets"]), ("chosen", 4),
+    ("volumes", [{"part": "blade", "solid": "wedge"}]), ("volumes", [{"part": "blade", "solid": "long"}, {"part": "grip", "solid": "cylinder"}]),
     ("mistaken_for", [{"thing": "key", "told_apart_by": "no teeth at the end"}]),
     ("ideas", [{"rows": SWORD}, {"rows": SWORD}, {"rows": WIDE}]),
     ("materials", [{"name": "red", "color": "#a04040", "share": 0.6}, {"name": "green", "color": "#406b40", "share": 0.4}]),
@@ -169,7 +170,7 @@ def test_rejected_drafts_cannot_be_reused_and_feedback_carries_forward(sword, tm
 
 
 @pytest.mark.parametrize("changes, message", [
-    ({"reads_as": ""}, "reads_as"), ({"defects": []}, "at least 3"),
+    ({"reads_as": ""}, "reads_as"), ({"remove": "nothing"}, "remove"), ({"remove": ""}, "remove"), ({"defects": []}, "at least 3"),
     ({"defects": [{"cause": "even", "where": [1, 1, 40, 5], "see": "a b c", "change": "x"}] * 3}, "inside"),
     ({"defects": [{"cause": "even", "where": [1, 1, 4, 5], "see": "looks very good", "change": "nothing"}] * 3}, "vague"),
     ({"defects": [{"cause": "ugly", "where": [1, 1, 4, 5], "see": "x", "change": "x"}] * 3}, "must be one of"),
@@ -226,3 +227,36 @@ def test_critique_finds_mirrored_outlines_and_pillow_shading():
             shade = 230 - 4 * (x + y) + (x * y % 5) * 6
             lit.set_pixel(x, y, (max(20, shade), max(10, shade // 2), 30, 255))
     assert not {"mirror", "pillow"} & {one["measure"] for one in critique(lit)["issues"]}
+
+
+def _block(paint):
+    canvas = Canvas(16, 16)
+    canvas.draw_rect(1, 1, 14, 14, (24, 16, 28, 255))
+    for y in range(2, 14):
+        for x in range(2, 14):
+            canvas.set_pixel(x, y, paint(x, y))
+    return {one["measure"] for one in critique(canvas)["issues"]}
+
+
+def test_critique_wants_clear_tones_and_pixels_with_a_job():
+    dark, mid, light = (96, 48, 40, 255), (176, 96, 64, 255), (240, 190, 130, 255)
+    clean = _block(lambda x, y: light if x + y < 12 else mid if x + y < 19 else dark)
+    assert not clean & {"near_tones", "idle_pixels", "tones"}, "few tones are not a defect"
+    assert "near_tones" in _block(lambda x, y: light if x + y < 12 else (222, 170, 112, 255) if x + y < 19 else (204, 150, 94, 255))
+    crumbs = (196, 116, 84, 255)
+    assert "idle_pixels" in _block(lambda x, y: crumbs if x % 2 == 0 and y % 3 == 0 else mid if x < 11 else dark)
+    glint = (255, 250, 230, 255)
+    assert "idle_pixels" not in _block(lambda x, y: glint if x % 2 == 0 and y % 3 == 0 else mid if x < 11 else dark)
+
+
+@pytest.mark.parametrize("color", ["#f0c98a", "#ecd0a0", "#f0b32e", "#a9cfdc", "#c94f3a", "#3a4460"])
+def test_lights_can_be_seen_on_pale_materials_too(color):
+    from pixelai.color import parse_color
+    from pixelai.material_shading import MATERIALS, surface_ramp
+    from pixelai.tone_ramp import material_ramp, to_oklch
+    from pixelai.tone_rows import small_ramp
+
+    base = parse_color(color)
+    for ramp in (small_ramp(base), material_ramp(base, contrast=0.85), *(surface_ramp(base, "warm", name)[:6] for name in MATERIALS)):
+        lights = [to_oklch(tone)[0] for tone in ramp]
+        assert all(b >= a - 0.01 for a, b in zip(lights, lights[1:])) and lights[3] - lights[2] >= 0.07
