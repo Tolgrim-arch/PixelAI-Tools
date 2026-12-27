@@ -74,6 +74,16 @@ A GIF tells you nothing, because you only see its first picture. **Open the film
 | Things that hang keep moving when the body stops: hair and clothes that sway | Paul Robertson | `loose` and `wave` on what is marked as plume, ears, cape or tail |
 | When a whole pixel is too much, change the color of a border pixel instead of moving it | [Bradley Oberg](https://someanimatorwannabe.substack.com/p/animator-techniques-sub-pixel-animation), on Metal Slug | Only from 32px, and only in an idle. At 16px it reads as a flicker |
 
+## What must survive a pose
+
+The acts already do this for you. Check it in every pose that you write or draw yourself.
+
+- **The eyes.** Skin on both sides, always. On the edge of the face an eye melts into the outline, so the far one stops one pixel earlier.
+- **The face.** A squashed body gets wider and its face does not.
+- **The ground.** A body that sinks is cut there, its outline closes on the last row, and its feet or the hem of its robe stay in front.
+- **The fall.** Somebody lying down is at most three quarters as high as long, with folded arms and no weapon. A standing figure turned on its side is a toy that fell over.
+- **The tool.** It swings beside the body, never over the face, and from behind it is the only thing that tells what the character does.
+
 ## What `critique` measures in motion
 
 It looks at every frame of `check`, `act` and `judge`. Repair the first one and look again.
