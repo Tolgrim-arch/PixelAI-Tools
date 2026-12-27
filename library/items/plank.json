@@ -4,12 +4,15 @@
   "color_key": "wood",
   "material_key": "wood",
   "angle": 0,
-  "colors": {"wood": "#b0733c"},
+  "colors": {"wood": "#b0733c", "leaf": "#5aa04a"},
   "parts": [
     {"shape": "prism", "points": [[2, 15], [22, 2.6], [26.6, 6], [7, 19.4]], "depth": [0, 3.4], "color": "wood", "material": "wood", "facing": "top"},
     {"shape": "prism", "points": [[6, 22.4], [25, 9.6], [30, 13.4], [11, 26.8]], "depth": [0, 3.6], "color": "wood", "material": "wood", "facing": "top", "id": "p", "seed": 5},
     {"shape": "ellipse", "cx": 23, "cy": 14, "rx": 1.2, "ry": 0.9, "tone": -2, "on": "p.front", "detail": true},
-    {"shape": "ellipse", "cx": 12, "cy": 21.4, "rx": 1.2, "ry": 0.9, "tone": -2, "on": "p.front", "detail": true}
+    {"shape": "ellipse", "cx": 12, "cy": 21.4, "rx": 1.2, "ry": 0.9, "tone": -2, "on": "p.front", "detail": true},
+    {"shape": "stroke", "points": [[25, 11], [27, 6.4]], "width": 1, "color": "leaf", "form": "flat"},
+    {"shape": "polygon", "points": [[26.6, 7.6], [25, 3], [28, 1], [29.4, 4.6]], "color": "leaf", "finish": "matte"},
+    {"shape": "polygon", "points": [[27, 7.4], [29, 5.4], [32, 6.6], [30, 9]], "color": "leaf", "finish": "matte"}
   ],
   "small": {
     "tones": {"wood": "12345"},

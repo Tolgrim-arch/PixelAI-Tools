@@ -673,6 +673,7 @@ def build_json_schema() -> dict[str, Any]:
             "outline_color": {"type": "string"},
             "outline": {"type": "string", "enum": list(OUTLINE_MODES)},
             "auto_pad": {"type": "boolean"},
+            "color_limit": {"type": "integer", "minimum": 2, "description": "Most opaque colors in the finished sprite, all frames together. Materials end up sharing tones."},
             "fresh": {"type": "boolean"},
             "material": {"type": "string"},
             "fps": {"type": "integer", "minimum": 1},

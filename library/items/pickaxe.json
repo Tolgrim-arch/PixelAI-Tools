@@ -4,7 +4,7 @@
   "color_key": "head",
   "material_key": "head",
   "angle": 40,
-  "colors": {"head": "#8f9bb0", "handle": "#a5683a", "wrap": "#8a4b34"},
+  "colors": {"head": "#8f9bb0", "handle": "#a5683a", "wrap": "#c23b3f"},
   "grip": [16, 24],
   "parts": [
     {"shape": "stroke", "points": [[16, 2], [16, 32]], "width": 3.6, "color": "handle", "material": "wood", "form": "cylinder"},

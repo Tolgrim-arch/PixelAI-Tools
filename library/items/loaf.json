@@ -4,7 +4,7 @@
   "color_key": "crust",
   "material_key": "crust",
   "angle": 0,
-  "colors": {"crust": "#b8692e", "crumb": "#f2d6a0", "cut": "#e8c08a"},
+  "colors": {"crust": "#b8692e", "crumb": "#f2d6a0", "cut": "#e8c08a", "herb": "#5aa04a"},
   "parts": [
     {"shape": "polygon", "points": [[8, 9.4], [14, 6], [22, 5.6], [28.6, 8.6], [31, 14.6], [29.6, 21], [24, 24.6], [10, 26]], "color": "crust", "smooth": true, "material": "baked", "id": "l"},
     {"shape": "polygon", "points": [[13.6, 7], [16.0, 6.4], [18.6, 12.4], [17.2, 14.6], [15.6, 12]], "color": "cut", "material": "baked", "on": "l"},
@@ -13,7 +13,9 @@
     {"shape": "polygon", "points": [[4, 9.4], [9, 9], [12.6, 12.8], [13, 20], [10.4, 25.6], [5, 25.8], [2, 20.6], [1.8, 14]], "color": "crust", "material": "baked", "smooth": true},
     {"shape": "polygon", "points": [[4.6, 11.2], [8.4, 11], [11, 14], [11.2, 19.6], [9.2, 23.8], [5.6, 24], [3.6, 20], [3.4, 14.6]], "color": "crumb", "material": "baked", "form": "face", "smooth": true, "cast": false, "id": "c"},
     {"shape": "ellipse", "cx": 6, "cy": 15, "rx": 0.9, "ry": 1.2, "tone": -1, "on": "c"},
-    {"shape": "ellipse", "cx": 8.4, "cy": 20, "rx": 0.9, "ry": 1.2, "tone": -1, "on": "c"}
+    {"shape": "ellipse", "cx": 8.4, "cy": 20, "rx": 0.9, "ry": 1.2, "tone": -1, "on": "c"},
+    {"shape": "polygon", "points": [[12, 27.6], [17, 24.4], [23, 25.4], [19, 28.6]], "color": "herb", "finish": "matte"},
+    {"shape": "polygon", "points": [[20, 28.4], [25, 24.6], [31, 25], [27, 29]], "color": "herb", "finish": "matte"}
   ],
   "small": {
     "tones": {"crust": "12345", "crumb": "abcde"},

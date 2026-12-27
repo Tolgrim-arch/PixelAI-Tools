@@ -318,6 +318,10 @@ def register(subparsers: Any) -> None:
     swap_p.add_argument("--json", action="store_true", help="Print JSON output.")
     swap_p.set_defaults(func=_cmd_palette_swap)
 
+    from pixelai.color_economy import register as register_share
+
+    register_share(pal_sub)
+
     list_p = pal_sub.add_parser("list", help="List all built-in curated palettes with color counts and tags.")
     list_p.add_argument("--json", action="store_true", help="Print JSON output.")
     list_p.set_defaults(func=_cmd_palette_list)
