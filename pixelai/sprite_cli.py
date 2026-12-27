@@ -310,7 +310,7 @@ def _new_effect(request, spec_path, size):
 def _item(name, said, words, size, look):
     """An item with its element and its loop, when the request names them: "espada de fuego animada"."""
     recipe, moving = recipes()[name], bool(MOVING & set(said))
-    charge = charge_in(said, recipe)
+    charge = charge_in(said, recipe, moving)
     left = [word for word in words if word not in MOVING and not (charge and word in charge.said)]
     spec, ignored = item_spec(name, left, size, **look)
     if charge:
@@ -381,7 +381,8 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
-    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING]
+    named = subject.said if len(subject.said) > 1 else ()  # the "stone" of a precious stone is no material
+    words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING and one not in named]
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in PRESETS and size != 32:
         skipped, word, creature = word, None, size in SPRITE_SIZES

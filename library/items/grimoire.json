@@ -1,6 +1,6 @@
 {
   "name": "grimoire",
-  "aliases": ["grimoire", "spellbook", "grimorio"],
+  "aliases": ["grimoire", "spellbook", "grimorio", "spell_book", "libro_de_hechizos", "magic_book", "libro_magico"],
   "color_key": "cov",
   "material_key": "cov",
   "charge": "cov",

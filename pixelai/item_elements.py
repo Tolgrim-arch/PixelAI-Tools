@@ -8,12 +8,12 @@ from typing import Any
 
 from pixelai.color import parse_color
 from pixelai.elements import POWER_WORDS, POWERS, body_ramp, clings_of, ramps_of, shelf
-from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, SPANISH_COLORS, SPANISH_SUBSTANCES
+from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, SPANISH_COLORS, SPANISH_SUBSTANCES, names_by_word
 from pixelai.subject import ARTICLES
 from pixelai.tone_ramp import to_oklch
 
 AIR = 3.5  # pixels around an item of 32, where its flames and sparks fit
-MOVING = set("animated animado animada animation animacion loop bucle gif".split())
+MOVING = set("animated animado animada animados animadas animation animacion loop bucle gif moving movimiento".split())
 _LINKS = {"de", "del", "of"}
 _DARK = {"dark", "oscuro", "oscura"}
 _SPANISH = {word for words in SPANISH_COLORS.values() for word in words.split()} | SPANISH_SUBSTANCES
@@ -54,15 +54,19 @@ def _names_a_shade(words: list[str], k: int) -> bool:
     return before in paint and before in _SPANISH or after in paint and after not in _SPANISH
 
 
-def charge_in(said: list[str], recipe: dict[str, Any]) -> Charge | None:
-    """What a request puts in an item, or None. A recipe says with ``charge`` which of its colors can hold it."""
+def charge_in(said: list[str], recipe: dict[str, Any], moving: bool = False) -> Charge | None:
+    """What a request puts in an item, or None.
+
+    A recipe says with ``charge`` which of its colors can hold it, and with ``element`` that it is one already: lava that moves, burns.
+    """
     if "charge" not in recipe:
         return None
     always, loose = _names()
     words = [word for word in said if word not in ARTICLES]
+    own = {part for alias in recipe["aliases"] for part in alias.split("_") if part in names_by_word()}  # the rock of a lava rock is no element
     elements: dict[str, str] = {}  # word of the request -> element
     for k, word in enumerate(words):
-        if word in recipe["aliases"] or _names_a_shade(words, k):
+        if word in own or _names_a_shade(words, k):
             continue
         form = next((form for form in (word, word[:-1], word[:-2]) if form in always), None) if word not in always else word
         if form:
@@ -73,11 +77,13 @@ def charge_in(said: list[str], recipe: dict[str, Any]) -> Charge | None:
         power = next((word for word in words if word in POWER_WORDS), None)
         if power:
             return Charge(None, POWERS[POWER_WORDS[power]], frozenset({power, *elements}))
+    if not elements and moving and "element" in recipe:
+        elements = {recipe["element"]: recipe["element"]}
     if not elements:
         return None
     element = min(elements.values(), key=lambda name: name == "arcane")  # a magic sword of fire burns
     end = next((k for k, word in enumerate(words) if word in _ASIDE), len(words))
-    tint = next((word for word in words[:end] if word in COLOR_WORDS and word not in elements and word not in recipe["aliases"]), None)
+    tint = next((word for word in words[:end] if word in COLOR_WORDS and word not in elements and word not in own), None)
     if tint is None:
         return Charge(element, None, frozenset(elements))
     return Charge(element, None if _alike(COLOR_WORDS[tint], ramps_of(element)["glow"][2]) else COLOR_WORDS[tint], frozenset({*elements, tint}))
@@ -91,11 +97,10 @@ def _alike(one: str, other: str) -> bool:
 
 def enchant_item(spec: dict[str, Any], charge: Charge, recipe: dict[str, Any], moving: bool = False) -> None:
     """Put a charge in the spec of an item. The result is a still, unless the request asks for a loop."""
-    op, key = spec["ops"][0], recipe["charge"]
+    op, keys = spec["ops"][0], recipe["charge"] if isinstance(recipe["charge"], list) else [recipe["charge"]]
+    op["colors"].update({key: body_ramp(charge.element, charge.color) if charge.element else charge.color for key in keys if key in op["colors"]})
     if charge.element is None:
-        op["colors"][key] = charge.color
         return
-    op["colors"][key] = body_ramp(charge.element, charge.color)
     closed = recipe.get("vessel") == "closed"
     if op["op"] == "shaded_parts" and not closed:
         ways = {one["way"] for one in clings_of(charge.element)}

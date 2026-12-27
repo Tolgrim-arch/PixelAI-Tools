@@ -37,7 +37,8 @@ def charged(canvas: Canvas, matter, ramp: list[RGBA]) -> Canvas:
         return out
     levels = {color: to_oklch(color)[0] for color in colors}
     low, high = min(levels.values()), max(levels.values())
-    step = {color: ramp[round((level - low) / (high - low or 1) * (len(ramp) - 1))] for color, level in levels.items()}
+    span = max(high - low, 0.4)  # one flat tone, or two that are close, stay in the middle of the ramp
+    step = {color: ramp[round((0.5 + (level - (low + high) / 2) / span) * (len(ramp) - 1))] for color, level in levels.items()}
     for x, y in matter:
         out.pixels[y * canvas.width + x] = step[canvas.pixels[y * canvas.width + x]]
     return out

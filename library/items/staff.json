@@ -1,6 +1,6 @@
 {
   "name": "staff",
-  "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita"],
+  "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita", "baculo", "vara"],
   "color_key": "orb",
   "material_key": "claw",
   "charge": "orb",

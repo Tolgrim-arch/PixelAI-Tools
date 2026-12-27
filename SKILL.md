@@ -61,6 +61,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Request | Read |
 | --- | --- |
 | Items, weapons, food, loot, icons | [items](skills/pixelai-items-icons/SKILL.md) |
+| An item with an element: `pixelai new "espada de fuego" -o x/`, "poisoned dagger", "poción de maná", or `pixelai fx pack/ -e enchant:element=ice -o x/` | [enchanted items](docs/enchanted-items.md) (`pixelai knowledge get enchanted-items`) |
 | Characters: top-down, platformer, isometric | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
 | Portraits and expressions: `pixelai new "retrato de maga" -o x/`, then `pixelai expressions x/spec.json` | [portraits](skills/pixelai-portraits/SKILL.md) |
 | Enemies, monsters, bosses, mascots: `pixelai new "enemigo lobo oscuro" -o x/` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) |

@@ -42,6 +42,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 
 ## CLI Usage
 - Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
+- Items with an element: `pixelai new "espada de fuego" -o sword/` ("poisoned dagger", "escudo de hielo", "poción de maná"; add "animada" for its loop). On finished files, a whole set at once: `pixelai fx pack/ -e enchant:element=ice -o ice/`. Rules: `pixelai knowledge get enchanted-items`.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
 - Interfaces: `pixelai ui "gold fantasy interface" -o kit/` writes a matching set with states, slices, atlas and preview; edit `kit/kit.json` and run `pixelai ui kit/kit.json`. Single pieces: the `ui_part` op.
 - Portraits: `pixelai new "retrato de maga de pelo azul" -o maga/`, then `pixelai expressions maga/spec.json` for 26 expressions (`pixelai guide --op face`).
@@ -121,7 +122,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - Top-level `"imports": ["@foliage/leaf_clusters", "@fx/gold_enchant"]` imports reusable defs, material ramps, and FX presets from `library/`.
 - Top-level `"style_profile": "cozy_modern|16bit_cluster|crisp_retro|enchanted_hd"` configures directional selout and jaggy cleanup automatically.
 - Top-level `"material": "gold_specular|silver_chrome|bronze_aged|emerald_crystal|ruby_enchanted|amethyst_void|frost_ice|obsidian_dark"` recolors a sprite with physical reflectance curves.
-- Top-level `"fx": [{"type": "sheen_sweep"}, {"type": "float_bob", "amplitude": 1}]` animates any still sprite or rig: `sheen_sweep` (color, width, angle, pause_frames, on: shiny|all), `sparkle_glint` (count, color, on_surface), `hit_flash` (color, frames), `aura_glow` (color, radius, pulse), `float_bob` (amplitude), `bounce` (height, squash), `wind_sway` (amplitude, anchor). Light uses the tones of the sprite and skips wood and leather. Loops take `cycles`.
+- Top-level `"fx": [{"type": "sheen_sweep"}, {"type": "float_bob", "amplitude": 1}]` animates any still sprite or rig: `sheen_sweep` (color, width, angle, pause_frames, on: shiny|all), `sparkle_glint` (count, color, on_surface), `hit_flash` (color, frames), `aura_glow` (color, radius, pulse), `float_bob` (amplitude), `bounce` (height, squash), `wind_sway` (amplitude, anchor), `enchant` (element, color, matter, closed, seed: fire, ice, poison... on the main part of an item). Light uses the tones of the sprite and skips wood and leather. Loops take `cycles`.
 - Picture of a whole pack for the store page: `pixelai showcase pack/ -o cover.gif --fit 630x500` (exact size, every sprite at its own speed), or `-o sheet.png --scale 4`
 - Complete Creature Asset Pack (13 GIFs + Spritesheets + Showcase): `pixelai pack chicken -o chicken_pack/ --variant white`
 

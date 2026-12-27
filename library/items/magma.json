@@ -1,14 +1,16 @@
 {
   "name": "magma",
-  "aliases": ["magma", "lava", "ember", "brasa"],
+  "aliases": ["magma", "lava", "ember", "brasa", "lava_rock", "magma_rock", "molten_rock", "fire_rock", "volcanic_rock", "roca_de_lava", "roca_de_magma", "roca_de_fuego", "roca_volcanica", "piedra_de_lava", "piedra_volcanica"],
   "color_key": "fire",
   "material_key": "stone",
+  "charge": "fire",
+  "element": "fire",
   "angle": 0,
-  "colors": {"stone": "#4a3b48", "fire": "#ff7a1c", "hot": "#ffd24a"},
+  "colors": {"stone": "#4a3b48", "fire": ["#8f2b32", "#d9501f", "#ff7a1c", "#ffd24a", "#fff3c4"]},
   "parts": [
     {"shape": "polygon", "points": [[2, 21], [5, 12.6], [12, 7.4], [19, 8], [23, 3], [28, 5], [30, 13], [28.6, 23], [22, 28.4], [10, 28.6], [4, 26]], "color": "stone", "material": "stone", "vein": "fire", "facets": 1.15, "seed": 2},
     {"shape": "polygon", "points": [[17, 6], [20.6, 10.4], [18.6, 14], [23, 18.4], [19.6, 22.6], [21.4, 30], [17.6, 30], [15.4, 23], [17.6, 19], [12.4, 14.6], [15.4, 11]], "color": "fire", "form": "flat", "id": "o"},
-    {"shape": "polygon", "points": [[17.4, 9], [19, 11], [16.4, 14], [20.8, 18.4], [18, 22.4], [19.4, 29], [18, 29], [16.6, 23], [18.8, 18.6], [14.2, 14.2]], "color": "hot", "form": "flat", "on": "o", "cast": false}
+    {"shape": "polygon", "points": [[17.4, 9], [19, 11], [16.4, 14], [20.8, 18.4], [18, 22.4], [19.4, 29], [18, 29], [16.6, 23], [18.8, 18.6], [14.2, 14.2]], "tone": 1, "on": "o"}
   ],
   "small": {
     "tones": {"stone": "12345", "fire": "abcde"},

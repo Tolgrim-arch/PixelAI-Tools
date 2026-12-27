@@ -1,6 +1,6 @@
 ---
 name: pixelai-items-icons
-description: Generate pixel art RPG items, inventory icons, potions, swords, shields, chests, gems, keys, coins, and food with warm/cool shading and a neutral, warm or cool outline. Use whenever the user asks for item icons, loot drops, weapons, potions, chests, gems, keys, or inventory sprites. DO NOT trigger for HUD bars/panels/hearts (use pixelai-ui-hud), trees/crops/rocks (use pixelai-foliage-nature), or characters/creatures (use pixelai-characters-* / pixelai-creatures-topdown).
+description: Generate pixel art RPG items, inventory icons, potions, swords, shields, chests, gems, keys, coins, and food with warm/cool shading and a neutral, warm or cool outline. Use whenever the user asks for item icons, loot drops, weapons, potions, chests, gems, keys, inventory sprites, or items with an element such as a fire sword, a poisoned dagger or a mana potion. DO NOT trigger for HUD bars/panels/hearts (use pixelai-ui-hud), trees/crops/rocks (use pixelai-foliage-nature), or characters/creatures (use pixelai-characters-* / pixelai-creatures-topdown).
 ---
 
 # pixelai-items-icons
@@ -30,7 +30,8 @@ pixelai new "war drum" --size 16 -o drum/      # no recipe: an empty drawing and
 `pixelai items --materials -o m.png` shows every material.
 
 Color and material words in the request are applied (`"espada de oro"`,
-`"ruby ring"`). Words that were not drawn come back in `warnings`: add them by
+`"ruby ring"`), and so are elements: `"espada de fuego"` burns and `"daga envenenada"`
+drips. Words that were not drawn come back in `warnings`: add them by
 editing the drawing. Pick sensible defaults and deliver a first sprite instead of
 asking the user technical questions.
 
@@ -61,6 +62,19 @@ from back to front. Full field list: `pixelai guide --op shaded_parts`.
 - Never draw a dark line between parts: contact shadows already separate them.
 - A material word in the request changes the surface too: `"wooden shield"`, `"espada de cristal"`.
 
+## An element on an item
+
+```sh
+pixelai new "espada de fuego" -o sword/            # a still; add "animada" for its loop of 8 drawings
+pixelai fx pack/ -e enchant:element=ice -o ice/    # the same for finished files, also of other artists
+```
+
+Read [enchanted items](../../docs/enchanted-items.md) (`pixelai knowledge get enchanted-items`) before you edit one. Three rules decide most of it:
+
+- Judge the item without its `fx` first. Flames do not repair a silhouette that nobody can name.
+- One part burns: the blade, not the grip. The part that stays cold makes the other look hot.
+- One element for each item, and only on the special ones. In the hand of a character, keep `colors` and delete `fx`: the game adds the sparks.
+
 ## 4. Check
 
 ```sh
@@ -88,7 +102,7 @@ pixelai showcase animated/ -o cover.gif --fit 630x500   # the cover of the pack,
 ```
 
 An icon in a menu only shines. A pickup on the ground also floats: add `-e float_bob:amplitude=1 --frames 24`.
-Open `animated/film.png`: a GIF only shows you its first picture. Magic around an item is an [effect](../pixelai-vfx-animations/SKILL.md) in its own file.
+Open `animated/film.png`: a GIF only shows you its first picture. A blast or a cut that the item makes is an [effect](../pixelai-vfx-animations/SKILL.md) in its own file.
 
 `pixelai items --size 16 -o sheet.png --outline warm` previews every recipe with one look.
 The older `item_rig` op still renders existing specs; use recipes for new items.

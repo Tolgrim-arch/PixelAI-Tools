@@ -6,14 +6,15 @@ import pytest
 from PIL import Image
 
 from pixelai import cli, fx
+from pixelai.canvas import Canvas
 from pixelai.color import parse_color
 from pixelai.critique import critique
 from pixelai.elements import body_ramp, clings_of, ramps_of, shelf, themes
-from pixelai.enchant import FRAMES, WAYS, apply_enchant, marks_of, missing_air
+from pixelai.enchant import FRAMES, WAYS, apply_enchant, charged, marks_of, missing_air
 from pixelai.enchant_body import Body, body_of, contour
 from pixelai.exporter import export_png
 from pixelai.item_elements import Charge, charge_in, enchant_item
-from pixelai.item_library import item_spec, recipes
+from pixelai.item_library import COLOR_WORDS, item_spec, recipes
 from pixelai.runner import run_frames, run_spec
 from pixelai.sprite_cli import new_sprite
 from pixelai.subject import words_of
@@ -153,6 +154,19 @@ def test_a_steel_sword_turns_into_ice_and_keeps_its_gold_and_leather():
     assert len(changed - blade) < 0.15 * len(blade)
 
 
+@pytest.mark.parametrize("tones, middle", [(["#b8c4d6"], [2]), (["#d8e2ee", "#9fb0c8"], [3, 1]), (["#f4f8fc", "#5a6478"], [4, 0])])
+def test_a_part_with_little_shading_stays_in_the_middle_of_the_ramp(tones, middle):
+    """A blade of one flat tone used to turn into the darkest one."""
+    canvas = Canvas(12, 12)
+    for k, tone in enumerate(tones):
+        for x in range(1, 11):
+            for y in range(1 + 5 * k, 11):
+                canvas.set_pixel(x, y, parse_color(tone))
+    ramp = [parse_color(tone) for tone in body_ramp("ice")]
+    out = charged(canvas, body_of(canvas, set(ramp)).matter, ramp)
+    assert [out.get_pixel(5, 2 + 5 * k) for k in range(len(tones))] == [ramp[step] for step in middle]
+
+
 def test_the_part_can_be_named_by_its_color():
     steel = run_spec(item_spec("sword", [], 32, outline="ink")[0])
     guard = body_of(steel, set(), parse_color("#e0a030")).matter
@@ -187,10 +201,11 @@ def test_the_command_leaves_air_for_the_flames(tmp_path, capsys):
 
 @pytest.mark.parametrize("text, name, element, color", [
     ("espada de fuego", "sword", "fire", None), ("flaming sword", "sword", "fire", None), ("espada en llamas", "sword", "fire", None),
-    ("daga envenenada", "dagger", "poison", None), ("poisonous dagger", "dagger", None, None), ("ring of shadows", "ring", "shadow", None),
+    ("daga envenenada", "dagger", "poison", None), ("poisonous dagger", "dagger", "poison", None), ("ring of shadows", "ring", "shadow", None),
     ("espada de hielo", "sword", "ice", None), ("ice sword", "sword", "ice", None), ("martillo del trueno", "hammer", "electric", None),
     ("espada de la tormenta", "sword", "electric", None), ("varita mágica", "staff", "arcane", None), ("escudo de luz", "shield", "holy", None),
-    ("espada mágica de fuego", "sword", "fire", None), ("corazón de hielo", "heart", "ice", None),
+    ("espada mágica de fuego", "sword", "fire", None), ("corazón de hielo", "heart", "ice", None), ("volcanic shield", "shield", "fire", None),
+    ("espada de tornado", "sword", "wind", None), ("libro mágico", "grimoire", "arcane", None),
     # another color, or a color that adds nothing
     ("espada de fuego azul", "sword", "fire", "#3b82f6"), ("blue fire sword", "sword", "fire", "#3b82f6"), ("espada roja de fuego", "sword", "fire", None),
     # what a vessel holds
@@ -212,6 +227,12 @@ def test_materials_and_shades_are_not_elements(text, name):
     assert charge_in(words_of(text), recipes()[name]) is None
 
 
+def test_a_name_of_two_words_is_no_material(tmp_path):
+    result = new_sprite("piedra preciosa roja", tmp_path / "gem", 16)
+    assert result["route"] == "item" and "warnings" not in result
+    assert json.loads((tmp_path / "gem" / "spec.json").read_text(encoding="utf-8"))["ops"][0]["colors"] == item_spec("gem", ["roja"], 16)[0]["ops"][0]["colors"]
+
+
 def test_new_draws_a_still_that_burns_and_explains_its_loop(tmp_path):
     result = new_sprite("espada de fuego", tmp_path / "a", 32)
     assert result["element"] == "fire" and "warnings" not in result
@@ -219,6 +240,19 @@ def test_new_draws_a_still_that_burns_and_explains_its_loop(tmp_path):
     spec = json.loads((tmp_path / "a" / "spec.json").read_text(encoding="utf-8"))
     assert spec["fx"] == [{"type": "enchant", "element": "fire"}] and "frame_count" in result["next"]
     assert '"blade": ["#' in (tmp_path / "a" / "spec.json").read_text(encoding="utf-8"), "a ramp stays on one line"
+
+
+def test_a_lava_rock_is_lava_and_burns_only_when_it_moves(tmp_path):
+    still, loop = new_sprite("roca de lava", tmp_path / "still", 32), new_sprite("lava azul animada", tmp_path / "loop", 32)
+    assert "element" not in still and still["check"]["frame_count"] == 1 and "'roca_de_lava'" in still["reason"]
+    assert loop["element"] == "fire" and loop["check"]["frame_count"] == FRAMES and "warnings" not in loop
+    assert json.loads((tmp_path / "loop" / "spec.json").read_text(encoding="utf-8"))["fx"][0]["color"] == COLOR_WORDS["azul"]
+
+
+def test_an_ice_rock_has_no_green_moss(tmp_path):
+    new_sprite("roca de hielo", tmp_path / "rock", 32)
+    colors = json.loads((tmp_path / "rock" / "spec.json").read_text(encoding="utf-8"))["ops"][0]["colors"]
+    assert colors["stone"] == colors["moss"] == body_ramp("ice")
 
 
 def test_animated_asks_for_the_loop(tmp_path):
@@ -238,7 +272,8 @@ def test_a_potion_takes_the_color_of_what_it_holds(tmp_path):
 @pytest.mark.parametrize("name", sorted(name for name, one in recipes().items() if "charge" in one))
 def test_a_charged_item_is_as_well_drawn_as_a_plain_one(name):
     recipe = recipes()[name]
-    assert recipe["charge"] in recipe["colors"] and recipe["charge"] in recipe.get("small", {}).get("tones", recipe["colors"])
+    keys = recipe["charge"] if isinstance(recipe["charge"], list) else [recipe["charge"]]
+    assert set(keys) <= recipe["colors"].keys() and set(keys) & recipe.get("small", {}).get("tones", recipe["colors"]).keys()
     for element in ("fire", "holy", "shadow"):
         spec = element_spec(name, element)
         found = critique(run_spec({key: value for key, value in spec.items() if key != "fx"}))

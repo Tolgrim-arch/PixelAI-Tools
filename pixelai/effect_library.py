@@ -9,7 +9,7 @@ import json
 from typing import Any
 
 from pixelai.elements import ramps_from, ramps_of, shelf
-from pixelai.item_library import COLOR_WORDS
+from pixelai.item_library import COLOR_WORDS, names_by_word
 from pixelai.resources import library_root
 
 START = "spell"  # it gathers, bursts and fades: a start for an effect that no recipe names
@@ -67,14 +67,16 @@ def _singular(word: str) -> str:
     return next((form for form in (word, word[:-1] if word.endswith("s") else word, word[:-2] if word.endswith("es") else word) if form in known), word)
 
 
-def _named(main: list[str], genitive: bool) -> tuple[str, set[str]] | None:
-    """The recipe that the head noun names, and the words that name it."""
-    index = _index()
-    heads = {tongue: main[0] if genitive or tongue == "es" else main[-1] for tongue in ("es", "en")}
+def _named(groups: list[list[str]]) -> tuple[str, set[str]] | None:
+    """The recipe that the head noun names, and the words that name it. ``groups`` are the words between one "of" and the next."""
+    index, main = _index(), [word for group in groups for word in group]
+    heads = {tongue: main[0] if len(groups) > 1 or tongue == "es" else main[-1] for tongue in ("es", "en")}
     for tongue, head in heads.items():
         for phrase, name in index["phrases"][tongue].items():
             if head in phrase and phrase <= set(main):
                 return name, set(phrase)
+    if len(groups[0]) > 1 and groups[0][-1] in names_by_word():  # "explosion staff" and "spell book of fire" are things, and the effect only says which
+        return None
     for tongue, head in heads.items():
         name = index["names"][tongue].get(head)
         if name and not set(_library()[name].get("not_with", "").split()) & set(main):  # a "laser gun" is a gun
@@ -112,9 +114,15 @@ def read(words: list[str]) -> Request | None:
     """What effect a request asks for, or None when it asks for something else, such as "fire sword"."""
     stop = next((k for k, word in enumerate(words) if word in _WITH and k), len(words))
     asked = bool(_TRIGGERS & set(words[:stop]))
-    genitive = bool(_OF & set(words[:stop]))
-    main = [_singular(word) for word in words[:stop] if word not in _SMALL_TALK and word not in COLOR_WORDS]
-    found = (_named(main, genitive) or _carried(main) or (_any(main) if asked else None)) if main else None
+    groups: list[list[str]] = [[]]
+    for word in words[:stop]:
+        if word in _OF:
+            groups.append([])
+        elif word not in _SMALL_TALK and word not in COLOR_WORDS:
+            groups[-1].append(_singular(word))
+    groups = [group for group in groups if group]
+    main = [word for group in groups for word in group]
+    found = (_named(groups) or _carried(main) or (_any(main) if asked else None)) if main else None
     if found is None and not asked:
         return None
     name, used = found or (START, set())
