@@ -3,6 +3,7 @@
   "aliases": ["hat", "sombrero", "gorro", "wizard_hat"],
   "color_key": "cloth",
   "material_key": "cloth",
+  "charge": "cloth",
   "angle": 0,
   "colors": {"cloth": "#3f56b8", "band": "#e0a030"},
   "parts": [

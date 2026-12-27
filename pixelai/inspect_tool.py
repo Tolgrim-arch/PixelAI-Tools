@@ -235,7 +235,11 @@ def load_png_as_canvas(path: str | Path) -> Canvas:
 
 
 def load_frames_as_canvases(path: str | Path) -> list[Canvas]:
-    """Load all frames of a GIF or single frame of a PNG into a list of Canvases (unrolling GIF duration multiples)."""
+    """Every frame of a GIF, or the one of a PNG.
+
+    Pillow joins equal neighbours into one longer frame when it saves a GIF. That is undone in a clip with one
+    rhythm, where every time is a multiple of the shortest. With other times a long frame is a pose that is held.
+    """
     raw_frames: list[tuple[Canvas, int]] = []
     with Image.open(path) as raw_img:
         for frame in ImageSequence.Iterator(raw_img):
@@ -248,7 +252,7 @@ def load_frames_as_canvases(path: str | Path) -> list[Canvas]:
             raw_frames.append((canvas, dur))
 
     valid_durs = [d for _, d in raw_frames if d > 0]
-    min_dur = min(valid_durs) if valid_durs else 0
+    min_dur = min(valid_durs) if valid_durs and all(d % min(valid_durs) == 0 for d in valid_durs) else 0
     frames: list[Canvas] = []
     for canvas, dur in raw_frames:
         repeats = max(1, int(round(dur / min_dur))) if (min_dur > 0 and dur > 0) else 1

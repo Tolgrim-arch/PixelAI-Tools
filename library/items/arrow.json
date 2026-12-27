@@ -3,6 +3,7 @@
   "aliases": ["arrow", "flecha"],
   "color_key": "head",
   "material_key": "head",
+  "charge": "head",
   "angle": 45,
   "colors": {"head": "#8f9bb0", "shaft": "#a5683a", "feather": "#c9463d"},
   "parts": [

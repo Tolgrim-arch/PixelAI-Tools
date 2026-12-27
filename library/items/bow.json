@@ -3,6 +3,7 @@
   "aliases": ["bow", "arco"],
   "color_key": "wood",
   "material_key": "wood",
+  "charge": "wood",
   "angle": 35,
   "colors": {"wood": "#a5683a", "string": "#e8dcc0", "grip": "#2f8f8a"},
   "grip": [11, 16],

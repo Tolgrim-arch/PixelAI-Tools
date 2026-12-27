@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 from pixelai.geometry import validate_polygon
-from pixelai.animation_contract import validate_transitions
+from pixelai.animation_contract import grid_places, validate_transitions
 from pixelai.animation_score import validate_scores, score_beats
 
 
@@ -23,7 +23,7 @@ def build_manifest(spec, frames, texture_path, manifest_path, columns, timings, 
     asset_id = spec.get("asset_id")
     if not isinstance(asset_id, str) or not asset_id.strip():
         raise ValueError("Universal manifest export requires spec.asset_id")
-    columns = columns or len(frames)
+    places, _, _ = grid_places(len(frames), columns, clips)
     records = []
     for index, frame in enumerate(frames):
         if (frame.width, frame.height) != (frames[0].width, frames[0].height):
@@ -38,7 +38,7 @@ def build_manifest(spec, frames, texture_path, manifest_path, columns, timings, 
             x, y = _point(record.get(name), f"runtime.{name}")
             if not 0 <= x <= frame.width or not 0 <= y <= frame.height:
                 raise ValueError(f"runtime.{name} is outside the rendered frame")
-        record.update(id=str(index), rect=[index % columns * frame.width, index // columns * frame.height, frame.width, frame.height], duration_ms=timings[index])
+        record.update(id=str(index), rect=[places[index][0] * frame.width, places[index][1] * frame.height, frame.width, frame.height], duration_ms=timings[index])
         from pixelai.nine_slice import ui_contract,validate_ui
         ui = ui_contract(frame.attachments)
         if ui is not None:

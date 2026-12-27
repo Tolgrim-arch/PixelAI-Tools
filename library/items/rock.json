@@ -3,6 +3,7 @@
   "aliases": ["rock", "roca", "stone", "piedra", "boulder", "rocks"],
   "color_key": "stone",
   "material_key": "stone",
+  "charge": ["stone", "moss"],
   "angle": 0,
   "colors": {"stone": "#85838f", "moss": "#6a9f45"},
   "parts": [

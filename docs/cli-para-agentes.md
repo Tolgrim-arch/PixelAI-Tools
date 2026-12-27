@@ -13,6 +13,17 @@ el motor lo sombrea; ver [shading.md](shading.md)). `check` valida, exporta y cr
 Detalle en [agent-quickstart.md](agent-quickstart.md). Todos los comandos
 aceptan `--json`.
 
+Un personaje con todas sus acciones (reposo, caminar, correr, saltar, atacar, daño y derrota), con una fila por acción, tiempos y recursos de Godot:
+
+```sh
+pixelai new "caballero azul" -o heroe/
+pixelai act heroe/spec.json                 # heroe/acts/: sheet.png, sheet.json, sheet.tres, un GIF por acción y film.png
+pixelai judge heroe/acts/                   # antes y después de cambiar una pose
+```
+
+`film.png` es la imagen que se abre para juzgar: cada cuadro con sus milisegundos y su silueta. Las reglas y sus fuentes están en
+[characters-and-motion.md](characters-and-motion.md).
+
 ## Instalar las instrucciones del agente
 
 Comprueba primero el entorno y previsualiza qué instalar:

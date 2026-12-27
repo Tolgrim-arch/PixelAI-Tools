@@ -8,6 +8,7 @@ from pixelai.color import RGBA, TRANSPARENT, brighten, darken, hue_ramp, parse_c
 from pixelai.exporter import extract_spec_from_png
 from pixelai.lineart import whole_points
 from pixelai.inspect_tool import load_png_as_canvas
+from pixelai.acting import expand as expand_acts
 from pixelai.cel_parts import draw_cel_parts
 from pixelai.effects import draw_effect, length_of
 from pixelai.pixel_figure import draw_pixel_figure
@@ -29,7 +30,7 @@ from pixelai.tone_rows import draw_tone_rows
 from pixelai.schema import lint_op_fields, lint_post_fields, lint_spec_fields
 from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
-from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, ui
+from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, rig_acts, ui
 
 
 _GENERATOR_OPS = frozenset({
@@ -342,7 +343,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 int(op.get("x", 0)),
                 int(op.get("y", 0)),
                 palette,
-                op,
+                rig_acts.posed(op, frame_idx),
                 frame_idx=frame_idx,
                 total_frames=total_frames,
             )
@@ -360,7 +361,7 @@ def _execute_ops_unchecked(canvas, ops, palette, defs, frame_idx, total_frames, 
                 int(op.get("x", 0)),
                 int(op.get("y", 0)),
                 palette,
-                op,
+                rig_acts.posed(op, frame_idx),
                 frame_idx=frame_idx,
                 total_frames=total_frames,
             )
@@ -1342,7 +1343,7 @@ def run_frames(spec: dict[str, Any]) -> tuple[list[Canvas], list[str]]:
 
 def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str], dict[str, Any]]:
     """Return rendered frames and the effective recipe used to render them."""
-    effective = craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec)))
+    effective = expand_acts(craft.apply_defaults(_resolve_style_ref(_resolve_extends(spec))))
     frames, names = _run_prepared_frames(effective, stroke_review=stroke_review)
     return frames, names, effective
 

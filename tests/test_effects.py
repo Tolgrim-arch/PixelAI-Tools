@@ -7,7 +7,8 @@ from PIL import Image
 import pytest
 
 from pixelai.cli import main
-from pixelai.effect_library import Request, effect_spec, format_effect, ramps_from, ramps_of, read, recipes, themes
+from pixelai.effect_library import Request, effect_spec, format_effect, read, recipes
+from pixelai.elements import ramps_from, ramps_of, themes
 from pixelai.effect_review import critique
 from pixelai.runner import run_frames
 from pixelai.sprite_cli import new_sprite
@@ -81,7 +82,7 @@ def test_a_sentence_names_an_effect(text, name, look):
 @pytest.mark.parametrize("text", (
     "espada de fuego", "fire sword", "golem de fuego", "fire golem", "poción de veneno", "poison potion", "explosive barrel", "laser gun", "pistola láser",
     "portal gun", "libro de magia oscura", "dark magic book", "smoke detector", "fire hydrant", "mago de fuego", "humidificador", "escudo mágico", "anillo de luz",
-    "bosque con fuego", "espada con efecto de fuego", "hielo", "estrella", "bomba",
+    "bosque con fuego", "espada con efecto de fuego", "hielo", "estrella", "bomba", "explosion staff", "aura sword", "tornado sword", "spell book of fire",
 ))
 def test_things_made_of_an_element_are_not_effects(text):
     assert read(words_of(text)) is None

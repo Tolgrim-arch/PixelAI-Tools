@@ -40,7 +40,7 @@ pixelai judge anvil/                     # compare at least three distinct rende
 5. **Judge at least three distinct rendered versions.** Name what you see, pick A or B without checking which is new, write three defects and one detail to remove. Make one bold change for each round; exact repeats do not count. When two changes in a row lose, try another silhouette. `judge/state.json` carries recurring defects forward within this project; it is a critique record, not model-weight training. A shortlist is not commercial-ready: complete the independent eleven-criterion QA review `judge` generates with a reviewer other than the generator. A recipe that is already drawn is judged the same way.
 
 Never deliver a first render, or an image you have not opened. An empty critique
-is a minimum, not an approval.
+is a minimum, not an approval. For anything that moves, open `film.png`: a GIF only shows you its first picture.
 
 ## What makes it look professional
 
@@ -61,10 +61,11 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Request | Read |
 | --- | --- |
 | Items, weapons, food, loot, icons | [items](skills/pixelai-items-icons/SKILL.md) |
-| Characters: top-down, platformer, isometric | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
+| An item with an element: `pixelai new "espada de fuego" -o x/`, "poisoned dagger", "poción de maná", or `pixelai fx pack/ -e enchant:element=ice -o x/` | [enchanted items](docs/enchanted-items.md) (`pixelai knowledge get enchanted-items`) |
+| Heroes, enemies, monsters, bosses, mascots, still or moving: `pixelai new "caballero azul" -o x/`, then `pixelai act x/spec.json` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) (`pixelai knowledge get characters-and-motion`) |
+| Characters that face four directions, a side-scroller or an isometric map | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
 | Portraits and expressions: `pixelai new "retrato de maga" -o x/`, then `pixelai expressions x/spec.json` | [portraits](skills/pixelai-portraits/SKILL.md) |
-| Enemies, monsters, bosses, mascots: `pixelai new "enemigo lobo oscuro" -o x/` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) |
-| Animals and creatures | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
+| Farm animals and pets | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
 | Grass, trees, rocks, crops | [foliage](skills/pixelai-foliage-nature/SKILL.md) |
 | Terrain, tilesets, maps, whole scenes, battle backgrounds: `pixelai tileset "hierba y agua" -o x/`, `pixelai new "bosque nevado" -o x/` | [tilesets](skills/pixelai-tilesets/SKILL.md) |
 | Buildings | [top-down](skills/pixelai-buildings-topdown/SKILL.md), [isometric](skills/pixelai-buildings-iso/SKILL.md) |
@@ -84,6 +85,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Need | Command |
 | --- | --- |
 | A whole game interface | `pixelai ui "menú mágico morado" -o menu/` |
+| Idle, walk, run, jump, attack, hurt and defeat of a character, with times and Godot files | `pixelai act x/spec.json`; `pixelai act --list` shows what each act teaches |
 | Every effect and element, or a pack of them with times and Godot files | `pixelai effects`, then `pixelai effects --only fireball --theme fire,ice -o pack/` |
 | Fields of one drawing op | `pixelai guide --op shaded_parts` |
 | Measure any finished PNG | `pixelai critique sprite.png` |

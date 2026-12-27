@@ -1,0 +1,28 @@
+{
+  "name": "hurt",
+  "aliases": ["hurt", "hit-reaction", "herido", "herida", "danado", "danada", "lastimado", "dolorido", "stagger", "damage", "recibiendo"],
+  "loop": false,
+  "why": "The blow moves the hips and the head follows. Eyes shut. The first frame is the strongest and the shortest.",
+  "scores": {
+    "biped": [
+      {"ms": 80, "look": -1, "eyes": "shut", "hips": [-1, 0], "lean": [-1, 0], "head": [-1, 0], "hand": [1, 0], "aim": -45, "off": [-1, -1], "front": [1, 0], "back": [-1, 0], "loose": [1, -1], "mouth": "open"},
+      {"ms": 130, "look": -1, "eyes": "shut", "hips": [-2, 1], "lean": [-1, 0], "hand": [1, 1], "aim": -45, "off": [-1, 0], "back": [-2, 0], "loose": [1, 0]},
+      {"ms": 80, "hips": [-1, 1], "hand": [0, 1], "back": [-1, 0]}
+    ],
+    "hopper": [
+      {"ms": 80, "look": -1, "eyes": "shut", "squash": -1, "slide": -2, "mouth": "open"},
+      {"ms": 130, "look": -1, "eyes": "shut", "squash": 2, "slide": -3, "loose": [0, 1]},
+      {"ms": 80, "squash": 1, "slide": -1}
+    ],
+    "flyer": [
+      {"ms": 80, "look": -1, "eyes": "shut", "wings": 3, "air": 5, "slide": -2, "loose": [2, 0], "mouth": "open"},
+      {"ms": 130, "look": -1, "eyes": "shut", "wings": 2, "air": 3, "slide": -3, "loose": [1, 0]},
+      {"ms": 80, "wings": -2, "air": 3, "slide": -1}
+    ],
+    "floater": [
+      {"ms": 80, "look": -1, "eyes": "shut", "air": 5, "slide": -2, "loose": [2, 0], "off": [-1, -2], "hand": [1, -2], "mouth": "open"},
+      {"ms": 130, "look": -1, "eyes": "shut", "air": 3, "slide": -3, "loose": [1, 0], "wave": 1, "phase": 0.5},
+      {"ms": 80, "air": 3, "slide": -1, "wave": 1, "phase": 0.75}
+    ]
+  }
+}

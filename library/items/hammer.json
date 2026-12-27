@@ -3,6 +3,7 @@
   "aliases": ["hammer", "martillo", "mazo", "mace"],
   "color_key": "head",
   "material_key": "head",
+  "charge": "head",
   "angle": 38,
   "colors": {"head": "#76839c", "handle": "#a5683a", "band": "#e0a030", "wrap": "#8a4b34"},
   "grip": [17, 28],

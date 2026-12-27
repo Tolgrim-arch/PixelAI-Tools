@@ -1,45 +1,33 @@
 ---
 name: pixelai-characters-platformer
-description: Generate side-view 2D platformer and metroidvania character or creature sprites (idle, walk, run, jump, fall, attack) for Celeste, Hollow Knight, Mario, or Terraria style side-scrollers using pixelai-tools. Use whenever the user asks for side-view platformer sprites facing left/right with jump/fall/attack frames. DO NOT trigger for top-down 4-direction RPGs (use pixelai-characters-topdown or pixelai-creatures-topdown) or isometric 2:1 characters (use pixelai-characters-iso).
+description: Use when the user asks for characters or enemies of a side-scroller, platformer, metroidvania, run-and-gun or beat 'em up, facing left or right, with run, jump, fall, landing, attack, hurt or death frames. Not for maps seen from above (pixelai-characters-topdown) or isometric ones (pixelai-characters-iso).
 ---
 
-# pixelai-characters-platformer
+# Side-scroller characters
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline (no internal dark lines). Optional `--lineless`.
-- **Render CLI:** `python -m pixelai render - -o player.png` (or `.gif --fps 10`, or `--sheet --columns 4 --godot player.tres`).
+They are the figures of [characters and enemies](../pixelai-characters-enemies/SKILL.md): they look to the right and the game mirrors them.
+Read that skill first, and [characters and motion](../../docs/characters-and-motion.md) for the times.
 
-## Platformer Rules
-- **Custom articulated rigs:** For humanoids, held tools, or large action arcs, follow `../pixelai-articulated-rig/SKILL.md` for body segmentation, bone ownership, draw order and pose review. The `char_rig` preset below has its own fixed construction.
-- **Orientation:** Strictly side-profile (`"dir": "right"` or `"left"`). Usually export `right` only and mirror in-engine (`flip_h`), unless asymmetric gear requires both `left` and `right`.
-- **Ground Shadow:** Usually `"shadow": false` in platformers so jump/fall sprites do not carry floating shadows in mid-air.
-- **Silhouette Readability:** Keep head/legs/weapons separated on jump/fall/attack poses so action frames read cleanly at high speed.
-
-## Interactive Clarification Checklist
-Confirm concisely with the user before exporting full platformer sheets:
-1. **Subject & Resolution:** Humanoid (`char_rig` at `16|32`) or creature (`animal_rig`) or custom rig?
-2. **Facing:** Export `"right"` only (mirror in engine) or both `"left"` and `"right"`?
-3. **Action States:** `idle`, `walk`, `run`, `jump`, `fall`, `attack`?
-4. **Shadow:** Omit ground shadow (`"shadow": false`, recommended for platformers) or keep it?
-5. **Palette & Gear:** Character colors (`skin`, `hair`, `shirt`, `pants`, `tool`)?
-
-## JSON Reference (`perspective: "platformer"`)
-- `char_rig`: `"perspective": "platformer"`, `"dir": "right|left"`, `"pose": "idle|walk|run|jump|fall|attack"`, `"shadow": false`
-- `animal_rig`: `"perspective": "platformer"`, `"dir": "right|left"`, `"pose": "idle|walk|run|jump|fall"`, `"shadow": false`
-
-## JSON Example (32x32 Side-Scroller Jump & Attack Sequence)
-```json
-{
-  "width": 32,
-  "height": 32,
-  "palette": "endesga32",
-  "style": "ext_outline",
-  "fps": 10,
-  "frames": [
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "platformer", "dir": "right", "pose": "run", "frame": 0, "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "platformer", "dir": "right", "pose": "jump", "frame": 1, "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "platformer", "dir": "right", "pose": "fall", "frame": 2, "shadow": false}]},
-    {"ops": [{"op": "char_rig", "size": 32, "perspective": "platformer", "dir": "right", "pose": "attack", "frame": 2, "shadow": false}]}
-  ]
-}
+```sh
+pixelai plan "explorer with a pickaxe" -o hero/    # only when no recipe of `pixelai figures` fits
+pixelai new "knight" -o hero/                      # 16x16; --size 32 is the maximum
+pixelai check hero/spec.json
+pixelai act hero/spec.json                         # idle, walk, run, jump, attack, hurt, defeat; open film.png
+pixelai judge hero/acts/                           # now, and again after each change
 ```
+
+## What a side-scroller needs
+
+- **The jump is five poses, not a loop**: 0 crouch, 1 rise, 2 top, 3 fall, 4 landing. The game picks 1, 2 or 3 by the vertical speed, and shows 4 for 90 ms when it lands.
+  The frames stay in place, because the game moves the character.
+- **The first frame answers the button.** An attack starts with its wind-up at once and hits at 160 ms. If the player waits longer, shorten `poses.attack.0.ms`, do not remove the pose.
+- **Damage happens on `hit_frame`** of `sheet.json`. Freeze both fighters there for 50 to 100 ms.
+- **The ground is the last row** of the cell and there is no painted shadow, so nothing floats in the air.
+- **Read it in motion on the real background.** `pixelai landscape "bosque" -o wood/` gives one. The character must have the strongest contrast of the screen.
+- Feet slide when the speed of the game is wrong: in one cycle the character advances twice the distance between its feet in frame 0.
+
+## Strict profile
+
+A person in full profile, plain and with changeable clothes, comes from `char_rig` with `"perspective": "platformer"`, `"dir": "right"`, `"shadow": false` and
+`"pose"`: idle, walk, run, jump, fall or attack (`pixelai guide --op char_rig`). It has no design of its own: use it for extras, never for the hero.
+For a body with its own proportions made of separate pieces see the [articulated rig](../pixelai-articulated-rig/SKILL.md).

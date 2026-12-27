@@ -1,0 +1,138 @@
+"""Film strips: an animation laid out so that it can be judged without playing it.
+
+One row per clip (side by side when they are many). It starts with the sprite at its real size, on dark and on light.
+Every frame is then enlarged by a whole number and stands on the same ground; the bar
+under it is as long as the frame lasts and turns red where the blow lands. The black
+shapes below show whether the pose reads without its colors, and the last cell lays
+every shape over the others: what moves is light, what stays is dark.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+from pixelai.animation_review_sheet import _font
+
+BACKDROP, PAPER, INK, FAINT = "#7d8590", "#eceae4", "#1b1824", "#c9ccd2"
+GROUNDS = ("#2b2a3a", "#d9cfb4", "#6aa84f")  # dungeon, parchment, grass
+GAP, LABEL, BAR = 6, 16, 14
+WIDEST, TALLEST = 1800, 2000  # beyond this a viewer shrinks the picture and the pixels blur
+FEW = 8  # clips; more of them share the picture at a smaller enlargement
+SMALL, MOST = 96, 96  # side of a frame and number of frames up to which a film can be looked at
+
+
+def pixels_of(image) -> list:
+    return list(getattr(image, "get_flattened_data", image.getdata)())  # Pillow is renaming it
+
+
+def picture(canvas) -> Image.Image:
+    image = Image.new("RGBA", (canvas.width, canvas.height))
+    image.putdata(canvas.pixels)
+    return image
+
+
+def fits(width, height, count):
+    return count > 1 and max(width, height) <= SMALL and count <= MOST
+
+
+def _box(images):
+    """What the clip uses of its cell, down to the ground, with one free pixel around."""
+    boxes = [box for box in (image.getbbox() for image in images) if box]
+    width, height = images[0].size
+    if not boxes:
+        return 0, 0, width, height
+    return max(0, min(b[0] for b in boxes) - 1), max(0, min(b[1] for b in boxes) - 1), min(width, max(b[2] for b in boxes) + 1), height
+
+
+def _shape(image, color):
+    out = Image.new("RGBA", image.size)
+    out.paste(color, mask=image.getchannel("A").point(lambda a: 255 if a else 0))
+    return out
+
+
+def _overlay(images):
+    """How often each pixel is covered: dark always, light once."""
+    out = Image.new("RGBA", images[0].size)
+    covers = [pixels_of(image.getchannel("A")) for image in images]
+    pixels = []
+    for values in zip(*covers):
+        share = sum(1 for value in values if value) / len(images)
+        tone = round(205 - 170 * share)
+        pixels.append((tone, tone, round(tone * .96 + 9), 255) if share else (0, 0, 0, 0))
+    out.putdata(pixels)
+    return out
+
+
+def _large(image, zoom, background):
+    view = Image.new("RGBA", image.size, background)
+    view.alpha_composite(image)
+    return view.resize((image.width * zoom, image.height * zoom), Image.Resampling.NEAREST).convert("RGB")
+
+
+def strip(name, images, times, *, loop=True, hit=None, zoom=5) -> Image.Image:
+    """One clip: a line of text, the frames, their times and their shapes."""
+    box = _box(images)
+    crops = [image.crop(box) for image in images]
+    native, shown = crops[0].width, crops[hit or 0]
+    wide, tall = native * zoom, crops[0].height * zoom
+    small = max(1, zoom // 2)
+    longest, first = max(times), GAP // 2 + native + GAP
+    high = max(LABEL + tall + BAR + crops[0].height * small + GAP, LABEL + (crops[0].height + 3) * len(GROUNDS))
+    out = Image.new("RGB", (first + len(crops) * (wide + GAP) + wide + GAP, high), "#2a2833")
+    draw, font = ImageDraw.Draw(out), _font("DejaVuSans.ttf", 11)
+    draw.text((GAP // 2, 1), f"{name}   {len(crops)} frames   {sum(times)} ms   {'loop' if loop else 'once'}", fill="#f0eee8", font=font)
+    for row, ground in enumerate(GROUNDS):
+        out.paste(_large(shown, 1, ground), (GAP // 2, LABEL + row * (crops[0].height + 3)))
+    for index, (crop, time) in enumerate(zip(crops, times)):
+        x = first + index * (wide + GAP)
+        out.paste(_large(crop, zoom, BACKDROP), (x, LABEL))
+        long = max(2, round((wide - 34) * time / longest))
+        draw.text((x + 2, LABEL), str(index), fill="#e9ebee", font=font)
+        draw.rectangle((x, LABEL + tall + 4, x + long, LABEL + tall + 9), fill="#e0564a" if index == hit else FAINT)
+        draw.text((x + long + 4, LABEL + tall + 1), str(time), fill="#f0eee8", font=font)
+        shape = _large(_shape(crop, INK), small, PAPER)
+        out.paste(shape, (x + (wide - shape.width) // 2, LABEL + tall + BAR))
+    x = first + len(crops) * (wide + GAP)
+    out.paste(_large(_overlay(crops), zoom, PAPER), (x, LABEL))
+    draw.text((x, LABEL + tall + 1), "all of them", fill="#f0eee8", font=font)
+    return out
+
+
+def zoom_for(clips):
+    """The largest whole enlargement at which the longest clip fits on a screen."""
+    cells = max((len(clip["images"]) + 1) * (box[2] - box[0]) for clip in clips for box in [_box(clip["images"])])
+    return max(2, min(6, WIDEST // cells))
+
+
+def _grid(rows, columns):
+    """Left edge of every column and top edge of every line, with the full size at the end of each list."""
+    wide = [max(row.width for row in rows[column::columns]) for column in range(columns)]
+    tall = [max(row.height for row in rows[start:start + columns]) for start in range(0, len(rows), columns)]
+    return ([sum(wide[:i]) + GAP * i for i in range(columns + 1)], [sum(tall[:i]) + GAP * i for i in range(len(tall) + 1)])
+
+
+def film(clips, path=None, zoom=None) -> Image.Image:
+    """``clips``: name, images, times, loop and hit of each one. Writes a PNG when given a path."""
+    if not zoom:
+        zoom = zoom_for(clips) if len(clips) <= FEW else min(4, zoom_for(clips))
+    rows = [strip(clip["name"], clip["images"], clip["times"], loop=clip.get("loop", True), hit=clip.get("hit"), zoom=zoom) for clip in clips]
+    columns = 1
+    while columns < len(rows) and _grid(rows, columns)[1][-1] - GAP > TALLEST and _grid(rows, columns + 1)[0][-1] - GAP <= WIDEST:
+        columns += 1
+    lefts, tops = _grid(rows, columns)
+    sheet = Image.new("RGB", (lefts[-1] - GAP, tops[-1] - GAP), "#1b1824")
+    for index, row in enumerate(rows):
+        sheet.paste(row, (lefts[index % columns], tops[index // columns]))
+    if path:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sheet.save(path)
+    return sheet
+
+
+def clips_of(images, records):
+    """The input of ``film``: the frames of each clip in ``records`` (name, frames, times, loop and maybe hit_frame)."""
+    return [{"name": clip["name"], "images": [images[i] for i in clip["frames"]], "times": clip["times"], "loop": clip["loop"],
+             "hit": clip.get("hit_frame")} for clip in records]

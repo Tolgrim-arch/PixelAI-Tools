@@ -10,6 +10,7 @@ import re
 
 from PIL import Image
 
+from pixelai.acting import can, library
 from pixelai.character_request import FIGURE_SIZES, figure_spec, figures
 from pixelai.face_parts import EXPRESSIONS
 
@@ -103,6 +104,40 @@ def figures_sheet(path, size=16, style="cel", columns=5, background="#8fa58c"):
     return path
 
 
+BOARD = ("idle", "walk", "walk", "attack", "run", "run", "attack", "hurt", "defeat")  # what each figure performs
+_STEP = 40  # ms between two pictures of the board, as short as a smear
+_ROOM = 30_000_000  # pixels of all its pictures, enlarged
+
+
+def figures_board(path, size=16, style="cel", columns=5, background="#6f8a6a"):
+    """The whole cast acting at once on one GIF: the picture that sells a pack."""
+    from pixelai.acting_cli import acting_spec
+    from pixelai.canvas import Canvas
+    from pixelai.color import parse_color
+    from pixelai.exporter import export_gif
+    from pixelai.runner import run_frames_with_spec
+
+    cell, takes = (48, 32) if size == 16 else (96, 64), []
+    for name in sorted(figures()):
+        frames, _, spec = run_frames_with_spec(acting_spec(figure_spec(name, [], size, style=style)[0], None, cell))
+        shots = [(frames[index], spec["durations_ms"][index]) for act in BOARD if act in spec["clips"] for index in spec["clips"][act]["frames"]]
+        takes.append((shots, sum(time for _, time in shots)))
+    rows = -(-len(takes) // columns)
+    pictures = []
+    for now in range(0, max(length for _, length in takes), _STEP):
+        picture = Canvas(cell[0] * columns, cell[1] * rows, fill=parse_color(background))
+        for index, (shots, length) in enumerate(takes):
+            spot = now % length
+            for frame, time in shots:
+                if spot < time:
+                    picture.blit(frame, index % columns * cell[0], index // columns * cell[1])
+                    break
+                spot -= time
+        pictures.append(picture)
+    zoom = next((zoom for zoom in (3, 2) if pictures[0].width * pictures[0].height * len(pictures) * zoom ** 2 <= _ROOM), 1)
+    return export_gif(pictures, path, durations_ms=[_STEP] * len(pictures), scale=zoom)
+
+
 def register(sub):
     faces = sub.add_parser("expressions", help="Render a portrait spec with every expression: PNGs, sheet, review image and JSON rects.")
     faces.add_argument("spec", help="Spec with one 'face' op, e.g. from: pixelai new \"witch portrait\" -o witch/")
@@ -123,16 +158,19 @@ def register(sub):
     faces.set_defaults(func=run_faces)
 
     cast = sub.add_parser("figures", help="List the editable character and enemy recipes, or render them on one sheet.")
-    cast.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every figure.")
+    cast.add_argument("-o", "--output", default=None, help="sheet.png with every figure, or cast.gif where all of them act.")
     cast.add_argument("--size", type=int, choices=FIGURE_SIZES, default=16)
     cast.add_argument("--style", choices=("cel", "ink"), default="cel", help="cel: colors. ink: black silhouettes with glowing eyes.")
     cast.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_figures(args: argparse.Namespace) -> int:
         result = {"ok": True, "schema_version": 1, "command": "figures",
-                  "figures": [{"name": name, "words": recipe["aliases"], "colors": recipe["colors"]} for name, recipe in figures().items()]}
+                  "figures": [{"name": name, "words": recipe["aliases"], "colors": recipe["colors"], "acts": [act for act in library() if can(act, recipe["acting"])]}
+                              for name, recipe in figures().items()],
+                  "next": "pixelai new \"red knight\" -o x/ writes an editable one; pixelai act \"red knight\" -o x/ writes it with every act, sheet, times and Godot frames."}
         if args.output:
-            result["sheet"] = str(figures_sheet(args.output, args.size, args.style).resolve())
+            board = Path(args.output).suffix.lower() == ".gif"
+            result["board" if board else "sheet"] = str((figures_board if board else figures_sheet)(args.output, args.size, args.style).resolve())
         print(json.dumps(result, ensure_ascii=True))
         return 0
 

@@ -3,6 +3,7 @@
   "aliases": ["armor", "chestplate", "armadura", "pechera", "coraza", "peto"],
   "color_key": "plate",
   "material_key": "plate",
+  "charge": "plate",
   "angle": 0,
   "colors": {"plate": "#a3adba", "trim": "#dfa23a", "dark": "#3a3041", "strap": "#8a4630"},
   "parts": [
