@@ -24,7 +24,7 @@ The JSON result has `route`, the `spec` path and the `palette`.
 | `scene` | A finished map from above ("pueblo de noche", "bosque nevado", "playa"). | Open `check.review`. Redraw `ops[0].rows` and move the `scenery` ops ([terrain](terrain.md)). |
 | `landscape` | A place from the side, in planes for parallax ("paisaje de bosque", "fondo de montañas"). | Open `files.picture` and `files.preview` ([landscapes](landscapes.md)). |
 | `floor`, `prop`, `backdrop` | One seamless ground, one map prop ("palmera", "casa para mapa"), or a battle background. | Open `check.review`. Adjust `ops[0]` (`pixelai guide --op terrain`, `scenery`, `backdrop`). |
-| `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). |
+| `preset` | A built-in generator covers the subject. It is already rendered. | Open `check.review`. Adjust fields of `ops[0]` (`pixelai guide --op animal_rig`). Farm animals act too: `"gallina picoteando"`, or `pixelai act "vaca" -o cow/` for four directions. |
 | `draw` | Nothing covers it. The spec has empty `ops[0].rows` (16) or `ops[0].parts` (32). | At 16 type the rows ([small items](small-items.md)). At 32 describe parts, big shapes first ([shading](shading.md)). Do not swap in a generator that looks similar. |
 
 You describe shapes and mid-tone colors; the engine adds the shading. `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`

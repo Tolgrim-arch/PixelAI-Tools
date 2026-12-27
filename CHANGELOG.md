@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `pixelai act "caballero" -o knight/`: characters, enemies and creatures act. The 15 figure recipes breathe, walk, run, jump, attack, get hurt and fall, at 16 and at 32px. It writes one sheet with a row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and `film.png`. The cell grows only as much as the weapon needs and the feet stay on its last row.
+- A figure that you drew acts too: the tool guesses its arms, legs and weapon and paints them in `joints.png`, so a wrong guess can be corrected. `acting.poses` changes one pose of one act without touching the shared ones.
+- `pixelai new` understands what somebody does: `"caballero atacando"`, `"mage casting fire"`, `"slime saltando"`, `"golem de hielo"`. They used to come out still, or as an effect or an item. Someone without a recipe (`"pirata corriendo"`) starts from a plain body to draw on.
+- `check`, `act` and `judge` look at every frame. The film shows each clip with its times, its black shapes and what never moves. `critique` finds twelve faults of motion, such as a drawing that slides like a cutout, two equal steps, frames of equal length, a blow without wind-up or gone too soon, and feet that leave the ground. `judge` compares two animations blind, shows only the clips that changed and asks for the clip and frame of each defect.
+- The six farm animals breathe and take steps; they used to be frozen or to slide. They act in four directions: `"gallina picoteando"`, `"vaca marrón pastando hacia la derecha"`. Every pose and direction stands on the same row. `pixelai pack` writes 23 animations with their times and clips.
+- `char_rig` walks without losing its outline in a 16x16 cell, keeps its feet on the ground while it breathes, and takes `act` and `views` like the animals.
+- `docs/characters-and-motion.md` (`pixelai knowledge get characters-and-motion`): stance, black shapes, times of every act and repairs, learned from artists and animators who explain their own work, with sources.
+- The seven skills of characters, creatures, rigs and portraits follow `plan`, `check`, `act` and `judge` and the 32px limit. A test checks that every command, recipe and file they name exists.
+- `pixelai inspect` no longer reads a pose that is held as repeated frames.
+
 - `pixelai release`: packs approved sprites for itch.io. `preview` draws a numbered sheet, `approve` freezes what the user accepted with their words, and `build` writes a ZIP (sheets, Aseprite-style JSON, Godot 4, palette, readme, license), a 630x500 cover, screenshots and the page text. It refuses anything not approved or edited later, and strips the recipe that renders embed in their PNG. Guide: `docs/release.md`.
 - The interface font leaves a gap under the tilde of ñ; it used to close the letter.
 - Maps seen from above are drawn again. `pixelai new "pueblo de noche"`, `"bosque en otoño"`, `"campamento"`, `"oasis"`, `"pantano nevado"`: six places composed by hand at 320x192, each with one focal point, framed by groups of trees, in 64 colors.

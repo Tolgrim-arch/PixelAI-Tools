@@ -86,7 +86,8 @@ Discover commands from the installed binary before choosing flags: `pixelai comm
 - **Auto-Tilesets (16-tile Wang Bitmask):** `{"op": "autotile", "tile_size": 16, "inner": "water", "outer": "grass", "lip": "soil_d"}`
 - **4-Direction Character & Cozy Creature Rigs:**
   - `{"op": "char_rig", "size": 16, "dir": "down|up|left|right", "pose": "idle|walk|work", "frame": 0..3}`
-  - `{"op": "animal_rig", "species": "chicken", "dir": "down|up|left|right", "pose": "walk|peck|nest|sleep|surprised|happy|sad|angry|sick"}`
+  - `{"op": "animal_rig", "species": "chicken|cow|duck|pig|rabbit|sheep", "dir": "down|up|left|right", "pose": "walk|peck|nest|sleep|surprised|happy|sad|angry|sick"}`
+  - Whole sets with times and one row per direction: `"act": ["idle", "walk"], "views": ["down", "left"]` in either op, or `pixelai act SPEC`.
   - `{"op": "emote", "x": 18, "y": 2, "kind": "heart|angry|sweat|zzz|exclamation|sick", "outline": false}`
   - Universal silhouette masks: `"inside": true` (clips internal shading to opaque silhouette) and `"outline": false` (excludes floating emotes/particles/shadows from external outline).
 - **Isometric & Ortho Tilemaps:** `{"op": "tilemap", "mode": "iso|ortho", "tile_w": 16, "tile_h": 16, "rows": [...]}`
