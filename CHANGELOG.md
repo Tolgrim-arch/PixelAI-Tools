@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 21 items redrawn at 32x32 (barrel, can, honey, lantern, orb, basket, crate, amulet, armor, shield, gem, heart, book, bag, bear, magma, cheese, loaf, house, tower, well): turned to 3/4 or given a gesture and one surprise. All 65 pass `critique` at 32px.
+- New shapes for `shaded_parts`: `drum` (cans, jars, barrels, towers in 3/4) and `ring` (hoops and labels that follow a drum).
 - The criterion now comes from artists explaining their own work (Shibuya, Nieborg, Derek Yu, Medeiros, Arne and others), with sources in `docs/criterion.md`, and describes the style the user wants. Limits taken from volunteer packs are gone.
 - `critique` no longer asks for more tones or more shapes: those limits came from compressed pictures. New measures: `near_tones` (tones that cannot be told apart) and `idle_pixels` (single pixels that do no work).
 - Pale materials (bread, horn, paper, cheese) get lights that can be seen: every ramp keeps a minimum step above its base color.

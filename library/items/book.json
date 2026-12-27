@@ -4,8 +4,10 @@
   "color_key": "cover",
   "material_key": "cover",
   "angle": 0,
-  "colors": {"cover": "#8a3550", "pages": "#ecd2a2", "trim": "#e0a030", "gem": "#38b0a0"},
+  "colors": {"cover": "#8a3550", "pages": "#ecd2a2", "trim": "#e0a030", "gem": "#38b0a0", "mark": "#3aa0b0"},
   "parts": [
+    {"shape": "polygon", "points": [[19.4, 24], [22.6, 22.4], [23.4, 30.6], [21.6, 29.2], [20.2, 31.6]], "color": "mark", "material": "cloth"},
+    {"shape": "polygon", "points": [[19.4, 24], [22.6, 22.4], [23.4, 30.6], [21.6, 29.2], [20.2, 31.6]], "color": "mark", "material": "cloth"},
     {"shape": "prism", "points": [[2.4, 17], [17, 9.6], [30, 18], [14.6, 26.4]], "depth": [0, 2.4], "color": "cover", "material": "leather", "facing": "top"},
     {"shape": "prism", "points": [[3.6, 12.6], [17, 6], [28.4, 14], [14.8, 21.4]], "depth": [0, 5], "color": "pages", "material": "paper", "facing": "top", "id": "p"},
     {"shape": "stroke", "points": [[15, 24.2], [28.4, 16.8]], "width": 1, "tone": -1, "on": "p"},

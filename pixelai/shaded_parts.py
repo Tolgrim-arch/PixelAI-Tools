@@ -16,7 +16,7 @@ from pixelai.form_shading import (
     _LIGHT, _NEAR, Mask, check_material, is_leafy, leafy_mask, leafy_ramp, material_mask, paint, paint_textured, ramp_for, shade_mask,
 )
 from pixelai.material_shading import settle, shift, surface_ramp, worn_seams
-from pixelai.solids import expand_prism
+from pixelai.solids import expand_drum, expand_prism, expand_ring
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
 
@@ -25,11 +25,12 @@ BOX_FACES = ("front", "top", "bottom", "left", "right")
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
+    "drum": ("foot", "top", "r"), "ring": ("of", "at"),
 }
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
     "axis", "below", "above", "detail", "note", "texture", "front",
-    "material", "vein", "facets", "seed", "taper", "facing", *(field for fields in SHAPES.values() for field in fields),
+    "material", "vein", "facets", "seed", "taper", "facing", "belly", "open", "hollow", "cap", "span", *(field for fields in SHAPES.values() for field in fields),
 }
 
 
@@ -229,6 +230,7 @@ def check_parts(op: dict[str, Any]) -> None:
     if op.get("light", "warm") not in LIGHTS:
         raise ValueError(f"light must be one of {', '.join(LIGHTS)}")
     known: set[str] = set()
+    drums: set[str] = set()
     for index, part in enumerate(parts):
         name = f"parts[{index}] ({part.get('id', part.get('shape'))})"
         shape = part.get("shape")
@@ -268,18 +270,43 @@ def check_parts(op: dict[str, Any]) -> None:
                 raise ValueError(f"{name}: {field} names {part[field]!r}, which is not the id of an earlier part")
         if shape == "prism" and (part.get("cut") or "tone" in part or not any(part["depth"]) or len(part["depth"]) != 2):
             raise ValueError(f"{name}: a prism needs a color and depth [dx, dy], such as [6, -5]; mark its planes with on: 'ID.top'")
+        if shape == "drum":
+            ends = part["r"] if isinstance(part["r"], list) else [part["r"]]
+            if part.get("cut") or "tone" in part or not part.get("id") or part["foot"] == part["top"] or len(ends) > 2 or min(ends) <= 0:
+                raise ValueError(f"{name}: a drum needs an id, a color, foot [x, y] away from top [x, y] and r above 0 (or [r at the foot, r at the top])")
+            if not 0 <= part.get("open", 0.3) <= 1:
+                raise ValueError(f"{name}: open goes from 0 (seen from the side) to 1 (seen from above)")
+        elif extra := sorted({"belly", "open", "hollow", "cap"} & part.keys()):
+            raise ValueError(f"{name}: {', '.join(extra)} needs a drum")
+        if shape == "ring":
+            if part["of"] not in drums:
+                raise ValueError(f"{name}: a ring goes around an earlier drum; of names {part['of']!r}")
+            if not (len(part.get("span", (-1, 1))) == 2 and -1 <= part.get("span", (-1, 1))[0] < part.get("span", (-1, 1))[1] <= 1):
+                raise ValueError(f"{name}: span is [start, end] across the front, from -1 to 1")
+        elif "span" in part:
+            raise ValueError(f"{name}: span needs a ring")
         if "points" in part and len(part["points"]) < (2 if shape == "stroke" else 3):
             raise ValueError(f"{name}: not enough points")
         if part.get("id"):
             known.add(part["id"])
+            if shape == "drum":
+                drums.add(part["id"])
+                known.update((f"{part['id']}.body", f"{part['id']}.top"))
             if shape == "prism":
                 known.update(f"{part['id']}.{plane}" for plane in ("side", *BOX_FACES))
 
 
 def _expand(parts, angle):
-    """Replace every plain prism with its planes. Levels and visibility rules apply to each plane."""
-    out = []
+    """Replace drums, rings and plain prisms with their planes. Levels and visibility rules apply to each plane."""
+    out, drums = [], {}
     for index, part in enumerate(parts):
+        if part["shape"] == "drum":
+            drums[part["id"]] = part
+            out += [{**{key: part[key] for key in ("on", "below", "above") if key in part and "on" not in piece}, **piece} for piece in expand_drum(part)]
+            continue
+        if part["shape"] == "ring":
+            out.append(expand_ring(part, drums[part["of"]]))
+            continue
         if part["shape"] != "prism" or part.get("material"):  # a material lights its own planes, in _box_faces
             out.append(part)
             continue

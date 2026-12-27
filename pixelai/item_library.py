@@ -100,7 +100,8 @@ def _small(recipe):
     """The 16px drawing of a recipe: its own pixels, not the 32px design made smaller."""
     small = recipe["small"]
     colors = {name: {**recipe["colors"], **small.get("colors", {})}[name] for name in small["tones"]}
-    keys = {key: recipe[key] if recipe[key] in colors else next(iter(colors)) for key in ("color_key", "material_key")}
+    keys = {key: small.get(key, recipe[key]) for key in ("color_key", "material_key")}  # the two drawings may name their colors apart
+    keys = {key: name if name in colors else next(iter(colors)) for key, name in keys.items()}
     recipe.pop("grip", None)  # given on the 32 grid
     return {**recipe, **small, **keys, "colors": colors, "parts": []}
 
