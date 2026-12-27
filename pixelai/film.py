@@ -23,6 +23,10 @@ FEW = 8  # clips; more of them share the picture at a smaller enlargement
 SMALL, MOST = 96, 96  # side of a frame and number of frames up to which a film can be looked at
 
 
+def pixels_of(image) -> list:
+    return list(getattr(image, "get_flattened_data", image.getdata)())  # Pillow is renaming it
+
+
 def picture(canvas) -> Image.Image:
     image = Image.new("RGBA", (canvas.width, canvas.height))
     image.putdata(canvas.pixels)
@@ -51,7 +55,7 @@ def _shape(image, color):
 def _overlay(images):
     """How often each pixel is covered: dark always, light once."""
     out = Image.new("RGBA", images[0].size)
-    covers = [list(image.getchannel("A").getdata()) for image in images]
+    covers = [pixels_of(image.getchannel("A")) for image in images]
     pixels = []
     for values in zip(*covers):
         share = sum(1 for value in values if value) / len(images)

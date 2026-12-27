@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections import Counter
 
 from pixelai.acting import act_words
+from pixelai.film import pixels_of
 
 STILL = 0.05  # share of the figure that must change between the two most different frames
 RIGID = 0.97  # pixels of a frame that are those of the one before, moved together
@@ -32,7 +33,7 @@ LIMITS = {"barely_moves": ("min", STILL), "moves_as_a_block": ("max", RIGID), "e
 
 def _pixels(image):
     width = image.width
-    return {(i % width, i // width): color[:3] for i, color in enumerate(image.convert("RGBA").getdata()) if color[3] > 127}
+    return {(i % width, i // width): color[:3] for i, color in enumerate(pixels_of(image.convert("RGBA"))) if color[3] > 127}
 
 
 def _apart(one, other):

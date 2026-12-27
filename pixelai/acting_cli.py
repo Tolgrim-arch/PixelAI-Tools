@@ -124,12 +124,13 @@ def _reach(spec):
     """How far every act gets from the middle of the body, how tall it is, and the empty rows under its feet."""
     from pixelai.runner import run_frames
 
-    op = _stand(deepcopy(spec["ops"][figure_in(spec)]), ROOM, ROOM)
-    alone = {**{key: value for key, value in spec.items() if key not in ("frames", "clips", "durations_ms", "columns")}, "width": ROOM, "height": ROOM, "ops": [op]}
+    op = deepcopy(spec["ops"][figure_in(spec)])
+    room = 3 * rig_acts.native(op) if op["op"] in rig_acts.RIGS else ROOM
+    alone = {**{key: value for key, value in spec.items() if key not in ("frames", "clips", "durations_ms", "columns")}, "width": room, "height": room, "ops": [_stand(op, room, room)]}
     boxes = [box for box in (picture(frame).getbbox() for frame in run_frames(alone)[0]) if box] or [(0, 0, 1, 1)]
-    half = max(max(ROOM // 2 - box[0], box[2] - ROOM // 2) for box in boxes)
-    under = ROOM - max(box[3] for box in boxes) if op["op"] in rig_acts.RIGS else 0
-    return half, ROOM - min(box[1] for box in boxes) - under, under
+    half = max(max(room // 2 - box[0], box[2] - room // 2) for box in boxes)
+    under = room - max(box[3] for box in boxes) if op["op"] in rig_acts.RIGS else 0
+    return half, room - min(box[1] for box in boxes) - under, under
 
 
 def acting_spec(spec, acts=None, cell=None, views=None):
