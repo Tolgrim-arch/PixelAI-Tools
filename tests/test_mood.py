@@ -57,7 +57,7 @@ def test_lamps_light_what_is_near_and_flames_stay_as_they_are():
     near, far = to_oklch(canvas.get_pixel(48, 32)), to_oklch(canvas.get_pixel(90, 4))
     assert near[0] > far[0] + 0.14 and near[2] < far[2]
     assert canvas.get_pixel(2, 2) == flame
-    levels = lamp_levels(96, 64, [{"x": 48, "y": 32, "r": 24}])
+    levels = [level for level, _ in lamp_levels(96, 64, [{"x": 48, "y": 32, "r": 24}])]
     assert set(levels) == {0, 1, 2, 3}
     row = levels[32 * 96:33 * 96]
     assert row[48:] == sorted(row[48:], reverse=True)  # each step is dimmer than the one inside it

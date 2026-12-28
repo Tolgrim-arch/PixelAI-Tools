@@ -18,9 +18,10 @@ from pixelai.character_request import figure_spec
 from pixelai.film import pixels_of
 from pixelai.inspect_tool import load_frames_as_canvases
 from pixelai.landscape_view import FLOOR
-from pixelai.layout_check import LIQUID, Stand, layout_issues, stands_in, still_canvas
+from pixelai.layout_check import DECKS, LIQUID, Stand, layout_issues, stands_in, still_canvas
 from pixelai.picture_critique import critique, is_picture
 from pixelai.tone_ramp import to_oklab
+from pixelai.walls import RAISED
 from pixelai.world_ops import read_map
 
 WIDTH, GAP = 648, 8  # the sheet is seen whole without anybody shrinking it, and a picture of 320px fits twice in a row
@@ -77,13 +78,13 @@ def standing_places(spec: dict[str, Any], stands: Sequence[Stand], size: Spot) -
         floor = next((float(op.get("floor", FLOOR)) for op in ops if op.get("op") == "landscape"), None)
         foot = round(h * (1 - floor)) + 2 if floor else round(0.7 * h)
         return [(round(0.3 * w), foot), (round(0.7 * w), foot)]
-    n, taken = int(ground.get("tile_size", 16)), set().union(*(one.spots for one in stands))
+    n, taken = int(ground.get("tile_size", 16)), set().union(*(one.spots for one in stands if one.kind not in DECKS))
     free = []
     for r, row in enumerate(read_map(ground)):
         for c, name in enumerate(row):
             x, y = int(ground.get("x", 0)) + c * n + n // 2, int(ground.get("y", 0)) + r * n + n - 1
             body = {(x + dx, y - dy) for dx in range(-8, 9, 4) for dy in range(0, 16, 4)}
-            if name not in LIQUID and not body & taken and 8 <= x <= w - 8 and 16 <= y < h:
+            if name not in LIQUID and name not in RAISED and not body & taken and 8 <= x <= w - 8 and 16 <= y < h:
                 free.append((x, y))
     if not free:
         return []
