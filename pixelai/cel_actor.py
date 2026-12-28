@@ -19,6 +19,7 @@ SIDES = ("front", "back")
 FROM_BEHIND = ("W", "R", "S", "L", "lrKT", "CAB", "HP")  # what a figure holds is on the far side of its body; its cape, wings and hair are on this one
 GROUND = 29.8  # feet of every recipe on the 32x32 grid
 STEP = 2  # a pose is written in pixels of the 16x16 figure
+SMALL = 2.5  # radius of a hand, a bell or a gem: a change of one pixel is a change of shape
 UPRIGHT = 68  # degrees over the horizon of the tip of a raised wing: past it, two wings close over the head as a crown
 
 
@@ -92,6 +93,13 @@ def _place(part, move):
     return part
 
 
+def _keep_shape(part, rest, lies):
+    """A small round thing moves by whole pixels, with the same pixels in every frame. Between two pixels a hand of four becomes one of seven and back."""
+    for x in ("cx", "cy"):
+        part[x] = rest[x] + round(part[x] - rest[x])
+    part["rx"], part["ry"] = (rest["ry"], rest["rx"]) if lies else (rest["rx"], rest["ry"])
+
+
 def _is_light(part):
     names = part["map"].values() if "map" in part else [part.get("color")]
     return LIGHTS.issuperset(names)
@@ -105,6 +113,14 @@ def _over(part, axis):
     if "angle" in part:
         part["angle"] = -part["angle"]
     return part
+
+
+def _turned(part, axis):
+    """A part of a figure that looks to the other side. An eye keeps its distance to the edge of the face, to the pixel."""
+    if "rows" in part:
+        wide = max(map(len, part["rows"]))
+        part["at"] = [math.floor(part["at"][0] - wide / 2 + .5) + wide / 2, part["at"][1]]
+    return _over(part, axis)
 
 
 def shown(parts, behind=False):
@@ -150,6 +166,7 @@ class CelActor:
             self.by.setdefault(part["bone"], []).append(part)
         trunk = self.by.get("T") or self.by.get("K") or self.by.get("H") or self.parts
         self.trunk, self.skull = _box(trunk), _box(self.by.get("H") or trunk)
+        self.nose = max([self.skull[2], *(_box([part])[2] for part in self.parts if part["bone"] in "EMF")])
         for part in self.parts:  # a visor that turns goes around the helmet: it never sticks out of it
             box = _box([part]) if part["bone"] in "EMF" and seen != "profile" else None
             if box and self.skull[0] <= box[0] and box[2] <= self.skull[2]:
@@ -256,6 +273,8 @@ class CelActor:
             if wanted and wanted[0] == "over":
                 side = 1 if name == "R" else -1
                 edge = min((self.skull[2] - self.skull[0]) / 2 + 2, (start[0] - self.axis) * side + 6)
+                if side == 1 and self.seen == "profile":  # past the nose: the head hides whatever is behind it
+                    edge = min(self.nose - self.axis + 1.5, start[0] - self.axis + 8)
                 height = self.skull[1] + (self.skull[3] - self.skull[1]) * .3
                 end = self.axis + side * edge + lifted[0] + float(wanted[1]) * STEP, height + lifted[1] + float(wanted[2]) * STEP
             else:
@@ -310,7 +329,7 @@ class CelActor:
 
                 moves[name] = flap
         shut, open_mouth, bare = pose.get("eyes") == "shut", pose.get("mouth") == "open", bool(pose.get("lie"))
-        chosen, lids = [], []
+        chosen, lids, resting = [], [], {}
         for part in self.parts:
             bone = part["bone"]
             if bare and bone in "SW" and self.held["L" if bone == "S" else "R"]["long"] or bare and bone == "S" and not self.chains["L"]:
@@ -325,6 +344,8 @@ class CelActor:
                     lids.append({"shape": "lid", "at": [(x0 + x1) / 2, (y0 + y1) / 2 + .5], "width": max(2, round(x1 - x0)), "bone": "E"})
                     chosen.append(lids[-1])
                 continue
+            if part["shape"] == "ellipse" and max(part["rx"], part.get("ry", part["rx"])) < SMALL and bone not in "EM":
+                resting[id(one)] = {**part, "ry": part.get("ry", part["rx"])}
             if open_mouth and bone == "M":
                 self._gape(one)
             if bone in "lr" and far_leg(bone, pose):
@@ -339,15 +360,17 @@ class CelActor:
                 a, b = part["points"]
                 part["points"] = [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]
             _place(part, flat.get(part["bone"], moves[part["bone"]]) if part["shape"] != "limb" else moves[part["bone"]])
-        if raised and self.seen != "back":  # a raised weapon passes in front of the head, and the near arm in front of both
-            above = ("RW", "LS") if self.seen == "profile" else ("RW",)
-            chosen = [part for part in chosen if part["bone"] not in "".join(above)] + [part for bones in above for part in chosen if part["bone"] in bones]
+        if raised and not self.seen:  # a raised weapon passes in front of the head. From the side its arm is the far one
+            chosen = [part for part in chosen if part["bone"] not in "RW"] + [part for part in chosen if part["bone"] in "RW"]
         whole = self._whole(pose, chosen)
         for part in chosen:
             whole(part)
+            rest = resting.get(id(part))
+            if rest:
+                _keep_shape(part, rest, bare)
         places = self._places(pose, chosen, hands, whole)
         if pose.get("view") in TURNED:
-            chosen = [part if _is_light(part) else _over(part, self.axis) for part in chosen]
+            chosen = [part if _is_light(part) else _turned(part, self.axis) for part in chosen]
         return chosen, places
 
     @staticmethod
