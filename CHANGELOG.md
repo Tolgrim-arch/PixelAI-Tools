@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A request paints the part that it names: `"espada con empuñadura roja"`, `"silver crown with blue gems"`, `"escudo azul con borde dorado"`, `"red and gold sword"`, `"dark blue potion with a golden cork"`. The color used to fall on the whole item: a red grip gave a red blade. A part that the drawing does not have is reported and paints nothing.
+- Nine new items at 16 and 32px: crown, skull, egg, dragon egg, feather, medicinal herb, gloves, shovel and crossbow. Forty more names for the old ones, such as wizard hat, longsword, war hammer, treasure chest or "pata de pollo".
+- Plurals ("botas rojas", "guantes azules") and dark or light colors ("azul oscuro", "light green") are read, and 13 more color names (crimson, teal, navy, lilac, "granate", "marfil"...). `"Casa azul"`, `"blue helmet"` and `"golden staff"` color the walls, the steel and the shaft instead of a detail.
 - `pixelai palette design "castillo embrujado" -o pal/`: a palette for a game. 19 places in Spanish and English or your own materials, 8 to 48 colors, saved for specs, Lospec, GIMP and Aseprite, with a sheet that paints a pack, a map and a landscape.
 - `pixelai palette critique` measures any palette (a name, a file or a PNG) against those of known artists and names the colors to add or change.
 - `--palette NAME|FILE` repaints anything: every recipe of `new`, `tileset`, `landscape`, effects and a finished pack (`palette share --palette`). It used to change nothing in most recipes, and farm animals ended in an error. Drawings keep their volume, their edges and one table for all frames. In a spec: `"repaint"`.

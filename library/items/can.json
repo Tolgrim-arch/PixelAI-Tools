@@ -4,14 +4,14 @@
   "color_key": "label",
   "material_key": "tin",
   "angle": 0,
-  "colors": {"tin": "#98a4b8", "label": "#c23a34", "cream": "#f0d9a8", "soup": "#d8582c"},
+  "colors": {"tin": "#98a4b8", "label": "#c23a34", "band": "#f0d9a8", "soup": "#d8582c"},
   "parts": [
     {"shape": "ellipse", "cx": 21.6, "cy": 6.2, "rx": 8.2, "ry": 5.4, "color": "tin", "material": "metal", "form": "face", "id": "lid"},
     {"shape": "ellipse", "cx": 21.6, "cy": 6.4, "rx": 5.6, "ry": 3.4, "tone": -1, "on": "lid"},
     {"shape": "drum", "id": "c", "foot": [14.6, 28], "top": [14.6, 11], "r": 10.4, "open": 0.38, "color": "tin", "material": "metal"},
     {"shape": "ring", "of": "c", "at": 0.42, "width": 10.4, "color": "label", "material": "paper", "id": "l"},
-    {"shape": "ring", "of": "c", "at": 0.42, "width": 3.2, "color": "cream", "material": "paper", "id": "s"},
-    {"shape": "ellipse", "cx": 11.4, "cy": 22.4, "rx": 3.4, "ry": 3.6, "color": "cream", "material": "paper", "form": "face"},
+    {"shape": "ring", "of": "c", "at": 0.42, "width": 3.2, "color": "band", "material": "paper", "id": "s"},
+    {"shape": "ellipse", "cx": 11.4, "cy": 22.4, "rx": 3.4, "ry": 3.6, "color": "band", "material": "paper", "form": "face"},
     {"shape": "ellipse", "cx": 11.2, "cy": 22.6, "rx": 1.8, "ry": 1.9, "color": "label", "material": "fruit"},
     {"shape": "ellipse", "cx": 14.6, "cy": 11, "rx": 8.4, "ry": 2.7, "color": "soup", "material": "liquid", "cast": false, "id": "so"},
     {"shape": "ellipse", "cx": 12, "cy": 10.6, "rx": 1.6, "ry": 0.8, "tone": 2, "on": "so"}

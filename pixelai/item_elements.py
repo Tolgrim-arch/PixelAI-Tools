@@ -8,16 +8,13 @@ from typing import Any
 
 from pixelai.color import parse_color
 from pixelai.elements import POWER_WORDS, POWERS, body_ramp, clings_of, ramps_of, shelf
-from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, SPANISH_COLORS, SPANISH_SUBSTANCES, names_by_word
-from pixelai.subject import ARTICLES
+from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, names_by_word, shaded_by
+from pixelai.subject import ARTICLES, known_form
 from pixelai.tone_ramp import to_oklch
 
 AIR = 3.5  # pixels around an item of 32, where its flames and sparks fit
 MOVING = set("animated animado animada animados animadas animation animacion loop bucle gif moving movimiento".split())
 _LINKS = {"de", "del", "of"}
-_DARK = {"dark", "oscuro", "oscura"}
-_SPANISH = {word for words in SPANISH_COLORS.values() for word in words.split()} | SPANISH_SUBSTANCES
-_ASIDE = {"con", "with"}  # "sword with a red grip" does not ask for red fire
 
 
 @dataclass(frozen=True)
@@ -45,34 +42,32 @@ def _names() -> tuple[dict[str, str], dict[str, str]]:
     return always, loose
 
 
-def _names_a_shade(words: list[str], k: int) -> bool:
-    """ "Azul marino", "electric blue" and "dark steel" say which blue or which steel. "Fuego azul" and "blue fire" are fire."""
-    if words[k] not in shelf()["shades"].split():
-        return False
-    paint = COLOR_WORDS.keys() | (MATERIAL_WORDS.keys() if words[k] in _DARK else set())
-    before, after = words[k - 1] if k else "", words[k + 1] if k + 1 < len(words) else ""
-    return before in paint and before in _SPANISH or after in paint and after not in _SPANISH
+def elements_in(words: list[str], recipe: dict[str, Any]) -> dict[int, str]:
+    """The places of the words that name an element, and which one. "Azul marino" and "electric blue" only say which blue."""
+    always, loose = _names()
+    own = {part for alias in recipe["aliases"] for part in alias.split("_") if part in names_by_word()}  # the rock of a lava rock is no element
+    found: dict[int, str] = {}
+    for k, word in enumerate(words):
+        if word in own or shaded_by(words, k) is not None:
+            continue
+        form = known_form(word, always)
+        if form in always:
+            found[k] = always[form]
+        elif word in loose and k and words[k - 1] in _LINKS:
+            found[k] = loose[word]
+    return found
 
 
 def charge_in(said: list[str], recipe: dict[str, Any], moving: bool = False) -> Charge | None:
-    """What a request puts in an item, or None.
+    """What a request puts in an item, or None. ``said`` is what describes the item and not one of its parts (see item_parts).
 
     A recipe says with ``charge`` which of its colors can hold it, and with ``element`` that it is one already: lava that moves, burns.
     """
     if "charge" not in recipe:
         return None
-    always, loose = _names()
     words = [word for word in said if word not in ARTICLES]
-    own = {part for alias in recipe["aliases"] for part in alias.split("_") if part in names_by_word()}  # the rock of a lava rock is no element
-    elements: dict[str, str] = {}  # word of the request -> element
-    for k, word in enumerate(words):
-        if word in own or _names_a_shade(words, k):
-            continue
-        form = next((form for form in (word, word[:-1], word[:-2]) if form in always), None) if word not in always else word
-        if form:
-            elements[word] = always[form]
-        elif word in loose and k and words[k - 1] in _LINKS:
-            elements[word] = loose[word]
+    places = elements_in(words, recipe)
+    elements = {words[k]: element for k, element in places.items()}
     if recipe.get("vessel") and not {*elements.values()} - {"arcane", "nature"}:  # "poción de vida" is health, not leaves
         power = next((word for word in words if word in POWER_WORDS), None)
         if power:
@@ -82,10 +77,11 @@ def charge_in(said: list[str], recipe: dict[str, Any], moving: bool = False) -> 
     if not elements:
         return None
     element = min(elements.values(), key=lambda name: name == "arcane")  # a magic sword of fire burns
-    end = next((k for k, word in enumerate(words) if word in _ASIDE), len(words))
-    tint = next((word for word in words[:end] if word in COLOR_WORDS and word not in elements and word not in own), None)
-    if tint is None:
+    own = {part for alias in recipe["aliases"] for part in alias.split("_")}
+    tints = [k for k, word in enumerate(words) if word in COLOR_WORDS and word not in elements and word not in own]
+    if not tints:
         return Charge(element, None, frozenset(elements))
+    tint = words[min(tints, key=lambda k: min((abs(k - n) for n in places), default=0))]  # a red sword with blue flames has blue fire
     return Charge(element, None if _alike(COLOR_WORDS[tint], ramps_of(element)["glow"][2]) else COLOR_WORDS[tint], frozenset({*elements, tint}))
 
 

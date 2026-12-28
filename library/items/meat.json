@@ -1,6 +1,6 @@
 {
   "name": "meat",
-  "aliases": ["meat", "carne", "drumstick", "muslo", "pollo_asado", "ham", "jamon"],
+  "aliases": ["meat", "carne", "drumstick", "muslo", "pollo_asado", "ham", "jamon", "chicken_leg", "turkey_leg", "pata_de_pollo", "muslo_de_pollo", "pata_de_pavo"],
   "color_key": "meat",
   "material_key": "meat",
   "angle": 40,

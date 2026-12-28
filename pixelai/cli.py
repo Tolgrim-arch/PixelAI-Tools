@@ -41,7 +41,7 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 - **Discarded:** Dark internal outlines (`edge`/`ridge`) are permanently disabled.
 
 ## CLI Usage
-- Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
+- Inventory items: `pixelai new "iron sword" -o sword/` starts from an editable recipe with warm/cool shading; `pixelai items` lists recipes. Name a part to color it: "escudo azul con borde dorado", "sword with a red grip and a blue gem". `--outline neutral|warm|cool` and `--light warm|cool|neutral` set the look.
 - Items with an element: `pixelai new "espada de fuego" -o sword/` ("poisoned dagger", "escudo de hielo", "poción de maná"; add "animada" for its loop). On finished files, a whole set at once: `pixelai fx pack/ -e enchant:element=ice -o ice/`. Rules: `pixelai knowledge get enchanted-items`.
 - One sprite from a request: `pixelai new "red potion" -o potion/` then `pixelai check potion/spec.json` and open the review image. `route: preset` uses a generator; `route: draw` means describe the subject as parts (`pixelai guide --op shaded_parts`); the engine shades characters, creatures, plants, vehicles or objects alike.
 - Interfaces: `pixelai ui "gold fantasy interface" -o kit/` writes a matching set with states, slices, atlas and preview; edit `kit/kit.json` and run `pixelai ui kit/kit.json`. Single pieces: the `ui_part` op.

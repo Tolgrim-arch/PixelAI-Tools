@@ -1,6 +1,6 @@
 {
   "name": "gem",
-  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald", "piedra_preciosa", "precious_stone", "jewel", "zafiro", "sapphire"],
+  "aliases": ["gem", "gema", "joya", "diamond", "diamante", "rubi", "ruby", "esmeralda", "emerald", "piedra_preciosa", "precious_stone", "jewel", "zafiro", "sapphire", "gemstone", "topaz", "topacio"],
   "color_key": "stone",
   "material_key": "stone",
   "charge": "stone",

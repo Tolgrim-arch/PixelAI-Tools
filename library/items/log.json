@@ -1,7 +1,7 @@
 {
   "name": "log",
   "aliases": ["log", "tronco"],
-  "color_key": "cap",
+  "color_key": "bark",
   "material_key": "bark",
   "angle": 0,
   "colors": {"bark": "#8c5434", "cut": "#eab878", "ring": "#c4844c", "moss": "#6cb04a", "cap": "#e0443c", "stalk": "#f4e2bc"},
