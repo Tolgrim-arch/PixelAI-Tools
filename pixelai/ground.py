@@ -53,6 +53,7 @@ class Ground:
     shape: Callable | None = None
     animated: bool = False
     glows: bool = False  # it gives light, so it keeps its colors in the dark and lights its shores
+    ledge: int = 0  # pixels of its kerb, which lies over the lower grounds beside it
 
 
 # --- marks -------------------------------------------------------------------------------------------------------------
@@ -490,8 +491,11 @@ _FLAG_SIZES = ((3, 2), (2, 3), (2, 2), (2, 2), (2, 2), (2, 1), (1, 2), (1, 1))
 
 @lru_cache(maxsize=16)
 def _flags(dom: Domain) -> tuple[tuple, ...]:
-    """Stones of several sizes that fill the ground without a row to follow, as (number, x and y inside of it, its size) for each pixel."""
-    wide, tall = math.ceil(dom.w / FLAG), math.ceil(dom.h / FLAG)
+    """Stones of several sizes that fill the ground without a row to follow, as (number, x and y inside of it, its size) for each pixel.
+
+    In a tile they end at its sides, because its versions take turns. In a block of several tiles they go around instead.
+    """
+    wide, tall, around = math.ceil(dom.w / FLAG), math.ceil(dom.h / FLAG), dom.period > 4 * FLAG
     owner: dict[tuple[int, int], tuple] = {}
     for b in range(tall):
         for a in range(wide):
@@ -500,7 +504,7 @@ def _flags(dom: Domain) -> tuple[tuple, ...]:
             luck = _luck(a, b, dom.seed * 131 + 151 + 7919 * dom.variant)
             for k in range(len(_FLAG_SIZES)):
                 w, h = _FLAG_SIZES[(int(luck(1) * len(_FLAG_SIZES)) + k) % len(_FLAG_SIZES)]
-                spots = [(a + i, b + j) for i in range(w) for j in range(h)]
+                spots = [((a + i) % wide, (b + j) % tall) if around else (a + i, b + j) for i in range(w) for j in range(h)]
                 if all(x < wide and y < tall and (x, y) not in owner for x, y in spots):
                     owner.update(dict.fromkeys(spots, (a + wide * b, a, b, w, h)))
                     break
@@ -508,7 +512,7 @@ def _flags(dom: Domain) -> tuple[tuple, ...]:
     for y in range(dom.h):
         for x in range(dom.w):
             number, a, b, w, h = owner[x // FLAG, y // FLAG]
-            out.append((number, x - a * FLAG, y - b * FLAG, w * FLAG, h * FLAG))
+            out.append((number, (x - a * FLAG) % dom.w, (y - b * FLAG) % dom.h, w * FLAG, h * FLAG))
     return tuple(out)
 
 
@@ -518,7 +522,8 @@ def paint_flags(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
     for i, (number, u, v, w, h) in enumerate(_flags(dom)):
         x, y = i % dom.w, i // dom.w
         luck = _luck(number, 0, dom.seed * 131 + 157)
-        damp = dom.noise(x - u + w / 2, y - v + h / 2, 34, 161) + 0.30 * (luck(1) - 0.5)
+        patch = 0.5 if dom.period else dom.noise(x - u + w / 2, y - v + h / 2, 34, 161)  # a patch of dark stones would come back in every tile
+        damp = patch + (0.42 if dom.period else 0.30) * (luck(1) - 0.5)
         color = c["damp"] if damp > 0.62 else c["warm"] if damp < 0.34 else c["base"]
         chip = {0: u + v, 1: w - 2 - u + v, 2: u + h - 2 - v, 3: w + h - 4 - u - v}[int(luck(2) * 4)]
         if u == w - 1 or v == h - 1:
@@ -613,7 +618,7 @@ GROUNDS: dict[str, Ground] = {
                     lambda s, c: paint_slabs(s, c, 11, 8), PAVED, words="slab slabs tiles flagstone losa losas baldosa baldosas adoquin",
                     shape=lambda *a: shape_blocks(*a, 11, 8)),
     "flagstones": Ground(4, {"base": "#a8a0a2", "lit": "#bdb5b0", "warm": "#b0a6a2", "damp": "#9b939b", "dark": "#837b8a", "deep": "#6a6079"}, paint_flags, PAVED,
-                         words="flagstones dungeon mazmorra calabozo", shape=shape_flags),
+                         words="flagstones dungeon mazmorra calabozo", shape=shape_flags, ledge=3),
     "brick": Ground(4, {"base": "#c98f62", "lit": "#e5b87c", "warm": "#b1735c", "dark": "#a9705a", "deep": "#8d5a55", "moss": "#e5b87c"},
                     lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos",
                     shape=lambda *a: shape_blocks(*a, 8, 5)),

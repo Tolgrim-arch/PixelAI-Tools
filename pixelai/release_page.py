@@ -282,8 +282,10 @@ def contents_of(units, drawings) -> list[str]:
     lines += [f"{many(count, 'animation')} of {w}x{h}" for (w, h), count in
               sorted(Counter(drawing.size for drawing in drawings if drawing.animated and not drawing.character).items())]
     kinds = Counter(unit.kind for unit in units)
-    return lines + [many(kinds[kind], one) for kind, one in (("tileset", "tileset"), ("landscape", "parallax background"), ("interface", "interface kit"))
-                    if kinds[kind]]
+    props = sum(1 for unit in units if unit.kind == "dungeon" for path in (unit.frozen / "files" / "props").glob("*.png") if "_strip" not in path.stem)
+    return lines + [many(kinds[kind], one) + more for kind, one, more in (
+        ("tileset", "tileset", ""), ("dungeon", "dungeon tileset", f" with {props} props and a level for Tiled and Godot"),
+        ("landscape", "parallax background", ""), ("interface", "interface kit", "")) if kinds[kind]]
 
 
 def tagline(units, drawings) -> str:
@@ -301,7 +303,7 @@ def _tags(units, drawings):
     kinds = {unit.kind for unit in units}
     return ["pixel-art", "2d", "sprites", *sizes, *(["characters"] if any(drawing.character for drawing in drawings) else []),
             *(["animation"] if any(drawing.animated for drawing in drawings) else []),
-            *(["tileset"] if "tileset" in kinds else []), *(["parallax", "backgrounds"] if "landscape" in kinds else []),
+            *(["tileset"] if {"tileset", "dungeon"} & kinds else []), *(["dungeon"] if "dungeon" in kinds else []), *(["parallax", "backgrounds"] if "landscape" in kinds else []),
             *(["user-interface"] if "interface" in kinds else []), "godot"][:10]
 
 
@@ -309,7 +311,7 @@ def page_text(title, contents, terms, units, drawings, shots, zip_name, summary)
     """The description to paste and the choices of the itch.io form."""
     formats = ["PNG with transparent background", *(["JSON with positions and milliseconds, in the Aseprite layout", "Godot 4 SpriteFrames"]
                                                     if any(drawing.animated for drawing in drawings) else []),
-               *(["Tiled .tsx and Godot 4 TileSet"] if any(unit.kind == "tileset" for unit in units) else []),
+               *(["Tiled .tsx and Godot 4 TileSet"] if any(unit.kind in ("tileset", "dungeon") for unit in units) else []),
                "Palette in .hex and .gpl"]
     stop = ["> **Do not publish yet:** the license is a draft. Choose one and build again with `--license`.", ""] if terms["draft"] else []
     return "\n".join([

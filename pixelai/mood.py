@@ -212,6 +212,15 @@ def _pool(color: RGBA, light: tuple[int, str], hour: str, strength: float) -> RG
     return mix(dark, _graded(color, LAMPS[tint]), WARMTH[level] * MOODS[hour].lamps * strength * _step(*UNLIT, to_oklab(color)[0]))
 
 
+def light_over(counts: dict[RGBA, int], hour: str, tint: str | None = None) -> tuple[float, float, float]:
+    """The light that a game engine multiplies a picture by, from 0 to 1 in each channel, to get ``hour``, or what a lamp of ``tint`` lights at that hour.
+
+    An engine cannot give each color its own answer, so this is the one that misses least over the ``counts`` of the picture.
+    """
+    pairs = [(color, grade(color, hour) if tint is None else _pool(color, (3, tint), hour, 1.0), count) for color, count in counts.items() if color[3]]
+    return tuple(min(1.0, sum(count * day[k] * done[k] for day, done, count in pairs) / max(1, sum(count * day[k] ** 2 for day, _, count in pairs))) for k in range(3))
+
+
 def kept_colors(value: Any, names=None) -> set[tuple[int, int, int]]:
     """What a mood never changes: the colors that give light, and those that the spec keeps."""
     mood = read_mood(value)

@@ -73,7 +73,7 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 <p align="center"><img src="samples/terrain/sheet.png" width="720" alt="Pixel art maps seen from above: a village at noon and at night, a meadow at sunset, an autumn wood, a beach, a camp, an oasis and a frozen swamp" /></p>
 
-`pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
+`pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, `pixelai tileset "mazmorra" -o crypt/` a whole dungeon in tiles with props, collisions, lights and a level that both open, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
 
 <p align="center"><img src="samples/terrain/dungeons.png" width="720" alt="A pixel art dungeon with a treasure on a red rug, a cave with a camp and cold crystals, sixteen dungeon props, and the dungeon in brown stone over lava" /></p>
 

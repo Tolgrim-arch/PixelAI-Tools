@@ -13,6 +13,7 @@ The rest of a map works as outdoors: [terrain](terrain.md). How to decide a plac
 | Other water | `"mazmorra con lava"`, `"cueva de hielo"` |
 | With its flames and its water in motion | `"mazmorra animada"` |
 | At another hour | `"mazmorra al atardecer"`. Without one it is dark (`"mood": "cave"`) |
+| Its tiles, for a game | `pixelai tileset "mazmorra" -o crypt/`. See [below](#in-tiles-for-your-game) |
 | One prop | `"puerta"`, `"reja"`, `"columna rota"`, `"estandarte azul"`, `"escaleras"`, `"huesos"`. For a word that is also an icon say where it goes: `"cofre abierto para mapa"` |
 
 ## Draw your own
@@ -48,6 +49,51 @@ The rest of a map works as outdoors: [terrain](terrain.md). How to decide a plac
 4. **Light the trace of a story**: a skeleton under a torch tells more than ten in the dark.
 5. **Look at the squint view of `check`.** You must be able to point at one light mass and say what is there.
 
+## In tiles, for your game
+
+![The sheet of a brick dungeon with its walls, kerbs and floor, and a level made with it, by day and with its own lights](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/terrain/dungeon-tileset.png)
+
+`pixelai tileset "mazmorra" -o crypt/` writes the same dungeon in pieces, with a level that Tiled and Godot 4.3 open as it is.
+
+| You want | Request |
+| --- | --- |
+| Other walls | `"pared de ladrillo"`, `"muro blanco"`, `"castillo azul"`, or `--color wall=#8a5a3b` |
+| Another floor | `"mazmorra con suelo de madera"`, `"muro sobre hierba"` |
+| Only some canals | `"mazmorra con lava"`, `"cripta con foso"`. Without a name the sheet has water, lava and a pit |
+| Water and flames that move | `--animate` |
+| Your own level | `--plan plan.txt`, or `--plan spec.json` with a finished map and its props |
+| Cells of 32 | `--tile-size 32`. Its props keep their size, and its level comes empty |
+
+```text
+################
+################
+##....####....##
+##....####....##
+##............##
+##....####....##
+###.######....##
+##...vvvv.....##
+##...vvvv.....##
+################
+```
+
+`#` is a wall, `.` the floor, `w` water, `v` lava, `o` a pit, and whatever is outside of the plan is wall. The tiles find their own joints.
+
+| File | What it is |
+| --- | --- |
+| `tileset.png` | Floors, walls, kerbs, shades and liquids. The drawing of a wall is there as in a level, so a person finds each corner |
+| `props/` | Every prop in a file of its own, with the shade under it |
+| `level.tmx`, `level.tscn` | The level: walls stop physics layer 1, liquids and pits layer 2, props are sorted by their feet, lamps are lights |
+| `room_painter.gd` | In Godot, a change of `plan` in the inspector lays the tiles again. `lay(rows)` does it for a dungeon that the game invents |
+| `autotile.json`, `README.txt` | The rules as plain data, and the six steps that lay a plan in any other engine |
+
+Why it does not look like a sheet of tiles:
+
+1. **Every tile was cut from a painted map.** A cell of wall looks at eleven neighbors, so there are 129 joints and none was drawn as an exception.
+2. **The floor repeats every 8 cells**, and a worn version of each stone takes the place of a clean one now and then.
+3. **A rare mark never comes twice together.** Moss, a crack or a stone that fell out keep 7 cells away from their equal.
+4. **Nothing hides the floor.** Kerbs and sides lie on the lower cell, fronts on the cell of the wall. What is drawn as floor can be walked.
+
 ## What the masters do
 
 | Lesson | Who says it | What the tool does with it |
@@ -71,5 +117,6 @@ The rest of a map works as outdoors: [terrain](terrain.md). How to decide a plac
 
 ## For whoever extends it
 
+`pixelai/room_tiles.py` cuts a map into tiles and writes their rules, `level_files.py` writes for Tiled and Godot, and `room_files.py` puts the folder together.
 `pixelai/walls.py` paints what stands higher (add an entry to `RAISED`: tones, height, painters of its front and its top), `kerbs.py` what lies lower,
 `dungeon_props.py` holds the props and `dungeon_art.py` their letters. `Prop.builds` names the versions of a prop, and `Prop.place` says if it stands, lies or hangs.
