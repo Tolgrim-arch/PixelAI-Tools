@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from pixelai.canvas import Canvas
 from pixelai.character_request import figure_spec
+from pixelai.film import pixels_of
 from pixelai.inspect_tool import load_frames_as_canvases
 from pixelai.landscape_view import FLOOR
 from pixelai.layout_check import LIQUID, Stand, layout_issues, stands_in, still_canvas
@@ -135,6 +136,35 @@ def _sheet(top: View, pairs: Sequence[View]) -> Image.Image:
             draw.text((column * (half + GAP) + 2, y + 2), title, fill="#ffffff")
             sheet.paste(view, (column * (half + GAP), y + 16))
         y += height + 4
+    return sheet
+
+
+def _canvas_of(image: Image.Image) -> Canvas:
+    canvas = Canvas(*image.size)
+    canvas.pixels = pixels_of(image.convert("RGBA"))
+    return canvas
+
+
+def is_whole_picture(image: Image.Image) -> bool:
+    """A map, a landscape or a battle ground: large and opaque everywhere."""
+    return is_picture(_canvas_of(image))
+
+
+def judged_views(image: Image.Image) -> Image.Image:
+    """How two versions of a place are compared: the picture; its values and its three masses; its mirror image and how it looks from afar."""
+    gray, half = values_of(_canvas_of(image)), (WIDTH - GAP) // 2
+    small = _fit(image, half // 2) if image.width > half // 2 else image
+    columns = [[_fit(image, WIDTH - GAP)], [_fit(gray, half), _fit(three_values(gray), half)],
+               [small.transpose(Image.Transpose.FLIP_LEFT_RIGHT), small.reduce(2), _fit(gray, half // 2) if gray.width > half // 2 else gray]]
+    sheet = Image.new("RGB", (sum(max(view.width for view in column) + GAP for column in columns) - GAP,
+                              max(sum(view.height + GAP for view in column) - GAP for column in columns)), _PAPER)
+    x = 0
+    for column in columns:
+        y = 0
+        for view in column:
+            sheet.paste(view.convert("RGB"), (x, y))
+            y += view.height + GAP
+        x += max(view.width for view in column) + GAP
     return sheet
 
 

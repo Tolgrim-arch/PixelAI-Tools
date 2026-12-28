@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `pixelai plan "aldea de pescadores al atardecer" -o fishing/` plans a place: three sketches of masses in three values, its heart, the way in, the story, the light and the colors. `pixelai judge` compares whole maps and landscapes blind, with causes of their own. Both only knew sprites.
+- `docs/composition.md` (`pixelai knowledge get composition`): how a place is decided, built and judged, with sources.
+- `"Aldea de pescadores"`, `"bosque encantado"` and `"haunted forest"` open their map. A word that the tool does not know used to end in an empty 16x16 canvas.
+- The commercial review measures a map as a map: no empty margin, 64 colors, and a rejected map no longer blocks every other one of its size.
 - `pixelai palette design "castillo embrujado" -o pal/`: a palette for a game. 19 places in Spanish and English or your own materials, 8 to 48 colors, saved for specs, Lospec, GIMP and Aseprite, with a sheet that paints a pack, a map and a landscape.
 - `pixelai palette critique` measures any palette (a name, a file or a PNG) against those of known artists and names the colors to add or change.
 - `--palette NAME|FILE` repaints anything: every recipe of `new`, `tileset`, `landscape`, effects and a finished pack (`palette share --palette`). It used to change nothing in most recipes, and farm animals ended in an error. Drawings keep their volume, their edges and one table for all frames. In a spec: `"repaint"`.
