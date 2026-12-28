@@ -1,6 +1,6 @@
 {
   "name": "axe",
-  "aliases": ["axe", "hacha"],
+  "aliases": ["axe", "hacha", "battleaxe", "battle_axe", "war_axe", "hatchet", "hacha_de_guerra", "hacha_de_batalla", "hacha_de_mano"],
   "color_key": "head",
   "material_key": "head",
   "charge": "head",

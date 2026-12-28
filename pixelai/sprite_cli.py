@@ -18,8 +18,9 @@ from pixelai import effect_library, picture_critique
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipes
+from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipe_at, recipes
 from pixelai.item_elements import MOVING, charge_in, enchant_item
+from pixelai.item_parts import paint_parts, read_parts
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palette_files import FORMATS
@@ -28,7 +29,7 @@ from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
-from pixelai.subject import ARTICLES, JOINERS, PRESENTING, read_subject, words_of
+from pixelai.subject import ARTICLES, JOINERS, ONE_OF, PRESENTING, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 ANIMALS = FARM  # word -> species of animal_rig, which draws and moves it
@@ -324,17 +325,20 @@ def _new_effect(request, spec_path, size, palette=None):
     return result
 
 
-def _item(name, said, words, size, look):
-    """An item with its element and its loop, when the request names them: "espada de fuego animada"."""
-    recipe, moving = recipes()[name], bool(MOVING & set(said))
-    charge = charge_in(said, recipe, moving)
-    left = [word for word in words if word not in MOVING and not (charge and word in charge.said)]
-    spec, ignored = item_spec(name, left, size, **look)
+def _item(name, request, named, size, look):
+    """An item with the parts, the element and the loop that the request names: "espada de fuego animada con mango negro"."""
+    recipe, moving = recipe_at(name, size), bool(MOVING & set(words_of(request)))
+    reading = read_parts(request, recipe, named)
+    charge = charge_in(reading.words, recipe, moving)
+    # the "stone" of a precious stone is no material
+    skip = ARTICLES | JOINERS | PRESENTING | ONE_OF | MOVING | (set(named) if len(named) > 1 else set()) | (charge.said if charge else set())
+    spec, ignored = item_spec(name, [word for word in reading.words if word not in skip], size, **look)
+    paint_parts(spec, reading)
     if charge:
         enchant_item(spec, charge, recipe, moving)
     if moving and "fx" not in spec:
         spec["fx"] = [{"type": "sheen_sweep"}]
-    return spec, ignored
+    return spec, [*ignored, *reading.undrawn]
 
 
 def new_sprite(description, output_dir, size=None, palette=None, original=False, *,
@@ -385,11 +389,11 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
     character = None if original else _character(said, subject.name)
     word = subject.name if subject.name in things and not original else None
     acts = acts_in(said) if character and character[0] == "figure" and not effect_library.asked(said) else []
-    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size)
+    items, longer = names_by_word(), len(subject.said) > 1
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size, exact=longer and word in items)
     effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(said)
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE, palette)
-    items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": NAMES, "outline": outline, "light": light, "angle": angle}
@@ -409,7 +413,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
-    named = subject.said if len(subject.said) > 1 else ()  # the "stone" of a precious stone is no material
+    named = subject.said if longer and not world else ()  # the "stone" of a precious stone is no material
     words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING and one not in named]
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in ANIMALS and size != 32:
@@ -420,7 +424,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
         if route == "figure" and acts:
             spec = acting_spec(spec, asked_of(spec["ops"][0], words))
     elif word in items:
-        spec, ignored = _item(items[word], said, words, size, look)
+        spec, ignored = _item(items[word], description, subject.said, size, look)
         route = "item"
     elif word in GREENERY_WORDS:
         spec, ignored = greenery_spec(word, words, size, palette=NAMES, outline=scenery, light=light)
@@ -451,7 +455,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
     result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()),
               "route": route, "palette": colors, **({"repaint": spec["repaint"]} if "repaint" in spec else {})}
     if route == "item":
-        result["reason"] = f"{word!r} has an editable recipe ({items[word]})."
+        result.update(recipe=items[word], reason=f"{word!r} has an editable recipe ({items[word]}).")
         result["check"] = check_sprite(spec_path)
         kind, field = spec["ops"][0]["op"], "rows" if size <= SMALL else "parts"
         result["next"] = (f"Open check.review. Change ops[0].colors to recolor; edit ops[0].{field} to change the design "
@@ -570,7 +574,8 @@ def _add_look(parser, outline=None):
 
 def register(sub):
     new = sub.add_parser("new", help="Start a sprite from a short description (starter spec, palette, preview).")
-    new.add_argument("description", help="What to draw, in English or Spanish, e.g. \"poción roja\".")
+    new.add_argument("description", help="What to draw, in English or Spanish. Name a part to color it: \"espada azul con mango negro\", "
+                                         "\"red potion with a golden cork\".")
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
     new.add_argument("--size", type=int, choices=sorted({*SPRITE_SIZES, *FACE_SIZES}), default=None,
                      help="Native canvas side: 16, or 32 when 16 cannot hold what names the subject (default: 16; animals and portraits: 32).")

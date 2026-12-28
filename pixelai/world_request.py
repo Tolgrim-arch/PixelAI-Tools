@@ -117,14 +117,15 @@ def heads(words: list[str]) -> tuple[str, ...]:
     return (main[-1],) if main[0] in _ENGLISH else (main[0], main[-1])
 
 
-def is_map_prop(words: list[str], size: int | None) -> bool:
+def is_map_prop(words: list[str], size: int | None, exact: bool = False) -> bool:
     """Whether the prop that ``route_of`` found comes before an icon or a plant of the same name.
 
-    Only a loose rock is an icon first, and a tree of 16 pixels, because a map tree needs 32.
+    Only a loose rock is an icon first, and a tree of 16 pixels, because a map tree needs 32. ``exact`` tells that an icon has the
+    longer name: "planta medicinal" is more than a plant.
     """
     words = merged(words)
     kind = next((PROPS[word] for word in heads(words) if word in PROPS), None)
-    return bool(MAP_TALK & set(words)) or kind not in (None, "rock") and not (kind == "tree" and size == 16)
+    return bool(MAP_TALK & set(words)) or not exact and kind not in (None, "rock") and not (kind == "tree" and size == 16)
 
 
 def grounds_in(words: list[str]) -> list[str]:

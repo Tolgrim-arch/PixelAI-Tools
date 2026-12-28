@@ -1,6 +1,6 @@
 {
   "name": "bow",
-  "aliases": ["bow", "arco"],
+  "aliases": ["bow", "arco", "longbow", "arco_largo"],
   "color_key": "wood",
   "material_key": "wood",
   "charge": "wood",

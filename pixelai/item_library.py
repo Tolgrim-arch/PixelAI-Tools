@@ -6,10 +6,11 @@ from copy import deepcopy
 from functools import lru_cache
 import json
 
-from pixelai.color import COMMON_COLORS
+from pixelai.color import COMMON_COLORS, parse_color, rgba_to_hex
 from pixelai.color_economy import SPRITE_COLORS
 from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
+from pixelai.tone_ramp import _from_oklch, to_oklch
 
 SMALL = 16  # up to this size items are typed pixel by pixel; shapes only round to lumps
 
@@ -19,9 +20,9 @@ GEM_COLORS = {
 }
 MATERIAL_COLORS = {
     "#dfa23a": "gold golden oro dorado dorada", "#c3cbd6": "silver plata plateado plateada",
-    "#a3adba": "steel acero", "#8a93a2": "iron hierro", "#b8693d": "copper cobre", "#a87a3c": "bronze bronce",
+    "#a3adba": "steel acero metal", "#8a93a2": "iron hierro", "#b8693d": "copper cobre", "#a87a3c": "bronze bronce",
     "#94603a": "wood wooden madera", "#9a5b38": "leather cuero", "#8d8b93": "stone piedra", "#4b4660": "obsidian obsidiana",
-    "#e6dcc3": "bone hueso", "#7cc4ee": "crystal cristal ice hielo", "#a9cfdc": "glass vidrio",
+    "#e6dcc3": "bone hueso", "#7cc4ee": "crystal cristal ice hielo", "#a9cfdc": "glass vidrio", "#d8b25a": "straw paja thatch",
 }
 MATERIAL_SAMPLES = {  # a mid tone that suits each material
     "metal": "#8f9bb0", "glass": "#a9cfdc", "liquid": "#cf2f48", "gem": "#2f7fd8", "crystal": "#8d4fd0", "wood": "#a5683a",
@@ -33,6 +34,12 @@ SPANISH_COLORS = {
     "yellow": "amarillo amarilla", "orange": "naranja", "purple": "morado morada violeta", "pink": "rosa rosado rosada",
     "brown": "marron cafe", "gray": "gris", "cyan": "celeste turquesa",
 }
+MORE_COLORS = {  # English names, then Spanish ones
+    "#a3243b": ("crimson burgundy maroon", "carmesi granate burdeos"), "#c8322e": ("scarlet", "escarlata"), "#c2408c": ("magenta fuchsia", "fucsia"),
+    "#a98ad0": ("lilac lavender", "lila lavanda"), "#4a45a8": ("indigo", "anil"), "#7d4bb0": ("violet", ""), "#2c3f7c": ("navy", ""), "#2f8f8a": ("teal", ""),
+    "#3dbfb4": ("turquoise", ""), "#7a8a3a": ("olive", "oliva"), "#9bcf3c": ("lime", "lima"), "#eadfc4": ("ivory cream beige", "marfil crema"),
+    "#b39a68": ("khaki", "caqui"),
+}
 
 
 def _by_word(table):
@@ -42,11 +49,13 @@ def _by_word(table):
 COLOR_WORDS = {
     **{name: "#" + value for name, value in COMMON_COLORS.items()},
     **{word: "#" + COMMON_COLORS[name] for word, name in _by_word(SPANISH_COLORS).items()},
+    **{word: color for color, names in MORE_COLORS.items() for word in " ".join(names).split()},
     # Pure white or black leaves no room for highlights or shadows.
     **dict.fromkeys(("white", "blanco", "blanca"), "#d9d6d2"), **dict.fromkeys(("black", "negro", "negra"), "#3d3a4b"),
     **_by_word(GEM_COLORS),
 }
 MATERIAL_WORDS = _by_word(MATERIAL_COLORS)
+SUBSTANCE_OF = {word: names.split()[0] for names in MATERIAL_COLORS.values() for word in names.split()}
 # What each of those words is made of, so "wooden shield" gets grain and not only a brown color.
 SURFACE_WORDS = {word: MATERIAL_ALIASES.get(names[0], names[0]) for names in map(str.split, MATERIAL_COLORS.values())
                  for word in names if MATERIAL_ALIASES.get(names[0], names[0]) in MATERIALS}
@@ -54,6 +63,11 @@ SURFACE_WORDS = {word: MATERIAL_ALIASES.get(names[0], names[0]) for names in map
 SUBSTANCES = {*MATERIAL_WORDS, *_by_word(GEM_COLORS), *"rock roca quartz cuarzo lava magma coal carbon ore".split()}
 SPANISH_SUBSTANCES = SUBSTANCES & set("""rubi esmeralda zafiro amatista topacio ambar diamante oro dorado dorada plata plateado plateada acero hierro cobre
 bronce madera cuero piedra obsidiana hueso cristal hielo vidrio roca cuarzo lava magma carbon""".split())  # they lead: "piedra musgosa" is a stone, "stone altar" is not
+SPANISH_PAINTS = {*_by_word(SPANISH_COLORS), *(word for _, spanish in MORE_COLORS.values() for word in spanish.split()), *SPANISH_SUBSTANCES}
+# How much a word beside a color moves its lightness. The last ones only say which blue or which red it is: "electric blue", "rojo sangre".
+SHADES = {**dict.fromkeys("dark deep oscuro oscura".split(), -0.13), **dict.fromkeys("light pale claro clara palido palida".split(), 0.12)}
+COLOR_SHADES = {**SHADES, **dict.fromkeys("marino marina blood sangre".split(), -0.12), **dict.fromkeys("sky cielo ice hielo".split(), 0.1),
+                **dict.fromkeys("electric electrico fire fuego sea leaf hoja bright brillante".split(), 0.0)}
 
 
 @lru_cache(maxsize=1)
@@ -70,23 +84,64 @@ def names_by_word():
     return {alias: name for name, recipe in _library().items() for alias in recipe["aliases"]}
 
 
+def recipe_at(name, size):
+    """A recipe as it is drawn at a size: up to 16 pixels it has its own rows and fewer colors."""
+    recipe = recipes()[name]
+    return _small(recipe) if size <= SMALL and "small" in recipe else recipe
+
+
+def shaded_by(words, k):
+    """The place of the color that word ``k`` makes darker, lighter or more exact, or None: "azul marino", "electric blue", "dark steel"."""
+    paints = COLOR_WORDS.keys() | (MATERIAL_WORDS.keys() if words[k] in SHADES else set())
+    if words[k] not in COLOR_SHADES:
+        return None
+    if k and words[k - 1] in paints and words[k - 1] in SPANISH_PAINTS:
+        return k - 1
+    return k + 1 if k + 1 < len(words) and words[k + 1] in paints - SPANISH_PAINTS else None
+
+
+def color_at(words, k):
+    """The color that word ``k`` names, and the words that say it: "azul oscuro" is a darker blue."""
+    color = COLOR_WORDS.get(words[k]) or MATERIAL_WORDS[words[k]]
+    beside = [i for i in (k - 1, k + 1) if 0 <= i < len(words) and shaded_by(words, i) == k]
+    step = sum(COLOR_SHADES[words[i]] for i in beside)
+    if step:
+        lightness, chroma, hue = to_oklch(parse_color(color))
+        color = rgba_to_hex(_from_oklch(max(0.24, min(0.94, lightness + step)), chroma * (0.95 if step < 0 else 0.85), hue))
+    return color, {words[k], *(words[i] for i in beside)}
+
+
+def _dyes(words, tint, stuff):
+    """Whether a color says which wood or which iron it is: "madera blanca", "black iron". Gold and silver are colors already."""
+    if stuff is None or words[tint] in _by_word(GEM_COLORS) or SUBSTANCE_OF[words[stuff]] in ("gold", "silver", "copper", "bronze"):
+        return False
+    return tint - stuff == (1 if words[stuff] in SPANISH_PAINTS else -1)
+
+
+def paint_key(drawing, key, color, surface=None):
+    """Give a color of a recipe or of an op another value, and its parts another material."""
+    drawing["colors"][key] = color
+    for part in drawing.get("parts", ()) if surface else ():
+        if part.get("color") == key and "material" in part:
+            part["material"] = surface
+
+
 def item_spec(name, words, size, *, palette="cozy24", outline="neutral", light="warm", angle=None):
     """Expand a recipe into an editable spec, applying color and material words from the request."""
-    recipe = recipes()[name]
-    if size <= SMALL and "small" in recipe:
-        recipe = _small(recipe)
-    used = set()
-    subject = set(recipe["aliases"])
-    for table, key in ((MATERIAL_WORDS, "material_key"), (COLOR_WORDS, "color_key")):
-        # "ruby" names the gem and its color at once, so subject words may still color.
-        word = next((w for w in words if w in table and (key == "color_key" or w not in subject)), None)
-        if word:
-            recipe["colors"][recipe[key]] = table[word]
-            used.add(word)
-            surface = SURFACE_WORDS.get(word) if key == "material_key" else None
-            for part in recipe["parts"] if surface else ():
-                if part.get("color") == recipe[key] and "material" in part:
-                    part["material"] = surface
+    recipe = recipe_at(name, size)
+    used, subject = set(), set(recipe["aliases"])
+    stuff = next((k for k, word in enumerate(words) if word in MATERIAL_WORDS and word not in subject), None)
+    tint = next((k for k, word in enumerate(words) if word in COLOR_WORDS), None)  # "ruby" names the gem and its color at once
+    clear = stuff is not None and SUBSTANCE_OF[words[stuff]] in ("crystal", "glass") and recipe["color_key"] in ("stone", "orb", "glass")
+    body = recipe["color_key" if clear else "material_key"]  # a crystal staff has a crystal orb
+    if stuff is not None:
+        color, said = color_at(words, stuff)
+        used |= said
+        paint_key(recipe, body, color, SURFACE_WORDS.get(words[stuff]))
+    if tint is not None:
+        color, said = color_at(words, tint)
+        used |= said
+        paint_key(recipe, body if _dyes(words, tint, stuff) else recipe["color_key"], color)
     if "rows" in recipe:
         op = {"op": "tone_rows", "light": light, "colors": recipe["colors"], "tones": recipe["tones"], "rows": recipe["rows"]}
         if "grip" in recipe:

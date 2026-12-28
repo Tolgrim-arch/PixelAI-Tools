@@ -1,7 +1,7 @@
 {
   "name": "helmet",
-  "aliases": ["helmet", "casco", "yelmo"],
-  "color_key": "plume",
+  "aliases": ["helmet", "casco", "yelmo", "helm"],
+  "color_key": "steel",
   "material_key": "steel",
   "charge": "steel",
   "angle": 0,

@@ -4,7 +4,7 @@
   "color_key": "wood",
   "material_key": "wood",
   "angle": 0,
-  "colors": {"wood": "#a5683a", "iron": "#8f9bb0", "foam": "#f8ecd0", "drink": "#e8982c"},
+  "colors": {"wood": "#a5683a", "iron": "#8f9bb0", "foam": "#f8ecd0"},
   "parts": [
     {"shape": "stroke", "points": [[21, 12], [28, 12.6], [29, 19], [27, 24.6], [21, 25]], "width": 3.2, "color": "iron", "material": "metal", "smooth": true},
     {"shape": "polygon", "points": [[4, 8], [23, 8], [22, 30.6], [5, 30.6]], "color": "wood", "material": "wood", "form": "cylinder", "axis": [[13.5, 31], [13.5, 8]], "id": "m"},

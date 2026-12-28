@@ -1,8 +1,8 @@
 {
   "name": "staff",
-  "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita", "baculo", "vara"],
+  "aliases": ["staff", "baston", "cetro", "scepter", "wand", "varita", "baculo", "vara", "magic_wand"],
   "color_key": "orb",
-  "material_key": "claw",
+  "material_key": "handle",
   "charge": "orb",
   "vessel": "open",
   "angle": 40,

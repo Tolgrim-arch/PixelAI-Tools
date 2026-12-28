@@ -1,7 +1,7 @@
 {
   "name": "well",
-  "aliases": ["well", "pozo"],
-  "color_key": "roof",
+  "aliases": ["well", "pozo", "wishing_well", "pozo_de_los_deseos"],
+  "color_key": "stone",
   "material_key": "stone",
   "angle": 0,
   "colors": {"stone": "#8b90a8", "water": "#2f78b8", "roof": "#c94f3a", "timber": "#9a5c36", "rope": "#e0c088", "iron": "#8d95ab", "leaf": "#4f9a4a"},

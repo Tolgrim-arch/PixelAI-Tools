@@ -1,6 +1,6 @@
 {
   "name": "armor",
-  "aliases": ["armor", "chestplate", "armadura", "pechera", "coraza", "peto"],
+  "aliases": ["armor", "chestplate", "armadura", "pechera", "coraza", "peto", "armour", "breastplate", "cuirass"],
   "color_key": "plate",
   "material_key": "plate",
   "charge": "plate",

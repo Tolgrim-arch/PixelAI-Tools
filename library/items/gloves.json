@@ -1,0 +1,44 @@
+{
+  "name": "gloves",
+  "aliases": ["gloves", "glove", "guantes", "guante", "gauntlet", "gauntlets", "guantelete", "guanteletes", "manopla", "manoplas"],
+  "color_key": "leather",
+  "material_key": "leather",
+  "charge": "leather",
+  "angle": 0,
+  "colors": {"leather": "#3f7a72", "cuff": "#e0c08c", "strap": "#a5683a", "buckle": "#e8b84a"},
+  "parts": [
+    {"shape": "stroke", "points": [[10.4, 18.6], [5.8, 15.6], [4.2, 10.8]], "width": 4, "color": "leather", "material": "leather", "smooth": true, "id": "t"},
+    {"shape": "stroke", "points": [[22, 13.6], [23.6, 7.2]], "width": 3.7, "color": "leather", "material": "leather", "id": "f4"},
+    {"shape": "stroke", "points": [[18.4, 12.6], [19, 3.6]], "width": 3.9, "color": "leather", "material": "leather", "id": "f3"},
+    {"shape": "stroke", "points": [[14.6, 12.6], [14.4, 2.6]], "width": 3.9, "color": "leather", "material": "leather", "id": "f2"},
+    {"shape": "stroke", "points": [[10.8, 13], [9.8, 5]], "width": 3.8, "color": "leather", "material": "leather", "id": "f1"},
+    {"shape": "polygon", "points": [[9.2, 22], [8.6, 14.4], [9.8, 11.8], [13, 11.6], [19.6, 11.6], [23, 12.8], [24, 15], [23.2, 22]], "color": "leather", "material": "leather", "id": "h"},
+    {"shape": "stroke", "points": [[12.6, 13], [12.8, 18]], "width": 1, "tone": -2, "on": "h"},
+    {"shape": "stroke", "points": [[16.4, 12.8], [16.4, 18.6]], "width": 1, "tone": -2, "on": "h"},
+    {"shape": "stroke", "points": [[20.2, 13], [20, 18]], "width": 1, "tone": -2, "on": "h"},
+    {"shape": "polygon", "points": [[9, 21.4], [23.4, 21.4], [26.6, 30.4], [5.8, 30.4]], "color": "leather", "material": "leather", "id": "k"},
+    {"shape": "stroke", "points": [[5.8, 29.6], [26.6, 29.6]], "width": 3, "color": "cuff", "material": "cloth", "form": "cylinder"},
+    {"shape": "stroke", "points": [[8.4, 22.6], [24, 22.6]], "width": 2.6, "color": "strap", "form": "flat"},
+    {"shape": "polygon", "points": [[17.4, 20.6], [21.6, 20.6], [21.6, 24.8], [17.4, 24.8]], "color": "buckle", "material": "metal", "id": "q"},
+    {"shape": "inset", "of": "q", "by": 1.2, "color": "strap", "form": "flat"}
+  ],
+  "small": {
+    "tones": {"leather": "12345", "cuff": "abcde", "strap": "vwxyz"},
+    "rows": [
+      "......44.43...",
+      "...44.45.43...",
+      "...45144143.33",
+      "...44144143132",
+      "...44144143132",
+      "44.44444433322",
+      "45444444333322",
+      "4444344433332.",
+      ".444443333322.",
+      "..4444333332..",
+      "...yyxxxxww...",
+      "..45443333322.",
+      "..44443333322.",
+      ".dddddccccbbb."
+    ]
+  }
+}

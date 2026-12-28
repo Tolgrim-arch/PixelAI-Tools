@@ -1,6 +1,6 @@
 {
   "name": "amulet",
-  "aliases": ["amulet", "necklace", "pendant", "amuleto", "collar", "colgante", "medallon"],
+  "aliases": ["amulet", "necklace", "pendant", "amuleto", "collar", "colgante", "medallon", "talisman"],
   "color_key": "stone",
   "material_key": "chain",
   "charge": "stone",

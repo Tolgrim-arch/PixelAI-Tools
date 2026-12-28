@@ -1,6 +1,6 @@
 {
   "name": "hat",
-  "aliases": ["hat", "sombrero", "gorro", "wizard_hat"],
+  "aliases": ["hat", "sombrero", "gorro", "wizard_hat", "witch_hat", "mage_hat", "sombrero_de_mago", "gorro_de_mago", "sombrero_de_bruja", "sombrero_de_hechicero"],
   "color_key": "cloth",
   "material_key": "cloth",
   "charge": "cloth",
