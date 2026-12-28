@@ -5,6 +5,10 @@ Every frame is then enlarged by a whole number and stands on the same ground; th
 under it is as long as the frame lasts and turns red where the blow lands. The black
 shapes below show whether the pose reads without its colors, and the last cell lays
 every shape over the others: what moves is light, what stays is dark.
+
+A character that looks in four directions has too many clips for one picture. Then the
+film is a board, a row per act and a column per direction with the same moment of each,
+and every direction has a film of its own beside it.
 """
 
 from __future__ import annotations
@@ -14,12 +18,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from pixelai.animation_review_sheet import _font
+from pixelai.rig_acts import ISO, MAP, split_view
 
 BACKDROP, PAPER, INK, FAINT = "#7d8590", "#eceae4", "#1b1824", "#c9ccd2"
 GROUNDS = ("#2b2a3a", "#d9cfb4", "#6aa84f")  # dungeon, parchment, grass
 GAP, LABEL, BAR = 6, 16, 14
 WIDEST, TALLEST = 1800, 2000  # beyond this a viewer shrinks the picture and the pixels blur
 FEW = 8  # clips; more of them share the picture at a smaller enlargement
+CLEAR = 3  # enlargement under which the pixels of a pose are hard to count
 SMALL, MOST = 96, 96  # side of a frame and number of frames up to which a film can be looked at
 
 
@@ -33,8 +39,15 @@ def picture(canvas) -> Image.Image:
     return image
 
 
-def fits(width, height, count):
-    return count > 1 and max(width, height) <= SMALL and count <= MOST
+def directions(names):
+    """Where the clips of a set look, in the order of a map: walk_up and walk_down give down and up. A set drawn from one side gives none."""
+    seen = {split_view(name)[1] for name in names}
+    return [view for view in (*MAP, *ISO.values()) if view in seen]
+
+
+def fits(width, height, count, names=()):
+    """Whether an animation can be looked at as a film. ``names`` of its clips tell a set in four directions, which has four times the frames."""
+    return count > 1 and max(width, height) <= SMALL and count <= MOST * max(1, len(directions(names)))
 
 
 def stand_in(images, hit=None):
@@ -85,6 +98,13 @@ def _large(image, zoom, background):
     return view.resize((image.width * zoom, image.height * zoom), Image.Resampling.NEAREST).convert("RGB")
 
 
+def _strip_size(images, zoom):
+    left, top, right, bottom = _box(images)
+    wide, tall = right - left, bottom - top
+    return (GAP // 2 + wide + GAP + (len(images) + 1) * (wide * zoom + GAP),
+            max(LABEL + tall * zoom + BAR + tall * max(1, zoom // 2) + GAP, LABEL + (tall + 3) * len(GROUNDS)))
+
+
 def strip(name, images, times, *, loop=True, hit=None, zoom=5) -> Image.Image:
     """One clip: a line of text, the frames, their times and their shapes."""
     box = _box(images)
@@ -93,8 +113,7 @@ def strip(name, images, times, *, loop=True, hit=None, zoom=5) -> Image.Image:
     wide, tall = native * zoom, crops[0].height * zoom
     small = max(1, zoom // 2)
     longest, first = max(times), GAP // 2 + native + GAP
-    high = max(LABEL + tall + BAR + crops[0].height * small + GAP, LABEL + (crops[0].height + 3) * len(GROUNDS))
-    out = Image.new("RGB", (first + len(crops) * (wide + GAP) + wide + GAP, high), "#2a2833")
+    out = Image.new("RGB", _strip_size(images, zoom), "#2a2833")
     draw, font = ImageDraw.Draw(out), _font("DejaVuSans.ttf", 11)
     draw.text((GAP // 2, 1), f"{name}   {len(crops)} frames   {sum(times)} ms   {'loop' if loop else 'once'}", fill="#f0eee8", font=font)
     for row, ground in enumerate(GROUNDS):
@@ -120,30 +139,92 @@ def zoom_for(clips):
     return max(2, min(6, WIDEST // cells))
 
 
-def _grid(rows, columns):
+def _grid(sizes, columns):
     """Left edge of every column and top edge of every line, with the full size at the end of each list."""
-    wide = [max(row.width for row in rows[column::columns]) for column in range(columns)]
-    tall = [max(row.height for row in rows[start:start + columns]) for start in range(0, len(rows), columns)]
+    wide = [max(width for width, _ in sizes[column::columns]) for column in range(columns)]
+    tall = [max(height for _, height in sizes[start:start + columns]) for start in range(0, len(sizes), columns)]
     return ([sum(wide[:i]) + GAP * i for i in range(columns + 1)], [sum(tall[:i]) + GAP * i for i in range(len(tall) + 1)])
 
 
-def film(clips, path=None, zoom=None) -> Image.Image:
-    """``clips``: name, images, times, loop and hit of each one. Writes a PNG when given a path."""
-    if not zoom:
-        zoom = zoom_for(clips) if len(clips) <= FEW else min(4, zoom_for(clips))
-    rows = [strip(clip["name"], clip["images"], clip["times"], loop=clip.get("loop", True), hit=clip.get("hit"), zoom=zoom) for clip in clips]
-    columns = 1
-    while columns < len(rows) and _grid(rows, columns)[1][-1] - GAP > TALLEST and _grid(rows, columns + 1)[0][-1] - GAP <= WIDEST:
+def _layout(clips, zoom):
+    """(lefts, tops) of the strips: one column, or more when they are too tall and there is room beside them."""
+    sizes, columns = [_strip_size(clip["images"], zoom) for clip in clips], 1
+    while columns < len(sizes) and _grid(sizes, columns)[1][-1] - GAP > TALLEST and _grid(sizes, columns + 1)[0][-1] - GAP <= WIDEST:
         columns += 1
-    lefts, tops = _grid(rows, columns)
+    return _grid(sizes, columns)
+
+
+def film(clips, path=None, zoom=None) -> Image.Image:
+    """``clips``: name, images, times, loop and hit of each one. Writes a PNG when given a path. The enlargement is the largest that a screen holds."""
+    most = zoom or min(4 if len(clips) > FEW else 6, zoom_for(clips))
+    least = zoom or min(most, CLEAR)
+    for zoom in range(most, least - 1, -1):
+        lefts, tops = _layout(clips, zoom)
+        if lefts[-1] - GAP <= WIDEST and tops[-1] - GAP <= TALLEST:
+            break
+    columns = len(lefts) - 1
     sheet = Image.new("RGB", (lefts[-1] - GAP, tops[-1] - GAP), "#1b1824")
-    for index, row in enumerate(rows):
+    for index, clip in enumerate(clips):
+        row = strip(clip["name"], clip["images"], clip["times"], loop=clip.get("loop", True), hit=clip.get("hit"), zoom=zoom)
         sheet.paste(row, (lefts[index % columns], tops[index // columns]))
     if path:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(path)
     return sheet
+
+
+def _moments(clips):
+    """{act: {direction: picture}}, the same moment of an act from every side: its blow, else the pose that is the farthest from standing still."""
+    out, still = {}, {split_view(clip["name"])[1]: clip["images"][0] for clip in clips if split_view(clip["name"])[0] == "idle"}
+    for clip in clips:
+        act, view = split_view(clip["name"])
+        images, hit = clip["images"], clip.get("hit")
+        sides = out.setdefault(act, {})
+        if "at" not in sides:  # the first direction chooses for the rest
+            sides["at"] = 0 if act == "idle" else images.index(farthest(images, still.get(view, images[0])))
+        sides[view] = images[hit if hit is not None else min(sides["at"], len(images) - 1)]
+    return {act: {view: image for view, image in sides.items() if view != "at"} for act, sides in out.items()}
+
+
+def board(clips, path=None) -> Image.Image:
+    """A set in several directions at a glance: a row per act, a column per direction. All of them stand on the same ground."""
+    rows, views = _moments(clips), directions(clip["name"] for clip in clips)
+    box = _box([image for sides in rows.values() for image in sides.values()])
+    wide, tall = box[2] - box[0], box[3] - box[1]
+    first = GAP + 2 * (wide + 3) + GAP
+    zoom = max(2, min(6, (WIDEST - first) // (len(views) * wide + GAP), int((TALLEST / len(rows) - LABEL - GAP) / (1.5 * tall))))
+    small, font = max(1, zoom // 2), _font("DejaVuSans.ttf", 11)
+    high = max(LABEL + tall * (zoom + small) + GAP, LABEL + -(-len(views) // 2) * (tall + 3) + GAP)
+    out = Image.new("RGB", (first + len(views) * (wide * zoom + GAP), high * len(rows)), "#2a2833")
+    draw = ImageDraw.Draw(out)
+    for row, (act, sides) in enumerate(rows.items()):
+        top = row * high
+        draw.text((GAP, top + 1), act, fill="#f0eee8", font=font)
+        for column, view in enumerate(views):
+            if view not in sides:
+                continue
+            crop, x = sides[view].crop(box), first + column * (wide * zoom + GAP)
+            out.paste(_large(crop, 1, GROUNDS[row % len(GROUNDS)]), (GAP + column % 2 * (wide + 3), top + LABEL + column // 2 * (tall + 3)))
+            draw.text((x, top + 1), view, fill="#f0eee8", font=font)
+            out.paste(_large(crop, zoom, BACKDROP), (x, top + LABEL))
+            shape = _large(_shape(crop, INK), small, PAPER)
+            out.paste(shape, (x + (wide * zoom - shape.width) // 2, top + LABEL + tall * zoom))
+    if path:
+        out.save(path)
+    return out
+
+
+def show(clips, path=None, zoom=None):
+    """(picture to open first, {direction: its own film}). The film of a small set is that picture; a big one starts with its board."""
+    views = directions(clip["name"] for clip in clips)
+    if len(views) < 2 or len(clips) <= FEW:
+        return film(clips, path, zoom), {}
+    films = {view: [clip for clip in clips if split_view(clip["name"])[1] == view] for view in views}
+    if path:
+        films = {view: str((Path(path).with_name(f"{Path(path).stem}-{view}.png")).resolve()) for view, own in films.items()
+                 if film(own, Path(path).with_name(f"{Path(path).stem}-{view}.png"))}
+    return board(clips, path), films
 
 
 def clips_of(images, records):

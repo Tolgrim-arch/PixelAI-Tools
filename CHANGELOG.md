@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Characters turn around: `pixelai act "caballero" -o hero/ --views all` writes every act from the front, from behind and to both sides, at 16 and at 32px. The 15 recipes have their back drawn; the back of a figure of your own is guessed from its front and stays in the spec to be corrected. The left side is lit again instead of mirrored, and the weapon stays in the same hand.
+- `pixelai new` understands where somebody looks: `"caballero en cuatro direcciones"`, `"mago de espaldas"`, `"knight walking up"`, `"top-down slime"`. "In the left hand" or "with the sword up" are not directions.
+- A set in four directions is judged on a board: a row per act and a column per direction at the same moment, with a film of each direction beside it. Films choose their enlargement so that they always fit a screen; the ones of 32px used to be 3000 pixels tall.
+- `feet` in the spec, in `sheet.json` and in packs is the point of the cell where a character stands. `pixelai release` also writes it as the `pivot` of each frame, which Phaser takes as the origin.
+- `docs/characters-in-four-directions.md` (`pixelai knowledge get characters-in-four-directions`): how to draw a back that reads, how to compare the sides and what the game needs, with sources.
+- `no_windup` says how much of the outline the wind-up moves, so one that nobody sees is reported too. Bats, moths, ghosts and claws have attacks of their own toward the viewer and away.
+- A mistake that repeats in every frame of an animation is told once, with the number of frames.
 - `pixelai new "espada estilo Game Boy" -o sword/`: a request can name a built-in palette ("pico-8", "sweetie 16"), also in `tileset` and `landscape`.
 - Skills of tilesets, palettes, plants and houses: shorter, with the plan, the blind judge and what the user has rejected. The long guide of `tilecheck` is now `docs/tile-seams.md`.
 - `pixelai new "cabaña de troncos para mapa" -o cabin/` builds its walls with logs, and `"casa de piedra"` with stones.

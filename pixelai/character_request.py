@@ -38,6 +38,7 @@ COATS = {"chicken": {"white": "white", "brown": "brown red", "golden": "yellow o
          "pig": {"pink": "pink white", "boar": "brown black", "spotted": "spotted manchado manchada", "golden": "yellow orange"},
          "sheep": {"white": "white", "black": "black gray", "cream": "cream crema brown", "golden": "yellow orange"}}
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
+TURNING = ("idle", "walk")  # what somebody does when a request only says that it looks in several directions
 FIGURE_SIZES, FACE_SIZES = (16, 32), (32,)  # bigger canvases invite detail that reads as plastic
 
 HAIR_COLORS = {"white": "#dfe0ec", "black": "#3d3752", "red": "#c9403c", "green": "#4a9a62", "blue": "#3f7fc0", "yellow": "#e8c468",
@@ -225,6 +226,11 @@ def face_spec(words, size=32):
     return {"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]}, ignored
 
 
+def front_of(parts):
+    """The parts of a recipe that its front shows, without saying so: most specs never turn around."""
+    return [{key: value for key, value in part.items() if key != "side"} for part in parts if part.get("side") != "back"]
+
+
 def figure_spec(name, words, size=16, *, style=None):
     """At 16 the figure is rows of hand-placed pixels; at 32 it is drawn from parts. One is never a scaled copy of the other."""
     recipe = figures()[name]
@@ -242,9 +248,9 @@ def figure_spec(name, words, size=16, *, style=None):
     if size == 16:
         used = {re.sub("[+-][12]$", "", value) for value in recipe["tiny"]["map"].values()}
         look["colors"] = {name: value for name, value in recipe["colors"].items() if name in used}
-        op = {"op": "pixel_figure", **look, **recipe["tiny"]}
+        op = {"op": "pixel_figure", **look, **{key: value for key, value in recipe["tiny"].items() if key != "back"}}
     else:
-        op = {"op": "cel_parts", "size": size, **look, "parts": recipe["parts"]}
+        op = {"op": "cel_parts", "size": size, **look, "parts": front_of(recipe["parts"])}
     op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
     return ({"subject": recipe["name"], "width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [op]},
             [w for w in words if w not in known])
@@ -256,6 +262,8 @@ def animal_spec(species, words, palette="cozy24"):
     acts, views = rig_acts.named(words, rig_acts.ANIMALS, shared)
     if EVERY & set(words):
         acts = [name for name in rig_acts.ANIMALS if name in rig_acts.BASICS]
+    elif not acts and rig_acts.EVERY_VIEW & set(words):
+        acts = list(TURNING)
     elif not acts and ALIVE & set(words):
         acts = ["idle"]
     hues = {word: _color(word, {name: name for name in HAIR_COLORS}) or word for word in words}

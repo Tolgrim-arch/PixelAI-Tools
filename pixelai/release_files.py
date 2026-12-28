@@ -14,6 +14,7 @@ from pixelai.animation_contract import grid_places
 from pixelai.canvas import Canvas
 from pixelai.palette_files import write_palette
 from pixelai.exporter import export_gif, export_godot_tres
+from pixelai.film import directions
 from pixelai.motion_critique import kind_of
 from pixelai.release_assets import Unit, slug
 from pixelai.resources import library_root
@@ -35,7 +36,7 @@ class Drawing:
             with Image.open(path) as image:
                 self.frames.append(image.convert("RGBA"))
         timing = json.loads((files / "timing.json").read_text(encoding="utf-8"))
-        self.durations, self.clips = timing["durations_ms"], timing["clips"]
+        self.durations, self.clips, self.feet = timing["durations_ms"], timing["clips"], timing.get("feet")
         self.size = self.frames[0].size
         self.animated = len(self.frames) > 1
         self.loops = all(clip["loop"] for clip in self.clips.values())
@@ -85,8 +86,11 @@ def _text(path: Path, text: str) -> None:
     path.write_text(text.rstrip("\n") + "\n", encoding="utf-8", newline="\n")
 
 
-def _sheet(path: Path, images, names, columns, durations=None, clips=None) -> None:
-    """The pictures on one sheet, and where each one is in the JSON layout of Aseprite and TexturePacker, which Phaser, Unity importers and most engines read."""
+def _sheet(path: Path, images, names, columns, durations=None, clips=None, feet=None) -> None:
+    """The pictures on one sheet, and where each one is in the JSON layout of Aseprite and TexturePacker, which Phaser, Unity importers and most engines read.
+
+    ``feet`` becomes the pivot of every frame, from 0 to 1 as TexturePacker writes it: Phaser takes it as the origin of the sprite.
+    """
     w, h = images[0].size
     places, across, down = grid_places(len(images), columns, clips)
     sheet = Image.new("RGBA", (w * across, h * down))
@@ -95,8 +99,11 @@ def _sheet(path: Path, images, names, columns, durations=None, clips=None) -> No
     sheet.save(path)
     frames = [{"filename": name, "frame": {"x": x * w, "y": y * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
                "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h}, "sourceSize": {"w": w, "h": h},
+               **({"pivot": {"x": round(feet[0] / w, 4), "y": round(feet[1] / h, 4)}} if feet else {}),
                **({"duration": durations[k]} if durations else {})} for k, (name, (x, y)) in enumerate(zip(names, places))]
     meta = {"app": "pixelai-tools", "image": path.name, "format": "RGBA8888", "size": {"w": sheet.width, "h": sheet.height}, "scale": "1"}
+    if feet:
+        meta["feet"] = {"x": feet[0], "y": feet[1]}
     if clips:
         # A tag is a run of frames; "clips" also holds the order when a clip repeats or skips frames.
         meta["frameTags"] = [{"name": name, "from": clip["frames"][0], "to": clip["frames"][-1], "direction": "forward"}
@@ -108,7 +115,7 @@ def _sheet(path: Path, images, names, columns, durations=None, clips=None) -> No
 def _save_animation(drawing: Drawing, folder: Path) -> None:
     folder.mkdir(parents=True)
     path = folder / f"{drawing.name}.png"
-    _sheet(path, drawing.frames, drawing.names(), drawing.columns, drawing.durations, drawing.clips)
+    _sheet(path, drawing.frames, drawing.names(), drawing.columns, drawing.durations, drawing.clips, drawing.feet)
     canvases = [canvas_of(frame) for frame in drawing.frames]
     resource = export_godot_tres(path, folder / f"{drawing.name}.tres", canvases, columns=drawing.columns, fps=_FPS,
                                  durations_ms=drawing.durations, clips=drawing.clips)
@@ -167,8 +174,12 @@ def _about_characters(drawings) -> list[str]:
     """What a programmer needs to use a character without measuring its sheet."""
     cast = [drawing for drawing in drawings if drawing.character]
     lines = ["- A character has one row per animation on its sheet, and one name per frame: NAME-walk-0."] if any(drawing.columns == "clips" for drawing in cast) else []
-    if cast and all(any((frame.getbbox() or (0, 0, 0, 0))[3] == frame.height for frame in drawing.frames) for drawing in cast):
-        lines.append("- The last row of the cell is the ground and the body is in the middle: flip a character in place to turn it around.")
+    if any(drawing.feet for drawing in cast):
+        lines.append("- meta.feet, in the .json, is the pixel of the cell where a character stands: put it on the position of the character. The body is in the middle, so you can flip it in place.")
+    turning = [drawing for drawing in cast if len(directions(drawing.clips)) > 1]
+    if turning:
+        seen = list(dict.fromkeys(view for drawing in turning for view in directions(drawing.clips)))
+        lines.append(f"- An animation that ends in {', '.join(f'_{view}' for view in seen)} looks that way{'' if 'left' in seen else ': flip _right for the other side'}.")
     if any(drawing.blow is not None for drawing in cast):
         lines.append("- hit_frame, in the clips of the .json, is the frame of its clip where the blow lands, counted from 0. Do the damage there, not when the button is pressed.")
     return ["", "CHARACTERS", *lines] if lines else []

@@ -2,7 +2,8 @@
 
 from PIL import Image
 
-from pixelai.film import FEW, WIDEST, film, fits, strip
+from pixelai.film import FEW, TALLEST, WIDEST, film, fits, show, strip
+from pixelai.rig_acts import MAP
 
 RED = (0xE0, 0x56, 0x4A)
 
@@ -65,3 +66,16 @@ def test_one_row_per_clip_and_columns_when_they_are_many(tmp_path):
 
 def test_only_small_animations_become_a_film():
     assert fits(32, 32, 4) and not fits(32, 32, 1) and not fits(400, 32, 4) and not fits(16, 16, 200)
+
+
+def test_a_set_in_directions_becomes_a_board_and_a_film_each(tmp_path):
+    """Too many frames for one picture: a column per direction to compare them and a film of each one to judge its times."""
+    tall = [Image.new("RGBA", (48, 48)) for _ in range(8)]
+    for k, image in enumerate(tall):
+        image.paste("#4f8fd0", (k + 2, 2, k + 32, 48))
+    clips = [clip(f"{act}_{view}", 8, images=tall) for act in ("idle", "walk", "run", "jump", "attack", "hurt") for view in MAP]
+    assert fits(48, 48, 192, [one["name"] for one in clips]) and not fits(48, 48, 192)
+    picture, films = show(clips, tmp_path / "film.png")
+    assert list(films) == list(MAP) and all(Image.open(path).height <= TALLEST for path in films.values())
+    assert picture.width <= WIDEST and picture.height <= TALLEST
+    assert show(clips[:2], tmp_path / "two.png")[1] == {}, "a few clips are one film"
