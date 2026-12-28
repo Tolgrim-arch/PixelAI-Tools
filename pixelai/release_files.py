@@ -12,7 +12,7 @@ from PIL import Image
 
 from pixelai.animation_contract import grid_places
 from pixelai.canvas import Canvas
-from pixelai.color_economy import write_palette
+from pixelai.palette_files import write_palette
 from pixelai.exporter import export_gif, export_godot_tres
 from pixelai.motion_critique import kind_of
 from pixelai.release_assets import Unit, slug

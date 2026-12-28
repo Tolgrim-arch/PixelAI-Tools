@@ -190,7 +190,7 @@ def still_canvas(spec: dict[str, Any], *more: dict[str, Any], **changes: Any) ->
     from pixelai.runner import run_frames
 
     ops = [{**op, "animate": False} if op.get("animate") else op for op in spec["ops"]]
-    return run_frames({**spec, "ops": [*ops, *more], "color_limit": None, **changes})[0][0]
+    return run_frames({**spec, "ops": [*ops, *more], "color_limit": None, "repaint": None, **changes})[0][0]
 
 
 def layout_issues(spec: dict[str, Any]) -> list[Issue]:

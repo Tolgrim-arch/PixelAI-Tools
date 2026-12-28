@@ -207,6 +207,19 @@ def _pool(color: RGBA, level: int, hour: str, strength: float) -> RGBA:
     return mix(dark, _graded(color, LAMP), WARMTH[level] * MOODS[hour].lamps * strength)
 
 
+def kept_colors(value: Any, names=None) -> set[tuple[int, int, int]]:
+    """What a mood never changes: the colors that give light, and those that the spec keeps."""
+    mood = read_mood(value)
+    return {parse_color(code, names)[:3] for code in (*GLOW, *mood["keep"])} if MOODS[mood["hour"]].force else set()
+
+
+def palette_at(colors: Iterable[RGBA], hour: str | None) -> list[RGBA]:
+    """A palette at another hour, for a picture that is already drawn at that hour. Lamps, the sun and the moon keep their light."""
+    if not hour or not MOODS[hour].force:
+        return list(colors)
+    return list(dict.fromkeys([grade(color, hour) for color in colors] + [parse_color(code) for code in GLOW]))
+
+
 def apply_mood(frames, value: Any, palette=None) -> None:
     """Recolor every frame of a sprite, a tileset or a scene in place.
 
@@ -216,7 +229,7 @@ def apply_mood(frames, value: Any, palette=None) -> None:
     hour, strength = mood["hour"], mood["strength"]
     if not MOODS[hour].force:
         return
-    keep = {parse_color(code, palette)[:3] for code in (*GLOW, *mood["keep"])}
+    keep = kept_colors(value, palette)
     done: list[list[RGBA]] = []
     used: dict[RGBA, int] = {}
     for number, frame in enumerate(frames):

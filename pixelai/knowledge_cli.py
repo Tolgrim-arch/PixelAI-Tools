@@ -137,6 +137,8 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
 - Under a warm light, shadows turn toward blue and purple and highlights toward yellow and cream. Under a cool light, the reverse.
 - Saturation peaks in the middle tones. The lightest and the darkest tone have less color.
 - Turn the hue 20 degrees per step at most. Yellow darkens through orange and red brown, never through olive.
+- `pixelai palette design "mazmorra" -o pal/` mixes a whole palette for a place, and `--palette pal/palette.json` gives it to every drawing.
+- `pixelai palette critique NAME|FILE|PNG` finds holes in the values, twins, loud colors and tones that cannot be shaded.
 - Use `pixelai palette ramp --hue <deg> -n 5` to generate balanced 5-step ramps.
 - The whole criterion, with its sources: `pixelai knowledge get color-and-light`.
 
