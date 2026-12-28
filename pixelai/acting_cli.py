@@ -13,7 +13,7 @@ from PIL import Image
 from pixelai import rig_acts
 from pixelai.acting import ACTORS, BODIES, acts_in, can, library, read_key
 from pixelai.exporter import export_gif
-from pixelai.figure_back import with_back
+from pixelai.figure_turn import turning
 from pixelai.film import directions, picture
 from pixelai.joint_guess import guess_bones, guess_joints
 from pixelai.motion_review import HOW_TO_LOOK_AROUND, review_motion
@@ -24,6 +24,11 @@ ROOM = 160  # nothing a 32x32 figure does reaches further
 UNDER = 24  # rows under the ground while a set is measured: on a map a blow toward the viewer passes in front of the feet
 STEP = 8  # and those rows come in half tiles, so a cast shares few different cells
 REST = 500  # a preview of an act that happens once rests before it repeats
+# (drawing, whether it is typed) -> the column of the film that shows it and where it is corrected
+GUESSES = {("back", True): ("up", "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back"),
+           ("back", False): ("up", "the side of each part: front, back, or none for both"),
+           ("profile", True): ("right", "ops[0].profile.rows: one eye with skin on both sides, a nose or a snout that breaks the outline, and what hangs behind"),
+           ("profile", False): ("right", "ops[0].profile, the parts seen from the side: one eye, a nose or a snout that breaks the outline, and what hangs behind")}
 
 
 def figure_in(spec):
@@ -172,8 +177,8 @@ def acting_spec(spec, acts=None, cell=None, views=None):
     if op["op"] in rig_acts.RIGS:
         op.setdefault("shadow", False)  # the map draws it; a painted one is translucent and floats over other sprites
         op.pop("dir", None)
-    elif "up" in op.get("views", ()):
-        with_back(op)
+    else:
+        turning(op, op.get("views"))
     for key in ("idle", "frame", "pose", "below"):
         op.pop(key, None)
     for key in ("frames", "frame_count", "clips", "durations_ms", "columns"):
@@ -224,7 +229,7 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     spec = deepcopy(spec)
     figure = spec["ops"][figure_in(spec)]
     guessed = with_joints(figure, body)
-    behind = figure["op"] in ACTORS and "up" in (_directions(figure, views) or ()) and with_back(figure)
+    drawn = turning(figure, _directions(figure, views)) if figure["op"] in ACTORS else []
     if len(spec["ops"]) > 1:
         warnings.append("Only the figure moves: the other ops of the spec stay where they are. Draw what it wears or holds as part of it.")
     spec = acting_spec(spec, acts, cell, views)
@@ -260,9 +265,9 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
                       f"To change a pose write it in ops[0].acting.poses (pixelai act --list shows every field) and run: pixelai act {path}")
     if not directions(clip["name"] for clip in records):
         result["next"] += f". On a map seen from above it also looks up and down: pixelai act {path} --views all"
-    if behind:
-        where = "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back" if small else "the side of each part: front, back, or none for both"
-        result["warnings"].append(f"The back was guessed from the front: look at the column up of the film and correct {where}.")
+    for drawing in drawn:
+        column, where = GUESSES[drawing, small]
+        result["warnings"].append(f"The {drawing} was guessed from the front: look at the column {column} of the film and correct {where}.")
     if guessed:
         where = "ops[0].joints" if small else "the bone of each part"
         result["joints"] = str(joints_picture(figure, directory / "joints.png").resolve())

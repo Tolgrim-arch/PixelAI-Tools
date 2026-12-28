@@ -135,13 +135,16 @@ def unmirrored(parts, axis):
 
 
 class CelActor:
-    """``behind`` is the figure seen from its back. It is posed as if the viewer looked through it and turned over at the end."""
+    """``seen`` is "back" for the parts of a figure that its back shows. It is posed as if the viewer looked through it and turned over at the end.
 
-    def __init__(self, parts, axis=16.0, tail=None, behind=False):
+    In "profile" the face already is where it looks, and the left arm is the near one.
+    """
+
+    def __init__(self, parts, axis=16.0, tail=None, seen=None):
         missing = [index for index, part in enumerate(parts) if part.get("bone") not in JOINTS]
         if missing:
             raise ValueError(f"cel_parts part {missing[0]} needs a 'bone' to act. Letters: " + ", ".join(f"{k} {v}" for k, v in JOINTS.items()))
-        self.parts, self.axis, self.tail, self.behind = unmirrored(shown(parts, behind), axis), axis, tail, behind
+        self.parts, self.axis, self.tail, self.seen = unmirrored(shown(parts, seen == "back"), axis), axis, tail, seen
         self.by = {}
         for part in self.parts:
             self.by.setdefault(part["bone"], []).append(part)
@@ -153,6 +156,8 @@ class CelActor:
                 part["inside"] = True
         self.has_head = bool(self.by.get("H"))
         self.chains = {name: self._chain(name) for name in "LRlr"}
+        both = seen == "profile" and self.chains["l"] and self.chains["r"]
+        self.stands = (self.chains["l"][2][0] + self.chains["r"][2][0]) / 2 if both else axis  # steps go around the place where the legs were drawn
         self.held = {}
         for arm, item in (("L", "S"), ("R", "W")):
             chain, parts_held = self.chains[arm], self.by.get(item, [])
@@ -209,7 +214,7 @@ class CelActor:
 
         shoulders = hips[0] + lean[0], hips[1] + lean[1]
         lifted = shoulders[0] + head[0], shoulders[1] + head[1]
-        look, lag = float(pose.get("look", 0)) * 1.5, pair("loose")
+        look, lag = 0.0 if self.seen == "profile" else float(pose.get("look", 0)) * 1.5, pair("loose")
         wave, phase = float(pose.get("wave", 0)) * 1.5, float(pose.get("phase", 0)) * math.tau
 
         def late(p, box, shift):
@@ -278,7 +283,7 @@ class CelActor:
         for name, key, side in (("l", "back", 1), ("r", "front", 0)):
             chain, foot = self.chains[name], pair(key)
             if chain and "stride" in pose:
-                stands = chain[2][0] - self.axis
+                stands = chain[2][0] - self.stands
                 foot = foot[0] + pose["stride"][side] * min(2.2 * STEP, max(1.5 * STEP, abs(stands))) - stands, foot[1]
             if chain:
                 hip = body(chain[0])
@@ -333,8 +338,9 @@ class CelActor:
                 a, b = part["points"]
                 part["points"] = [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]
             _place(part, flat.get(part["bone"], moves[part["bone"]]) if part["shape"] != "limb" else moves[part["bone"]])
-        if raised and not self.behind:  # a raised weapon passes in front of the head
-            chosen = [part for part in chosen if part["bone"] not in "RW"] + [part for part in chosen if part["bone"] in "RW"]
+        if raised and self.seen != "back":  # a raised weapon passes in front of the head, and the near arm in front of both
+            above = ("RW", "LS") if self.seen == "profile" else ("RW",)
+            chosen = [part for part in chosen if part["bone"] not in "".join(above)] + [part for bones in above for part in chosen if part["bone"] in bones]
         whole = self._whole(pose, chosen)
         for part in chosen:
             whole(part)

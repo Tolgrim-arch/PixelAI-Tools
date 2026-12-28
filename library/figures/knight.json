@@ -40,6 +40,41 @@
       ".SSS.ll.rr....",
       ".....ll.rr...."
     ],
+    "profile": {
+      "map": {"e": "cape-1", "G": "grip-1"},
+      "rows": [
+        "...pppp.......",
+        "..pPPMmmm...n.",
+        ".pP.MMmmmd..n.",
+        ".P..Mmmmmd..n.",
+        "....mmKKKK..n.",
+        "....mmKWKK..n.",
+        "....mmmmmK..n.",
+        ".....dmmd.tttt",
+        "..c.ccc.md.gg.",
+        ".cecctccmmmm..",
+        ".cectttcmgG...",
+        ".ce.ctc.gG....",
+        ".ce..dd.bb....",
+        ".....bb.bb...."
+      ],
+      "joints": [
+        "...PPPP.......",
+        "..PPPHHHH...W.",
+        ".PP.HHHHHH..W.",
+        ".P..HHHHHH..W.",
+        "....HHHHHH..W.",
+        "....HHEEEE..W.",
+        "....HHHHHF..W.",
+        ".....HHHH.WWWW",
+        "..C.SSS.TT.WW.",
+        ".CCSSSSSTRRR..",
+        ".CCSSSSSTTT...",
+        ".CC.SSS.TT....",
+        ".CC..ll.rr....",
+        ".....ll.rr...."
+      ]
+    },
     "back": {
       "map": {"C": "cape+1", "e": "cape-1"},
       "rows": [

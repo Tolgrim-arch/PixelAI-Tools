@@ -1,8 +1,8 @@
-"""The four directions of a figure on a map seen from above: what is mirrored, what is lit again and what is seen from behind.
+"""The four directions of a figure on a map seen from above: which drawing each one shows, what is mirrored and what is lit again.
 
-A figure is drawn once from the front and once from behind. The face slides toward the
-side it looks at, and the left side is the right one mirrored with its light put back:
-a plain mirror would move the sun. Whatever a hand holds stays in that hand.
+A figure is drawn from the front, in profile and from behind. Without a profile the face
+of the front slides toward the side it looks at. The left side is the right one mirrored
+with its light put back: a plain mirror would move the sun.
 """
 
 from __future__ import annotations
@@ -11,7 +11,8 @@ from collections import Counter
 
 from pixelai.pixel_actor import INK
 
-BEHIND = "up"  # the only view that needs a drawing of its own
+BEHIND = "up"
+DRAWN = {"left": "profile", "right": "profile", BEHIND: "back"}  # the field of a figure that has the drawing of a view; the others show its front
 LIGHTS = {"shine", "gloss", "highlight", "brillo"}  # colors that are light on a surface: the sun does not turn with the figure
 TURNED = ("left", BEHIND)  # posed with the weapon on the right of the picture, as every score is written, and turned over afterwards
 

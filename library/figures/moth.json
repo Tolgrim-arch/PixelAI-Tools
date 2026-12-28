@@ -36,6 +36,36 @@
       ".AAA.TTTT.BBB.",
       "..A...TT...B.."
     ],
+    "profile": {
+      "rows": [
+        ".......f..f...",
+        "aa.dd...f.f...",
+        "aaawdd..ffff..",
+        "aSSSwd.fFFff..",
+        "aSSSwwwfFGGf..",
+        "wSSwwwwffGGf..",
+        "wwwwwwduuuff..",
+        ".wwwwdduuuu...",
+        "..dddwfFFf....",
+        ".aSwwdfFFf....",
+        ".wwwd.fff.....",
+        "..dd..ff......"
+      ],
+      "joints": [
+        ".......P..P...",
+        "AA.BB...P.P...",
+        "AAAABB..HHHH..",
+        "AAAAAB.HHHHH..",
+        "AAAAAAAHHEEH..",
+        "AAAAAAAHHEEH..",
+        "AAAAAAAHHHHH..",
+        ".AAAAAAHHHH...",
+        "..AAAATTTT....",
+        ".AAAAATTTT....",
+        ".AAAA.TTT.....",
+        "..AA..TT......"
+      ]
+    },
     "back": {
       "rows": [
         "...f......f...",

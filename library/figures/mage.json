@@ -40,6 +40,41 @@
       "...KKKHKKKK.W.",
       "...KKKKKKKK.W."
     ],
+    "profile": {
+      "map": {"S": "robe"},
+      "rows": [
+        "..hh..........",
+        "..Hhhh........",
+        "..Hhhhhd......",
+        "Hhhhhhhhhhd...",
+        "..bbbssss.....",
+        "..bbBssKs...f.",
+        "..bbBbssnn.fFf",
+        "..bbbbbbbb.fff",
+        "..vbbbbbbB..w.",
+        "..VvvdbbbbvSw.",
+        "..VvvddbbB.sw.",
+        "...vvvsdbB..w.",
+        "...Vvvvvbd..w.",
+        "...tttttttt.w."
+      ],
+      "joints": [
+        "..PP..........",
+        "..HHHH........",
+        "..HHHHHH......",
+        "HHHHHHHHHHH...",
+        "..HHHHHHH.....",
+        "..HHHHHEH...W.",
+        "..HHHHHHFF.WWW",
+        "..HHHHHHHH.WWW",
+        "..THHHHHHH..W.",
+        "..TTTTHHHHRRW.",
+        "..TLLLTHHH.RW.",
+        "...TLLLTHH..W.",
+        "...KKKKKHK..W.",
+        "...KKKKKKKK.W."
+      ]
+    },
     "back": {
       "rows": [
         "......hH......",

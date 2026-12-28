@@ -39,6 +39,40 @@
       "...TTTTTTTT...",
       "....ll..rr...."
     ],
+    "profile": {
+      "rows": [
+        "...cccccc.....",
+        ".CccccsssccD..",
+        ".CcsscsssccsD.",
+        "CccsscccccccsD",
+        "CcccccccssccsD",
+        "CsscccccsscccD",
+        "DsscccccccccDD",
+        ".DDDDDDDDDDDD.",
+        "...tttttttt...",
+        "...tttttKtt...",
+        "...utttuKtt.t.",
+        "...uttuptMtt..",
+        "...uuuttttt...",
+        "....uu..uu...."
+      ],
+      "joints": [
+        "...HHHHHH.....",
+        ".HHHHHHHHHHH..",
+        ".HHHHHHHHHHHH.",
+        "HHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHH",
+        ".HHHHHHHHHHHH.",
+        "...TTTTTTTT...",
+        "...TTTTTETT...",
+        "...TTTTTETT.R.",
+        "...TLLFTMTRR..",
+        "...TTTTTTTT...",
+        "....ll..rr...."
+      ]
+    },
     "back": {
       "rows": [
         "....cccccc....",
