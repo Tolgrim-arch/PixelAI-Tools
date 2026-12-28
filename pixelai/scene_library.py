@@ -225,12 +225,17 @@ UNDER_A_ROOF = {"winter": {"marks": {"w": "i"}, "colors": {"ice": "#6fa3bd"}, "p
 GOLD = ("#d98a3a", "#c9562f", "#e0a83c")  # a wood in autumn is never one orange
 
 
-def place_spec(name: str, season: str | None = None, moving: bool = False) -> dict[str, Any]:
-    """The editable spec of a place. ``season`` is winter or autumn, and changes the grounds and the plants."""
+LIQUIDS = {"lava": "v", "swamp": "m", "ice": "i"}  # what else can fill the canals and lakes of a place
+
+
+def place_spec(name: str, season: str | None = None, moving: bool = False, liquid: str | None = None) -> dict[str, Any]:
+    """The editable spec of a place. ``season`` is winter or autumn, and changes the grounds and the plants. ``liquid`` takes the place of its water."""
     place = PLACES[name]
     turn = (UNDER_A_ROOF if place.roof else SEASONS).get(season, NO_SEASON)
-    rows = ["".join(turn["marks"].get(mark, mark) for mark in row) for row in place.rows]
-    loop, colors = {"animate": True} if moving else {}, {**place.colors, **turn["colors"]}
+    marks = {**turn["marks"], **({"w": LIQUIDS[liquid]} if liquid else {})}
+    rows = ["".join(marks.get(mark, mark) for mark in row) for row in place.rows]
+    colors = {ground: color for ground, color in {**place.colors, **turn["colors"]}.items() if ground != "water" or "w" in "".join(rows)}
+    loop = {"animate": True} if moving else {}
     ops: list[dict[str, Any]] = [{"op": "terrain", "kind": "map", "tile_size": 16, "rows": rows, "seed": 1, **({"colors": colors} if colors else {}), **loop}]
     for number, (kind, x, foot, *more) in enumerate(sorted(place.props, key=lambda prop: (KINDS[prop[0]].place != "lies", prop[2]))):
         kind, fields = turn["plants"].get(kind, kind), dict(*more)

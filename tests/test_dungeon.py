@@ -190,3 +190,28 @@ def test_a_word_can_be_a_place_and_a_light():
 def test_winter_freezes_the_water_under_a_roof_and_no_snow_falls_there():
     ops = place_spec("cave", "winter")["ops"]
     assert "i" in "".join(ops[0]["rows"]) and "w" not in "".join(ops[0]["rows"]) and not any(op.get("snow") for op in ops)
+
+
+# --- lava --------------------------------------------------------------------------------------------------------------
+
+def test_lava_gives_light_in_the_dark_with_any_palette():
+    rows = ["kkkkkkkk"] * 3 + ["vvvvvvvv"] + ["kkkkkkkk"] * 8
+    day, spec = picture(rows)
+    night, _ = picture(rows, mood="cave")
+    own = {day.get_pixel(x, 56) for x in range(128)}
+    assert own == {night.get_pixel(x, 56) for x in range(128)}  # it does not take the color of the night
+    shore, room = ([to_oklab(night.get_pixel(x, y)) for x in range(128)] for y in (68, 180))
+    assert sum(red for _, red, _ in shore) / 128 > sum(red for _, red, _ in room) / 128 + 0.02  # a red shore and a blue room
+    assert sum(light for light, _, _ in shore) > sum(light for light, _, _ in room)
+    painted = run_frames({**spec, "mood": "cave", "repaint": "sweetie16"})[0][0]
+    lava = max(value(painted.get_pixel(x, 56)) for x in range(128))
+    assert lava > max(value(painted.get_pixel(x, 184)) for x in range(128)) + 0.1
+
+
+def test_a_request_fills_the_canals_and_says_what_it_cannot_draw():
+    def asked(text):
+        spec, missed = world_spec("scene", text.split(), 16)
+        return "".join(spec["ops"][0]["rows"]), missed
+    assert "v" in asked("mazmorra con lava")[0] and "w" not in asked("mazmorra con lava")[0]
+    assert asked("mazmorra con lava")[1] == [] and asked("cueva de hielo")[1] == []
+    assert asked("pueblo con lava")[1] == ["lava"] and asked("bosque con rio")[1] == ["rio"]

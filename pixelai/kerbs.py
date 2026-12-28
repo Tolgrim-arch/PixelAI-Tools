@@ -15,6 +15,7 @@ from pixelai.walls import SHADE, bond
 FLOOR = "flagstones"
 DOWN = {"water": 6, "swamp": 6, "lava": 6, "ice": 4, "sea": 6, "pit": 16}  # pixels of the side of the floor that can be seen
 WIDE = 3  # of the kerb
+NO_SHADE = {"pit", "lava"}  # one is dark already, and the other gives light
 Spot = tuple[int, int, RGBA]
 
 
@@ -70,7 +71,7 @@ def _shade(rows, n: int) -> Iterator[tuple[int, int]]:
     under, beside = SHADE
     for b, row in enumerate(rows):
         for a, name in enumerate(row):
-            if name not in DOWN or name == "pit":
+            if name not in DOWN or name in NO_SHADE:
                 continue
             top = min(n, DOWN[name]) if _is(rows, a, b - 1, (FLOOR,)) else 0
             left = _is(rows, a - 1, b, (FLOOR,))

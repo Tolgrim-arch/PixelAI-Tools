@@ -58,6 +58,16 @@ def read_map(op: dict[str, Any]) -> list[list[str]]:
     return [[_cell(legend[mark], "legend") for mark in row] for row in rows]
 
 
+def _shine(canvas: Canvas, x: int, y: int, rows: list[list[str]], n: int, tones: dict[str, dict[str, RGBA]]) -> None:
+    """What gives light keeps its colors in the dark, and every second cell of its shore lights what is around it."""
+    for name in sorted({name for row in rows for name in row if name in GROUNDS and GROUNDS[name].glows}):
+        canvas.attachments.append({"type": "glow", "colors": [list(color) for color in (tones.get(name) or tones_of(name)).values()]})
+        cells = {(a, b) for b, row in enumerate(rows) for a, cell in enumerate(row) if cell == name}
+        shore = [(a, b) for a, b in sorted(cells) if (a + b) % 2 == 0 and any(
+            0 <= a + i < len(rows[0]) and 0 <= b + j < len(rows) and (a + i, b + j) not in cells for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        canvas.attachments += [{"type": "lamp", "at": [x + a * n + n // 2, y + b * n + n // 2], "radius": round(1.9 * n), "tint": "ember"} for a, b in shore]
+
+
 def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
     kind = op.get("kind", "tile")
     if kind not in KINDS:
@@ -76,6 +86,7 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
         place(canvas, x, y, pixels, w)
         lay_kerbs(canvas, x, y, rows, n, tones.get(FLOOR) or tones_of(FLOOR), tones.get("wall") or wall_tones("wall"), seed)
         raise_walls(canvas, x, y, rows, n, seed=seed, tones=tones)
+        _shine(canvas, x, y, rows, n, tones)
         return
     ground = _ground(op.get("ground", "grass"))
     if kind == "tile":

@@ -64,7 +64,8 @@ WORDS = {word: name for name, mood in MOODS.items() for word in mood.words.split
 HOURS = ("dawn", "noon", "sunset", "dusk", "night")
 # What a lamp does to the things it lights. It is a mood of its own, seen only inside the pool.
 LAMPS = {"warm": Mood("#ffcf8e", "#7b4f78", 0.78, (0.20, 0.78), (0.15, 0.84), 1.05, 0.78, 0.022, 0.095, "fire"),
-         "cool": Mood("#9ff0ea", "#3a5794", 0.80, (0.22, 0.82), (0.15, 0.80), 1.05, 0.66, 0.030, 0.095, "crystal")}
+         "cool": Mood("#9ff0ea", "#3a5794", 0.80, (0.22, 0.82), (0.15, 0.80), 1.05, 0.66, 0.030, 0.095, "crystal"),
+         "ember": Mood("#ff9d62", "#6e3353", 0.82, (0.20, 0.80), (0.14, 0.74), 1.10, 0.74, 0.034, 0.110, "lava")}
 RINGS = ((0.45, 3), (0.74, 2), (1.0, 1))  # border of each step of a pool, as a share of its radius, and its level
 WARMTH = (0.0, 0.26, 0.60, 1.0)  # how far each level goes from the hour to the lamp
 # Colors that give light: flames, windows and lanterns are drawn with these and stay as they are at any hour.
@@ -72,6 +73,7 @@ GLOW = ("#fff3c4", "#ffd36b", "#ff9a3d")
 LOOKALIKE = 0.02  # OKLab distance under which two tones of one picture are the same tone
 OPPOSED = 0.35  # share of a color that a light of the opposite hue takes away
 FLAT = 0.78  # a round pool of light seen from above at an angle
+UNLIT = (0.22, 0.36)  # lightness under which a lamp changes nothing, and from which it does all it can: the dark inside of a wall gives no light back
 
 
 def mood_name(name: Any) -> str:
@@ -207,13 +209,18 @@ def _pool(color: RGBA, light: tuple[int, str], hour: str, strength: float) -> RG
     dark, (level, tint) = grade(color, hour, strength), light
     if not level or not color[3]:
         return dark
-    return mix(dark, _graded(color, LAMPS[tint]), WARMTH[level] * MOODS[hour].lamps * strength)
+    return mix(dark, _graded(color, LAMPS[tint]), WARMTH[level] * MOODS[hour].lamps * strength * _step(*UNLIT, to_oklab(color)[0]))
 
 
 def kept_colors(value: Any, names=None) -> set[tuple[int, int, int]]:
     """What a mood never changes: the colors that give light, and those that the spec keeps."""
     mood = read_mood(value)
     return {parse_color(code, names)[:3] for code in (*GLOW, *mood["keep"])} if MOODS[mood["hour"]].force else set()
+
+
+def _shining(frames) -> set[tuple[int, int, int]]:
+    """The colors of what gives light in a picture, such as lava. Its op leaves them in ``frame.attachments``."""
+    return {tuple(color[:3]) for frame in frames for item in frame.attachments if item.get("type") == "glow" for color in item["colors"]}
 
 
 def palette_at(colors: Iterable[RGBA], hour: str | None) -> list[RGBA]:
@@ -226,13 +233,13 @@ def palette_at(colors: Iterable[RGBA], hour: str | None) -> list[RGBA]:
 def apply_mood(frames, value: Any, palette=None) -> None:
     """Recolor every frame of a sprite, a tileset or a scene in place.
 
-    Ops that draw a lamp leave its place in ``frame.attachments``, so a village at night is lit without being told where.
+    Ops that draw a lamp or something that shines leave it in ``frame.attachments``, so a village at night is lit without being told where.
     """
     mood = read_mood(value)
     hour, strength = mood["hour"], mood["strength"]
     if not MOODS[hour].force:
         return
-    keep = kept_colors(value, palette)
+    keep = kept_colors(value, palette) | _shining(frames)
     done: list[list[RGBA]] = []
     used: dict[RGBA, int] = {}
     for number, frame in enumerate(frames):

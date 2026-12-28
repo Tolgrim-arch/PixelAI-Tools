@@ -52,6 +52,7 @@ class Ground:
     words: str = ""
     shape: Callable | None = None
     animated: bool = False
+    glows: bool = False  # it gives light, so it keeps its colors in the dark and lights its shores
 
 
 # --- marks -------------------------------------------------------------------------------------------------------------
@@ -587,7 +588,8 @@ GROUNDS: dict[str, Ground] = {
     "water": Ground(0, {"base": "#3fa3d0", "lit": "#7fdfe4", "net": "#5fc3dc", "dark": "#3286bd"}, paint_pond,
                     words="water river lake pond agua rio lago estanque", animated=True),
     "swamp": Ground(0, {"base": "#56805f", "lit": "#93b56a", "net": "#6b9464", "dark": "#416a5a"}, paint_pond, words="swamp pantano cienaga", animated=True),
-    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_plates, words="lava magma", animated=True),
+    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_plates, words="lava magma", animated=True,
+                   glows=True),
     "pit": Ground(0, {"base": "#241b2c"}, paint_pit, words="pit abyss chasm foso abismo"),
     "ice": Ground(0, {"base": "#a9d8ec", "lit": "#e6f8fb", "net": "#c8eaf5", "dark": "#84bfe0"}, paint_plates, words="ice hielo"),
     "sand": Ground(2, {"base": "#edcf93", "lit": "#f3dba4", "glow": "#f9e9bf", "ripple": "#dfb980", "dark": "#dba873", "deep": "#b98560",

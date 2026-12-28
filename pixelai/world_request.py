@@ -6,11 +6,12 @@ import re
 
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
+from pixelai.ground_tiles import LEGEND
 from pixelai.item_library import COLOR_WORDS
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.mood import split_mood
-from pixelai.scene_library import GOLD, PLACES as LIBRARY, place_spec
+from pixelai.scene_library import GOLD, LIQUIDS, PLACES as LIBRARY, place_spec
 from pixelai.scenery import KINDS as PROP_KINDS
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
@@ -242,9 +243,12 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
         op = {"op": "backdrop", "kind": kind, "color": COLOR_WORDS.get(color, BACKDROPS[kind]), "contrast": 0.6, "seed": 0, "animate": moving}
         spec, known = {"width": 240, "height": 136, **base, "ops": [op]}, known | set(kinds)
     elif route == "scene":
-        spec = {**place_spec(place_in(words), season_in(words), moving), **base}
-        drawn = {op["kind"] for op in spec["ops"][1:]}
-        known |= set(THEMES) | WINTER | FALL | {word for word, kind in (*PROPS.items(), *SHARED_PROPS.items()) if kind in drawn}
+        name = place_in(words)
+        liquid = next((GROUND_WORDS[word] for word in words if GROUND_WORDS.get(word) in LIQUIDS), None) if "w" in "".join(LIBRARY[name].rows) else None
+        spec = {**place_spec(name, season_in(words), moving, liquid), **base}
+        drawn, grounds = {op["kind"] for op in spec["ops"][1:]}, {LEGEND.get(mark) for mark in "".join(spec["ops"][0]["rows"])}
+        known -= {word for word, ground in GROUND_WORDS.items() if ground not in grounds}
+        known |= set(LIBRARY[name].words.split()) | WINTER | FALL | {word for word, kind in (*PROPS.items(), *SHARED_PROPS.items()) if kind in drawn}
     elif route == "prop":
         names = props_in(words)
         kind = next(names[name] for name in (*heads(words), *words) if name in names)
