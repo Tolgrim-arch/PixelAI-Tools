@@ -45,5 +45,19 @@ class TestPalettesAndText(unittest.TestCase):
                 self.assertGreater(loaded.width, 100)
 
 
+
+def test_a_request_names_a_console_in_plain_words(tmp_path):
+    from pixelai.palettes import palette_in
+    from pixelai.sprite_cli import new_sprite
+
+    for text, name, rest in (("espada estilo Game Boy", "gameboy", "espada"), ("pueblo con la paleta pico-8", "pico8", "pueblo"),
+                             ("bosque nevado sweetie 16 de noche", "sweetie16", "bosque nevado de noche"), ("retro rpg 24 slime", "retro_rpg24", "slime"),
+                             ("slime with the nyx8 palette", "nyx8", "slime"), ("8 monedas de oro", None, "8 monedas de oro"), ("castillo", None, "castillo")):
+        assert palette_in(text) == (name, rest)
+    assert search_palettes("game boy")[0]["name"] == "gameboy"
+    result = new_sprite("espada estilo Game Boy", tmp_path / "sword")
+    assert result["repaint"] == "gameboy" and "warnings" not in result
+
+
 if __name__ == "__main__":
     unittest.main()

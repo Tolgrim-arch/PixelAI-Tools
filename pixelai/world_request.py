@@ -47,11 +47,14 @@ _PHRASES = tuple((re.compile(rf"\b{pattern}\b"), word) for pattern, word in (
     ("(?:dead|bare|leafless) trees?", "arbolseco"), ("arbol(?:es)? (?:secos?|muertos?|pelados?)", "arbolseco"), ("(?:street|post) lamps?", "streetlamp"),
     ("farol(?:es)? (?:de )?calle", "farola"), ("lily pads?", "lilypad"), ("(?:row|rowing|fishing) boats?", "boat"), ("top down", "topdown")))
 MOVING = {"animado", "animada", "animated"}
+_WALL_WORDS = {"logs": "tronco troncos madera log logs wood wooden", "stone": "piedra piedras stone stones"}
+WALLS = {word: wall for wall, words in _WALL_WORDS.items() for word in words.split()}  # what a house is made of
 _FILLER = SETS | FLOORS | SCENES | BACKS | SIDE | FIGHT | MAP_TALK | set("rpg juego videojuego game animado animated vista view capas layers".split())
 
 THEMES = {word: name for name, place in LIBRARY.items() for word in place.words.split()}
 # A place named alone is a scene: "bosque nevado". A river or a sea alone is a ground.
 PLACES = {word for place in LIBRARY.values() for word in place.alone.split()}
+_ENGLISH_PLACES = set("village town meadow forest woodland camp campsite beach coast swamp marsh oasis".split())
 WINTER = set("nieve snow nevado nevada nevados nevadas snowy invierno winter wintry".split())
 FALL = set("otono otonal otonales autumn autumnal fall".split())
 BIOME_WORDS = {word: name for name, biome in BIOMES.items() for word in biome.words.split()}
@@ -166,6 +169,16 @@ def _is_landscape(words: list[str], names: set[str], hour: str | None) -> bool:
     return bool(alone) and said <= _GROUND_TALK | set(BIOME_WORDS) | WINTER | FALL | MOVING and (hour is not None or not grounds_in(words))
 
 
+def _is_scene(words: list[str], names: set[str]) -> bool:
+    """A place named without saying "map". It is first in Spanish ("bosque encantado") and last in English ("haunted forest")."""
+    if not names & PLACES or set(words) & FLOORS:
+        return False
+    main = [word for word in words if word not in _NOT_A_NAME]
+    if {"de", "del", "of"} & set(main):
+        return main[0] in PLACES
+    return main[0] in PLACES - _ENGLISH_PLACES or main[-1] in _ENGLISH_PLACES or set(words) <= _GROUND_TALK | set(THEMES) | set(PROPS) | WINTER | FALL | MOVING
+
+
 def route_of(words: list[str]) -> str | None:
     """tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
     words, hour = split_mood(merged(words))
@@ -179,7 +192,7 @@ def route_of(words: list[str]) -> str | None:
         return "tileset"
     if names & SCENES and place_in(words) and not names & set(props_in(words)):
         return "scene"
-    if names & PLACES and not set(words[:stop]) & FLOORS and set(words[:stop]) <= _GROUND_TALK | set(THEMES) | set(PROPS) | WINTER | FALL | MOVING:
+    if _is_scene(words[:stop], names):
         return "scene"
     if names & set(props_in(words)):
         return "prop"
@@ -188,12 +201,22 @@ def route_of(words: list[str]) -> str | None:
     return None
 
 
+def names_a_place(words: list[str]) -> bool:
+    """Whether a request is about a whole picture that somebody walks through or looks into."""
+    return route_of(words) in ("scene", "landscape", "backdrop") or bool((SCENES | SIDE | BACKS) & set(heads(merged(words))))
+
+
+def place_names() -> list[str]:
+    """The words of each place that the tool can draw, from above and from the side."""
+    return [place.words for place in LIBRARY.values()] + [biome.words for biome in BIOMES.values()]
+
+
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
     words, hour = split_mood(merged(words))
     words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
-    known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"}
+    known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"} | _JOIN
     base = {"fresh": True, "palette": palette, "style": "lineless", "auto_pad": False, **({"mood": hour} if hour else {})}
     moving = bool(MOVING & set(words))
     known |= MOVING
@@ -219,6 +242,10 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
             op["snow"] = True
         if moving and kind == "campfire":
             op["animate"] = True
+        made_of = next((word for word in words if word in WALLS), None) if kind == "house" else None
+        if made_of:
+            op["wall"] = WALLS[made_of]
+            known.add(made_of)
         ops = [op]
         if kind == "fence":  # a short run says fence; one post alone does not
             ops = [{**op, "x": 16 * k, "links": links} for k, links in enumerate((2, 10, 8))]

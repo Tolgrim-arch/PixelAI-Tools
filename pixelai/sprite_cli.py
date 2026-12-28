@@ -23,7 +23,7 @@ from pixelai.item_request import requested_spec
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palette_files import FORMATS
-from pixelai.palettes import palette_for, resolve_palette
+from pixelai.palettes import palette_for, palette_in, resolve_palette
 from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
@@ -328,8 +328,10 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review.
 
-    ``palette`` repaints what a recipe draws, and names the colors of what the agent draws.
+    ``palette`` repaints what a recipe draws, and names the colors of what the agent draws. The description may name it too.
     """
+    named, description = palette_in(description)
+    palette = palette or named
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
     request, (description, asked) = description, size_in(description)
