@@ -41,4 +41,4 @@ pixelai act fox/spec.json --acts idle,walk,run
 ```
 
 The [technique for figures](../../docs/faces-and-figures.md) explains the rows. An animal reads by its outline: ears, tail, neck and the line of the back come before any fur.
-For four directions draw three figures (front, side, back) with the same height and colors; the game mirrors the side.
+For four directions run `pixelai act wolf/spec.json --views all`: it guesses the back, and you correct it ([characters in four directions](../../docs/characters-in-four-directions.md)).

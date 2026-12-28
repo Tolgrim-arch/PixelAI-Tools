@@ -11,15 +11,18 @@ from pathlib import Path
 from PIL import Image
 
 from pixelai import rig_acts
-from pixelai.acting import ACTORS, BODIES, acts_in, can, library
+from pixelai.acting import ACTORS, BODIES, acts_in, can, library, read_key
 from pixelai.exporter import export_gif
-from pixelai.film import picture
+from pixelai.figure_back import with_back
+from pixelai.film import directions, picture
 from pixelai.joint_guess import guess_bones, guess_joints
-from pixelai.motion_review import review_motion
+from pixelai.motion_review import HOW_TO_LOOK_AROUND, review_motion
 from pixelai.pixel_actor import JOINTS
 
 GRID = 16  # cells are multiples of the tile, so characters of different reach line up on a map
 ROOM = 160  # nothing a 32x32 figure does reaches further
+UNDER = 24  # rows under the ground while a set is measured: on a map a blow toward the viewer passes in front of the feet
+STEP = 8  # and those rows come in half tiles, so a cast shares few different cells
 REST = 500  # a preview of an act that happens once rests before it repeats
 
 
@@ -121,27 +124,41 @@ def _stand(op, width, height, drop=0):
 
 
 def _reach(spec):
-    """How far every act gets from the middle of the body, how tall it is, and the empty rows under its feet."""
+    """What the acts need: columns from the middle of the body, rows above the ground, rows under it, and the empty rows that a rig leaves under its feet."""
     from pixelai.runner import run_frames
 
     op = deepcopy(spec["ops"][figure_in(spec)])
-    room = 3 * rig_acts.native(op) if op["op"] in rig_acts.RIGS else ROOM
+    rig = op["op"] in rig_acts.RIGS
+    room = 3 * rig_acts.native(op) if rig else ROOM
+    if not rig:
+        op["below"] = UNDER
     alone = {**{key: value for key, value in spec.items() if key not in ("frames", "clips", "durations_ms", "columns")}, "width": room, "height": room, "ops": [_stand(op, room, room)]}
     boxes = [box for box in (picture(frame).getbbox() for frame in run_frames(alone)[0]) if box] or [(0, 0, 1, 1)]
-    half = max(max(room // 2 - box[0], box[2] - room // 2) for box in boxes)
-    under = room - max(box[3] for box in boxes) if op["op"] in rig_acts.RIGS else 0
-    return half, room - min(box[1] for box in boxes) - under, under
+    low = max(box[3] for box in boxes)
+    ground = low if rig else room - UNDER
+    return max(max(room // 2 - box[0], box[2] - room // 2) for box in boxes), ground - min(box[1] for box in boxes), max(0, low - ground), room - ground if rig else 0
+
+
+def _directions(op, asked):
+    """The directions of a set: the ones asked for, the ones its spec already has, or None for the drawing of one side that a game mirrors."""
+    if not asked:
+        return op.get("views") or (op["pose"]["view"] if "view" in op.get("pose", {}) else None)
+    if list(asked) != ["all"]:
+        return list(asked)
+    return None if op["op"] in rig_acts.RIGS else list(rig_acts.MAP)  # a rig that is not told where to look already looks everywhere
 
 
 def acting_spec(spec, acts=None, cell=None, views=None):
     """The same figure with its acts, in the smallest cell (in steps of a tile) that holds every frame.
 
     The figure keeps its size: only the air around it grows. The body stays in the middle and on
-    the ground in all of them, so no act makes the character jump sideways in a game.
+    the ground in all of them, so no act makes the character jump sideways in a game. ``feet`` is
+    that place of the cell: the last row, or some rows higher when a blow comes toward the viewer.
     """
     spec = deepcopy(spec)
     op = spec["ops"][figure_in(spec)]
     allowed = acts_of(op)
+    acts = basics_of(op) if acts and list(acts) == ["all"] else acts
     wanted = list(dict.fromkeys(acts or op.get("act") and ([op["act"]] if isinstance(op["act"], str) else op["act"]) or basics_of(op)))
     for name in wanted:
         if name not in allowed:
@@ -149,20 +166,24 @@ def acting_spec(spec, acts=None, cell=None, views=None):
             who = f"{op['op']} has no act {name!r}" if op["op"] in rig_acts.RIGS else f"A {body} cannot do {name!r} ({BODIES.get(body, '')})"
             raise ValueError(f"{who}. It can: {', '.join(allowed)}")
     op["act"] = wanted if len(wanted) > 1 else wanted[0]
-    if views:
-        if op["op"] not in rig_acts.RIGS:
-            raise ValueError(f"A {op['op']} is drawn from one side: the game mirrors it. Directions are for {' and '.join(rig_acts.RIGS)}")
-        op["views"] = list(views)
+    op["views"] = _directions(op, views)
+    if not op["views"]:
+        del op["views"]
     if op["op"] in rig_acts.RIGS:
         op.setdefault("shadow", False)  # the map draws it; a painted one is translucent and floats over other sprites
         op.pop("dir", None)
-    for key in ("idle", "frame", "pose"):
+    elif "up" in op.get("views", ()):
+        with_back(op)
+    for key in ("idle", "frame", "pose", "below"):
         op.pop(key, None)
     for key in ("frames", "frame_count", "clips", "durations_ms", "columns"):
         spec.pop(key, None)
-    half, tall, under = _reach(spec)
-    least = 2 * GRID
-    spec["width"], spec["height"] = cell or (max(least, GRID * math.ceil((2 * half + 2) / GRID)), max(least, GRID * math.ceil((tall + 1) / GRID)))
+    half, tall, deep, under = _reach(spec)
+    below, least = STEP * math.ceil(deep / STEP), 2 * GRID
+    if below:
+        op["below"] = below
+    spec["width"], spec["height"] = cell or (max(least, GRID * math.ceil((2 * half + 2) / GRID)), max(least, GRID * math.ceil((tall + below + 1) / GRID)))
+    spec["feet"] = [spec["width"] // 2, spec["height"] - below]
     _stand(op, spec["width"], spec["height"], under)
     return spec
 
@@ -203,6 +224,7 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     spec = deepcopy(spec)
     figure = spec["ops"][figure_in(spec)]
     guessed = with_joints(figure, body)
+    behind = figure["op"] in ACTORS and "up" in (_directions(figure, views) or ()) and with_back(figure)
     if len(spec["ops"]) > 1:
         warnings.append("Only the figure moves: the other ops of the spec stay where they are. Draw what it wears or holds as part of it.")
     spec = acting_spec(spec, acts, cell, views)
@@ -214,7 +236,7 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     warnings += rendered["warnings"]
     frames, _, effective = run_frames_with_spec(spec)
     reel = directory / "film.png"
-    records, issues = review_motion(spec, frames, effective, reel)
+    records, issues, films = review_motion(spec, frames, effective, reel)
     for clip in records:
         clip["gif"] = str(_preview([frames[i] for i in clip["frames"]], clip["times"], clip["loop"], directory / f"{clip['name']}.gif").resolve())
     outside = [one for one in warnings if "clipped" in one or "out of canvas" in one]
@@ -223,18 +245,24 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
         fits = f"{least['width']}x{least['height']}"
         warnings = [one for one in warnings if one not in outside] + [
             f"Some pixels fall outside {cell[0]}x{cell[1]}. The smallest cell that holds these acts is {fits}: use --cell {fits} for the whole cast, or leave it out."]
-    result = {"ok": True, "schema_version": 1, "command": "act", "spec": str(path.resolve()), "cell": [spec["width"], spec["height"]],
+    result = {"ok": True, "schema_version": 1, "command": "act", "spec": str(path.resolve()), "cell": [spec["width"], spec["height"]], "feet": spec["feet"],
               "sheet": str(sheet.resolve()), "metadata": str(data.resolve()), "godot": str(godot.resolve()), "film": str(reel.resolve()),
-              "acts": records, "critique": issues, "warnings": warnings}
+              **({"films": films} if films else {}), "acts": records, "critique": issues, "warnings": warnings}
     small = figure["op"] == "pixel_figure"
     fix = f"fix critique[0] ({issues[0]['measure']} in {issues[0]['clip']})" if issues else "judge the black shapes: resting, wind-up and blow must be three different ones"
-    look = f"Open the film: each row is an act, its bars are times and red is the blow. Then {fix}. "
+    look = f"{HOW_TO_LOOK_AROUND} " if films else "Open the film: each row is an act, its bars are times and red is the blow. "
+    look += f"Then {fix}. "
     if figure["op"] in rig_acts.RIGS:
         result["next"] = (f"{look}Looks, acts and views are in ops[0] (pixelai guide --op {figure['op']}). For another rhythm write durations_ms in the spec. "
                           f"Then run: pixelai act {path}")
         return result
     result["next"] = (f"{look}The figure keeps its {'16x16' if small else '32x32'} size; the cell is only air for the weapon. "
                       f"To change a pose write it in ops[0].acting.poses (pixelai act --list shows every field) and run: pixelai act {path}")
+    if not directions(clip["name"] for clip in records):
+        result["next"] += f". On a map seen from above it also looks up and down: pixelai act {path} --views all"
+    if behind:
+        where = "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back" if small else "the side of each part: front, back, or none for both"
+        result["warnings"].append(f"The back was guessed from the front: look at the column up of the film and correct {where}.")
     if guessed:
         where = "ops[0].joints" if small else "the bone of each part"
         result["joints"] = str(joints_picture(figure, directory / "joints.png").resolve())
@@ -259,8 +287,8 @@ def catalog():
     from pixelai.acting import POSE
 
     return {"ok": True, "schema_version": 1, "command": "act",
-            "acts": [{"name": name, "words": act["aliases"], "loop": act["loop"], "why": act["why"], "bodies": sorted({key.partition("/")[0] for key in act["scores"]}),
-                      **({"kinds": sorted(key.partition("/")[2] for key in act["scores"] if "/" in key)} if name == "attack" else {})} for name, act in library().items()],
+            "acts": [{"name": name, "words": act["aliases"], "loop": act["loop"], "why": act["why"], "bodies": sorted({read_key(key)[0] for key in act["scores"]}),
+                      **({"kinds": sorted({kind for _, kind, _ in map(read_key, act["scores"]) if kind})} if name == "attack" else {})} for name, act in library().items()],
             "bodies": BODIES, "pose_fields": {**POSE, "ms": "how long the pose lasts"},
             "next": "pixelai act \"knight\" -o knight/ writes them all. Change one frame with ops[0].acting.poses, e.g. {\"attack\": {\"0\": {\"ms\": 200}}}."}
 
@@ -278,9 +306,10 @@ def register(sub):
                                      "and one row each, and carry their own times and the frame where the blow lands.")
     act.add_argument("source", nargs="?", help="A figure in English or Spanish, or the path of its spec.json.")
     act.add_argument("-o", "--output", default=None, help="Directory for the set (default: acts/ next to the spec).")
-    act.add_argument("--acts", default=None, metavar="A,B", help=f"Only these: {', '.join(library())} (default: the ones the request names, or all).")
+    act.add_argument("--acts", default=None, metavar="A,B", help=f"Only these: {', '.join(library())}; or all (default: the ones that the request or the spec names, else all).")
     act.add_argument("--size", type=int, choices=(16, 32), default=None, help="Side of the figure, not of the cell (default: 16).")
-    act.add_argument("--views", default=None, metavar="A,B", help=f"Directions of an animal or a person seen from above: {', '.join(rig_acts.MAP)}, or {', '.join(rig_acts.ISO.values())} on isometric tiles (default: all of them).")
+    act.add_argument("--views", default=None, metavar="A,B", help=f"Directions for a map seen from above: all, or some of {', '.join(rig_acts.MAP)} (down,right,up if the game mirrors the side). "
+                     f"A figure looks to one side when you leave this out; animals and people look everywhere, and on isometric tiles to {', '.join(rig_acts.ISO.values())}.")
     act.add_argument("--cell", type=_cell, default=None, metavar="WxH", help="Force one cell for a whole cast, e.g. 48x32 (default: the smallest that fits).")
     act.add_argument("--body", choices=list(BODIES), default=None, help="How a figure of your own moves: " + "; ".join(f"{name}: {text}" for name, text in BODIES.items()) + ".")
     act.add_argument("--list", action="store_true", help="Show the acts, what each one teaches and every field of a pose.")

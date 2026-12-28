@@ -38,7 +38,41 @@
       "...TTTTTTTT.W.",
       "..TT.TTTT.TT..",
       "...ll....rr..."
-    ]
+    ],
+    "back": {
+      "rows": [
+        "......HH......",
+        "....HHhhhh....",
+        "..HHhhhhhhhd..",
+        "HHhhhhhhhhhhhd",
+        "...KKKKKKKK...",
+        ".m.rrrrrrrr...",
+        ".m.rrrRRrrR...",
+        ".m..RRrrRR....",
+        ".m.ccRrrRccc..",
+        "tt.ccrRccrcc..",
+        ".wscrrcccRcs..",
+        ".w.crRccccc...",
+        "..cc.cccc.cc..",
+        "...bb....bb..."
+      ],
+      "joints": [
+        "......PP......",
+        "....HHHHHH....",
+        "..HHHHHHHHHH..",
+        "HHHHHHHHHHHHHH",
+        "...HHHHHHHH...",
+        ".W.HHHHHHHH...",
+        ".W.HHHHHHHH...",
+        ".W..HHCCHH....",
+        ".W.TTCCCCTTT..",
+        "WW.TTCCTTCTT..",
+        ".WRTCCTTTCTL..",
+        ".W.TCCTTTTT...",
+        "..TT.TTTT.TT..",
+        "...rr....ll..."
+      ]
+    }
   },
   "parts": [
     {"shape": "limb", "bone": "C", "points": [[14.0, 15.5], [8.5, 14.0], [4.5, 16.5], [1.0, 14.0]], "width": 3.25, "color": "scarf", "root": 0.8, "tip": 0.25, "move": [0, 2]},
@@ -52,7 +86,11 @@
     {"shape": "limb", "bone": "W", "points": [[24.6, 23], [28.4, 12]], "width": 2, "color": "metal", "root": 1, "tip": 0.4},
     {"shape": "limb", "bone": "W", "points": [[24.2, 23.5], [23.2, 26.6]], "width": 1.2, "color": "scarf", "root": 1, "tip": 1},
     {"shape": "ellipse", "bone": "W", "cx": 24.2, "cy": 23, "rx": 1.5, "ry": 1.4, "color": "skin"},
-    {"shape": "polygon", "bone": "H", "points": [[11.5, 11.0], [20.5, 11.0], [20.5, 15.5], [18.0, 17.5], [14.0, 17.5], [11.5, 15.5]], "color": "skin", "id": "face", "shade": 0.2, "lit": 0},
+    {"shape": "polygon", "bone": "H", "side": "back", "points": [[11.5, 9], [20.5, 9], [20.5, 15.5], [18, 17.5], [14, 17.5], [11.5, 15.5]], "color": "boot", "id": "hair", "shade": 0.2, "lit": 0},
+    {"shape": "polygon", "bone": "H", "side": "back", "points": [[11, 13.2], [21, 13.2], [21.6, 16.8], [18, 18.8], [14, 18.8], [10.4, 16.8]], "color": "scarf", "shade": 0.25},
+    {"shape": "limb", "bone": "C", "side": "back", "points": [[13.4, 17.4], [14.6, 20.4], [14, 24]], "width": 2.6, "color": "scarf", "root": 0.8, "tip": 0.7},
+    {"shape": "ellipse", "bone": "H", "side": "back", "cx": 13.2, "cy": 16.2, "rx": 1.6, "ry": 1.5, "color": "scarf"},
+    {"shape": "polygon", "bone": "H", "side": "front", "points": [[11.5, 11.0], [20.5, 11.0], [20.5, 15.5], [18.0, 17.5], [14.0, 17.5], [11.5, 15.5]], "color": "skin", "id": "face", "shade": 0.2, "lit": 0},
     {"shape": "polygon", "bone": "F", "points": [[11.0, 13.5], [16.0, 14.5], [21.0, 13.5], [21.5, 17.0], [18.0, 19.0], [14.0, 19.0], [10.5, 17.0]], "color": "scarf", "shade": 0.25},
     {"shape": "polygon", "bone": "F", "points": [[11.5, 8.5], [20.5, 8.5], [20.5, 14.0], [11.5, 14.0]], "color": "boot", "on": "face", "shade": 0, "lit": 0},
     {"shape": "stamp", "bone": "E", "at": [13.4, 12.6], "rows": ["GG.", ".GG"], "map": {"G": "glow"}, "mirror": true, "glow": true},

@@ -11,7 +11,8 @@ A unit of a tactics game is seen from the front almost all the time, so spend th
 | --- | --- |
 | `se` (front, looking right) | A figure of [characters and enemies](../pixelai-characters-enemies/SKILL.md) with its acts |
 | `sw` (front, looking left) | The same frames, mirrored by the game |
-| `ne`, `nw` (back) | `char_rig` with `"perspective": "iso"`: plain people, only if the game turns its units around |
+| `ne`, `nw` (back) | The same figure from behind: `pixelai act unit/spec.json --views right,left,up`, with `up` for both |
+| Plain people in the four diagonals | `char_rig` with `"perspective": "iso"`, only if the game turns its units around |
 
 ```sh
 pixelai plan "goblin lancero" -o unit/      # only when no recipe of `pixelai figures` fits
@@ -25,7 +26,7 @@ The rhythm and the poses are explained in [characters and motion](../../docs/cha
 
 ## On the tile
 
-- **The feet go at the center of the diamond**, not on its lower corner: put the last row of the cell 2 or 3 pixels under the center.
+- **The feet go at the center of the diamond**, not on its lower corner: put the point `feet` of `sheet.json` 2 or 3 pixels under the center.
 - **One unit, one tile.** The body may rise over the tile behind. The feet stay inside the diamond, or nobody knows where the unit is.
 - **No painted shadow** if the game highlights tiles: a shadow under the feet hides the color of the selection.
 - **Judge it on the board**: four units of both sides on grass and on stone, at 1x. Team colors go on the biggest part of the body, not on a detail.

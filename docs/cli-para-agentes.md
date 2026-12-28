@@ -18,11 +18,13 @@ Un personaje con todas sus acciones (reposo, caminar, correr, saltar, atacar, da
 ```sh
 pixelai new "caballero azul" -o heroe/
 pixelai act heroe/spec.json                 # heroe/acts/: sheet.png, sheet.json, sheet.tres, un GIF por acción y film.png
+pixelai act heroe/spec.json --views all     # lo mismo de frente, de espaldas y hacia los dos lados, para un mapa visto desde arriba
 pixelai judge heroe/acts/                   # antes y después de cambiar una pose
 ```
 
 `film.png` es la imagen que se abre para juzgar: cada cuadro con sus milisegundos y su silueta. Las reglas y sus fuentes están en
-[characters-and-motion.md](characters-and-motion.md).
+[characters-and-motion.md](characters-and-motion.md), y las de los personajes que giran en
+[characters-in-four-directions.md](characters-in-four-directions.md). También sirven los pedidos con palabras: `"mago de espaldas"`, `"caballero en cuatro direcciones"`.
 
 ## Instalar las instrucciones del agente
 

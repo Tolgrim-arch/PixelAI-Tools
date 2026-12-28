@@ -84,3 +84,15 @@ def test_fill_true_means_filled(tmp_path):
     spec = {"width": 16, "height": 16, "ops": [{"op": "circle", "cx": 8, "cy": 8, "r": 4, "color": "red", "fill": True}]}
     frames, _ = run_frames(spec)
     assert frames[0].get_pixel(8, 8)[3] == 255 and not frames[0].warnings
+
+
+def test_a_mistake_in_an_animation_is_told_once_and_not_per_frame(tmp_path, capsys):
+    assert main(["act", "knight", "-o", str(tmp_path / "knight"), "--json"]) == 0
+    capsys.readouterr()
+    path = tmp_path / "knight" / "spec.json"
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    spec["ops"][0]["tilt"] = 3
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    _, result = _json(capsys, "render", str(path), "-o", str(tmp_path / "sheet.png"), "--sheet", "--json")
+    told = [warning for warning in result["warnings"] if "tilt" in warning]
+    assert len(told) == 1 and "more" in told[0], "which frame it is first seen in, and in how many more"

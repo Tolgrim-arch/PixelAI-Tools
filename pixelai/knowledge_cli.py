@@ -58,6 +58,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before drawing or moving a character, creature or enemy: stance, black shapes, milliseconds of every act and what to change when it looks stiff, with sources.",
         "body": _shared_doc("characters-and-motion.md"),
     },
+    "characters-in-four-directions": {
+        "title": "Characters in Four Directions",
+        "category": "animation",
+        "tags": ["character", "enemy", "directions", "views", "topdown", "top-down", "rpg", "back", "behind", "facing", "mirror", "left", "right", "up", "down", "feet", "pivot"],
+        "summary": "Read when a character turns around on a map seen from above: front, back and sides, the light of the mirrored side, how to draw a back and where the feet are.",
+        "body": _shared_doc("characters-in-four-directions.md"),
+    },
     "release": {
         "title": "Releasing a Pack on itch.io",
         "category": "qa",
@@ -186,8 +193,8 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
 - The share of the head says who it is: half of the height is a hero or a child, a quarter is a giant (a golem).
 
 ## Four Directions
-- Generate and inspect `down`, `up`, `left`, and `right` views separately.
-- Never mirror a side view to fake a front or back view.
+- Look at `down`, `left`, `right` and `up` side by side: as tall in all of them, with the weapon in the same hand and the light from the same side.
+- A mirrored side needs its light put back, and a back is a drawing of its own, not a front without a face: `pixelai knowledge get characters-in-four-directions`.
 
 How they stand and move: `pixelai knowledge get characters-and-motion`.
 """,

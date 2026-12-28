@@ -38,7 +38,41 @@
       ".LLFTTMTTFTRR.",
       "...TTTTTTTT...",
       "....ll..rr...."
-    ]
+    ],
+    "back": {
+      "rows": [
+        "....cccccc....",
+        "..CccccssccD..",
+        ".CcsscccssccD.",
+        ".CcssccccccsD.",
+        "CcccccccccccsD",
+        "CsccccsssccccD",
+        "CcccccsssccccD",
+        ".DDDDDDDDDDDD.",
+        "...tttttttu...",
+        "...tttttttu...",
+        ".t.tttttttu.t.",
+        ".ttttttttuuut.",
+        "...ttttttuu...",
+        "....uu..uu...."
+      ],
+      "joints": [
+        "....HHHHHH....",
+        "..HHHHHHHHHH..",
+        ".HHHHHHHHHHHH.",
+        ".HHHHHHHHHHHH.",
+        "HHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHH",
+        ".HHHHHHHHHHHH.",
+        "...TTTTTTTT...",
+        "...TTTTTTTT...",
+        ".R.TTTTTTTT.L.",
+        ".RRTTTTTTTTLL.",
+        "...TTTTTTTT...",
+        "....rr..ll...."
+      ]
+    }
   },
   "parts": [
     {"shape": "limb", "bone": "l", "points": [[13.5, 27.0], [12.0, 29.0]], "width": 2.7, "color": "root", "mirror": true, "root": 1, "tip": 0.8},
@@ -50,11 +84,13 @@
     {"shape": "stamp", "bone": "M", "at": [16, 24.6], "rows": ["KK"], "map": {"K": "eye"}},
     {"shape": "polygon", "bone": "H", "points": [[10.0, 18.5], [22.0, 18.5], [20.0, 20.0], [12.0, 20.0]], "color": "root", "shade": 0, "lit": 0},
     {"shape": "polygon", "bone": "H", "points": [[3.0, 16.5], [4.0, 11.5], [8.5, 6.0], [16.0, 3.5], [23.5, 6.0], [28.0, 11.5], [29.0, 16.5], [25.0, 19.0], [16.0, 19.7], [7.0, 19.0]], "color": "cap", "smooth": true, "id": "cap", "shade": 0.18, "lit": 2, "move": [0, -0.8]},
-    {"shape": "ellipse", "bone": "H", "cx": 15.0, "cy": 8.0, "rx": 2.7, "ry": 2.0, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "bone": "H", "side": "front", "cx": 15.0, "cy": 8.0, "rx": 2.7, "ry": 2.0, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
     {"shape": "ellipse", "bone": "H", "cx": 7.5, "cy": 12.5, "rx": 2.2, "ry": 2.2, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
     {"shape": "ellipse", "bone": "H", "cx": 23.0, "cy": 11.5, "rx": 2.3, "ry": 2.3, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
-    {"shape": "ellipse", "bone": "H", "cx": 15.5, "cy": 15.5, "rx": 2.0, "ry": 1.5, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "bone": "H", "side": "front", "cx": 15.5, "cy": 15.5, "rx": 2.0, "ry": 1.5, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
     {"shape": "ellipse", "bone": "H", "cx": 27.5, "cy": 17.0, "rx": 1.5, "ry": 1.5, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
-    {"shape": "ellipse", "bone": "H", "cx": 5.0, "cy": 18.0, "rx": 1.5, "ry": 1.2, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]}
+    {"shape": "ellipse", "bone": "H", "cx": 5.0, "cy": 18.0, "rx": 1.5, "ry": 1.2, "color": "spot", "on": "cap", "shade": 0.2, "line": false, "move": [0, -0.8]},
+    {"shape": "ellipse", "bone": "H", "side": "back", "cx": 17.6, "cy": 7.6, "rx": 2.4, "ry": 1.9, "color": "spot", "on": "cap", "shade": 0.2, "line": false},
+    {"shape": "ellipse", "bone": "H", "side": "back", "cx": 13.2, "cy": 14.6, "rx": 2.1, "ry": 1.6, "color": "spot", "on": "cap", "shade": 0.2, "line": false}
   ]
 }

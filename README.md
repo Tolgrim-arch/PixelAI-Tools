@@ -55,7 +55,9 @@ pixelai stack map samples/blue-gt-stack --follow --scale 3 --tire-smoke -o chase
 
 <p align="center"><img src="samples/acting/cast.gif" width="720" alt="Fifteen pixel art characters and creatures of 16 pixels that breathe, walk, attack, get hurt and fall" /></p>
 
-`pixelai act "caballero" -o knight/` gives a character its idle, walk, run, jump, attack, hurt and defeat: a sheet with one row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and a film to judge every pose. It also moves a figure that you drew, and farm animals or people in four directions: `pixelai act "vaca marrón pastando" -o cow/`. See [characters and motion](docs/characters-and-motion.md).
+`pixelai act "caballero" -o knight/` gives a character its idle, walk, run, jump, attack, hurt and defeat: a sheet with one row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and a film to judge every pose. It also moves a figure that you drew, and farm animals or people. See [characters and motion](docs/characters-and-motion.md).
+
+For a map seen from above, `--views all` turns them around: front, back and both sides with the light in its place, the weapon in the same hand and the point where the feet stand. `pixelai new "mago de espaldas"` draws one still. See [characters in four directions](docs/characters-in-four-directions.md).
 
 ## Shading for any subject
 
@@ -146,7 +148,7 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | Workflow | Start here | Result |
 | --- | --- | --- |
 | Sprite rendering | `pixelai render` | PNGs, sprite sheets and GIFs from JSON recipes |
-| Acts of a character | [`pixelai act "caballero" -o knight/`](docs/characters-and-motion.md) | Idle, walk, run, jump, attack, hurt and defeat with times, hit frame and Godot files |
+| Acts of a character | [`pixelai act "caballero" -o knight/`](docs/characters-and-motion.md) | Idle, walk, run, jump, attack, hurt and defeat with times, hit frame and Godot files; [`--views all`](docs/characters-in-four-directions.md) for four directions |
 | Animation | `pixelai rig`, `pixelai pack` | Bone cycles, and every act of six farm animals |
 | Side-view landscape in parallax planes | [`pixelai landscape "bosque al amanecer" -o wood/`](docs/landscapes.md) | Mountains, forest, hills, desert or coast; seasons, hours and weather; PNG planes and a Godot scene |
 | Tileset playtest | [`pixelai tileplay -o meadow`](docs/tileplay.md) | Walk across seams and bridges, inspect collisions and export a GIF and Tiled map |
@@ -172,7 +174,7 @@ Ask for a sprite with `pixelai new "red potion" -o potion/` and iterate with `pi
 
 ## Current limits
 
-Characters with a design of their own are drawn from one side and the game mirrors them; plain people and farm animals have four directions. `critique` measures the rhythm, weight and shape of a motion, not its character: open the film and compare versions with `pixelai judge`. See the [detailed strengths and limitations](docs/SHOWCASE.md#strengths--limitations-analysis).
+Characters turn in four directions, not eight. `critique` measures the rhythm, weight and shape of a motion, not its character: open the film and compare versions with `pixelai judge`. See the [detailed strengths and limitations](docs/SHOWCASE.md#strengths--limitations-analysis).
 
 ## License
 
