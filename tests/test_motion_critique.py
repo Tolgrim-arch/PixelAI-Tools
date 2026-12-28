@@ -117,3 +117,17 @@ def test_the_ground_of_a_set_may_be_higher_than_its_cell(knight):
     spec = {"feet": [first.width // 2, first.height]}
     assert "loses_the_ground" in [issue["measure"] for issue in critique_motion([clip], spec)]
     assert "loses_the_ground" not in found(clip), "without that point nobody knows that it stands"
+
+
+def test_a_figure_is_as_tall_from_every_side(knight):
+    """A head whose top is two pixels lower from the side makes the figure shrink when it turns."""
+    walk = knight["walk"]
+    x0, y0, x1, y1 = walk["images"][0].getbbox()
+    lower = [moved(image, 0, 0) for image in walk["images"]]
+    for image in lower:
+        image.paste((0, 0, 0, 0), (0, 0, image.width, y0 + (y1 - y0) // 6))
+    turned = [{**walk, "name": f"walk_{view}"} for view in ("down", "left", "right", "up")]
+    assert not critique_motion(turned)
+    turned[2]["images"] = lower
+    issue = next(one for one in critique_motion(turned) if one["measure"] == "grows_when_it_turns")
+    assert issue["clip"] == "walk_right" and issue["value"] > issue["limit"]

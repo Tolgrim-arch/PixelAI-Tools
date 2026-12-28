@@ -95,8 +95,11 @@ def actor_of(op):
     if "joints" not in op:
         raise ValueError("pixel_figure needs 'joints' to act: a grid like 'rows' that names the part of every pixel. "
                          "`pixelai guide --op pixel_figure` lists the letters and `pixelai figures` the recipes that already have it")
-    check_rows(op.get("rows"), op.get("map", {}))
-    return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"), op.get("seen"))
+    try:
+        check_rows(op.get("rows"), op.get("map", {}))
+        return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"), op.get("seen"))
+    except ValueError as error:
+        raise ValueError(f"{error}. Look in its {op['seen']!r}" if "seen" in op else str(error)) from None
 
 
 def posed(op, pose):

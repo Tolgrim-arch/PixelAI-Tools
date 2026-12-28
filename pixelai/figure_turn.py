@@ -49,7 +49,7 @@ def _known_rows(op, drawing):
 
 
 def _known_parts(op, drawing):
-    own = [{key: value for key, value in part.items() if key != "side"} for part in op["parts"]]
+    own = front_of(op["parts"])
     for recipe in figures().values():
         front = front_of(recipe["parts"])
         if sum(part in own for part in front) < .6 * max(len(front), len(own)):

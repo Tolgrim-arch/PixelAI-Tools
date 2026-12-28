@@ -24,6 +24,7 @@ PULL = 0.1  # share of the outline that the wind-up moves away from the resting 
 TOWARD = 0.85  # how far from the blow a wind-up must be, against the resting pose: toward the viewer or away, part of it cannot be seen
 REACH = 0.22  # share of the outline that a blow moves away from the resting pose
 VOLUME = 0.3  # how much of the figure may appear or vanish in a loop; folding wings reach it
+TURN = 0.1  # difference in height between two directions; a cow is 2 px taller from the front than from the side
 JUMP = 0.3  # share of the figure that takes a tone nothing near it had; a strong squash reaches 0.25
 MANY = 8  # frames of a loop at 16x16
 SMALL = 22  # figure height, outline included, under which 16x16 advice applies
@@ -31,7 +32,7 @@ STRIKES, STEPS, LOOPS = ("attack",), ("walk", "run"), ("idle", "walk", "run")
 
 LIMITS = {"barely_moves": ("min", STILL), "moves_as_a_block": ("max", RIGID), "even_timing": ("min", EVEN), "no_windup": ("min", PULL), "slow_windup": ("max", WINDUP),
           "timid_blow": ("min", REACH), "blow_not_held": ("min", HOLD), "twin_steps": ("min", .02), "volume": ("max", VOLUME), "tones_jump": ("max", JUMP),
-          "loses_the_ground": ("max", 0), "too_many_frames": ("max", MANY)}
+          "loses_the_ground": ("max", 0), "too_many_frames": ("max", MANY), "grows_when_it_turns": ("max", TURN)}
 
 
 def _pixels(image):
@@ -162,6 +163,8 @@ _ADVICE = {
     "tones_jump": ("Tones change where nothing moved: the figure flickers.",
                    "Draw every frame with the same palette and the same light, and move clusters with their part. Fewer tones per part flicker less."),
     "loses_the_ground": ("The feet leave the ground while it breathes.", "Keep the last row of the feet still in every frame; only what is above the knees goes down and up."),
+    "grows_when_it_turns": ("The figure is not as tall from every side, so it grows or shrinks when it turns.",
+                            "Keep the top of the head and the feet on the same rows in every direction. A head from the side is as tall and as wide as from the front."),
     "too_many_frames": ("More frames than this size can tell apart: the loop turns soft and slow.", "Keep 4 to 6 strong poses at 16x16. Speed comes from shorter times, not from more frames."),
 }
 
@@ -180,15 +183,35 @@ def critique_clip(clip):
         if value is None or not applies.get(name, True):
             continue
         if value < limit if side == "min" else value > limit:
-            problem, fix = _ADVICE[name]
-            issues.append({"measure": name, "clip": clip["name"], "value": value, "limit": limit, "problem": problem, "fix": fix})
+            issues.append(_issue(name, clip["name"], value))
     return {"measures": found, "issues": issues}
+
+
+def _issue(name, clip, value):
+    problem, fix = _ADVICE[name]
+    return {"measure": name, "clip": clip, "value": value, "limit": LIMITS[name][1], "problem": problem, "fix": fix}
+
+
+def critique_turn(clips):
+    """The first act of a set that is taller in one direction than in another, before anybody moves."""
+    acts = {}
+    for clip in clips:
+        act, view = split_view(clip["name"])
+        box = clip["images"][0].getbbox() if view and kind_of(act) in LOOPS else None
+        if box:
+            acts.setdefault(act, {})[clip["name"]] = box[3] - box[1]
+    for sides in acts.values():
+        tall, usual = max(sides.values()), sorted(sides.values())[len(sides) // 2]
+        gap = round((tall - min(sides.values())) / tall, 3)
+        if gap > TURN:
+            return [_issue("grows_when_it_turns", max(sides, key=lambda name: abs(sides[name] - usual)), gap)]
+    return []
 
 
 def critique_motion(clips, spec=None):
     """Every issue of an animation, the most frequent kind first: the same fault in five clips is one habit to change."""
     place = {**({"floats": True} if floats(spec) else {}), **({"ground": spec["feet"][1]} if spec and spec.get("feet") else {})}
     results = [result for result in (critique_clip({**clip, **place}) for clip in clips) if result]
-    issues = [issue for result in results for issue in result["issues"]]
+    issues = [issue for result in results for issue in result["issues"]] + critique_turn(clips)
     often = Counter(issue["measure"] for issue in issues)
     return sorted(issues, key=lambda issue: (-often[issue["measure"]], list(LIMITS).index(issue["measure"])))

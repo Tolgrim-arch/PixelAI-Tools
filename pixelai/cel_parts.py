@@ -90,12 +90,12 @@ def _ramp(color, part, style, tones):
     return ramp[0], ramp[max(1, 2 - dark)], ramp[3 - dark], ramp[4 - dark]
 
 
-def _check(parts):
+def _check(parts, field="parts"):
     if not isinstance(parts, list) or not parts:
-        raise ValueError("cel_parts requires a non-empty 'parts' list")
+        raise ValueError(f"cel_parts requires a non-empty {field!r} list")
     seen = set()
     for index, part in enumerate(parts):
-        label = f"cel_parts part {index} ({part.get('id', part.get('shape'))})"
+        label = f"cel_parts {'part' if field == 'parts' else field + ' part'} {index} ({part.get('id', part.get('shape'))})"
         if part.get("shape") not in SHAPES:
             raise ValueError(f"{label}: shape must be one of {', '.join(SHAPES)}")
         unknown = set(part) - FIELDS
@@ -128,7 +128,7 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     parts = op.get("parts")
     _check(parts)
     if "profile" in op:
-        _check(op["profile"])
+        _check(op["profile"], "profile")
     style = op.get("style", "cel")
     if style not in STYLES:
         raise ValueError(f"cel_parts: unknown style {style!r}. Choose from {', '.join(STYLES)}")
