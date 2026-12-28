@@ -18,9 +18,9 @@
     {"shape": "stroke", "points": [[8.6, 18], [11.6, 21.4]], "width": 1, "tone": 2, "on": "f"}
   ],
   "small": {
+    "colors": {"emblem": "#e0a030"},
     "tones": {"field": "12345", "rim": "abcde", "emblem": "vwxyz"},
     "grip": [6, 6],
-    "colors": {"emblem": "#e0a030"},
     "rows": [
       ".eddddddddc.",
       "ed444yy3332c",

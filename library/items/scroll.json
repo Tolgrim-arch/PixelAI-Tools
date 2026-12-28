@@ -1,6 +1,6 @@
 {
   "name": "scroll",
-  "aliases": ["scroll", "pergamino", "mapa", "map", "treasure_map", "mapa_del_tesoro"],
+  "aliases": ["scroll", "pergamino"],
   "color_key": "paper",
   "material_key": "paper",
   "charge": "seal",

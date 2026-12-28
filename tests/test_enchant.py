@@ -8,13 +8,13 @@ from PIL import Image
 from pixelai import cli, fx
 from pixelai.canvas import Canvas
 from pixelai.color import parse_color
-from pixelai.critique import critique
 from pixelai.elements import body_ramp, clings_of, ramps_of, shelf, themes
 from pixelai.enchant import FRAMES, WAYS, apply_enchant, charged, marks_of, missing_air
 from pixelai.enchant_body import Body, body_of, contour
 from pixelai.exporter import export_png
-from pixelai.item_elements import Charge, charge_in, enchant_item
+from pixelai.item_elements import Charge, charge_in, elements_in, enchant_item
 from pixelai.item_library import COLOR_WORDS, item_spec, recipes
+from pixelai.item_request import requested_spec
 from pixelai.runner import run_frames, run_spec
 from pixelai.sprite_cli import new_sprite
 from pixelai.subject import words_of
@@ -133,6 +133,14 @@ def test_an_item_that_fills_its_tile_still_moves():
     assert still.pixels == plain.pixels or sum(a != b for a, b in zip(still.pixels, plain.pixels)) < 12, "a still keeps its shading"
 
 
+def test_the_side_of_the_canvas_cuts_no_flame():
+    """A bell that fills its tile has a little air over its lip, and a flame there was a red block against the side."""
+    plain, frames = loop("bell", "fire", 16)
+    for frame in frames:
+        burning = {k % 16 for k, (now, before) in enumerate(zip(frame.pixels, plain.pixels)) if now[3] and not before[3]}
+        assert not burning & {0, 15}
+
+
 def test_there_are_never_two_tongues_because_they_look_like_horns():
     body = Body(40, 40, frozenset((x, y) for x in range(10, 24) for y in range(20, 34)), frozenset((x, y) for x in range(11, 23) for y in range(21, 33)))
     tops = marks_of(body, clings_of("ice"), 0.0)
@@ -217,6 +225,19 @@ def test_a_request_names_an_element_or_what_a_vessel_holds(text, name, element, 
     assert (found.element, bool(found.color)) == (element, bool(color)) if found else element is None and color is None
 
 
+@pytest.mark.parametrize("name", [name for name, one in recipes().items() if "charge" in one and "element" not in one])
+def test_every_item_that_takes_an_element_takes_it_from_a_request(name):
+    """The parts of an item have names too, and "fire" is one of those of a lantern: a potion of fire was red once."""
+    for alias in recipes()[name]["aliases"]:
+        said = alias.replace("_", " ")
+        if elements_in(said.split(), recipes()[name]):
+            continue  # a magic book has its own
+        for request, element in ((f"fire {said}", "fire"), (f"{said} de hielo", "ice"), (f"{said} of water", "water"), (f"poisonous {said}", "poison")):
+            for size in (16, 32):
+                spec, missing = requested_spec(name, request, said.split(), size)
+                assert [one["element"] for one in spec.get("fx", ())] == [element] and not missing, request
+
+
 @pytest.mark.parametrize("text, name", [
     ("espada de acero", "sword"), ("escudo verde", "shield"), ("escudo de piedra", "shield"), ("golden sword", "sword"), ("espada de cristal", "sword"),
     ("espada azul marino", "sword"), ("electric blue sword", "sword"), ("blood red shield", "shield"), ("dark steel sword", "sword"),
@@ -267,17 +288,6 @@ def test_a_potion_takes_the_color_of_what_it_holds(tmp_path):
         assert "warnings" not in new_sprite(text, tmp_path / str(index), 16)
         liquids.add(json.loads((tmp_path / str(index) / "spec.json").read_text(encoding="utf-8"))["ops"][0]["colors"]["liquid"])
     assert len(liquids) == 4
-
-
-@pytest.mark.parametrize("name", sorted(name for name, one in recipes().items() if "charge" in one))
-def test_a_charged_item_is_as_well_drawn_as_a_plain_one(name):
-    recipe = recipes()[name]
-    keys = recipe["charge"] if isinstance(recipe["charge"], list) else [recipe["charge"]]
-    assert set(keys) <= recipe["colors"].keys() and set(keys) & recipe.get("small", {}).get("tones", recipe["colors"]).keys()
-    for element in ("fire", "holy", "shadow"):
-        spec = element_spec(name, element)
-        found = critique(run_spec({key: value for key, value in spec.items() if key != "fx"}))
-        assert not {one["measure"] for one in found["issues"]} - {"near_tones", "value_range"}, element
 
 
 def test_a_margin_leaves_air_around_a_design():

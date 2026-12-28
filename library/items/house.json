@@ -30,8 +30,8 @@
     {"shape": "stroke", "points": [[8, 5.6], [23.8, 4.4]], "width": 1.4, "color": "ridge", "material": "leather", "form": "cylinder"}
   ],
   "small": {
-    "tones": {"roof": "12345", "plaster": "abcde", "timber": "vwxyz", "stone": "ABCDE", "glass": "VWXYZ"},
     "colors": {"glass": "#ffe07a"},
+    "tones": {"roof": "12345", "plaster": "abcde", "timber": "vwxyz", "stone": "ABCDE", "glass": "VWXYZ"},
     "rows": [
       "..........DC..",
       "...444444.CB..",

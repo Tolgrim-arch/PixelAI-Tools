@@ -46,9 +46,11 @@ def elements_in(words: list[str], recipe: dict[str, Any]) -> dict[int, str]:
     """The places of the words that name an element, and which one. "Azul marino" and "electric blue" only say which blue."""
     always, loose = _names()
     own = {part for alias in recipe["aliases"] for part in alias.split("_") if part in names_by_word()}  # the rock of a lava rock is no element
+    own |= {part for alias in recipe["aliases"] for part in alias.partition("_de_")[2].split("_")}  # nor is the sand of a "reloj de arena"
     found: dict[int, str] = {}
     for k, word in enumerate(words):
-        if word in own or shaded_by(words, k) is not None:
+        beside = shaded_by(words, k)
+        if word in own or beside is not None and words[beside] not in own:  # a fire diamond burns, though "diamond" is a color too
             continue
         form = known_form(word, always)
         if form in always:

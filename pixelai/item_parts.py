@@ -25,17 +25,17 @@ _PARTS = {
     # weapons and tools
     "grip hilt empunadura agarre pomo pommel": "grip handle wrap", "handle haft mango asa": "handle grip strap", "puno": "grip cuff handle",
     "shaft pole stick asta palo vara": "shaft handle", "wrap venda vendaje": "wrap grip", "blade filo hoja": "blade head", "head cabeza": "head",
-    "tip point punta": "tip head", "guard crossguard guarda gavilan guardamano": "guard", "string bowstring cuerda": "string rope cord",
+    "tip point punta": "tip head", "guard crossguard guarda gavilan guardamano": "guard", "string bowstring cuerda line sedal hilo": "string rope cord",
     "limb": "limb", "fuse mecha": "rope", "spark chispa": "spark", "claw garra": "claw", "earth dirt tierra": "earth",
     # gems, trim and fittings
     "gem jewel gemstone gema joya stone piedra": "gem+stone orb rock", "orb orbe ball bola sphere esfera crystal cristal": "orb crystal gem glass",
     "trim detail accent ornament decoration detalle adorno ornamento filigrana": "trim rim band guard metal buckle claw emblem limb cuff strap cord rope iron grip",
-    "rim border edge frame borde marco ribete": "rim trim metal band", "band hoop ring aro anillo banda abrazadera": "band iron metal",
-    "fitting herraje metalwork": "metal iron band trim", "emblem symbol crest insignia emblema simbolo blason": "emblem cross plume", "cross cruz": "cross emblem",
+    "rim border edge frame borde marco ribete": "rim trim frame metal band", "band hoop ring aro anillo banda abrazadera": "band iron metal",
+    "fitting herraje metalwork": "metal iron band trim", "emblem symbol crest insignia emblema simbolo blason": "emblem cross plume", "cross cruz mark marca": "cross emblem mark",
     "chain cadena necklace collar": "chain cord", "buckle clasp hebilla broche cierre": "buckle", "lace cord rope cordon soga": "cord rope tie strap string chain",
     "ribbon cinta lazo": "band tie cord mark strap", "strap belt correa cinturon": "strap leather band",
     # clothes and armor
-    "plume feather pluma penacho cresta fletching": "plume feather vane", "plate placa peto": "plate", "cloth fabric canvas tela lona": "cloth",
+    "plume feather pluma penacho cresta fletching": "plume feather vane", "plate placa peto": "plate stand", "cloth fabric canvas tela lona": "cloth",
     "cuff": "cuff", "sole heel suela tacon": "sole", "patch parche": "patch", "bedroll blanket manta saco": "roll",
     # books and papers
     "cover cubierta portada": "cover", "page paper pagina papel hoja": "pages paper", "bookmark marcapaginas": "mark", "seal wax sello lacre": "seal",
@@ -44,7 +44,7 @@ _PARTS = {
     "liquid drink content liquido bebida contenido": "liquid drink water soup", "glass bottle flask vial jar vidrio frasco botella tarro": "glass",
     "cork stopper corcho tapon": "cork lid", "lid tapa": "lid cover cork end", "label etiqueta": "label", "foam espuma": "foam", "soup sopa": "soup",
     "leaf foliage hoja follaje": "leaf", "stem stalk tallo rabo": "stem stalk", "berry baya": "berry", "fruit apple orange fruta manzana naranja": "fruit",
-    "cap sombrero": "cap", "spot dot speck mancha punto lunar mota": "spot", "skin peel piel cascara": "skin crust shell", "root raiz": "root",
+    "cap sombrero": "cap", "spot dot speck pip mancha punto lunar mota": "spot", "skin peel piel cascara": "skin crust shell", "root raiz": "root",
     "crust rind corteza": "crust rind bark", "crumb miga": "crumb", "hole agujero": "hole", "fat grasa": "fat", "bone hueso": "bone", "herb hierba": "herb leaf",
     "meat carne": "meat", "wicker mimbre": "wick", "moss musgo": "moss", "shell cascaron": "shell", "cheese queso": "cheese",
     # animals and toys
@@ -54,7 +54,10 @@ _PARTS = {
     "roof techo tejado": "roof", "door puerta": "door", "wall pared muro": "plaster stone", "window ventana": "glass", "flag banner bandera estandarte": "flag",
     "flower flor": "bloom", "beam timber viga": "timber", "water agua": "water", "rock roca": "rock stone", "vein mineral veta": "ore", "ember brasa ascua": "ember",
     "coin moneda": "coin", "panel tabla plank": "panel wood", "tap faucet grifo": "tap", "case caja": "case", "lens lente": "lens", "neck mastil": "neck",
-    "pillow cushion cojin": "pillow stand", "stand base pedestal soporte": "stand pillow", "flame fire llama fuego light luz": "flame fire glass", "trunk tronco": "bark wood",
+    "pillow cushion cojin": "pillow stand", "stand base pedestal soporte": "stand pillow", "holder dish saucer plato platillo candelero palmatoria": "stand",
+    "flame fire llama fuego light luz": "flame fire glow glass", "sand arena": "sand", "wax cera": "wax", "trunk tronco": "bark wood",
+    "clapper badajo": "clapper", "cup bowl copa cuenco": "cup", "dial face cara": "dial", "needle hand aguja manecilla": "needle",
+    "float bobber flotador boya": "float", "grain seed kernel grano semilla": "grain",
     "metal": "metal steel iron tin",
 }
 # "Con oro", "with ruby": the substance names no part, so it goes where that substance is seen first.
@@ -84,6 +87,7 @@ def _table(lines: dict[str, str]) -> dict[str, list[list[str]]]:
 
 
 _KEYS = _table(_PARTS)
+_SYNONYMS = {word: {other for line in _PARTS if word in line.split() for other in line.split()} for word in _KEYS}
 _STUFF = _table({" ".join(names for names in MATERIAL_COLORS.values() if names.split()[0] in stuff.split()): keys for stuff, keys in _SUBSTANCES.items()}
                 | {" ".join(GEM_COLORS.values()): "gem+stone orb emblem"})
 
@@ -103,6 +107,11 @@ class Reading:
     words: list[str] = field(default_factory=list)
     paint: dict[str, Paint] = field(default_factory=dict)
     undrawn: list[str] = field(default_factory=list)
+
+
+def part_keys() -> list[str]:
+    """The names of colors that a request can use."""
+    return sorted({key for options in _KEYS.values() for option in options for key in option})
 
 
 def words_for(key: str) -> list[str]:
@@ -147,6 +156,16 @@ def _find(options: list[list[str]], colors: Collection[str]) -> tuple[str, ...]:
     return next((found for option in options if (found := tuple(key for key in option if key in colors))), ())
 
 
+def _is_the_part(word: str, keys: tuple[str, ...], piece: _Piece, whole: bool, recipe: dict[str, Any]) -> bool:
+    """Whether a word that can be an element is a part here. "Fire potion" burns, "candle with a blue flame" paints its flame.
+
+    The part has that very name, or it is where the element would go: the light of a lantern is its glass, but not that of a potion.
+    """
+    painted = any(one in COLOR_WORDS for one in piece.words)
+    named = bool(_SYNONYMS.get(known_form(word, _KEYS), set()) & set(keys))
+    return named and (painted or not whole) or not whole and bool(_charge(recipe) & set(keys))
+
+
 def _look(piece: _Piece, recipe: dict[str, Any], own: Collection[str]) -> None:
     """Find what each word of a piece is: the item, a part of it, a paint, an element or something else."""
     words, colors = piece.words, recipe["colors"]
@@ -154,6 +173,8 @@ def _look(piece: _Piece, recipe: dict[str, Any], own: Collection[str]) -> None:
     piece.elements = elements_in(words, recipe) if "charge" in recipe else {}
     for k, word in enumerate(words):
         keys = _find(_KEYS.get(known_form(word, _KEYS), []), colors)
+        if k in piece.elements and not _is_the_part(word, keys, piece, whole, recipe):
+            keys = ()
         if word in own:
             piece.things[k] = _WHOLE
         elif word in LINKS | PRESENTING | MOVING or shaded_by(words, k) is not None:
@@ -229,9 +250,14 @@ def _second_colors(pieces: list[_Piece], places: list[Place], recipe: dict[str, 
     return second
 
 
+def _charge(recipe: dict[str, Any]) -> set[str]:
+    """The colors that an element fills."""
+    return {recipe["charge"]} if isinstance(recipe.get("charge"), str) else set(recipe.get("charge", ()))
+
+
 def _paint_things(pieces: list[_Piece], recipe: dict[str, Any], paint: dict[str, Paint]) -> tuple[set[Place], set[Place]]:
     """Fill ``paint``. Returns the places that describe a part, which say nothing of the whole, and those that this drawing cannot show."""
-    charge = {recipe["charge"]} if isinstance(recipe.get("charge"), str) else set(recipe.get("charge", ()))
+    charge = _charge(recipe)
     said, parts, lost = _bind(pieces), set(), set()
     for i, piece in enumerate(pieces):
         for k, keys in piece.things.items():

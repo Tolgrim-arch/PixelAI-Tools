@@ -3,6 +3,7 @@
   "aliases": ["medkit", "botiquin", "firstaid", "first_aid"],
   "color_key": "case",
   "material_key": "case",
+  "keep": {"pillow": "A white cross in the middle is what names it"},
   "angle": 0,
   "colors": {"case": "#c83038", "cross": "#f4ead8", "strap": "#4a4350"},
   "parts": [

@@ -17,8 +17,8 @@
     {"shape": "ellipse", "cx": 12, "cy": 10.6, "rx": 1.6, "ry": 0.8, "tone": 2, "on": "so"}
   ],
   "small": {
-    "tones": {"tin": "12345", "label": "abcde", "band": "vwxyz"},
     "colors": {"tin": "#8f9bb0", "label": "#b83a36", "band": "#ecd2a2"},
+    "tones": {"tin": "12345", "label": "abcde", "band": "vwxyz"},
     "rows": [
       "..34444433..",
       ".4322222232.",

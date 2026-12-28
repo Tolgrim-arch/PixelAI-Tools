@@ -17,6 +17,7 @@ from pixelai.form_shading import (
 )
 from pixelai.material_shading import settle, shift, stretched, surface_ramp, worn_seams
 from pixelai.solids import expand_drum, expand_prism, expand_ring
+from pixelai.strands import as_stroke, check_strand, expand_wrap, loop_pace
 from pixelai.textures import MIN_SIZE, apply_texture, check_texture, quiet, roughen, textured_tone
 from pixelai.tone_ramp import LEVELS, LIGHTS, shared_colors, texture_ramp
 from pixelai.tone_rows import chosen_tones
@@ -24,15 +25,17 @@ from pixelai.tone_rows import chosen_tones
 GRID = 32.0
 BOX_FACES = ("front", "top", "bottom", "left", "right")
 PLAIN_FACES = ("front", "top", "side")  # planes of a prism without a material
+SMALL_MARK = 5.5  # pixels: under this, one row more or less is another shape
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
-    "drum": ("foot", "top", "r"), "ring": ("of", "at"),
+    "drum": ("foot", "top", "r"), "ring": ("of", "at"), "loop": ("cx", "cy", "rx", "ry"), "wrap": ("of",),
 }
 PART_FIELDS = {
     "id", "shape", "color", "form", "finish", "tone", "on", "cut", "cast", "smooth", "mirror", "width",
     "axis", "below", "above", "detail", "note", "texture", "front",
-    "material", "vein", "facets", "seed", "taper", "facing", "belly", "open", "hollow", "cap", "span", *(field for fields in SHAPES.values() for field in fields),
+    "material", "vein", "facets", "seed", "taper", "facing", "belly", "open", "hollow", "cap", "span", "arc", "step", "lean",
+    *(field for fields in SHAPES.values() for field in fields),
 }
 
 
@@ -185,13 +188,18 @@ def _fill(points, size) -> Mask:
 
 
 def _snap(points):
-    """Fit an upright ellipse to whole pixels: a half-pixel edge leaves a one-pixel nub at each end."""
+    """Fit an upright ellipse to whole pixels: a half-pixel edge leaves a one-pixel nub at each end.
+
+    A small one gets a whole size first and its place later, so equal rivets, pips or eyes stay equal wherever they fall."""
     out = []
     for axis in (0, 1):
         low, high = min(p[axis] for p in points), max(p[axis] for p in points)
-        start, end = math.floor(low + 0.5), math.floor(high + 0.5)
-        if high - low < 3 or end <= start:
-            start, end = low, high
+        if high - low < SMALL_MARK:
+            side = max(1, math.floor(high - low + 0.5))
+            start = math.floor((low + high - side) / 2 + 0.5)
+            end = start + side
+        else:
+            start, end = math.floor(low + 0.5), math.floor(high + 0.5)
         out.append([start + (p[axis] - low) * (end - start) / (high - low) for p in points])
     return list(zip(*out))
 
@@ -233,6 +241,7 @@ def check_parts(op: dict[str, Any]) -> None:
         raise ValueError(f"light must be one of {', '.join(LIGHTS)}")
     known: set[str] = set()
     drums: set[str] = set()
+    lines: set[str] = set()
     for index, part in enumerate(parts):
         name = f"parts[{index}] ({part.get('id', part.get('shape'))})"
         shape = part.get("shape")
@@ -289,12 +298,18 @@ def check_parts(op: dict[str, Any]) -> None:
                 raise ValueError(f"{name}: a ring goes around an earlier drum; of names {part['of']!r}")
             if not (len(part.get("span", (-1, 1))) == 2 and -1 <= part.get("span", (-1, 1))[0] < part.get("span", (-1, 1))[1] <= 1):
                 raise ValueError(f"{name}: span is [start, end] across the front, from -1 to 1")
-        elif "span" in part:
-            raise ValueError(f"{name}: span needs a ring")
+        elif "span" in part and shape != "wrap":
+            raise ValueError(f"{name}: span needs a ring or a wrap")
+        try:
+            check_strand(part, lines)
+        except ValueError as error:
+            raise ValueError(f"{name}: {error}") from None
         if "points" in part and len(part["points"]) < (2 if shape == "stroke" else 3):
             raise ValueError(f"{name}: not enough points")
         if part.get("id"):
             known.add(part["id"])
+            if shape in ("stroke", "loop"):
+                lines.add(part["id"])
             if shape == "drum":
                 drums.add(part["id"])
                 known.update((f"{part['id']}.body", f"{part['id']}.top"))
@@ -303,9 +318,18 @@ def check_parts(op: dict[str, Any]) -> None:
 
 
 def _expand(parts, angle):
-    """Replace drums, rings and plain prisms with their planes. Levels and visibility rules apply to each plane."""
-    out, drums = [], {}
+    """Replace drums, rings, loops, wraps and plain prisms with what draws them. Levels and visibility rules apply to each plane."""
+    out, drums, lines = [], {}, {}
     for index, part in enumerate(parts):
+        if part["shape"] == "wrap":
+            out += expand_wrap(part, *lines[part["of"]])
+            continue
+        pace = loop_pace(part) if part["shape"] == "loop" else None
+        if pace:
+            part = as_stroke(part)
+        if part["shape"] == "stroke" and part.get("id"):
+            path = _outline_points(part)
+            lines[part["id"]] = path, _widths(part, len(path)), pace, bool(part.get("mirror"))
         if part["shape"] == "drum":
             drums[part["id"]] = part
             out += [{**{key: part[key] for key in ("on", "below", "above") if key in part and "on" not in piece}, **piece} for piece in expand_drum(part)]
@@ -339,6 +363,18 @@ def _least_size(part) -> int:
     return 24 if detail is True else int(detail)
 
 
+def _shown(parts, size):
+    """The parts that a sprite of this size shows. What is drawn on a skipped part goes with it."""
+    shown, skipped = [], set()
+    for part in parts:
+        hosts = {name for field in ("on", "of") if field in part for name in (part[field], str(part[field]).partition(".")[0])}
+        if size < _least_size(part) or hosts & skipped:
+            skipped.add(part.get("id"))
+        else:
+            shown.append(part)
+    return shown
+
+
 def _material_tones(part, mask, faces, size, axis, vein, index):
     options = {"seed": int(part.get("seed", 0)) + index, "scale": float(part.get("facets", 1)), "vein": vein}
     if not faces:
@@ -358,7 +394,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
     size = int(op.get("size", min(canvas.width, canvas.height)))
     if size < 8:
         raise ValueError("shaded_parts needs a size of at least 8")
-    parts = _expand([part for part in op["parts"] if size >= _least_size(part)], float(op.get("angle", 0)))
+    parts = _expand(_shown(op["parts"], size), float(op.get("angle", 0)))
     frame = _Frame(size, float(op.get("angle", 0)), parts, bool(op.get("fit", True)), op.get("margin"))
     chosen = {key: tones for key, value in op.get("colors", {}).items() if (tones := chosen_tones(key, value, palette))}
     colors = {**palette, **{key: chosen[key][2] if key in chosen else parse_color(value, palette) for key, value in op.get("colors", {}).items()}}
@@ -383,7 +419,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             mask = set()
             for flip in ((False, True) if part.get("mirror") else (False,)):
                 placed = [frame((GRID - px if flip else px, py)) for px, py in points]
-                if part["shape"] == "ellipse" and float(op.get("angle", 0)) % 90 == 0:
+                if part["shape"] == "ellipse" and (float(op.get("angle", 0)) % 90 == 0 or part["rx"] == part["ry"]):  # a circle has no tilt
                     placed = _snap(placed)
                 mask |= (_stroke(placed, [w * frame.scale for w in _widths(part, len(placed))], size)
                          if part["shape"] == "stroke" else _fill(placed, size))

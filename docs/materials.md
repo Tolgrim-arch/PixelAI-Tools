@@ -63,6 +63,23 @@ A part has a material or a texture, never both.
 
   `top` is the end the viewer sees, so a barrel on its side has it at the lower left. `belly` swells the middle,
   `hollow: true` opens the end, `cap` gives it another color. A `ring` follows the curve; `span: [-0.6, 0.2]` keeps a part of it.
+- Rope, braids, wrapped grips and candy stripes are a line and its `wrap`, never seams typed one by one: those drift and pile up on the curves, and read as noise.
+
+```json
+{"shape": "loop", "id": "coil", "cx": 15, "cy": 14, "rx": 10, "ry": 6, "width": 6, "color": "rope", "material": "cloth", "form": "flat"},
+{"shape": "wrap", "of": "coil", "step": 6, "tone": -2},
+{"shape": "loop", "cx": 15, "cy": 14, "rx": 8.5, "ry": 5.4, "arc": [195, 300], "width": 1.6, "tone": 1, "on": "coil"}
+```
+
+  A `loop` is a stroke around an ellipse: a hoop, a handle, a chain link, a coil. `arc` keeps a stretch of it, from 0 at the right to 90 at the bottom.
+  A `wrap` goes over an earlier `stroke` or `loop`; with a `color` it paints stripes. The third line is the light of the coil: a thin loop on its upper left.
+- Ribs and lobes (pumpkin, melon, shell, tent): one round body, seams with `tone: -2` from pole to pole, and a short `tone: 1` stroke on the lit
+  side of each lobe. One ellipse per lobe melts into a single ball.
+- Little things that overlap (grains, scales, petals) have no room for light of their own. Draw each one as a stroke of the dark color and a narrower one
+  over it, from the far ones to the near ones, all with `"form": "flat", "cast": false`.
+- Equal little marks (rivets, pips, studs, eyes) are ellipses. Under 6 pixels an ellipse takes a whole number of pixels, so they come out equal wherever they fall.
+- A flat plate (a gear, a sign) takes its light from two polygons drawn on it: `tone: 1` over the upper left corner and `tone: -1` over the lower right one.
+  Without them the critique reports `value_range`.
 - A part 1 or 2 pixels wide (a post, a hoop, a handle) has no room for grain or glints: a `material` there breaks it
   into loose pixels. Give it `finish: "matte"` or `form: "flat"` and keep the material for the big parts.
 - `facing: "top"` when the points draw the top, as in a book or a plank seen from above; `depth` then goes down.
@@ -83,6 +100,7 @@ A part has a material or a texture, never both.
 | Ore | The rock, then small `metal` or `gem` polygons with `form: facets` |
 | Sword | `ridge` blade in `metal`; a wide guard; `leather` grip with two `tone: -1` wraps |
 | Can, jar, barrel, tower | One `drum`, then a `ring` for each hoop or label |
+| Coil of rope | From the lowest turn up: a `loop`, its `wrap`, a dark line under it; a loose end, so that it is not a basket |
 
 `pixelai new "potion" -o p/` and the other recipes are these constructions, ready to read.
 

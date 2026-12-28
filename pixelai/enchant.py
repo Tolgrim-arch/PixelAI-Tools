@@ -90,7 +90,8 @@ def climb(body: Body, now: float, rng: Random, m: dict[str, Any]) -> Marks:
     """Fire on an edge: tongues grow from the upper contour, wave, let go of it and end in a point."""
     k, edge = body.k, body.sides(-1)
     flames: Mask = set()
-    anchors = _anchors([x for x in edge if k < 1 or body.room(x, edge[x], -1) >= 2.5], m.get("gap", 6) * k + 1, rng)
+    clear = [x for x in edge if 2 <= x < body.width - 2]  # the side of the canvas would cut the others into a red block
+    anchors = _anchors([x for x in clear if k < 1 or body.room(x, edge[x], -1) >= 2.5], m.get("gap", 6) * k + 1, rng)
     for i, x in enumerate(anchors):
         tall = min(m.get("tall", 9) * _crown(i, len(anchors)) * rng.uniform(0.9, 1.2) * k + 1.5, body.room(x, edge[x], -1) + 2.0)
         wide = m.get("wide", 2.8) * rng.uniform(0.85, 1.15) * k + 0.4

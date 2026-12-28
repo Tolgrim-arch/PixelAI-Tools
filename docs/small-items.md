@@ -12,7 +12,7 @@ the object becomes one gray dot.
 ```sh
 pixelai new "red potion" -o potion/        # a recipe, already drawn: edit rows or colors
 pixelai new "espada azul con mango negro" -o sword/   # a color goes to the part that it describes
-pixelai new "compass" -o compass/          # no recipe: an empty 14x14 drawing and a brief
+pixelai new "anchor" -o anchor/            # no recipe: an empty 14x14 drawing and a brief
 pixelai items --size 16 -o sheet.png       # all recipes, to match their look
 ```
 
@@ -146,6 +146,27 @@ engine already joins crumbs of tone into the area around them.
 
 ## Adding a recipe
 
-Each file in `library/items/` has `parts` for 32px and `small` for 16px, with its
-`tones` and `rows`. Add both, render `pixelai items --size 16 -o sheet.png`, and
-judge the new item next to the others at its real size.
+A recipe is an approved drawing that everybody gets with `pixelai new NAME`. Without one, each session draws that item again from zero.
+Draw it at 16 and at 32, each on its own grid, and save both:
+
+```sh
+pixelai items save brazier brazier16/ brazier32/ --words brasero "fire bowl" --color flame --material metal --charge flame
+```
+
+`--color` is what "blue brazier" paints, `--material` what "iron brazier" paints and `--charge` what an element fills.
+Nothing is written while something is wrong. The answer lists every repair at once:
+
+| It refuses | Because | Do this |
+| --- | --- | --- |
+| A name that leads to another drawing | Nobody could ask for the item | Choose another name, or take it from the old recipe if it belongs here |
+| A color that no word names | "With a red handle" would paint nothing | Use the names that people use: `blade`, `grip`, `handle`, `gem`, `strap`, `lid`, `glass` |
+| An entry of the critique | Everybody would copy the fault | Fix it, or say why it is right for this item: `--keep pillow="it glows from the inside"` |
+| A color without pixels | A request for it would change nothing | Draw it or delete it |
+| An item that looks like another one at a glance | A player mixes them up in a full bag | Change the silhouette first, then the main color |
+| A drawing that breaks on fire, holy or in shadow | Its light and dark sides are not clear | Repair the plain drawing, not the fire |
+
+Then open `recipe.png`: the item plain, blue, golden, on fire and frozen, beside the three items that look most like it. `parts` in the answer has the words
+that paint each color. If a usual one is missing, give that color another key.
+
+To repair a recipe, take it out with `pixelai new NAME -o DIR`, edit its spec and save it with `--replace`. What you do not give stays:
+`pixelai items save lantern --replace --words farolillo` only adds a name. Commit the file of `library/items/`.

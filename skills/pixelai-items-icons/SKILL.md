@@ -61,6 +61,7 @@ from back to front. Full field list: `pixelai guide --op shaded_parts`.
 - Two or three big parts give the silhouette. Check it before adding trims.
 - Set `material` on every part: `metal`, `glass`, `liquid`, `gem`, `crystal`, `wood`, `stone`, `leather`, `cloth`, `paper`, `fruit`, `baked`, `meat`, `bone`. It brings reflections, worn edges, glints and grain. A bare color looks like plastic. Read [materials](../../docs/materials.md) (`pixelai knowledge get materials`) before a new item: it lists how to build potions, books, ingots, crystals and more.
 - Anything with corners is a `prism` in 3/4 view. Draw details `"on": "ID.front"`, `ID.top` or `ID.side`.
+- Handles and hoops are a `loop`. Rope, braids and wrapped grips are a `stroke` or a `loop` with a `wrap`.
 - `texture` (`planks`, `weave`, `scales`, `fur`...) is for walls, roofs, wicker and animals from 24px up. See [shading](../../docs/shading.md#textures).
 - `tone` marks (-2..2, usually with `on`) add seams, folds and dents. A few are enough.
 - Never draw a dark line between parts: contact shadows already separate them.
@@ -92,6 +93,17 @@ Fix every entry of `critique`, or say why the subject should stay that way.
 Open `review.png` and judge it at 1x: is the object recognizable without its
 name? Fix the silhouette before the shading. `grip` in the result is the pixel
 where a hand holds the item. A passing check is not visual approval.
+
+## 5. Keep it for the next session
+
+An item without a recipe is drawn again from zero every time. Save it once it is approved, at both sizes:
+
+```sh
+pixelai items save brazier brazier16/ brazier32/ --words brasero "fire bowl" --color flame --material metal --charge flame
+```
+
+`--color` is what "blue brazier" paints, `--material` what "iron brazier" paints and `--charge` what an element fills. A refusal writes nothing and lists every repair.
+Open `recipe.png` before you commit: it shows the item in use and beside those that look most like it. See [adding a recipe](../../docs/small-items.md#adding-a-recipe).
 
 ## Sets
 

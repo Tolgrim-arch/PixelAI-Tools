@@ -78,7 +78,7 @@ What we learned by drawing them:
 
 ## Adding to the engine
 
-- Which part holds an element: `charge` in `library/items/NAME.json`. `vessel` is `closed` for a bottle and `open` for a stone or an orb, which also take the powers.
-  `element` says that the item is one already, such as lava.
+- Which part holds an element: `pixelai items save NAME --replace --charge KEY`. Its sheet shows the item on fire and frozen: a part that has those colors already hides the element.
+  `--vessel closed` is for a bottle or a lantern, where the element stays inside, and `open` for a stone or an orb. Both take the powers. In the file, `element` says that the item is one already, such as lava.
 - How an element moves: `clings` in `library/effects/themes.json`, with its size, gap and typed `shapes`. The ways are in `pixelai/enchant.py`.
 - After a change, draw the same element on a long item, a round one and a bottle, at 16 and at 32, and look at them together.
