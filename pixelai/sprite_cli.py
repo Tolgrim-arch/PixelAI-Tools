@@ -276,6 +276,8 @@ BRIEF = {
 }
 
 
+KEEP = ("An icon that other games will ask for deserves a recipe once it is approved at 16 and at 32, or the next session draws it again from zero: "
+        "pixelai items save --help")
 SMALL_BRIEF = {
     "guide": "pixelai knowledge get small-items",
     "decide_first": [
@@ -503,7 +505,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
             result["brief"] = SMALL_BRIEF
             result["next"] = ("Answer brief.decide_first, then type the subject in ops[0].rows, one letter per pixel (pixelai guide --op "
                               "tone_rows). For a character or enemy use pixel_figure instead (pixelai guide --op pixel_figure; pixelai "
-                              f"figures lists recipes to start from). Run: pixelai check {spec_path} after each pass; expect two to four rounds.")
+                              f"figures lists recipes to start from). Run: pixelai check {spec_path} after each pass; expect two to four rounds. {KEEP}")
         else:
             result["brief"] = BRIEF
             result["next"] = ("Answer brief.decide_first, then describe the subject in ops[0].parts, back to front, starting from the "
@@ -511,7 +513,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
                               "outlines them. Set material on every part (metal, wood, glass, gem, stone, leather, cloth, baked...; "
                               "pixelai items --materials shows them), or texture on walls, roofs, wicker, scales, fur and leaves: a bare "
                               "color looks like plastic. "
-                              f"Run: pixelai check {spec_path} after each pass; expect three to six rounds.")
+                              f"Run: pixelai check {spec_path} after each pass; expect three to six rounds. {KEEP}")
     ignored = [one for one in ignored if one not in subject.said]
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]

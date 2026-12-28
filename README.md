@@ -83,13 +83,13 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 ## Inventory items
 
-<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Seventy-four pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
+<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Eighty-two pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
 <p align="center"><img src="samples/items/named-parts.png" width="760" alt="Swords, shields, helmets, spell books and potions in six versions each: every part has the color that the request gave it" /></p>
 
-Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items).
+Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items), and `pixelai items save bell bell16/ bell32/ --words campana` [keeps it as a recipe](docs/small-items.md#adding-a-recipe) for every session after this one.
 
 <p align="center"><img src="samples/items/shining-set.gif" width="630" alt="Twenty-three pixel art icons in inventory slots: a hard band of light crosses each one in turn" /></p>
 

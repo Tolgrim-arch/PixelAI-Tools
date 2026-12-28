@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `pixelai items save bell bell16/ bell32/ --words campana` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
+- Eight more items at 16 and 32px: katana, mace, scythe, trident, candle, rope, hourglass and bone, with their names in Spanish.
+- `shaded_parts` draws rope, braids, wrapped grips, hoops and handles: `loop` is a stroke around an ellipse and `wrap` lays slanted seams over a stroke or a loop at equal steps.
+- What is drawn on a part that a small sprite skips (`detail`) is skipped with it. It used to stop the drawing with "missing or unknown field".
+- A lantern takes an element and a colored light: `"farol con luz azul"`, `"ice lantern"`. A flame painted in another color still glows.
 - `pixelai new "espada estilo Game Boy" -o sword/`: a request can name a built-in palette ("pico-8", "sweetie 16"), also in `tileset` and `landscape`.
 - Skills of tilesets, palettes, plants and houses: shorter, with the plan, the blind judge and what the user has rejected. The long guide of `tilecheck` is now `docs/tile-seams.md`.
 - `pixelai new "cabaña de troncos para mapa" -o cabin/` builds its walls with logs, and `"casa de piedra"` with stones.
