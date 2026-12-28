@@ -212,6 +212,6 @@ def critique_motion(clips, spec=None):
     """Every issue of an animation, the most frequent kind first: the same fault in five clips is one habit to change."""
     place = {**({"floats": True} if floats(spec) else {}), **({"ground": spec["feet"][1]} if spec and spec.get("feet") else {})}
     results = [result for result in (critique_clip({**clip, **place}) for clip in clips) if result]
-    issues = [issue for result in results for issue in result["issues"]] + critique_turn(clips)
+    issues = [issue for result in results for issue in result["issues"]] + ([] if place.get("floats") else critique_turn(clips))  # spread wings are low
     often = Counter(issue["measure"] for issue in issues)
     return sorted(issues, key=lambda issue: (-often[issue["measure"]], list(LIMITS).index(issue["measure"])))

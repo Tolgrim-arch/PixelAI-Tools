@@ -229,7 +229,7 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     spec = deepcopy(spec)
     figure = spec["ops"][figure_in(spec)]
     guessed = with_joints(figure, body)
-    drawn = turning(figure, _directions(figure, views)) if figure["op"] in ACTORS else []
+    doubts = turning(figure, _directions(figure, views)) if figure["op"] in ACTORS else {}
     if len(spec["ops"]) > 1:
         warnings.append("Only the figure moves: the other ops of the spec stay where they are. Draw what it wears or holds as part of it.")
     spec = acting_spec(spec, acts, cell, views)
@@ -265,9 +265,10 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
                       f"To change a pose write it in ops[0].acting.poses (pixelai act --list shows every field) and run: pixelai act {path}")
     if not directions(clip["name"] for clip in records):
         result["next"] += f". On a map seen from above it also looks up and down: pixelai act {path} --views all"
-    for drawing in drawn:
+    for drawing, other in doubts.items():
         column, where = GUESSES[drawing, small]
-        result["warnings"].append(f"The {drawing} was guessed from the front: look at the column {column} of the film and correct {where}.")
+        why = f"is the one of the recipe and your front has another {', another '.join(other)}" if other else "was guessed from the front"
+        result["warnings"].append(f"The {drawing} {why}: look at the column {column} of the film and correct {where}.")
     if guessed:
         where = "ops[0].joints" if small else "the bone of each part"
         result["joints"] = str(joints_picture(figure, directory / "joints.png").resolve())

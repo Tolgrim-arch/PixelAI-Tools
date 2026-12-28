@@ -13,7 +13,8 @@ from pixelai.cel_actor import shown
 from pixelai.character_request import figure_spec, figures
 from pixelai.cli import main
 from pixelai.critique import critique
-from pixelai.figure_turn import known, seen_from, turning
+from pixelai.figure_known import known
+from pixelai.figure_turn import seen_from, turning
 from pixelai.film import TALLEST, WIDEST, clips_of, directions, picture
 from pixelai.motion_review import clip_records, review_motion
 from pixelai.release_assets import approve, find_all

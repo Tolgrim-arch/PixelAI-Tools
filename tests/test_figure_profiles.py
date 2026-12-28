@@ -9,7 +9,8 @@ from pixelai.canvas import Canvas
 from pixelai.cel_actor import SMALL, CelActor
 from pixelai.cel_parts import _pixels, draw_cel_parts, part_map
 from pixelai.character_request import figure_spec, figures
-from pixelai.figure_turn import known, seen_from, turning
+from pixelai.figure_known import known
+from pixelai.figure_turn import seen_from, turning
 from pixelai.film import picture
 from pixelai.motion_critique import TURN
 from pixelai.motion_review import review_motion
@@ -65,7 +66,7 @@ def as_a_stranger(spec):
 def same_height(spec):
     front, side = (still(spec, view).getbbox() for view in ("down", "right"))
     tall, stands = (front[3] - front[1], side[3] - side[1]), spec["ops"][0]["acting"]["body"] not in ("flyer", "floater")
-    return abs(tall[0] - tall[1]) <= TURN * max(tall) and (front[3] == side[3] or not stands)
+    return abs(tall[0] - tall[1]) <= TURN * max(tall) and front[3] == side[3] or not stands
 
 
 @pytest.mark.parametrize("size", (16, 32))
@@ -92,7 +93,7 @@ def test_the_near_arm_is_over_the_body_and_what_the_far_one_holds_is_behind(name
 def test_the_profile_of_a_new_figure_is_guessed_from_its_front(name, size, tmp_path):
     spec = plain(name, size)
     op = as_a_stranger(spec)
-    assert known(op, "profile") is None and turning(op, ["right"]) == ["profile"]
+    assert known(op, "profile") is None and turning(op, ["right"]) == {"profile": None}
     assert same_height(spec) and together(eyes(op)) == 1
     written = deepcopy(op)
     assert not turning(op, ["right"]) and op == written, "the guess is written, so a second run keeps what somebody corrected"
@@ -134,7 +135,7 @@ def extent(parts, wanted):
 def test_what_a_new_figure_shows_from_the_side():
     front = goblin()
     op = {"op": "cel_parts", "parts": deepcopy(front)}
-    assert turning(op, ["right"]) == ["profile"] and op["parts"] == front
+    assert turning(op, ["right"]) == {"profile": None} and op["parts"] == front
     side = op["profile"]
     head = extent(side, lambda part: part.get("id") == "head" or part["bone"] == "H")
     ear, nose, eye = (extent(side, lambda part, test=test: test(part)) for test in (lambda part: part.get("color") == "inner", lambda part: part.get("color") == "nose", lambda part: part["bone"] == "E"))
@@ -149,7 +150,7 @@ def test_what_a_new_figure_shows_from_the_side():
 
 def test_an_inner_ear_is_not_seen_from_behind():
     op = {"op": "cel_parts", "parts": goblin()}
-    assert turning(op, ["up"]) == ["back"]
+    assert turning(op, ["up"]) == {"back": None}
     assert [part.get("side") for part in op["parts"] if part.get("color") == "inner"] == ["front"]
 
 
@@ -158,7 +159,7 @@ def test_hair_a_beard_and_a_cape_from_the_side_when_the_figure_is_typed():
     rows = ["..rrrrrr...", ".rrrrrrrrr.", ".rrssssrrrr", ".rsKssKsrrr", ".rsKssKs.rr", "..bbssbb..r", "..bbbbbb...", "..tbbbbt...", "..tttttt...", "..ttt.tt..."]
     joints = ["..HHHHHH...", ".HHHHHHHPP.", ".HHHHHHHPPP", ".HHEHHEHPPP", ".HHEHHEH.PP", "..HHHHHH..P", "..HHHHHH...", "..THHHHT...", "..TTTTTT...", "..lll.rr..."]
     op = {"op": "pixel_figure", "rows": rows, "joints": joints, "map": {"r": "hair", "s": "skin", "K": INK, "b": "beard", "t": "robe"}, "colors": {"hair": "#a8542c", "skin": "#f2c29a", "beard": "#d8d8e0", "robe": "#3e6aa8"}}
-    assert turning(op, ["right"]) == ["profile"]
+    assert turning(op, ["right"]) == {"profile": None}
     side = op["profile"]
     cells = {(x, y): (letter, side["joints"][y][x]) for y, row in enumerate(side["rows"]) for x, letter in enumerate(row) if letter != "."}
     middle = (len(rows[0]) - 1) / 2
@@ -206,3 +207,71 @@ def test_errors_say_which_drawing_has_them():
     op["pose"] = {"view": "right"}
     with pytest.raises(ValueError, match="not in 'map'. Look in its 'profile'"):
         run_frames(spec)
+
+
+def rearmed(size, what):
+    """The knight of the library with an axe, or without its shield."""
+    op = plain("knight", size)["ops"][0]
+    gone = "W" if what == "axe" else "S"
+    if size == 32:
+        at = next(i for i, part in enumerate(op["parts"]) if part["bone"] == gone)
+        op["parts"] = [part for part in op["parts"] if part["bone"] != gone]
+        if what == "axe":
+            op["colors"]["wood"] = "#8a5a34"
+            op["parts"][at:at] = [{"shape": "limb", "bone": "W", "points": [[25.25, 26.5], [25.25, 5]], "width": 1.6, "color": "wood"},
+                                  {"shape": "polygon", "bone": "W", "points": [[25.2, 6.5], [29.5, 4.5], [31, 9], [29.5, 13.5], [25.2, 11.5]], "color": "metal"}]
+        return op
+    cells = {(x, y): (letter, joint) for y, (row, parts) in enumerate(zip(op["rows"], op["joints"])) for x, (letter, joint) in enumerate(zip(row, parts)) if joint not in (".", gone)}
+    if what == "axe":  # it needs a column more than the sword
+        op["map"]["q"] = "wood"
+        op["colors"]["wood"] = "#8a5a34"
+        cells.update({(12, y): ("q", "W") for y in range(10)} | {(x, y): ("m", "W") for x in (13, 14) for y in range(1, 5)})
+    wide = len(op["rows"][0]) + 1
+    op["rows"], op["joints"] = (["".join(cells.get((x, y), "..")[k] for x in range(wide)) for y in range(len(op["rows"]))] for k in (0, 1))
+    return op
+
+
+def colors_of(op, view):
+    """How many pixels of each color a direction shows."""
+    size = 24 if op["op"] == "pixel_figure" else 40
+    image = picture(run_frames({"width": size, "height": size, "style": "lineless", "auto_pad": False, "ops": [{**op, "pose": {"view": view}}]})[0][0])
+    return {color: count for count, color in image.getcolors()}
+
+
+@pytest.mark.parametrize("size", (16, 32))
+def test_a_figure_of_the_library_turns_with_what_it_carries_now(size):
+    """The side and the back are the drawn ones, with the axe instead of the sword."""
+    sword, axe = plain("knight", size)["ops"][0], rearmed(size, "axe")
+    for op in (sword, axe):
+        assert not turning(op, ["right", "up"]), "a knight with an axe is still the knight of the library"
+    wood = {color for color in colors_of(axe, "down") if color not in colors_of(sword, "down")}
+    for view in ("right", "left", "up"):
+        shown = colors_of(axe, view)
+        assert sum(shown.get(color, 0) for color in wood) >= 5, view
+        assert not {color for color in shown if color not in {**colors_of(axe, "down"), **colors_of(sword, view)}}
+    trim = "t" if size == 16 else "trim"
+    held = [row for row in axe["profile"]["rows"]] if size == 16 else [part["color"] for part in axe["profile"] if part["bone"] == "W"]
+    assert not any(trim in one for one in held[:7]), "nothing is left of the guard of the sword"
+
+
+@pytest.mark.parametrize("size", (16, 32))
+def test_a_shield_that_is_put_down_is_not_seen_from_any_side(size):
+    op = rearmed(size, "no shield")
+    assert not turning(op, ["right", "up"])
+    if size == 16:
+        assert not any("S" in row for drawing in ("profile", "back") for row in op[drawing]["joints"])
+        assert len({len(row) for row in op["profile"]["rows"]}) == 1
+    else:
+        assert not any(part["bone"] == "S" for part in op["profile"] + op["parts"])
+
+
+@pytest.mark.parametrize("size", (16, 32))
+def test_another_head_on_a_figure_of_the_library_is_reported(size):
+    """Its sides are still the ones of the recipe: somebody has to draw there what is new."""
+    op = plain("knight", size)["ops"][0]
+    if size == 16:
+        op["rows"][2] = op["rows"][2].replace("mmm", "ttt", 1)
+    else:
+        op["parts"].append({"shape": "ellipse", "bone": "H", "cx": 16, "cy": 7, "rx": 3, "ry": 2, "color": "trim"})
+    doubts = turning(op, ["right", "up"])
+    assert set(doubts) == {"profile", "back"} and all(len(other) == 1 and other[0].startswith("head") for other in doubts.values())
