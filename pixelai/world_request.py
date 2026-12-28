@@ -37,7 +37,7 @@ _PROP_WORDS = {
     "sign": "cartel letrero sign signpost", "lamp": "farola farolas streetlamp streetlamps lamppost", "tent": "carpa carpas tent tents",
     "boat": "bote botes barca barcas boat boats rowboat",
     "door": "puerta puertas porton reja rejas door doors gate gates portcullis", "stairs": "escalera escaleras stairs staircase stairway",
-    "candles": "vela velas candelabro candle candles", "brazier": "brasero braseros brazier braziers", "statue": "estatua estatuas statue statues",
+    "candles": "velas candelabro candles", "brazier": "brasero braseros brazier braziers", "statue": "estatua estatuas statue statues",
     "pillar": "columna columnas pilar pilares pillar pillars column columns", "banner": "estandarte estandartes banner banners",
     "bones": "huesos osamenta bones", "urn": "urna urnas vasija vasijas jarron jarrones anfora anforas urn urns vase vases amphora",
     "rubble": "escombros rubble debris", "stalagmite": "estalagmita estalagmitas stalagmite stalagmites",
@@ -46,7 +46,8 @@ PROPS = {word: kind for kind, words in _PROP_WORDS.items() for word in words.spl
 # An icon owns these words, so a request must say that it wants the prop: "casa para mapa".
 _SHARED_WORDS = {"house": "casa casas house houses cabana cabin cottage", "well": "pozo well", "barrel": "barril barriles barrel barrels",
                  "crate": "caja cajas crate crates", "log": "tronco troncos log logs", "lamp": "farol faroles lamp", "campfire": "fogata hoguera campfire bonfire",
-                 "chest": "cofre cofres chest chests", "torch": "antorcha antorchas torch torches", "crystal": "cristal cristales crystal crystals",
+                 "chest": "cofre cofres chest chests", "torch": "antorcha antorchas torch torches", "candles": "vela candle",
+                 "crystal": "cristal cristales crystal crystals",
                  "bones": "esqueleto esqueletos calavera calaveras craneo skeleton skeletons skull skulls"}
 SHARED_PROPS = {word: kind for kind, words in _SHARED_WORDS.items() for word in words.split()}
 MAP_TALK = set("mapa map prop props topdown cenital overworld".split())
@@ -115,7 +116,7 @@ def props_in(words: list[str]) -> dict[str, str]:
 
 
 _NOT_A_NAME = {"un", "una", "el", "la", "a", "an", "the", "up", "open", "closed", "broken"} | MOVING | MAP_TALK - SCENES
-_NAMES = {**THEMES, **PROPS}  # a cave is a place before it is a kind of dark, and candles are a thing before they are a light
+_NAMES = {**THEMES, **PROPS, **SHARED_PROPS}  # a cave is a place before it is a kind of dark, and candles are a thing before they are a light
 
 
 def heads(words: list[str]) -> tuple[str, ...]:

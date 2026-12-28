@@ -174,7 +174,7 @@ def test_places_under_a_roof_open_by_name_and_are_dark(request_text, place):
 
 @pytest.mark.parametrize("request_text,kind,build", [("puerta", "door", None), ("puerta abierta", "door", "open"), ("open door", "door", "open"), ("reja", "door", "bars"),
                                                      ("columna rota", "pillar", "broken"), ("cofre abierto para mapa", "chest", "open"), ("skull prop", "bones", "skull"),
-                                                     ("velas", "candles", None), ("estandarte con corona", "banner", "crown"), ("stairs", "stairs", None)])
+                                                     ("velas", "candles", None), ("vela para mapa", "candles", None), ("estandarte con corona", "banner", "crown"), ("stairs", "stairs", None)])
 def test_props_are_asked_by_their_name_and_version(request_text, kind, build):
     words = request_text.split()
     assert route_of(words) == "prop"
