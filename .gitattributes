@@ -1,0 +1,2 @@
+# Agents add lines to the top of this list at the same time: keep both sides instead of stopping the merge.
+CHANGELOG.md merge=union

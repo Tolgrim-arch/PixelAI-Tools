@@ -12,6 +12,7 @@ For platform games, battle grounds, menus and title screens. A map seen from abo
 | The ground of a battle | `pixelai landscape "fondo de combate en el bosque" -o duel/` (the ground takes 36% of the picture) |
 | Only the distance, because the game draws its own ground | `pixelai landscape "costa de noche" --floor 0 -o sea/` |
 | Another place of the same kind | the same command with `--seed 2` |
+| The colors of your game | the same command with `--palette pal/palette.json` ([one palette for a game](color-and-light.md#one-palette-for-a-game)) |
 | Everything it knows | `pixelai landscape --list` |
 
 `pixelai new "paisaje de bosque al amanecer" -o wood/` gets to the same place. Places: mountains, forest, hills, desert, coast. Seasons: summer, autumn, winter.

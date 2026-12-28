@@ -17,15 +17,17 @@ from pixelai.greenery import draw_greenery
 from pixelai.backdrop import draw_backdrop
 from pixelai.scenery import draw_scenery
 from pixelai.landscape import draw_landscape
-from pixelai.mood import apply_mood, read_mood
+from pixelai.mood import read_mood
 from pixelai.world_ops import draw_terrain, loop_frames
 from pixelai.shaded_parts import draw_shaded_parts
 from pixelai.ui_parts import draw_ui_part
 from pixelai.form_shading import shade_flat_canvas
+from pixelai.palette_files import is_palette_file
 from pixelai.palettes import resolve_palette
+from pixelai.repaint import recolor
 from pixelai.tone_ramp import check_outline_mode
 from pixelai.tone_rows import draw_tone_rows
-from pixelai.schema import lint_op_fields, lint_post_fields
+from pixelai.schema import lint_op_fields, lint_post_fields, lint_spec_fields
 from pixelai.shore_fragments import parse_fragments
 from pixelai.tile_variants import choose_variant, prepare_variants
 from pixelai import autotile, building, craft, creatures, deform, filters, fx, iso, items, materials, nature, organic, rig, rig_acts, ui
@@ -1054,6 +1056,9 @@ def resolve_spec_paths(spec: dict[str, Any], base_dir: Path) -> dict[str, Any]:
     spec = dict(spec)
     if "extends" in spec:
         spec["extends"] = str((base_dir / spec["extends"]).resolve())
+    for key in ("palette", "repaint"):
+        if is_palette_file(spec.get(key)):
+            spec[key] = str((base_dir / spec[key]).resolve())
     for key in ("ops", "layers", "frames", "keyframes"):
         if key not in spec:
             continue
@@ -1344,13 +1349,13 @@ def run_frames_with_spec(spec: dict[str, Any], *, stroke_review=None) -> tuple[l
 
 
 def _finish_colors(frames, spec, palette):
-    """The hour comes first and the limit last, so the limit counts the colors that are really seen."""
-    if spec.get("mood") is not None:
-        apply_mood(frames, spec["mood"], palette)
+    """The limit comes last, so it counts the colors that are really seen."""
+    recolor(frames, list(resolve_palette(spec["repaint"]).values()) if spec.get("repaint") is not None else None, spec.get("mood"), palette)
     if spec.get("color_limit") is not None:
         from pixelai.color_economy import limit_frames
 
         limit_frames(frames, spec["color_limit"])
+    frames[0].warnings.extend(lint_spec_fields(spec))
 
 
 def _run_prepared_frames(spec: dict[str, Any], *, stroke_review=None) -> tuple[list[Canvas], list[str]]:
