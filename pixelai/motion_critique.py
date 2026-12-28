@@ -11,14 +11,17 @@ from __future__ import annotations
 
 from collections import Counter
 
-from pixelai.acting import act_words
+from pixelai.acting import FACING, act_words
 from pixelai.film import pixels_of
+from pixelai.rig_acts import split_view
 
 STILL = 0.05  # share of the figure that must change between the two most different frames
 RIGID = 0.97  # pixels of a frame that are those of the one before, moved together
 EVEN = 1.5  # longest over shortest frame of an act that happens once
 HOLD = 100  # ms the blow stays on screen
 WINDUP = 300  # ms before the blow; more reads as a late button
+PULL = 0.12  # share of the outline that the wind-up moves away from the resting pose
+TOWARD = 0.85  # how far from the blow a wind-up must be, against the resting pose: toward the viewer or away, part of it cannot be seen
 REACH = 0.22  # share of the outline that a blow moves away from the resting pose
 VOLUME = 0.3  # how much of the figure may appear or vanish in a loop; folding wings reach it
 JUMP = 0.3  # share of the figure that takes a tone nothing near it had; a strong squash reaches 0.25
@@ -26,7 +29,7 @@ MANY = 8  # frames of a loop at 16x16
 SMALL = 22  # figure height, outline included, under which 16x16 advice applies
 STRIKES, STEPS, LOOPS = ("attack",), ("walk", "run"), ("idle", "walk", "run")
 
-LIMITS = {"barely_moves": ("min", STILL), "moves_as_a_block": ("max", RIGID), "even_timing": ("min", EVEN), "no_windup": ("min", 1), "slow_windup": ("max", WINDUP),
+LIMITS = {"barely_moves": ("min", STILL), "moves_as_a_block": ("max", RIGID), "even_timing": ("min", EVEN), "no_windup": ("min", PULL), "slow_windup": ("max", WINDUP),
           "timid_blow": ("min", REACH), "blow_not_held": ("min", HOLD), "twin_steps": ("min", .02), "volume": ("max", VOLUME), "tones_jump": ("max", JUMP),
           "loses_the_ground": ("max", 0), "too_many_frames": ("max", MANY)}
 
@@ -61,12 +64,13 @@ def _block(one, other):
     return best
 
 
-def _new_tones(one, other, dx, dy):
+def _new_tones(one, other, dx, dy, near):
     """Share of the pixels that take a tone that was nowhere near: another palette or another light, not a cluster that moved."""
     before = {(x + dx, y + dy): color for (x, y), color in one.items()}
+    around = [(a, b) for a in range(-near, near + 1) for b in range(-near, near + 1)]
     odd = 0
     for (x, y), color in other.items():
-        if before.get((x, y), color) != color and not any(before.get((x + a, y + b)) == color for a in range(-2, 3) for b in range(-2, 3)):
+        if before.get((x, y), color) != color and not any(before.get((x + a, y + b)) == color for a, b in around):
             odd += 1
     return odd / max(1, len(other))
 
@@ -75,6 +79,15 @@ def _blow(rest, frames, times):
     """The frame of the hit when nobody said it: held the longest among the ones far from the resting pose, never the first."""
     away = [0.0] + [_apart(rest, frame) for frame in frames[1:]]
     return max((i for i in range(len(frames)) if away[i] >= .7 * max(away)), key=lambda i: (times[i] if i else 0, i))
+
+
+def _windup(name, frames, times, hit):
+    """Share of the outline that the figure pulls away before the blow, 0 when every earlier frame is already on its way to it."""
+    rest, blow, keys = frames[-1], frames[hit], frames[:hit]
+    if len(keys) > 1 and times[hit - 1] < max(times[:hit - 1]):
+        keys = keys[:-1]  # the short one before the blow is the swing
+    far = _apart(rest, blow) * (TOWARD if split_view(name)[1] in FACING else 1)
+    return round(max((_apart(rest, key) for key in keys if _apart(key, blow) >= far), default=0.0), 3)
 
 
 def kind_of(name):
@@ -111,7 +124,8 @@ def measure(clip):
     if loop or kind in LOOPS:
         found["volume"] = round((max(areas) - min(areas)) / (sum(areas) / count), 3)
         found["too_many_frames"] = count if tall <= SMALL else 0
-        found["tones_jump"] = round(max((_new_tones(one, other, dx, dy) for (one, other), (_, dx, dy) in zip(moved, blocks)), default=0.0), 3)
+        near = 2 if tall <= SMALL else 3  # a limb of a 32x32 figure goes further between two frames
+        found["tones_jump"] = round(max((_new_tones(one, other, dx, dy, near) for (one, other), (_, dx, dy) in zip(moved, blocks)), default=0.0), 3)
     if kind == "idle":
         lows = [_low(frame) for frame in frames]
         found["loses_the_ground"] = max(lows) - min(lows) if stands else 0
@@ -122,11 +136,10 @@ def measure(clip):
         rest = frames[-1]
         hit = clip["hit"] if clip.get("hit") is not None else _blow(rest, frames, times)
         blow = frames[hit]
-        away = max((_apart(frame, blow) for frame in frames[:hit]), default=0.0)
         smear = next((i for i in range(hit) if _apart(frames[i], blow) < _apart(rest, blow) and i), hit)
         same = [i for i in range(count) if abs(i - hit) <= 2 and _apart(frames[i], blow) < .15]
         found.update({"hit": hit, "timid_blow": round(_apart(rest, blow), 3), "blow_not_held": sum(times[i] for i in same),
-                      "slow_windup": sum(times[:min(smear, hit)]), "no_windup": round(away / max(.001, _apart(rest, blow)), 2)})
+                      "slow_windup": sum(times[:min(smear, hit)]), "no_windup": _windup(clip["name"], frames, times, hit)})
     return found
 
 
@@ -136,8 +149,8 @@ _ADVICE = {
                          "Move parts, not the picture: feet stay, chest sinks 1 px, hands follow, plume or tail arrives a frame later. For figures: pixelai act."),
     "even_timing": ("Every frame lasts about the same, so no pose stands out.",
                     "Hold the strong poses and rush the ones between: wind-up 120, smear 40, blow 130, recovery 70-80 ms."),
-    "no_windup": ("The blow comes from nowhere: no earlier frame moves away from it.",
-                  "Add one pose that goes the opposite way first: weapon back, body crouched, weight on the rear foot. One frame is enough."),
+    "no_windup": ("The blow comes from nowhere: no earlier frame moves away from it far enough to be seen.",
+                  "Add one pose that goes the opposite way first, or push the one it has: weapon back, body crouched, weight on the rear foot. One frame is enough."),
     "slow_windup": ("The wind-up takes so long that a player feels the button late.",
                     "Cut it to one held pose under 300 ms. Keep it long only for an enemy that must warn the player."),
     "timid_blow": ("The pose of the blow looks almost like standing still.",

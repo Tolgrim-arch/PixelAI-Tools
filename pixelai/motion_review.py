@@ -10,7 +10,7 @@ from pixelai.animation_contract import clips_by_index, durations_ms
 from pixelai.critique import critique
 from pixelai.film import clips_of, picture, show
 from pixelai.motion_critique import critique_motion, kind_of
-from pixelai.rig_acts import RIGS
+from pixelai.rig_acts import RIGS, split_view
 
 LIVING = (*ACTORS, *RIGS, "bone_rig", "spine_rig")
 FLAT = ("cel_parts", "pixel_figure", "scenery", *RIGS)  # few colors and large planes on purpose
@@ -62,14 +62,24 @@ def clip_records(effective, count, name="animation"):
              "loop": clip["loop"], **({"hit_frame": clip["hit_frame"]} if "hit_frame" in clip else {})} for title, clip in clips.items()]
 
 
+def _drawings(records, spec):
+    """(clip, frames of it) worth a look as a still: the start and the blow. A figure that acts is one drawing per direction, so its poses say nothing new."""
+    if not any(op.get("act") for op in _ops(spec)):
+        return [(clip, sorted({0, clip.get("hit_frame", 0)})) for clip in records]
+    sides = {}
+    for clip in records:
+        sides.setdefault(split_view(clip["name"])[1], (clip, [0]))
+    return list(sides.values())
+
+
 def review_motion(spec, frames, effective, path, name="animation"):
     """Write the film of a rendered spec. Returns its clips, what to repair first and, for a set in several directions, the film of each one."""
     records = clip_records(effective, len(frames), name)
     clips = clips_of([picture(frame) for frame in frames], records)
     _, films = show(clips, path)
     issues, seen = critique_motion(clips, spec), set()
-    for clip in records:
-        for index in sorted({0, clip.get("hit_frame", 0)}):
+    for clip, looks in _drawings(records, spec):
+        for index in looks:
             for issue in still_issues(frames[clip["frames"][index]], spec) or []:
                 if issue["measure"] not in seen:
                     seen.add(issue["measure"])

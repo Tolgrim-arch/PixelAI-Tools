@@ -19,6 +19,7 @@ SIDES = ("front", "back")
 FROM_BEHIND = ("W", "R", "S", "L", "lrKT", "CAB", "HP")  # what a figure holds is on the far side of its body; its cape, wings and hair are on this one
 GROUND = 29.8  # feet of every recipe on the 32x32 grid
 STEP = 2  # a pose is written in pixels of the 16x16 figure
+UPRIGHT = 68  # degrees over the horizon of the tip of a raised wing: past it, two wings close over the head as a crown
 
 
 def _turn(point, center, degrees):
@@ -292,7 +293,9 @@ class CelActor:
             if self.by.get(name):
                 box = _box(self.by[name])
                 root = (box[2] if name == "A" else box[0]), (self.trunk[1] + self.trunk[3]) / 2 - 1
-                spin = beat * 11 * (-1 if name == "A" else 1)
+                tip = max((p for part in self.by[name] for p in _points(part)), key=lambda p: math.dist(p, root))
+                raised = math.degrees(math.atan2(root[1] - tip[1], abs(tip[0] - root[0])))
+                spin = min(beat * 11, max(0, UPRIGHT - raised)) * (-1 if name == "A" else 1)
                 narrow = math.cos(math.radians(beat * 12))
 
                 def flap(p, root=root, spin=spin, narrow=narrow):
