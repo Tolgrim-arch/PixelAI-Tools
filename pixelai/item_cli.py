@@ -65,7 +65,7 @@ def save_item(name: str, sources: Sequence[str | Path] = (), words: Iterable[str
             "sheet": str(picture.resolve()), **({"warnings": warnings} if warnings else {}),
             "next": f"Open the sheet: 16 above, 32 below. If blue or gold paints the wrong part, or fire does not show, run this again with --replace and --color, "
                     f"--material or --charge. If one of the items on the right could be taken for it, change the silhouette. \"parts\" has the words that paint each color: "
-                    f"if a usual one is missing, give that color another key. Then run: {TESTS}, add a line to CHANGELOG.md and commit the file."}
+                    f"if a usual one is missing, give that color another key. Then run: {TESTS}, add a line to CHANGELOG.md under its area and commit the file."}
 
 
 def _reason(text: str) -> tuple[str, str]:
