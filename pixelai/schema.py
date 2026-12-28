@@ -435,6 +435,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "",
             "Shapes: polygon `points` | ellipse `cx cy rx ry` | rect `x y w h` | stroke `points width` (width may be [start, end])",
             "  | inset `of by` (a part's silhouette, shrunk by `by`). `smooth: true` curves points; `mirror: true` adds the copy about x=16.",
+            "  An ellipse under 6 pixels is fitted to whole ones: equal rivets, pips and eyes come out equal wherever they fall.",
             "prism `points depth`: anything with corners seen in 3/4 (book, crate, ingot, anvil, coin). Draw the front face; depth [9, -7] pushes it",
             "  back to the right and up. The engine gives top, front and side their own light and a bright edge. Draw on a plane with",
             "  on: 'ID.top', 'ID.front' or 'ID.side'. `front` colors the front face apart. form is not used.",

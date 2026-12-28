@@ -73,6 +73,13 @@ A part has a material or a texture, never both.
 
   A `loop` is a stroke around an ellipse: a hoop, a handle, a chain link, a coil. `arc` keeps a stretch of it, from 0 at the right to 90 at the bottom.
   A `wrap` goes over an earlier `stroke` or `loop`; with a `color` it paints stripes. The third line is the light of the coil: a thin loop on its upper left.
+- Ribs and lobes (pumpkin, melon, shell, tent): one round body, seams with `tone: -2` from pole to pole, and a short `tone: 1` stroke on the lit
+  side of each lobe. One ellipse per lobe melts into a single ball.
+- Little things that overlap (grains, scales, petals) have no room for light of their own. Draw each one as a stroke of the dark color and a narrower one
+  over it, from the far ones to the near ones, all with `"form": "flat", "cast": false`.
+- Equal little marks (rivets, pips, studs, eyes) are ellipses. Under 6 pixels an ellipse takes a whole number of pixels, so they come out equal wherever they fall.
+- A flat plate (a gear, a sign) takes its light from two polygons drawn on it: `tone: 1` over the upper left corner and `tone: -1` over the lower right one.
+  Without them the critique reports `value_range`.
 - A part 1 or 2 pixels wide (a post, a hoop, a handle) has no room for grain or glints: a `material` there breaks it
   into loose pixels. Give it `finish: "matte"` or `form: "flat"` and keep the material for the big parts.
 - `facing: "top"` when the points draw the top, as in a book or a plank seen from above; `depth` then goes down.

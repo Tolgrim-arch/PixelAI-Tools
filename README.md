@@ -85,7 +85,7 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 ## Inventory items
 
-<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Eighty-two pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
+<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Ninety-four pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 

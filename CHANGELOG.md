@@ -3,7 +3,9 @@
 ## Unreleased
 
 - `pixelai items save bell bell16/ bell32/ --words campana` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
-- Eight more items at 16 and 32px: katana, mace, scythe, trident, candle, rope, hourglass and bone, with their names in Spanish.
+- Twenty more items at 16 and 32px, with their names in Spanish: katana, mace, scythe, trident, candle, rope, hourglass, bone, bell, lock, gear, trophy, compass, letter, bucket, map, dice, fishing rod, wheat and pumpkin.
+- Equal little marks are drawn equal. Rivets, pips, gems and eyes of `shaded_parts` differed by a pixel, by where each one fell on the grid. Circles are fitted to whole pixels at any angle.
+- The side of the canvas no longer cuts the flames of a 16px item into a red block.
 - `shaded_parts` draws rope, braids, wrapped grips, hoops and handles: `loop` is a stroke around an ellipse and `wrap` lays slanted seams over a stroke or a loop at equal steps.
 - What is drawn on a part that a small sprite skips (`detail`) is skipped with it. It used to stop the drawing with "missing or unknown field".
 - A lantern takes an element and a colored light: `"farol con luz azul"`, `"ice lantern"`. A flame painted in another color still glows.
