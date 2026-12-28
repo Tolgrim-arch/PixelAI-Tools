@@ -17,9 +17,9 @@
     {"shape": "stroke", "points": [[5.8, 16], [5.6, 19]], "width": 1.2, "tone": 2, "on": "j"}
   ],
   "small": {
-    "tones": {"liquid": "12345", "lid": "abcde", "label": "vwxyz"},
     "colors": {"lid": "#b0564a", "label": "#f0dfb8"},
     "material_key": "lid",
+    "tones": {"liquid": "12345", "lid": "abcde", "label": "vwxyz"},
     "rows": [
       "..dddddccc..",
       "..ccccccbb..",

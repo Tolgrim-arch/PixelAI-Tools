@@ -8,6 +8,8 @@ from pixelai.canvas import Canvas
 from pixelai.color import RGBA
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import ALTERNATES, LEGEND, SIZES, order, paint_map, paint_tile
+from pixelai.kerbs import FLOOR, lay_kerbs
+from pixelai.walls import MARKS, RAISED, floor_under, raise_walls, wall_tones
 
 KINDS = ("tile", "atlas", "map")
 FRAMES = 8  # one loop of water or of a moving backdrop
@@ -33,8 +35,17 @@ def _ground(name, field="ground") -> str:
     return name
 
 
+def _cell(name, field: str) -> str:
+    """What a cell of a map may be: a ground, or something that stands higher than it."""
+    return name if name in RAISED else _ground(name, field)
+
+
+def _colors(op: dict[str, Any], palette: dict[str, RGBA]) -> dict[str, dict[str, RGBA]]:
+    return {name: (wall_tones if name in RAISED else tones_of)(_cell(name, "colors"), color, palette) for name, color in op.get("colors", {}).items()}
+
+
 def read_map(op: dict[str, Any]) -> list[list[str]]:
-    legend = {**LEGEND, **op.get("legend", {})}
+    legend = {**LEGEND, **MARKS, **op.get("legend", {})}
     rows = op.get("rows")
     if not isinstance(rows, list) or not rows or not all(isinstance(row, str) and row for row in rows):
         raise ValueError('terrain map needs rows, one letter per cell, such as ["ggg", "gww"]')
@@ -44,7 +55,17 @@ def read_map(op: dict[str, Any]) -> list[list[str]]:
     if unknown:
         raise ValueError(f"terrain rows use {unknown[0]!r}, which is not in the legend: "
                          + ", ".join(f"{mark} {name}" for mark, name in legend.items()))
-    return [[_ground(legend[mark], "legend") for mark in row] for row in rows]
+    return [[_cell(legend[mark], "legend") for mark in row] for row in rows]
+
+
+def _shine(canvas: Canvas, x: int, y: int, rows: list[list[str]], n: int, tones: dict[str, dict[str, RGBA]]) -> None:
+    """What gives light keeps its colors in the dark, and every second cell of its shore lights what is around it."""
+    for name in sorted({name for row in rows for name in row if name in GROUNDS and GROUNDS[name].glows}):
+        canvas.attachments.append({"type": "glow", "colors": [list(color) for color in (tones.get(name) or tones_of(name)).values()]})
+        cells = {(a, b) for b, row in enumerate(rows) for a, cell in enumerate(row) if cell == name}
+        shore = [(a, b) for a, b in sorted(cells) if (a + b) % 2 == 0 and any(
+            0 <= a + i < len(rows[0]) and 0 <= b + j < len(rows) and (a + i, b + j) not in cells for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        canvas.attachments += [{"type": "lamp", "at": [x + a * n + n // 2, y + b * n + n // 2], "radius": round(1.9 * n), "tint": "ember"} for a, b in shore]
 
 
 def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: dict[str, Any], frame: int = 0, frames: int = 1) -> None:
@@ -54,15 +75,18 @@ def draw_terrain(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
     n, seed = _whole(op, "tile_size", 16, 16, 32), _whole(op, "seed", 0, -(2 ** 31), 2 ** 31)
     if n not in SIZES:
         raise ValueError(f"terrain tile_size must be one of {', '.join(map(str, SIZES))}, not {n}")
-    tones = {_ground(name, "colors"): tones_of(name, color, palette) for name, color in op.get("colors", {}).items()}
+    tones = _colors(op, palette)
     phase = (frame % frames) / frames if op.get("animate") else 0.0
     look = {"seed": seed, "phase": phase, "tones": tones}
     if kind == "map":
         rows = read_map(op)
         if max(len(rows), len(rows[0])) * n > MAX_MAP:
             raise ValueError(f"a terrain map can be up to {MAX_MAP} pixels on each side; use fewer cells or a smaller tile_size")
-        pixels, w, _ = paint_map(rows, n, **look)
+        pixels, w, _ = paint_map(floor_under(rows), n, seed=seed, phase=phase, tones={name: own for name, own in tones.items() if name not in RAISED})
         place(canvas, x, y, pixels, w)
+        lay_kerbs(canvas, x, y, rows, n, tones.get(FLOOR) or tones_of(FLOOR), tones.get("wall") or wall_tones("wall"), seed)
+        raise_walls(canvas, x, y, rows, n, seed=seed, tones=tones)
+        _shine(canvas, x, y, rows, n, tones)
         return
     ground = _ground(op.get("ground", "grass"))
     if kind == "tile":

@@ -156,6 +156,8 @@ def repaint(frames: list[Any], palette: list[RGBA], keep: Iterable[tuple[int, in
     frames[0].warnings.extend(too_few_tones((frames[0].pixels, frames[0].width), done))
     for frame in frames:
         frame.pixels = [done.get(color, color) for color in frame.pixels]
+        frame.attachments = [{**item, "colors": [done.get(tuple(color), color) for color in item["colors"]]} if item.get("type") == "glow" else item
+                             for item in frame.attachments]
 
 
 def recolor(frames: list[Any], palette: list[RGBA] | None = None, mood: Any = None, names: dict[str, RGBA] | None = None) -> None:

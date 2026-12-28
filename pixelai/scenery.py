@@ -8,32 +8,18 @@ from __future__ import annotations
 
 from functools import lru_cache
 import math
-from typing import Any, Callable, NamedTuple
+from typing import Any
 
-from pixelai import scenery_art as art, scenery_built as built, scenery_trees as trees
+from pixelai import dungeon_props, scenery_art as art, scenery_built as built, scenery_trees as trees
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, ground_shadow_color, parse_color
 from pixelai.mood import MOODS
-from pixelai.scenery_brush import FIRE, IRON, STONE, WOOD, Brush, Paint, family, greens, leaves, stones, woods
+from pixelai.scenery_brush import (BLUE, FIRE, IRON, STONE, WHITE, WOOD, Brush, Lamp, Lamps, Moment, Paint, Prop, family, flame, greens, leaves, pick,
+                                   stones, woods)
 from pixelai.tone_ramp import LIGHTS, material_ramp
 
 
-class Moment(NamedTuple):
-    """When a prop is drawn: windows are lit after sunset, flames move along the loop."""
-
-    dark: bool = False
-    phase: float = 0.0
-
-
-Lamps = list[tuple[int, int, int]]  # x, y and radius of what gives light, inside the cell
-WHITE, BLUE = parse_color("#f6fbfd"), parse_color("#b3cae6")  # snow and its shade
-
-
 # --- props drawn as letters --------------------------------------------------------------------------------------------
-
-def _pick(b: Brush, drawings):
-    return drawings[b.seed % len(drawings)]
-
 
 def _sprouts(light, op):
     """Grass that grows on wood and stone. Under the snow it is a small mound."""
@@ -41,27 +27,27 @@ def _sprouts(light, op):
 
 
 def _bush(b, colors, light, op, now):
-    b.stand(_pick(b, art.BUSHES), leaves(colors[0], light))
+    b.stand(pick(b, art.BUSHES), leaves(colors[0], light))
 
 
 def _rock(b, colors, light, op, now):
-    b.stand(_pick(b, art.ROCKS), stones(colors[0]))
+    b.stand(pick(b, art.ROCKS), stones(colors[0]))
 
 
 def _pot(b, colors, light, op, now):
     clay = family(("#5f3440", "#94504a", "#bd7762"), 1, colors[0])
     petal = material_ramp(colors[1], light)
     b.stand(art.POT, dict(zip("qch", clay)))
-    b.stand(_pick(b, art.POT_PLANTS), {**leaves(parse_color("#5f9f48"), light), "p": petal[1], "f": petal[2], "w": petal[4]}, lift=6)
+    b.stand(pick(b, art.POT_PLANTS), {**leaves(parse_color("#5f9f48"), light), "p": petal[1], "f": petal[2], "w": petal[4]}, lift=6)
 
 
 def _fern(b, colors, light, op, now):
-    b.stand(_pick(b, art.FERNS), leaves(colors[0], light))
+    b.stand(pick(b, art.FERNS), leaves(colors[0], light))
 
 
 def _flowers(b, colors, light, op, now):
     petal = material_ramp(colors[1], light)
-    b.stand(_pick(b, art.FLOWERS), {**leaves(colors[0], light), "p": petal[1], "f": parse_color("#eeb94d"), "w": petal[2]})
+    b.stand(pick(b, art.FLOWERS), {**leaves(colors[0], light), "p": petal[1], "f": parse_color("#eeb94d"), "w": petal[2]})
 
 
 def _stump(b, colors, light, op, now):
@@ -82,17 +68,17 @@ def _sign(b, colors, light, op, now):
 
 def _mushrooms(b, colors, light, op, now):
     cap = material_ramp(colors[0], light)
-    b.stand(_pick(b, art.MUSHROOMS), {**stones(parse_color("#d9c9a8")), **_sprouts(light, op),
+    b.stand(pick(b, art.MUSHROOMS), {**stones(parse_color("#d9c9a8")), **_sprouts(light, op),
                                       "t": cap[1], "u": cap[2], "n": cap[3], "w": colors[1]})
 
 
 def _reeds(b, colors, light, op, now):
-    b.stand(_pick(b, art.REEDS), {**woods(colors[1]), **leaves(colors[0], light)})
+    b.stand(pick(b, art.REEDS), {**woods(colors[1]), **leaves(colors[0], light)})
 
 
 def _lily(b, colors, light, op, now):
     petal = material_ramp(colors[1], light)
-    b.stand(_pick(b, art.LILY), {**leaves(colors[0], light), "p": petal[1], "f": parse_color("#f2c84f"), "w": petal[3]}, lift=3)
+    b.stand(pick(b, art.LILY), {**leaves(colors[0], light), "p": petal[1], "f": parse_color("#f2c84f"), "w": petal[3]}, lift=3)
 
 
 def _log(b, colors, light, op, now):
@@ -101,23 +87,14 @@ def _log(b, colors, light, op, now):
 
 def _campfire(b, colors, light, op, now) -> Lamps:
     b.stand(art.FIRE_PIT, {**stones(parse_color("#b9b2ab")), **woods(parse_color(WOOD[2]))})
-    base = b.h - 5
-    for x in range(4, 12):  # three tongues that swell in turn, so the last frame meets the first
-        side = (x + 0.5 - 8) / 4.2
-        tall = 0.0
-        for k, (mid, width, high) in enumerate(((-0.35, 0.55, 6.5), (0.12, 0.62, 9.5), (0.52, 0.42, 5.5))):
-            beat = 1 + 0.18 * math.sin(math.tau * (now.phase * (1 + k % 2) + 0.31 * k))
-            tall = max(tall, high * beat * max(0.0, 1 - abs(side - mid) / width) ** 0.7)
-        for step in range(round(tall)):
-            share = (step + 1) / tall
-            b.put(x, base - step, FIRE["Z"] if share > 0.72 or abs(side) > 0.72 else FIRE["Y"] if share > 0.36 or abs(side) > 0.40 else FIRE["X"])
-    return [(8, b.h - 3, 44)]
+    flame(b, 4, b.h - 5, 8, 9.5, now.phase)
+    return [Lamp(8, b.h - 3, 44)]
 
 
 def _lamp(b, colors, light, op, now) -> Lamps:
     glass = FIRE if now.dark else dict(zip("XYZ", map(parse_color, ("#dbe9e4", "#a9c3cb", "#7f9cb0"))))
     b.stand(art.LAMP, {**IRON, **stones(parse_color("#b9b2ab")), **glass})
-    return [(b.w // 2, b.h - 3, 40)] if now.dark else []
+    return [Lamp(b.w // 2, b.h - 3, 40)] if now.dark else []
 
 
 def _house(b, colors, light, op, now) -> Lamps:
@@ -126,18 +103,9 @@ def _house(b, colors, light, op, now) -> Lamps:
     return lamps if now.dark else []
 
 
-class Prop(NamedTuple):
-    size: tuple[int, int]
-    color: str
-    accent: str
-    draw: Callable
-    foot: tuple[float, float] = (0, 0)  # half width and depth of the dark spot where it touches the ground
-    cast: str = "round"  # how its shadow falls: round, star, box, or none for what lies flat
-
-
 GREEN = "#5fae55"
-KINDS: dict[str, Prop] = {
-    "tree": Prop((32, 32), "#549241", WOOD[2], lambda b, c, light, op, now: trees.tree(b, c, light, op.get("build") or list(trees.BUILDS)[b.seed % 3]), (7.5, 1.9)),
+OUTDOORS: dict[str, Prop] = {
+    "tree": Prop((32, 32), "#549241", WOOD[2], lambda b, c, light, op, now: trees.tree(b, c, light, op["build"]), (7.5, 1.9), builds=tuple(trees.BUILDS), wild=3),
     "pine": Prop((32, 32), "#3f8d62", WOOD[2], lambda b, c, light, op, now: trees.pine(b, c, light), (8.5, 1.9)),
     "palm": Prop((32, 32), "#4f9d4a", "#a57f5a", lambda b, c, light, op, now: trees.palm(b, c, light), (4.5, 1.5), "star"),
     "willow": Prop((32, 32), "#7fae52", WOOD[2], lambda b, c, light, op, now: trees.willow(b, c, light), (8.0, 1.9)),
@@ -155,15 +123,17 @@ KINDS: dict[str, Prop] = {
     "mushrooms": Prop((16, 16), "#c8483f", "#f6ead2", _mushrooms, (5.0, 1.0)),
     "reeds": Prop((16, 16), "#7fae4a", WOOD[2], _reeds, cast="none"),
     "lily": Prop((16, 16), "#5fa64f", "#f0a8c4", _lily, cast="none"),
-    "campfire": Prop((16, 16), WOOD[2], WOOD[4], _campfire, (6.5, 1.4)),
+    "campfire": Prop((16, 16), WOOD[2], WOOD[4], _campfire, (6.5, 1.4), moves=True),
     "lamp": Prop((16, 32), "#353047", "#353047", _lamp, (4.0, 1.2), "none"),
     "fence": Prop((16, 16), WOOD[2], WOOD[4], lambda b, c, light, op, now: built.fence(b, c, op["links"])),
-    "bridge": Prop((32, 48), WOOD[3], WOOD[2], lambda b, c, light, op, now: built.bridge(b, c, op["along"], bool(op.get("snow")))),
+    "bridge": Prop((32, 48), WOOD[3], WOOD[2], lambda b, c, light, op, now: built.bridge(b, c, op["along"], bool(op.get("snow"))), place="lies"),
     "well": Prop((32, 32), "#8a5a4a", WOOD[2], lambda b, c, light, op, now: built.well(b, c, light, bool(op.get("snow"))), (11.0, 1.6)),
     "tent": Prop((32, 32), "#e4d3ab", "#b8523f", lambda b, c, light, op, now: built.tent(b, c, light), (13.0, 1.5), "box"),
     "boat": Prop((32, 32), WOOD[2], "#4d8f9a", lambda b, c, light, op, now: built.boat(b, c, light), cast="none"),
     "house": Prop((64, 64), "#b4553f", "#ecdcb9", _house, cast="box"),
 }
+KINDS: dict[str, Prop] = {**OUTDOORS, **dungeon_props.PROPS}
+MOVES = tuple(kind for kind, prop in KINDS.items() if prop.moves)
 TALLEST = 160
 TILE = 16  # no shadow is longer than a tile, or a map turns into stripes
 
@@ -252,15 +222,12 @@ def _open(spots: set[tuple[int, int]]) -> set[tuple[int, int]]:
 
 # --- the op ------------------------------------------------------------------------------------------------------------
 
-BUILT = {"bridge": 16, "house": 16}  # these take any number of cells
-
-
 def _size(kind: str, op: dict[str, Any]) -> tuple[int, int]:
     native = KINDS[kind].size
     w, h = (op.get(side, default) for side, default in zip("wh", native))
-    if kind == "bridge":
+    if kind in ("bridge", "rug"):
         if not all(isinstance(side, int) and 16 <= side <= TALLEST for side in (w, h)):
-            raise ValueError(f"a scenery bridge needs w and h from 16 to {TALLEST} pixels")
+            raise ValueError(f"a scenery {kind} needs w and h from 16 to {TALLEST} pixels")
     elif kind == "house":
         if not (isinstance(w, int) and isinstance(h, int) and 48 <= w <= 112 and 48 <= h <= 96 and w % 16 == h % 16 == 0):
             raise ValueError("a scenery house needs w from 48 to 112 and h from 48 to 96, in steps of 16")
@@ -285,8 +252,12 @@ def _checked(kind: str, op: dict[str, Any], w: int, h: int) -> dict[str, Any]:
         op.setdefault("wall", built.WALLS[0])
         if op["wall"] not in built.WALLS:
             raise ValueError(f"scenery wall must be one of {', '.join(built.WALLS)}, not {op['wall']!r}")
-    if op.get("build") is not None and op["build"] not in trees.BUILDS:
-        raise ValueError(f"scenery build must be one of {', '.join(trees.BUILDS)}, not {op['build']!r}")
+    builds, build = KINDS[kind].builds, op.get("build")
+    if build is not None and build not in builds:
+        those = f"must be one of {', '.join(builds)}, not {build!r}" if builds else f"does not exist: only {', '.join(k for k in KINDS if KINDS[k].builds)} have a build"
+        raise ValueError(f"scenery build of a {kind} {those}")
+    if builds and build is None:
+        op["build"] = builds[int(op.get("seed", 0)) % KINDS[kind].wild]
     return op
 
 
@@ -296,12 +267,13 @@ def _shade_of(kind: str, paint: Paint, mode: str, sun: tuple[float, float], w: i
         return {(x, 14) for x in range(7, 12)}
     if kind == "bridge":
         return {(x + 2, y + 2) for x, y in paint}
+    if prop.place == "hangs":
+        return {(x + 1, y + 1) for x, y in paint}
     if mode == "cast" and prop.cast != "none":
         return cast(paint, prop.cast, sun)
     return contact(prop, w, h)
 
 
-MOVES = ("campfire",)
 OWN_FIELDS = ("build", "wall", "links", "along", "snow")  # what else changes the pixels of a prop
 
 
@@ -349,4 +321,4 @@ def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
         if canvas.in_bounds(x + px, y + py):
             canvas.set_pixel(x + px, y + py, color)
     canvas.mark_no_outline = before
-    canvas.attachments += [{"type": "lamp", "at": [x + lx, y + ly], "radius": radius} for lx, ly, radius in lamps]
+    canvas.attachments += [{"type": "lamp", "at": [x + lamp.x, y + lamp.y], "radius": lamp.radius, "tint": lamp.tint} for lamp in lamps]

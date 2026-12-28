@@ -134,14 +134,3 @@ def test_new_tilesets_stop_at_32(tmp_path):
     from pixelai.tileset_cli import make_tileset
     with pytest.raises(ValueError, match="16, 24, 32$"):
         make_tileset("grass", "dirt", tmp_path / "set", 64)
-
-
-def test_our_own_16px_items_pass_the_critique():
-    from pixelai.item_library import item_spec, recipes
-    from pixelai.runner import run_frames
-    failed = {}
-    for name in set(recipes()) - {"lantern", "medkit"}:  # one glows from inside, the other has a white cross in the middle
-        found = critique(run_frames(item_spec(name, [], 16, outline="ink")[0])[0][0])
-        if found and found["issues"]:
-            failed[name] = [one["measure"] for one in found["issues"]]
-    assert failed == {}

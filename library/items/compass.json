@@ -1,0 +1,42 @@
+{
+  "name": "compass",
+  "aliases": ["compass", "brujula"],
+  "color_key": "metal",
+  "material_key": "metal",
+  "charge": "dial",
+  "angle": -24,
+  "colors": {"metal": "#c98f34", "dial": "#ecdcb4", "needle": "#d0303c", "dark": "#3f4a6b"},
+  "parts": [
+    {"shape": "loop", "cx": 16, "cy": 3, "rx": 2.8, "ry": 2.8, "width": 1.8, "color": "metal", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 18, "rx": 13, "ry": 13, "color": "metal", "material": "metal", "id": "c"},
+    {"shape": "ellipse", "cx": 16, "cy": 18, "rx": 9.8, "ry": 9.8, "color": "dial", "form": "flat", "id": "d", "cast": false},
+    {"shape": "ellipse", "cx": 12.6, "cy": 15.6, "rx": 8.4, "ry": 8.4, "tone": 1, "on": "d"},
+    {"shape": "loop", "cx": 16, "cy": 18, "rx": 9.4, "ry": 9.4, "width": 1.4, "tone": -1, "on": "d", "arc": [180, 330]},
+    {"shape": "stroke", "points": [[24.2, 18], [23, 18]], "width": 1, "tone": -2, "on": "d"},
+    {"shape": "stroke", "points": [[16, 26.2], [16, 25]], "width": 1, "tone": -2, "on": "d"},
+    {"shape": "stroke", "points": [[7.8, 18], [9, 18]], "width": 1, "tone": -2, "on": "d"},
+    {"shape": "stroke", "points": [[16, 9.8], [16, 11]], "width": 1, "tone": -2, "on": "d"},
+    {"shape": "polygon", "points": [[21.8, 11.4], [18, 19.4], [14.4, 16.2]], "color": "needle", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[10.2, 24.6], [18, 19.4], [14.4, 16.2]], "color": "dark", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 16.1, "cy": 17.9, "rx": 1.1, "ry": 1.1, "color": "metal", "form": "flat", "cast": false}
+  ],
+  "small": {
+    "tones": {"metal": "12345", "dial": "abcde", "needle": "vwxyz", "dark": "ABCDE"},
+    "rows": [
+      ".....43.......",
+      ".....42.......",
+      "...4554433....",
+      "..45ddddd332..",
+      ".45ddddddx332.",
+      ".4ddddddxxc32.",
+      "54dddddxxcc322",
+      "44dddddDcccc22",
+      "44dddDDccccc22",
+      ".3ddCDccccc22.",
+      ".33dCccccc322.",
+      "..333cccc322..",
+      "...33333222...",
+      ".....2222....."
+    ]
+  }
+}

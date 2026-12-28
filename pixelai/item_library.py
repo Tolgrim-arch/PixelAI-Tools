@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from copy import deepcopy
 from functools import lru_cache
 import json
 
 from pixelai.color import COMMON_COLORS, parse_color, rgba_to_hex
 from pixelai.color_economy import SPRITE_COLORS
+from pixelai.elements import body_ramp
 from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
 from pixelai.tone_ramp import _from_oklch, to_oklch
@@ -80,6 +82,21 @@ def recipes():
     return deepcopy(_library())
 
 
+@contextmanager
+def on_trial(recipe):
+    """The library as it would be with this recipe in it, until the block ends."""
+    shelf, name = _library(), recipe["name"]
+    before = shelf.get(name)
+    shelf[name] = recipe
+    try:
+        yield
+    finally:
+        if before is None:
+            del shelf[name]
+        else:
+            shelf[name] = before
+
+
 def names_by_word():
     return {alias: name for name, recipe in _library().items() for alias in recipe["aliases"]}
 
@@ -119,8 +136,9 @@ def _dyes(words, tint, stuff):
 
 
 def paint_key(drawing, key, color, surface=None):
-    """Give a color of a recipe or of an op another value, and its parts another material."""
-    drawing["colors"][key] = color
+    """Give a color of a recipe or of an op another value, and its parts another material. A flame that turns blue still glows."""
+    glows = isinstance(drawing["colors"].get(key), list) and isinstance(color, str)
+    drawing["colors"][key] = body_ramp("fire", color) if glows else color
     for part in drawing.get("parts", ()) if surface else ():
         if part.get("color") == key and "material" in part:
             part["material"] = surface
@@ -158,10 +176,8 @@ def _small(recipe):
     """The 16px drawing of a recipe: its own pixels, not the 32px design made smaller."""
     small = recipe["small"]
     colors = {name: {**recipe["colors"], **small.get("colors", {})}[name] for name in small["tones"]}
-    keys = {key: small.get(key, recipe[key]) for key in ("color_key", "material_key")}  # the two drawings may name their colors apart
-    keys = {key: name if name in colors else next(iter(colors)) for key, name in keys.items()}
     recipe.pop("grip", None)  # given on the 32 grid
-    return {**recipe, **small, **keys, "colors": colors, "parts": []}
+    return {**recipe, **small, "colors": colors, "parts": []}  # small may have its own color_key: a glass mug shows the drink, a wooden one does not
 
 
 def material_spec(name, size, form="round", *, outline="neutral", light="warm"):

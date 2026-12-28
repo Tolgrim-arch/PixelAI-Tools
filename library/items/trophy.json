@@ -1,0 +1,37 @@
+{
+  "name": "trophy",
+  "aliases": ["trophy", "trofeo", "copa_de_campeon", "trophy_cup"],
+  "color_key": "cup",
+  "material_key": "cup",
+  "charge": "cup",
+  "angle": 9,
+  "colors": {"cup": "#e0a838", "stand": "#6e4230"},
+  "parts": [
+    {"shape": "loop", "cx": 7.4, "cy": 9, "rx": 4.6, "ry": 5, "width": 2.2, "color": "cup", "finish": "metal"},
+    {"shape": "loop", "cx": 24.6, "cy": 9, "rx": 4.6, "ry": 5, "width": 2.2, "color": "cup", "finish": "metal"},
+    {"shape": "stroke", "points": [[16, 17], [16, 25]], "width": 3.4, "color": "cup", "material": "metal", "form": "cylinder"},
+    {"shape": "drum", "id": "s", "foot": [16, 30], "top": [16, 26], "r": [8, 6.4], "open": 0.3, "color": "stand", "material": "wood"},
+    {"shape": "polygon", "points": [[7.4, 3], [24.6, 3], [24, 10], [21.4, 15.6], [16, 19.4], [10.6, 15.6], [8, 10]], "color": "cup", "material": "metal", "id": "c", "smooth": true},
+    {"shape": "ellipse", "cx": 16, "cy": 3.4, "rx": 8.6, "ry": 2.2, "color": "cup", "form": "flat", "cast": false, "id": "m"},
+    {"shape": "ellipse", "cx": 16, "cy": 3.6, "rx": 7, "ry": 1.4, "tone": -2, "on": "m"}
+  ],
+  "small": {
+    "tones": {"cup": "12345", "stand": "abcde"},
+    "rows": [
+      "..4444443322..",
+      "44455544333222",
+      "4.4554443332.2",
+      "4.4554443332.2",
+      "4.4554443322.2",
+      ".4.45443332.2.",
+      "..4.544332.2..",
+      ".....4432.....",
+      "......43......",
+      "......32......",
+      ".....4432.....",
+      "...cdddccbb...",
+      "..cddccccbbb..",
+      "..bbbbbbaaaa.."
+    ]
+  }
+}

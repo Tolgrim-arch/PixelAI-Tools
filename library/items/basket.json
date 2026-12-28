@@ -18,8 +18,8 @@
     {"shape": "stroke", "points": [[26.6, 23], [28, 21]], "width": 1, "color": "stem", "form": "flat", "cast": false}
   ],
   "small": {
-    "tones": {"wick": "12345", "fruit": "abcde"},
     "colors": {"wick": "#d09a48", "fruit": "#e23c3c"},
+    "tones": {"wick": "12345", "fruit": "abcde"},
     "rows": [
       "....4333....",
       "..43....32..",

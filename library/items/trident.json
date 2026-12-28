@@ -1,0 +1,38 @@
+{
+  "name": "trident",
+  "aliases": ["trident", "tridente"],
+  "color_key": "prong",
+  "material_key": "prong",
+  "charge": "prong",
+  "angle": 45,
+  "colors": {"prong": "#e0a838", "shaft": "#2f7f8a", "gem": "#c2304e"},
+  "grip": [16, 22],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 6], [16, 36]], "width": 2.6, "color": "shaft", "material": "metal", "form": "cylinder"},
+    {"shape": "polygon", "points": [[16, -10], [18.2, -5], [17.2, -4], [17.2, 5], [14.8, 5], [14.8, -4], [13.8, -5]], "color": "prong", "material": "metal"},
+    {"shape": "stroke", "points": [[9.6, -3], [9.4, 1], [11.4, 4.4], [16, 5.4], [20.6, 4.4], [22.6, 1], [22.4, -3]], "width": 2.2, "color": "prong", "material": "metal", "form": "cylinder", "smooth": true},
+    {"shape": "polygon", "points": [[9.6, -8], [11.8, -3], [7.6, -3]], "color": "prong", "material": "metal"},
+    {"shape": "polygon", "points": [[22.4, -8], [24.4, -3], [20.2, -3]], "color": "prong", "material": "metal"},
+    {"shape": "stroke", "points": [[14, 9], [18, 9]], "width": 2.2, "color": "prong", "material": "metal", "form": "cylinder"},
+    {"shape": "ellipse", "cx": 16, "cy": 5.4, "rx": 1.8, "ry": 1.8, "color": "gem", "material": "gem"}
+  ],
+  "small": {
+    "tones": {"prong": "12345", "shaft": "abcde", "gem": "vwxyz"},
+    "rows": [
+      ".......5.....5",
+      "......54....54",
+      ".....54....54.",
+      ".....4....54..",
+      ".....4...54...",
+      ".....44.54...5",
+      "......4443..54",
+      ".......4y3.54.",
+      "......dc34443.",
+      ".....dcb..33..",
+      "....dcb.......",
+      "...dcb........",
+      "..dcb.........",
+      ".dcb.........."
+    ]
+  }
+}

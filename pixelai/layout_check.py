@@ -13,12 +13,14 @@ from typing import Any, Iterator, NamedTuple
 from pixelai.canvas import Canvas
 from pixelai.scenery import KINDS, prop_pixels
 from pixelai.tone_ramp import to_oklab
+from pixelai.walls import RAISED
 from pixelai.world_ops import read_map
 
 LIQUID = {"water", "sea", "swamp", "lava"}
 AFLOAT = {"bridge", "boat", "lily", "reeds", "rock"}  # these may stand in a liquid
 WAYS = {"dirt", "cobble", "pebbles", "slabs", "brick", "planks", "water", "lava"}  # paths and rivers
-LOW = {"flowers", "lily", "reeds", "fern", "mushrooms"}  # nothing disappears behind them, and nobody walks around them
+LOW = {"flowers", "lily", "reeds", "fern", "mushrooms", "bones", "rubble", "candles"}  # nothing disappears behind them, and nobody walks around them
+DECKS = {"bridge", "rug"}  # people walk on them
 LINED = {"tree", "pine", "palm", "willow", "bare", "bush", "rock"}
 COVERED = 6  # pixels that one prop hides of another before the order matters
 MELTS = 0.08  # mean OKLab step along a shared border under which two things look like one
@@ -37,6 +39,10 @@ class Stand(NamedTuple):
     middle: float
     foot: int
     box: tuple[int, int, int, int]
+
+    @property
+    def place(self) -> str:
+        return KINDS[self.kind].place
 
     def __str__(self) -> str:
         return f"ops[{self.index}] ({self.kind})"
@@ -61,11 +67,11 @@ def stands_in(spec: dict[str, Any]) -> list[Stand]:
 
 def _wrong_order(stands: list[Stand]) -> Iterator[Issue]:
     for first, later in combinations(stands, 2):
-        behind = later.kind == "bridge" or later.foot < first.foot - 1
-        if first.kind == "bridge" or not behind or len(first.spots & later.spots) < COVERED:
+        behind = later.place == "lies" or later.foot < first.foot - 1
+        if first.place == "lies" or not behind or len(first.spots & later.spots) < COVERED:
             continue
-        yield _issue("paint_order", (later, first), f"{later} stands behind {first} but is painted over it.",
-                     "Sort the scenery ops by the y of their feet (y plus height), from back to front, with bridges first.")
+        yield _issue("paint_order", (later, first), f"{later} {'lies under' if later.place == 'lies' else 'stands behind'} {first} but is painted over it.",
+                     "Sort the scenery ops by the y of their feet (y plus height), from back to front, with bridges, rugs and stairs first.")
 
 
 def _in_the_water(stands: list[Stand], cells: list[list[str]], n: int) -> Iterator[Issue]:
@@ -75,6 +81,21 @@ def _in_the_water(stands: list[Stand], cells: list[list[str]], n: int) -> Iterat
     if wet:
         yield _issue("wet_feet", wet, f"{', '.join(map(str, wet))} stand{'s' if len(wet) == 1 else ''} in a liquid.",
                      "Move the feet to dry ground or put a bridge under them. Only boats, lilies, reeds, rocks and bridges belong in the water.")
+
+
+def _in_the_wall(stands: list[Stand], cells: list[list[str]], n: int) -> Iterator[Issue]:
+    """Feet inside a wall, and things of a wall that hang from nothing."""
+    def raised(one, y):
+        return _cell(cells, n, one.middle, y) in RAISED
+    buried = [one for one in stands if one.place != "hangs" and raised(one, one.foot - 2)]
+    if buried:
+        yield _issue("in_the_wall", buried, f"{', '.join(map(str, buried))} stand{'s' if len(buried) == 1 else ''} inside a wall.",
+                     "Move the feet (y plus height) down to a cell of floor. Only torches, doors, banners and webs belong on a wall.")
+    loose = [one for one in stands if one.place == "hangs" and not (raised(one, one.foot - 2) and any(
+        _cell(cells, n, one.middle, one.foot + step) not in RAISED for step in range(2, 2 * n, n)))]
+    if loose:
+        yield _issue("hangs_from_nothing", loose, f"{', '.join(map(str, loose))} hang{'s' if len(loose) == 1 else ''} away from the front of a wall.",
+                     "A wall shows its front in its own last rows, over a cell of floor. Make y plus height the first row of that floor.")
 
 
 def _cell(cells, n, x, y) -> str | None:
@@ -98,7 +119,7 @@ def _in_a_row(stands: list[Stand]) -> Iterator[Issue]:
 def _twins(stands: list[Stand]) -> Iterator[Issue]:
     same = defaultdict(list)
     for one in stands:
-        if KINDS[one.kind].size == (32, 32) and one.kind != "bridge":
+        if KINDS[one.kind].size == (32, 32) and one.place == "stands":
             same[one.kind, one.op.get("seed", 0), one.op.get("build"), one.op.get("color")].append(one)
     copies = [group for group in same.values() if len(group) > 1]
     if copies:
@@ -115,10 +136,13 @@ def _mixed_shadows(stands: list[Stand]) -> Iterator[Issue]:
 
 
 def _is_thread(cells: list[list[str]], r: int, c: int) -> bool:
-    """Whether the ground of a cell goes on along one axis only. The sides of the map say nothing: the path may be wider outside."""
+    """Whether the ground of a cell goes on along one axis only. The sides of the map say nothing: the path may be wider outside.
+
+    A wall has straight borders, so a corridor of one cell keeps its width.
+    """
     if not (0 < r < len(cells) - 1 and 0 < c < len(cells[0]) - 1):
         return False
-    along, across = ([cells[r + dy][c + dx] == cells[r][c] for dx, dy in axis] for axis in (((-1, 0), (1, 0)), ((0, -1), (0, 1))))
+    along, across = ([cells[r + dy][c + dx] in (cells[r][c], "wall") for dx, dy in axis] for axis in (((-1, 0), (1, 0)), ((0, -1), (0, 1))))
     return all(along) and not any(across) or all(across) and not any(along)
 
 
@@ -137,11 +161,13 @@ def _threads(cells: list[list[str]], n: int) -> Iterator[Issue]:
 
 
 def _no_room(stands: list[Stand], cells: list[list[str]], n: int) -> Iterator[Issue]:
-    solid = set().union(*(one.spots for one in stands if one.kind not in LOW | {"bridge"}))
+    solid = set().union(*(one.spots for one in stands if one.kind not in LOW | DECKS and one.place != "hangs"))
     decks = set().union(*(one.spots for one in stands if one.kind == "bridge"))
     free = total = 0
     for r, row in enumerate(cells):
         for c, name in enumerate(row):
+            if name in RAISED:
+                continue
             spots = [(c * n + x, r * n + y) for y in range(1, n, 4) for x in range(1, n, 4)]
             total += 1
             free += (name not in LIQUID or any(spot in decks for spot in spots)) and not any(spot in solid for spot in spots)
@@ -202,6 +228,6 @@ def layout_issues(spec: dict[str, Any]) -> list[Issue]:
     ground = next((op for op in spec["ops"] if isinstance(op, dict) and op.get("op") == "terrain" and op.get("kind") == "map"), None)
     if ground and not ground.get("x") and not ground.get("y"):
         cells, n = read_map(ground), int(ground.get("tile_size", 16))
-        found = [*_in_the_water(stands, cells, n), *found, *_threads(cells, n), *_no_room(stands, cells, n)]
+        found = [*_in_the_water(stands, cells, n), *_in_the_wall(stands, cells, n), *found, *_threads(cells, n), *_no_room(stands, cells, n)]
         found += _melting(stands, still_canvas(spec, mood=None))  # by day, because at night all the tones are closer
     return found

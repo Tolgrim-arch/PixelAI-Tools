@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+<!-- Write a new line right under the heading of its area. Pull requests of different areas then never touch the same place. -->
+
+### Items, weapons and effects
+
+- `pixelai items save anchor anchor16/ anchor32/ --words ancla` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
+- Twenty more items at 16 and 32px, with their names in Spanish: katana, mace, scythe, trident, candle, rope, hourglass, bone, bell, lock, gear, trophy, compass, letter, bucket, map, dice, fishing rod, wheat and pumpkin.
+- Equal little marks are drawn equal. Rivets, pips, gems and eyes of `shaded_parts` differed by a pixel, by where each one fell on the grid. Circles are fitted to whole pixels at any angle.
+- The side of the canvas no longer cuts the flames of a 16px item into a red block.
+- `shaded_parts` draws rope, braids, wrapped grips, hoops and handles: `loop` is a stroke around an ellipse and `wrap` lays slanted seams over a stroke or a loop at equal steps.
+- What is drawn on a part that a small sprite skips (`detail`) is skipped with it. It used to stop the drawing with "missing or unknown field".
+- A lantern takes an element and a colored light: `"farol con luz azul"`, `"ice lantern"`. A flame painted in another color still glows.
+
+### Characters and motion
+
+### Places, light and color
+
+### Packs, commands and guides
+
+- This list has a heading for each area. Two pull requests used to write in the same place, and the second one had to be merged and tested again.
+
+### Earlier in this version
+
+- `pixelai new "mazmorra" -o dungeon/` and `"cueva"` open a finished map under a roof (dungeon, cripta, catacumbas, templo; caverna, gruta, mina). `"mazmorra con lava"` and `"cueva de hielo"` change what fills their canals and lakes.
+- `terrain` maps have walls: `#` for a wall that people built and `%` for rock. They show their front over the floor and are dark inside. New grounds: `k` flagstones, with a kerb where they end at water, and `o` pit.
+- Sixteen props for dungeons and caves: door (closed, open, barred or with steps), stairs, chest, torch, brazier, candles, banner, rug, pillar, statue, bones, urn, rubble, stalagmite, crystal and web. `build` picks the version of any prop.
+- Lamps have a color: fire is warm, crystals are cool and lava is red. Lava keeps its light at any hour and with any palette; it used to go out at night.
+- `check` finds props that stand inside a wall (`in_the_wall`) and torches or doors that hang from nothing (`hangs_from_nothing`).
+- `docs/dungeons.md` (`pixelai knowledge get dungeons`): walls, lights as the composition, and what the masters do, with sources.
+- A map reports the ground that a request names and it cannot draw ("pueblo con lava").
 - Characters turn around: `pixelai act "caballero" -o hero/ --views all` writes every act from the front, from behind and to both sides, at 16 and at 32px. The 15 recipes have their back drawn; the back of a figure of your own is guessed from its front and stays in the spec to be corrected. The left side is lit again instead of mirrored, and the weapon stays in the same hand.
 - `pixelai new` understands where somebody looks: `"caballero en cuatro direcciones"`, `"mago de espaldas"`, `"knight walking up"`, `"top-down slime"`. "In the left hand" or "with the sword up" are not directions.
 - A set in four directions is judged on a board: a row per act and a column per direction at the same moment, with a film of each direction beside it. Films choose their enlargement so that they always fit a screen; the ones of 32px used to be 3000 pixels tall.

@@ -75,6 +75,10 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 `pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
 
+<p align="center"><img src="samples/terrain/dungeons.png" width="720" alt="A pixel art dungeon with a treasure on a red rug, a cave with a camp and cold crystals, sixteen dungeon props, and the dungeon in brown stone over lava" /></p>
+
+`pixelai new "mazmorra" -o dungeon/`, `"mazmorra con lava"` or `"cueva"` open a map with walls, and lights that decide what is seen first. See [dungeons](docs/dungeons.md).
+
 `pixelai plan "aldea de pescadores" -o fishing/` decides a place of your own before it is drawn, and `pixelai judge fishing/` compares its versions blind. See [composition](docs/composition.md).
 
 ## Grass, bushes and trees
@@ -85,13 +89,13 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 ## Inventory items
 
-<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Seventy-four pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
+<p align="center"><img src="samples/items/warm-light.png" width="720" alt="Ninety-four pixel art inventory items: weapons, potions, minerals, food and tools" /></p>
 
 `pixelai new "iron sword" --size 16 -o sword/` starts from an editable recipe. At 16x16 each item is [typed pixel by pixel](docs/small-items.md), one letter per tone; at 32x32 it is built from parts with a [material](docs/materials.md). Choose `--outline ink|neutral|warm|cool` and `--light warm|cool|neutral`. See the [items skill](skills/pixelai-items-icons/SKILL.md).
 
 <p align="center"><img src="samples/items/named-parts.png" width="760" alt="Swords, shields, helmets, spell books and potions in six versions each: every part has the color that the request gave it" /></p>
 
-Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items).
+Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items), and `pixelai items save anchor anchor16/ anchor32/ --words ancla` [keeps it as a recipe](docs/small-items.md#adding-a-recipe) for every session after this one.
 
 <p align="center"><img src="samples/items/shining-set.gif" width="630" alt="Twenty-three pixel art icons in inventory slots: a hard band of light crosses each one in turn" /></p>
 

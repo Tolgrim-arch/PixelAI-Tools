@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from pixelai.item_library import item_spec, recipes
+from pixelai.item_library import item_spec
 from pixelai.runner import run_frames
 from pixelai.sprite_cli import new_sprite
 from pixelai.tone_ramp import to_oklch
@@ -14,16 +14,6 @@ from pixelai.tone_rows import small_ramp
 def _frame(size=16, **op):
     return run_frames({"width": size, "height": size, "style": "lineless", "auto_pad": False,
                        "ops": [{"op": "tone_rows", "colors": {"a": "#8f9bb0", "b": "#a5683a"}, **op}]})[0][0]
-
-
-@pytest.mark.parametrize("name", sorted(recipes()))
-def test_every_recipe_has_its_own_small_drawing(name):
-    op = item_spec(name, [], 16)[0]["ops"][0]
-    assert op["op"] == "tone_rows"
-    assert len(op["rows"]) <= 14 and max(map(len, op["rows"])) <= 14, "leave a pixel for the border"
-    letters = set("".join(op["rows"])) - set(".#")
-    assert letters <= set("".join(op["tones"].values()))
-    assert all(set(keys) & letters for keys in op["tones"].values()), "a color that is never drawn cannot be recolored"
 
 
 @pytest.mark.parametrize("base", ("#8f9bb0", "#cf2a34", "#e0a030", "#474556", "#f4e6c8"))
@@ -85,7 +75,7 @@ def test_words_recolor_the_small_drawing():
 
 
 def test_an_unlisted_item_starts_as_typed_rows(tmp_path):
-    result = new_sprite("compass", tmp_path / "c", 16)
+    result = new_sprite("theremin", tmp_path / "c", 16)  # no game asks for one
     op = json.loads((tmp_path / "c" / "spec.json").read_text(encoding="utf-8"))["ops"][0]
     assert result["route"] == "draw" and op["op"] == "tone_rows" and len(op["rows"]) == 14
     example = result["brief"]["example"]

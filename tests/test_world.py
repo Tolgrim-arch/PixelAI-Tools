@@ -13,7 +13,7 @@ from pixelai.color import parse_color
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import CORNERS, paint_map, paint_tile
 from pixelai.runner import run_spec
-from pixelai.scenery import KINDS as PROPS, WOOD
+from pixelai.scenery import KINDS as PROPS, OUTDOORS, WOOD
 from pixelai.tone_ramp import to_oklch
 from pixelai.world_request import pair_in, route_of, world_spec
 
@@ -67,8 +67,8 @@ def test_water_loops_and_dry_ground_stays():
 def test_scenery_has_one_small_size_and_catches_snow(kind):
     size = PROPS[kind][0]
     plain, snowy = (render({"op": "scenery", "kind": kind, **extra}, *size) for extra in ({}, {"snow": True}))
-    assert plain.getbbox() and plain.tobytes() != snowy.tobytes()
-    if kind not in ("bridge", "house"):  # those two are built from cells
+    assert plain.getbbox() and (plain.tobytes() != snowy.tobytes() or kind not in OUTDOORS)
+    if kind not in ("bridge", "house", "rug"):  # those are built from cells
         assert max(size) <= 32
         with pytest.raises(ValueError, match="leave out w and h"):
             render({"op": "scenery", "kind": kind, "w": 64, "h": 64}, 64, 64)

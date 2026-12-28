@@ -7,6 +7,7 @@ on a few clusters, so characters stay readable on top of it.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import math
 from typing import Callable
 
@@ -51,6 +52,7 @@ class Ground:
     words: str = ""
     shape: Callable | None = None
     animated: bool = False
+    glows: bool = False  # it gives light, so it keeps its colors in the dark and lights its shores
 
 
 # --- marks -------------------------------------------------------------------------------------------------------------
@@ -482,6 +484,67 @@ def _luck(q, r, code):
     return lambda n: _hash2d(q + 57 * n, r + 13 * n, code)
 
 
+FLAG = 8  # side of the grid that flagstones follow: a stone takes one to six squares of it
+_FLAG_SIZES = ((3, 2), (2, 3), (2, 2), (2, 2), (2, 2), (2, 1), (1, 2), (1, 1))
+
+
+@lru_cache(maxsize=16)
+def _flags(dom: Domain) -> tuple[tuple, ...]:
+    """Stones of several sizes that fill the ground without a row to follow, as (number, x and y inside of it, its size) for each pixel."""
+    wide, tall = math.ceil(dom.w / FLAG), math.ceil(dom.h / FLAG)
+    owner: dict[tuple[int, int], tuple] = {}
+    for b in range(tall):
+        for a in range(wide):
+            if (a, b) in owner:
+                continue
+            luck = _luck(a, b, dom.seed * 131 + 151 + 7919 * dom.variant)
+            for k in range(len(_FLAG_SIZES)):
+                w, h = _FLAG_SIZES[(int(luck(1) * len(_FLAG_SIZES)) + k) % len(_FLAG_SIZES)]
+                spots = [(a + i, b + j) for i in range(w) for j in range(h)]
+                if all(x < wide and y < tall and (x, y) not in owner for x, y in spots):
+                    owner.update(dict.fromkeys(spots, (a + wide * b, a, b, w, h)))
+                    break
+    out = []
+    for y in range(dom.h):
+        for x in range(dom.w):
+            number, a, b, w, h = owner[x // FLAG, y // FLAG]
+            out.append((number, x - a * FLAG, y - b * FLAG, w * FLAG, h * FLAG))
+    return tuple(out)
+
+
+def paint_flags(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
+    """The floor of a dungeon: worn stones that differ little, so whoever walks on them stands out. The dark ones come together."""
+    dom, out = scene.dom, []
+    for i, (number, u, v, w, h) in enumerate(_flags(dom)):
+        x, y = i % dom.w, i // dom.w
+        luck = _luck(number, 0, dom.seed * 131 + 157)
+        damp = dom.noise(x - u + w / 2, y - v + h / 2, 34, 161) + 0.30 * (luck(1) - 0.5)
+        color = c["damp"] if damp > 0.62 else c["warm"] if damp < 0.34 else c["base"]
+        chip = {0: u + v, 1: w - 2 - u + v, 2: u + h - 2 - v, 3: w + h - 4 - u - v}[int(luck(2) * 4)]
+        if u == w - 1 or v == h - 1:
+            color = c["dark"] if dom.noise(x, y, 7, 163) > 0.24 else c["damp"]
+        elif chip < (3 if luck(3) < 0.16 else 1):
+            color = c["dark"]
+        elif v == 0 and luck(4) < 0.55 and luck(5) * w * 0.5 < u < w * (0.55 + 0.4 * luck(6)):
+            color = c["lit"]
+        out.append(color)
+    if scene.rich:
+        _scatter(scene, out, 23, 167, 0.34, (("d..", ".d.", ".dd", "...d"), ("..d", ".d.", "dd."), ("d...", ".dd.", "...d")), {"d": c["dark"]})
+        _scatter(scene, out, 19, 173, 0.22, ((".l", "ld"), ("ll", "dd")), {"l": c["lit"], "d": c["deep"]})
+    return out
+
+
+def shape_flags(dom: Domain, cover, edge: Edge, salt: int) -> list[float]:
+    """People laid this floor, so it ends where its cells end."""
+    built = squared(cover)
+    return [built(x + 0.5, y + 0.5) for y in range(dom.h) for x in range(dom.w)]
+
+
+def paint_pit(scene: Scene, c: dict[str, RGBA]) -> list[RGBA]:
+    """Nothing: the dark under a floor."""
+    return [c["base"]] * (scene.dom.w * scene.dom.h)
+
+
 def shape_planks(dom: Domain, cover, edge: Edge, salt: int) -> list[float]:
     """Boards end square, some of them one pixel longer than the next."""
     built, (count, tall) = squared(cover), dom._grid(6)
@@ -525,7 +588,9 @@ GROUNDS: dict[str, Ground] = {
     "water": Ground(0, {"base": "#3fa3d0", "lit": "#7fdfe4", "net": "#5fc3dc", "dark": "#3286bd"}, paint_pond,
                     words="water river lake pond agua rio lago estanque", animated=True),
     "swamp": Ground(0, {"base": "#56805f", "lit": "#93b56a", "net": "#6b9464", "dark": "#416a5a"}, paint_pond, words="swamp pantano cienaga", animated=True),
-    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_plates, words="lava magma", animated=True),
+    "lava": Ground(0, {"base": "#e2582f", "lit": "#ffc65a", "net": "#f58b41", "dark": "#b8343a"}, paint_plates, words="lava magma", animated=True,
+                   glows=True),
+    "pit": Ground(0, {"base": "#241b2c"}, paint_pit, words="pit abyss chasm foso abismo"),
     "ice": Ground(0, {"base": "#a9d8ec", "lit": "#e6f8fb", "net": "#c8eaf5", "dark": "#84bfe0"}, paint_plates, words="ice hielo"),
     "sand": Ground(2, {"base": "#edcf93", "lit": "#f3dba4", "glow": "#f9e9bf", "ripple": "#dfb980", "dark": "#dba873", "deep": "#b98560",
                         "shell": "#eda58f", "pearl": "#fdf3e0"}, paint_sand, DUNE,
@@ -547,6 +612,8 @@ GROUNDS: dict[str, Ground] = {
     "slabs": Ground(4, {"base": "#cbc5b3", "lit": "#e2e2da", "warm": "#bfb6a2", "dark": "#9296a8", "deep": "#776a80", "moss": "#a3ab7e"},
                     lambda s, c: paint_slabs(s, c, 11, 8), PAVED, words="slab slabs tiles flagstone losa losas baldosa baldosas adoquin",
                     shape=lambda *a: shape_blocks(*a, 11, 8)),
+    "flagstones": Ground(4, {"base": "#a8a0a2", "lit": "#bdb5b0", "warm": "#b0a6a2", "damp": "#9b939b", "dark": "#837b8a", "deep": "#6a6079"}, paint_flags, PAVED,
+                         words="flagstones dungeon mazmorra calabozo", shape=shape_flags),
     "brick": Ground(4, {"base": "#c98f62", "lit": "#e5b87c", "warm": "#b1735c", "dark": "#a9705a", "deep": "#8d5a55", "moss": "#e5b87c"},
                     lambda s, c: paint_slabs(s, c, 8, 5, False), PAVED, words="brick bricks ladrillo ladrillos",
                     shape=lambda *a: shape_blocks(*a, 8, 5)),

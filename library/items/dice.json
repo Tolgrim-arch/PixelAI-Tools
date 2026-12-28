@@ -1,0 +1,38 @@
+{
+  "name": "dice",
+  "aliases": ["dice", "dado", "dados", "die"],
+  "color_key": "bone",
+  "material_key": "bone",
+  "charge": "bone",
+  "angle": 0,
+  "colors": {"bone": "#ead9b8", "spot": "#b8323c"},
+  "parts": [
+    {"shape": "prism", "id": "d", "points": [[3, 11], [18.4, 13.4], [18.4, 29.6], [3, 26]], "depth": [9.6, -7], "color": "bone", "finish": "satin"},
+    {"shape": "ellipse", "cx": 7, "cy": 15.6, "rx": 2.1, "ry": 2.1, "color": "spot", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 10.8, "cy": 20.4, "rx": 2.1, "ry": 2.1, "color": "spot", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 14.6, "cy": 25.2, "rx": 2.1, "ry": 2.1, "color": "spot", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 15.6, "cy": 8.8, "rx": 3, "ry": 1.6, "color": "spot", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 21.2, "cy": 21.6, "rx": 1.4, "ry": 2.2, "color": "spot", "form": "flat", "cast": false},
+    {"shape": "ellipse", "cx": 25.4, "cy": 13.6, "rx": 1.4, "ry": 2.2, "color": "spot", "form": "flat", "cast": false}
+  ],
+  "small": {
+    "colors": {"bone": "#e2cfa8"},
+    "tones": {"bone": "12345", "spot": "abcde"},
+    "rows": [
+      "......55......",
+      "....555555....",
+      "..555cccc555..",
+      "55555cccc55555",
+      "44555555555522",
+      "44445555552222",
+      "44444455222222",
+      "4cc444422222c2",
+      "4cc444422222c2",
+      "4444444222c222",
+      "4444cc4222c222",
+      ".444cc42c2222.",
+      "...44442c22...",
+      ".....4422....."
+    ]
+  }
+}

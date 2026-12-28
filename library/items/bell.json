@@ -1,0 +1,35 @@
+{
+  "name": "bell",
+  "aliases": ["bell", "campana", "campanilla"],
+  "color_key": "metal",
+  "material_key": "metal",
+  "charge": "metal",
+  "angle": 12,
+  "colors": {"metal": "#dfa23a", "clapper": "#6f7488"},
+  "parts": [
+    {"shape": "loop", "cx": 16, "cy": 1.6, "rx": 2.6, "ry": 2.8, "width": 2, "color": "metal", "finish": "metal"},
+    {"shape": "ellipse", "cx": 16.4, "cy": 28.6, "rx": 3.4, "ry": 3.2, "color": "clapper", "material": "metal"},
+    {"shape": "polygon", "points": [[16, 3.4], [20.6, 4.8], [23, 9.4], [23.6, 16], [25, 21], [28.4, 25.4], [3.6, 25.4], [7, 21], [8.4, 16], [9, 9.4], [11.4, 4.8]], "color": "metal", "material": "metal", "smooth": true, "id": "b"},
+    {"shape": "stroke", "points": [[8.4, 18.6], [16, 20.2], [23.8, 18.6]], "width": 1.2, "tone": -1, "on": "b", "smooth": true},
+    {"shape": "stroke", "points": [[3.6, 25.4], [16, 27], [28.4, 25.4]], "width": 2.8, "color": "metal", "material": "metal", "form": "cylinder", "smooth": true}
+  ],
+  "small": {
+    "tones": {"metal": "12345", "clapper": "abcde"},
+    "rows": [
+      "......43......",
+      ".....4..2.....",
+      ".....4432.....",
+      "....544332....",
+      "...55443322...",
+      "...54443322...",
+      "...54443322...",
+      "...54433322...",
+      "..5544333222..",
+      "..5444333222..",
+      ".554443332222.",
+      "44433333222221",
+      ".111cddcb1111.",
+      ".....ccb......"
+    ]
+  }
+}

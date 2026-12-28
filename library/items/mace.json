@@ -1,0 +1,43 @@
+{
+  "name": "mace",
+  "aliases": ["mace", "maza", "morning_star", "lucero_del_alba"],
+  "color_key": "head",
+  "material_key": "head",
+  "charge": "head",
+  "angle": 45,
+  "colors": {"head": "#7d879c", "handle": "#94603a", "guard": "#d79a34"},
+  "grip": [16, 25],
+  "parts": [
+    {"shape": "stroke", "points": [[16, 10], [16, 30]], "width": 3, "color": "handle", "material": "wood", "form": "cylinder"},
+    {"shape": "polygon", "points": [[26.72, 8.44], [20.53, 8.24], [22.2, 4.2]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[20.44, 14.72], [16.2, 10.2], [20.24, 8.53]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[11.56, 14.72], [11.76, 8.53], [15.8, 10.2]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[5.28, 8.44], [9.8, 4.2], [11.47, 8.24]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[5.28, -0.44], [11.47, -0.24], [9.8, 3.8]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[11.56, -6.72], [15.8, -2.2], [11.76, -0.53]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[20.44, -6.72], [20.24, -0.53], [16.2, -2.2]], "color": "head", "material": "metal"},
+    {"shape": "polygon", "points": [[26.72, -0.44], [22.2, 3.8], [20.53, -0.24]], "color": "head", "material": "metal"},
+    {"shape": "ellipse", "cx": 16, "cy": 4, "rx": 7.2, "ry": 7.2, "color": "head", "material": "metal", "form": "round", "id": "h"},
+    {"shape": "stroke", "points": [[13.2, 12], [18.8, 12]], "width": 2.2, "color": "guard", "material": "metal", "form": "cylinder"},
+    {"shape": "stroke", "points": [[13.8, 30.4], [18.2, 30.4]], "width": 2.4, "color": "guard", "material": "metal", "form": "cylinder"}
+  ],
+  "small": {
+    "tones": {"head": "12345", "handle": "abcde", "guard": "vwxyz"},
+    "rows": [
+      "........4.....",
+      ".....4.444.4..",
+      "......45443...",
+      ".....455443.4.",
+      "....4544433.4.",
+      ".....44443332.",
+      ".....4443322..",
+      "....yx33322.2.",
+      "...dcyx2.2....",
+      "..dcb.x..2....",
+      ".dcb..........",
+      "dcb...........",
+      "xyb...........",
+      ".x............"
+    ]
+  }
+}

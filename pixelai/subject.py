@@ -75,7 +75,7 @@ def _main_group(words: list[str], known) -> list[str]:
     """The words between the first noun and what describes it from outside: "gran espada de hierro con gemas" gives gran, espada."""
     main: list[str] = []
     for word in _phrased([word for word in words if word not in ARTICLES], known):
-        if word in _ASIDE:
+        if word in _ASIDE and not (word in known and set(main) <= PRESENTING | LINKS):  # "sobre con sello" starts with a thing, an envelope
             break
         main.append(word)
     groups: list[list[str]] = [[]]

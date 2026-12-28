@@ -23,6 +23,7 @@ image looks worth selling. The PixelBot craft section below applies to hand-plac
   Co-authored-by: Claude <noreply@anthropic.com>
   Co-authored-by: Codex <noreply@openai.com>
   ```
+- **Changelog:** Write each line right under the heading of its area in `CHANGELOG.md`, never above the headings. Several agents push at the same time: two pull requests that write in the same place cannot both merge, and the second one waits for all its tests again.
 
 ## PixelBot Craft for New Art (Mandatory)
 - **Sprites are 16x16, or 32x32 at most.** Bigger things are built from pieces on the same grid, and things seen together keep believable proportions. See "Size and scale" in [SKILL.md](SKILL.md), and [small items](docs/small-items.md) for drawing at 16x16.

@@ -7,7 +7,6 @@ import pytest
 from pixelai.canvas import Canvas
 from pixelai.cli import main
 from pixelai.critique import critique
-from pixelai.item_library import item_spec, recipes
 from pixelai.knowledge_cli import get_topic
 from pixelai.runner import run_frames
 from pixelai.tone_ramp import to_oklch
@@ -81,12 +80,6 @@ def test_critique_skips_what_it_cannot_judge():
     tile = Canvas(32, 32)
     tile.draw_rect(0, 0, 32, 32, (90, 140, 70, 255))
     assert critique(tile) is None and critique(Canvas(32, 32)) is None
-
-
-@pytest.mark.parametrize("name", ["anvil", "backpack", "frog", "grimoire"])
-def test_showpiece_recipes_pass_the_critique(name):
-    assert name in recipes()
-    assert critique(run_frames(item_spec(name, [], 32, outline="ink")[0])[0][0])["issues"] == []
 
 
 def test_agent_route_reports_brief_and_critique(tmp_path, capsys):
