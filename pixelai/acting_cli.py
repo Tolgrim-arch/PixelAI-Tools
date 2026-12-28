@@ -158,6 +158,7 @@ def acting_spec(spec, acts=None, cell=None, views=None):
     spec = deepcopy(spec)
     op = spec["ops"][figure_in(spec)]
     allowed = acts_of(op)
+    acts = basics_of(op) if acts and list(acts) == ["all"] else acts
     wanted = list(dict.fromkeys(acts or op.get("act") and ([op["act"]] if isinstance(op["act"], str) else op["act"]) or basics_of(op)))
     for name in wanted:
         if name not in allowed:
@@ -305,7 +306,7 @@ def register(sub):
                                      "and one row each, and carry their own times and the frame where the blow lands.")
     act.add_argument("source", nargs="?", help="A figure in English or Spanish, or the path of its spec.json.")
     act.add_argument("-o", "--output", default=None, help="Directory for the set (default: acts/ next to the spec).")
-    act.add_argument("--acts", default=None, metavar="A,B", help=f"Only these: {', '.join(library())} (default: the ones the request names, or all).")
+    act.add_argument("--acts", default=None, metavar="A,B", help=f"Only these: {', '.join(library())}; or all (default: the ones that the request or the spec names, else all).")
     act.add_argument("--size", type=int, choices=(16, 32), default=None, help="Side of the figure, not of the cell (default: 16).")
     act.add_argument("--views", default=None, metavar="A,B", help=f"Directions for a map seen from above: all, or some of {', '.join(rig_acts.MAP)} (down,right,up if the game mirrors the side). "
                      f"A figure looks to one side when you leave this out; animals and people look everywhere, and on isometric tiles to {', '.join(rig_acts.ISO.values())}.")

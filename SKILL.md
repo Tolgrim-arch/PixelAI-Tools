@@ -63,7 +63,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Items, weapons, food, loot, icons | [items](skills/pixelai-items-icons/SKILL.md) |
 | An item with an element: `pixelai new "espada de fuego" -o x/`, "poisoned dagger", "poción de maná", or `pixelai fx pack/ -e enchant:element=ice -o x/` | [enchanted items](docs/enchanted-items.md) (`pixelai knowledge get enchanted-items`) |
 | Heroes, enemies, monsters, bosses, mascots, still or moving: `pixelai new "caballero azul" -o x/`, then `pixelai act x/spec.json` | [characters and enemies](skills/pixelai-characters-enemies/SKILL.md) (`pixelai knowledge get characters-and-motion`) |
-| Characters that face four directions, a side-scroller or an isometric map | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
+| Characters that face four directions (`pixelai act x/spec.json --views all`), a side-scroller or an isometric map | [top-down](skills/pixelai-characters-topdown/SKILL.md), [platformer](skills/pixelai-characters-platformer/SKILL.md), [isometric](skills/pixelai-characters-iso/SKILL.md) |
 | Portraits and expressions: `pixelai new "retrato de maga" -o x/`, then `pixelai expressions x/spec.json` | [portraits](skills/pixelai-portraits/SKILL.md) |
 | Farm animals and pets | [creatures](skills/pixelai-creatures-topdown/SKILL.md) |
 | Grass, trees, rocks, crops | [foliage](skills/pixelai-foliage-nature/SKILL.md) |

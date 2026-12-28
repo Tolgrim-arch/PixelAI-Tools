@@ -29,6 +29,12 @@ def nearest(value):
     return math.floor(value + .5)
 
 
+def into_the_cell(columns, width):
+    """How far a still moves sideways to show its whole drawing, line included. The frames of an act stay: their body marks the place of the character."""
+    low, high = min(columns) - 1, max(columns) + 1
+    return max(0, -low) or min(0, width - 1 - high)
+
+
 def line(start, end):
     (x0, y0), (x1, y1) = start, end
     count = max(abs(x1 - x0), abs(y1 - y0))

@@ -16,7 +16,7 @@ from pixelai.cel_parts import STYLES, ink_tones, luma
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
 from pixelai.figure_views import BEHIND, TURNED, relit, turned_over
-from pixelai.pixel_actor import INK, SIDES, Actor, nearest
+from pixelai.pixel_actor import INK, SIDES, Actor, into_the_cell, nearest
 
 LIMIT = 32
 IDLES = ("breathe", "hover")
@@ -162,6 +162,8 @@ def _draw_posed(canvas, paint, op, pose, left, top):
     top = last - len(op["rows"]) + nearest(advance(pose)[1])
     cells, *layers = posed(op, pose)
     behind, front = (over_ground(layer, last - top, view) for layer in layers)
+    if not op.get("act"):
+        left += into_the_cell([px + left for px, _ in cells], canvas.width)
 
     def spots(layer):
         return {(px + left, py + top): paint.material(role_color(role, paint.colors, op.get("acting")), step) for (px, py), (role, step) in layer.items()}

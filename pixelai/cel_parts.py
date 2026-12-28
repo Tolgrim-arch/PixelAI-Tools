@@ -19,7 +19,7 @@ from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
 from pixelai.figure_views import BEHIND, TURNED
-from pixelai.pixel_actor import over_the_edge
+from pixelai.pixel_actor import into_the_cell, over_the_edge
 
 GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet near y=29
 STYLES = ("cel", "ink")
@@ -164,6 +164,8 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         fall = sole - round(2 * scale * pose.get("air", 0)) - max(y for _, y in pixels) if pose.get("lie") else 0
         kept = {q for q, number in owner.items() if q[1] + fall <= sole or number in loose}
         pixels, owner = ({(px, py + fall): value for (px, py), value in one.items() if (px, py) in kept} for one in (pixels, owner))
+        if not op.get("act"):
+            x += into_the_cell([px + x for px, _ in pixels], canvas.width)
     pixels = fading(pixels, fade)
 
     ground = op.get("shadow", False)

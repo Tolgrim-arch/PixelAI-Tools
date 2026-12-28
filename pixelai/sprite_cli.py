@@ -495,9 +495,11 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
                               f"For the full set of expressions run: pixelai expressions {spec_path}")
         else:
             result["reason"] = f"An editable figure recipe matches ({character[1]})."
+            more = " --acts all" if op.get("act") else ""
             result["next"] = (f"Open check.review. Change ops[0].colors or style (cel or ink); edit ops[0].{'rows and joints' if size == 16 else 'parts'} to change "
                               f"the design (pixelai guide --op {op['op']}). Then run: pixelai check {spec_path}. "
-                              f"For its idle, walk, attack and the other acts with sheet and Godot frames run: pixelai act {spec_path} (and --views all for a map seen from above)")
+                              f"For its idle, walk, attack and the other acts with sheet and Godot frames run: pixelai act {spec_path}{more}"
+                              + ("" if op.get("views") else " (and --views all for a map seen from above)"))
     elif route == "greenery":
         op = spec["ops"][0]
         result["reason"] = f"{word!r} is grown by the {op['op']} op."

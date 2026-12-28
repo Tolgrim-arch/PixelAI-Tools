@@ -14,7 +14,7 @@ from pixelai.cli import build_parser
 from pixelai.runner import run_frames
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["agent-quickstart", "characters-and-motion", "color-and-light", "faces-and-figures", "landscapes", "terrain"]
+PAGES = ["agent-quickstart", "characters-and-motion", "characters-in-four-directions", "color-and-light", "faces-and-figures", "landscapes", "terrain"]
 GUIDES = [ROOT / "SKILL.md", *sorted((ROOT / "skills").glob("*/SKILL.md")), *(ROOT / f"docs/{page}.md" for page in PAGES)]
 BODIES = ["characters-enemies", "characters-topdown", "characters-platformer", "characters-iso", "creatures-topdown", "articulated-rig", "portraits"]
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.DOTALL)

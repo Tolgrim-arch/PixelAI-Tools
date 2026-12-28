@@ -29,7 +29,7 @@ _PHRASES = [(re.compile(rf"\b(?:{pattern})\b"), views) for pattern, views in (
     (r"(?:facing|looking|mirando)(?: (?:at|to|towards?|the|al|a|la|hacia|el))* (?:front|forwards?|camera|viewer|player|us|camara|frente|jugador|espectador)", ("down",)),
     (rf"{_SEEN}(?:de (?:lado|perfil|costado)|lateral|side view|from the side|in profile|profile view)", ("right",)),
 )]
-_DIAGONALS = re.compile(rf"\b(?:8|ocho|eight) {_DIRECTIONS}\b")  # not drawn: the words stay in the request, which reports them
+_DIAGONALS = re.compile(rf"\b{_LEAD}((?:8|ocho|eight) {_DIRECTIONS})\b")  # not drawn: the words stay in the request, which reports them
 _FILL = r"(?:hacia|a|al|to|towards?|the|la|el|lo|y|and|e|o|or)"
 _LIMBS = r"(?:hand|arm|leg|foot|eye|side|mano|brazo|pierna|pie|ojo)"
 _LOOKS = "facing looking turned mirando mira girado girada orientado orientada".split()
@@ -46,8 +46,8 @@ def _cued():
 
 def views_in(words):
     """(directions that a request names in the order of a map, the rest of its words)."""
-    text = " ".join(words)
-    found = [*MAP] if _DIAGONALS.search(text) else []
+    text, eight = _DIAGONALS.subn(r"\1", " ".join(words))
+    found = [*MAP] if eight else []
     for pattern, views in _PHRASES:
         text, count = pattern.subn(" ", text)
         found += views if count else ()

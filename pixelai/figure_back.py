@@ -183,7 +183,7 @@ def guess_sides(parts, axis=16.0):
 
 
 def with_back(op):
-    """Give a figure that is going to turn around the drawing of its back. Returns whether it had to be guessed."""
+    """Give a figure that is going to turn around the drawing of its back. Returns whether something had to be guessed: a ghost has only a face to lose."""
     if "back" in op or any("side" in part for part in op.get("parts", [])):
         return False
     known = known_back(op)
@@ -192,15 +192,14 @@ def with_back(op):
         return False
     if op["op"] == "pixel_figure":
         op["back"] = guess_rows(op["rows"], op["joints"], op.get("map", {}))
-    else:
-        op["parts"] = guess_sides(op["parts"], float(op.get("axis", 16)))
-    return True
+        return True
+    front, op["parts"] = op["parts"], guess_sides(op["parts"], float(op.get("axis", 16)))
+    return op["parts"] != front
 
 
 def seen_from(op, view):
-    """A still of a figure from one direction. Its drawing already looks to the right."""
+    """A still of a figure from one direction."""
     if view == "up":
         with_back(op)
-    if view != "right":
-        op["pose"] = {"view": view}
+    op["pose"] = {"view": view}
     return op

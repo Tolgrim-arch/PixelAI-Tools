@@ -1,13 +1,14 @@
 # Characters and motion: poses, acts and how to judge them
 
-Read this before you draw or move a character, a creature or an enemy. How each op draws a body or a face is in [faces and figures](faces-and-figures.md).
+Read this before you draw or move a character, a creature or an enemy. How each op draws a body or a face is in [faces and figures](faces-and-figures.md),
+and how it turns around on a map seen from above in [characters in four directions](characters-in-four-directions.md).
 The rules come from artists who explain their own work. Take the technique, never their characters: our art is sold.
 
 ![Fifteen characters and creatures of 16 pixels that breathe, walk, attack, get hurt and fall](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/acting/cast.gif)
 
 ```sh
 pixelai new "caballero azul" -o hero/              # the figure, standing
-pixelai act hero/spec.json                         # hero/acts/: idle, walk, run, jump, attack, hurt, defeat
+pixelai act hero/spec.json                         # hero/acts/: idle, walk, run, jump, attack, hurt, defeat; --views all for a map seen from above
 pixelai new "caballero atacando" -o blow/          # only that act
 pixelai act --list                                 # what each act teaches, and every field of a pose
 pixelai judge hero/acts/                           # once before and once after an edit: both versions, blind, only the acts that changed
@@ -93,7 +94,7 @@ It looks at every frame of `check`, `act` and `judge`. Repair the first one and 
 | `barely_moves` | Nothing happens at 1x. A blink is not an idle | One big part, one whole pixel |
 | `moves_as_a_block` | The drawing slides like a paper cutout | Feet stay, chest sinks, hands follow, plume last |
 | `even_timing` | All frames last the same | Hold the poses, rush the passages |
-| `no_windup`, `slow_windup` | The blow comes from nowhere, or 300 ms late | One pose the opposite way, up to 260 ms. Longer only if an enemy must warn |
+| `no_windup`, `slow_windup` | The blow comes from nowhere, or 300 ms late | One pose the opposite way that moves a tenth of the outline, up to 260 ms. Longer only if an enemy must warn |
 | `timid_blow` | The blow looks like standing still | Arm and weapon out, front foot forward, body behind it |
 | `blow_not_held` | The blow is gone before it is seen | 100 ms or more on that pose |
 | `twin_steps` | Left and right step are the same picture | `far: 1` darkens the far leg |
@@ -134,6 +135,7 @@ Draw it first, and still: `pixelai plan "goblin arquero" -o goblin/`, then `pixe
 ## In the game
 
 - The figure stays 16x16 or 32x32. The cell is bigger, in steps of 16, because a sword needs air. All acts share it, with the ground in the last row and the body in the middle, so the game can mirror it in place.
+  `feet` in `sheet.json` is that point: in four directions there are free rows under it.
   For a cast with one cell use `--cell 48x32`.
 - Damage happens on `hit_frame`, never on the first frame. Freeze both fighters there for 50 to 100 ms, and add dust or sparks from [effects](effects.md): to see it together, put an `effect` op in the same spec with `start`.
 - The frames walk in place. In each cycle move the character twice the distance between its feet in frame 0: 9 to 14 pixels in 520 ms at 16px, the double at 32px.
@@ -142,7 +144,6 @@ Draw it first, and still: `pixelai plan "goblin arquero" -o goblin/`, then `pixe
 
 ## Limits
 
-- Figures look to the right of the picture and are mirrored for the left. They have no back or side view.
-- People who turn in four directions are a `char_rig`: plain, with clothes and hair to choose. `pixelai act` gives them idle, walk, run and the swing of a tool.
-- Farm animals are ready in four directions too: `pixelai act "gallina" -o hen/`, and the same for cow, pig, sheep, duck and rabbit. Any other animal is a figure of your own.
+- Plain people, with clothes and hair to choose, are a `char_rig`. `pixelai act` gives them idle, walk, run and the swing of a tool in four directions.
+- Farm animals are ready in four directions: `pixelai act "gallina" -o hen/`, and the same for cow, pig, sheep, duck and rabbit. Any other animal is a figure of your own.
 - A random pixel that blinks is not measured, because our own shading does the same when it turns. Use your eyes.

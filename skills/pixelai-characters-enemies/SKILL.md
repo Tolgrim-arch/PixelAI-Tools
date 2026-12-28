@@ -1,6 +1,6 @@
 ---
 name: pixelai-characters-enemies
-description: Use when the user asks for a character, hero, NPC, enemy, monster, boss or mascot, still or moving - "caballero azul", "slime attack", "enemigo lobo oscuro", "knight animations" - in color or as a black silhouette with glowing eyes, or for idle, walk, run, jump, attack, hurt or death frames of one. Not for dialogue faces (pixelai-portraits), farm animals (pixelai-creatures-topdown) or sprites that turn in four directions (pixelai-characters-topdown).
+description: Use when the user asks for a character, hero, NPC, enemy, monster, boss or mascot, still or moving - "caballero azul", "slime attack", "enemigo lobo oscuro", "knight animations" - in color or as a black silhouette with glowing eyes, or for idle, walk, run, jump, attack, hurt or death frames of one. Also when they turn in four directions - "caballero en cuatro direcciones", "mage from behind". Not for dialogue faces (pixelai-portraits), farm animals (pixelai-creatures-topdown) or plain villagers and farmers (pixelai-characters-topdown).
 ---
 
 # Characters, enemies and how they move
@@ -14,11 +14,13 @@ The default verdict is **reject**, as for any sprite: [criterion](../../docs/cri
 pixelai figures                               # recipes, the words that select them and what each one can do
 pixelai new "caballero azul" -o hero/         # 16x16; --size 32 is the maximum
 pixelai act hero/spec.json                    # hero/acts/: one row per act, times, Godot frames, GIFs and film.png
+pixelai act hero/spec.json --views all        # the same to the four sides of a map seen from above
 pixelai judge hero/acts/                      # now, and again after each change
 ```
 
 - `new "caballero atacando"` goes straight to that act. A color or an element recolors the main material: "slime rojo", "golem de hielo".
 - `shadow`, `dark`, `oscuro` or `silueta` gives `style: "ink"`: black with glowing eyes. `accent` sets the glow.
+- For a map seen from above read [characters in four directions](../../docs/characters-in-four-directions.md): film.png is then a board to compare the sides.
 - A recipe is a start, not a product. Before you sell it, change what makes it this character: its stance, its weapon, one color, one feature of the outline.
 
 ## No recipe: draw it still, then move it

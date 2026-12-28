@@ -98,8 +98,8 @@ def _is_light(part):
 
 
 def _over(part, axis):
-    """The same part on the other side of the axis."""
-    _place(part, lambda p: (2 * axis - p[0], p[1]))
+    """The same part on the other side of the axis. An edge that passes through the center of a pixel must leave it on the same side of the edge, hence the hair's breadth."""
+    _place(part, lambda p: (2 * axis - p[0] + 1e-6, p[1]))
     if "rows" in part:
         part["rows"] = [row[::-1] for row in part["rows"]]
     if "angle" in part:
