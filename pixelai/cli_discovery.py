@@ -47,6 +47,12 @@ class AgentArgumentParser(argparse.ArgumentParser):
         ), ensure_ascii=True), file=sys.stderr)
         self.exit(2)
 
+    def _get_option_tuples(self, option_string):
+        """``--out`` means the output, also in a command that has an ``--outline`` or an ``--output-colors``."""
+        found = super()._get_option_tuples(option_string)
+        output = [one for one in found if one[0].dest in ("output", "out_dir")]
+        return output if output and option_string.partition("=")[0] == "--out" else found
+
 
 def parse_args(parser, argv=None):
     argv = with_files(list(sys.argv[1:] if argv is None else argv))

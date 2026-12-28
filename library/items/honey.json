@@ -1,6 +1,6 @@
 {
   "name": "honey",
-  "aliases": ["honey", "miel", "jar", "tarro", "frasco_de_miel", "jam", "mermelada"],
+  "aliases": ["honey", "miel", "jar", "tarro", "frasco_de_miel", "jam", "mermelada", "honey_pot", "olla_de_miel"],
   "color_key": "liquid",
   "material_key": "wood",
   "angle": 0,

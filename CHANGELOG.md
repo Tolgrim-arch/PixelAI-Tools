@@ -6,6 +6,9 @@
 
 ### Items, weapons and effects
 
+- `pixelai items --ideas`: 332 things that games ask for and nobody has drawn, with 1,230 names in Spanish and English. `pixelai new "tomate"` starts from the closest recipe in the colors of a tomato and `names_it` says what a player has to see. `check` answers `still_the_start` while it is an apple in other colors, `plan` repeats the feature and `items save` takes the drawing off the list. An empty canvas used to answer eight of ten common requests.
+- `"Llave inglesa"` is no door key, `"hot dog"` no dog, `"watering can"` no tin and `"speech bubble"` no bubble effect. "Barco pirata" is a ship, "lime potion" a potion, "star crystal" a crystal, and a color only names a thing when it stands alone: "naranja" is the fruit and "libélula naranja" is not.
+- Requests are read 25 times faster: each one copied the whole library.
 - `pixelai items save anchor anchor16/ anchor32/ --words ancla` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
 - Twenty more items at 16 and 32px, with their names in Spanish: katana, mace, scythe, trident, candle, rope, hourglass, bone, bell, lock, gear, trophy, compass, letter, bucket, map, dice, fishing rod, wheat and pumpkin.
 - Equal little marks are drawn equal. Rivets, pips, gems and eyes of `shaded_parts` differed by a pixel, by where each one fell on the grid. Circles are fitted to whole pixels at any angle.
@@ -20,6 +23,7 @@
 
 ### Packs, commands and guides
 
+- `--out` means `--output` in every command. In the ones with an `--outline` it was an error.
 - This list has a heading for each area. Two pull requests used to write in the same place, and the second one had to be merged and tested again.
 
 ### Earlier in this version
