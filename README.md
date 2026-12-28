@@ -97,6 +97,12 @@ A set is finished as a set. `pixelai critique items/ --set icons` names two icon
 
 `pixelai new "espada de fuego animada" -o sword/` puts one of 14 elements on an item, and `pixelai fx pack/ -e enchant:element=ice -o ice/` puts it on finished sprites. See [enchanted items](docs/enchanted-items.md).
 
+## One palette for a whole game
+
+<p align="center"><img src="samples/palettes/sheet.png" width="720" alt="The same pixel art village and the same mountains painted with twelve palettes: farm, autumn, snow, cherry trees, desert, ghosts, forest, volcano, candy, beach, haunted and swamp" /></p>
+
+`pixelai palette design "bosque de otoño" -o pal/` mixes a palette for a place, and `--palette pal/palette.json` gives it to every sprite, map, tileset, landscape or effect, by day and by night. `pixelai palette critique` says what is wrong with any other. See [color and light](docs/color-and-light.md#one-palette-for-a-game).
+
 ## Sell a pack
 
 `pixelai release build sprites/ --title "Iron Tools" -o release/` writes a ZIP for itch.io with its license, cover, screenshots and page text. It only packs what the user approved. See [release](docs/release.md).
@@ -146,7 +152,8 @@ Explore the [CLI toolkit](#explore-the-toolkit), [agent integration](#built-for-
 | Stack pixel repair | [`--pixel-perfect auto`](docs/stack-motion.md#pixel-perfect-projection-repair) | Clean native stack projections before outlining. Use `diagnose` to inspect candidates. |
 | Rigged humanoid | [`pixelai stack animate --preset humanoid -o hero --directions 8`](docs/stack-motion.md) | Editable joints, walk and idle cycles, PNG atlas and GIF |
 | 3D inspired assets | `pixelai stack`, `pixelai sdf` | Rotating sprite stacks and multi-direction sheets |
-| Finishing | [`pixelai fx pack/ -e sheen_sweep -o animated/`](docs/small-items.md#a-set-of-icons), `pixelai palette`, `pixelai showcase` | The same shine, float or flash for a whole set, one palette for a pack, and its picture for the store page |
+| Palette | [`pixelai palette design "mazmorra" -o pal/`](docs/color-and-light.md#one-palette-for-a-game), `palette critique`, `palette share` | A palette for a place, what is wrong with any other, and one table for a finished pack |
+| Finishing | [`pixelai fx pack/ -e sheen_sweep -o animated/`](docs/small-items.md#a-set-of-icons), `pixelai showcase` | The same shine, float or flash for a whole set, and its picture for the store page |
 | Quality checks | `pixelai inspect`, `pixelai tilecheck` | Pixel diagnostics and tile seam checks |
 
 ## Built for AI coding agents

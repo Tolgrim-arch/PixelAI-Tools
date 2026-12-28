@@ -23,7 +23,8 @@ from pixelai.item_elements import MOVING, charge_in, enchant_item
 from pixelai.item_parts import paint_parts, read_parts
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
-from pixelai.palettes import list_palettes, resolve_palette
+from pixelai.palette_files import FORMATS
+from pixelai.palettes import palette_for, resolve_palette
 from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
@@ -32,6 +33,7 @@ from pixelai.subject import ARTICLES, JOINERS, ONE_OF, PRESENTING, read_subject,
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 ANIMALS = FARM  # word -> species of animal_rig, which draws and moves it
+NAMES = "cozy24"  # the palette that gives names to colors in every recipe
 
 
 def _original_spec(description, size, palette):
@@ -301,12 +303,12 @@ def size_in(description):
     return re.sub(r"\s+(?:a|at|de|of|en|in)$", "", rest), size
 
 
-def _new_effect(request, spec_path, size):
+def _new_effect(request, spec_path, size, palette=None):
     """An explosion, a flame, a spell: a timeline of marks instead of an object with light and outline."""
     if size not in SPRITE_SIZES:
         raise ValueError(f"--size {size} does not fit an effect; choose from {', '.join(map(str, SPRITE_SIZES))}. "
                          "For a bigger blast put several effect ops in one spec, with start, x and y.")
-    spec = effect_library.effect_spec(request, size)
+    spec = {**effect_library.effect_spec(request, size), **({"repaint": palette_for(palette, spec_path.parent)} if palette else {})}
     spec_path.parent.mkdir(parents=True, exist_ok=True)
     spec_path.write_text(effect_library.format_effect(spec), encoding="utf-8")
     result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()), "route": "effect",
@@ -339,9 +341,12 @@ def _item(name, request, named, size, look):
     return spec, [*ignored, *reading.undrawn]
 
 
-def new_sprite(description, output_dir, size=None, palette="cozy24", original=False, *,
+def new_sprite(description, output_dir, size=None, palette=None, original=False, *,
                outline=None, light="warm", angle=None):
-    """Write a starter spec; subjects with a recipe or generator are also rendered for review."""
+    """Write a starter spec; subjects with a recipe or generator are also rendered for review.
+
+    ``palette`` repaints what a recipe draws, and names the colors of what the agent draws.
+    """
     if not description.strip():
         raise ValueError("Describe the sprite, e.g. pixelai new \"red potion\" -o potion/")
     request, (description, asked) = description, size_in(description)
@@ -350,6 +355,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     spec_path = directory / "spec.json"
     if spec_path.exists():
         raise ValueError(f"{spec_path} already exists; choose a new directory or run: pixelai check {spec_path}")
+    paint = palette_for(palette, directory) if palette else None
     if not original:
         from pixelai.ui_kit import is_interface, new_kit
 
@@ -358,19 +364,21 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
                       "reason": "An interface is a matching set, so pixelai ui drew it."}
             if size:
                 result.setdefault("warnings", []).append("--size does not apply to an interface: set w and h per part in the kit file.")
+            if palette:
+                result.setdefault("warnings", []).append(f"--palette does not apply to an interface. Repaint its files: pixelai palette share {directory} --palette {palette} -o OTHER")
             return result
     said = words_of(description)
     world = None if original else route_of(said)
     if world == "tileset":
         from pixelai.tileset_cli import make_tileset
 
-        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1])
+        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1], palette=palette)
         return {**result, "command": "new", "route": "tileset"}
     if world == "landscape":
         from pixelai.landscape_cli import make_landscape, picture_size
 
         fields, ignored = landscape_in(words_of(picture_size(request)[0]))
-        result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1])
+        result = make_landscape({**fields, "seed": 1}, directory, picture_size(request)[1], palette)
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
     things = _things()
@@ -383,10 +391,10 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size, exact=longer and word in items)
     effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(said)
     if effect:
-        return _new_effect(effect, spec_path, size or MAX_SIZE)
+        return _new_effect(effect, spec_path, size or MAX_SIZE, palette)
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
-    look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
+    look = {"palette": NAMES, "outline": outline, "light": light, "angle": angle}
     if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(said):
         character = None  # "mushroom" alone is the item
     if on_map:
@@ -417,31 +425,33 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
         spec, ignored = _item(items[word], description, subject.said, size, look)
         route = "item"
     elif word in GREENERY_WORDS:
-        spec, ignored = greenery_spec(word, words, size, palette=palette, outline=scenery, light=light)
+        spec, ignored = greenery_spec(word, words, size, palette=NAMES, outline=scenery, light=light)
         route = "greenery"
     elif word:
-        spec, acts, views, ignored = animal_spec(ANIMALS[word], words, palette)
+        spec, acts, views, ignored = animal_spec(ANIMALS[word], words, NAMES)
         route = "preset"
         if acts:
             spec = acting_spec(spec, acts, views=views)
     elif world:
-        spec, ignored = world_spec(world, words, size, palette=palette, light=light)
+        spec, ignored = world_spec(world, words, size, palette=NAMES, light=light)
         route = world
         native = max(spec["ops"][0].get("w", 0), spec["height"])
         if world == "prop" and asked not in (None, native):
             ignored = [*ignored, f"size {asked} (this map prop is always {native}px)"]
     elif original:
-        spec, route = _original_spec(description, size, palette), "draw"
+        spec, route = _original_spec(description, size, NAMES), "draw"
     elif creature:
         example = OP_SPECS["pixel_figure" if size == 16 else "cel_parts"]["example"]
         spec, route = {"width": size, "height": size, "fresh": True, "style": "lineless", "auto_pad": False, "ops": [deepcopy(example)]}, "draw"
     else:
         spec, route = blank_spec(size, **look), "draw"
+    if paint:
+        spec["palette" if route == "draw" else "repaint"] = paint
     directory.mkdir(parents=True, exist_ok=True)
     spec_path.write_text(format_spec(spec), encoding="utf-8")
-    colors = {name: "#%02x%02x%02x" % rgba[:3] for name, rgba in resolve_palette(palette).items()}
+    colors = {name: "#%02x%02x%02x" % rgba[:3] for name, rgba in resolve_palette(palette if palette and route == "draw" else NAMES).items()}
     result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()),
-              "route": route, "palette": colors}
+              "route": route, "palette": colors, **({"repaint": spec["repaint"]} if "repaint" in spec else {})}
     if route == "item":
         result.update(recipe=items[word], reason=f"{word!r} has an editable recipe ({items[word]}).")
         result["check"] = check_sprite(spec_path)
@@ -567,7 +577,8 @@ def register(sub):
     new.add_argument("-o", "--output", required=True, help="Directory for spec.json, sprite and review image.")
     new.add_argument("--size", type=int, choices=sorted({*SPRITE_SIZES, *FACE_SIZES}), default=None,
                      help="Native canvas side: 16, or 32 when 16 cannot hold what names the subject (default: 16; animals and portraits: 32).")
-    new.add_argument("--palette", choices=list_palettes(), default="cozy24")
+    new.add_argument("--palette", metavar="NAME|FILE", help="Repaint the drawing with this palette, keeping volume and edges: a name from pixelai palette list, or a "
+                                                            f"{', '.join(FORMATS)} file. For a subject without a recipe it names the colors to draw with.")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
     _add_look(new)

@@ -20,6 +20,12 @@ class Plane:
         self.px: dict[tuple[int, int], RGBA] = {}
         self.dom = Domain(w, h, seed * 7 + salt, period=w)
 
+    def recolored(self, table: dict[RGBA, RGBA]) -> Plane:
+        """A copy with other colors."""
+        copy = Plane(self.w, self.h, self.seed, self.salt)
+        copy.px = {spot: table.get(color, color) for spot, color in self.px.items()}
+        return copy
+
     def luck(self, a: int, b: int = 0) -> float:
         return _hash2d(a, b, self.seed * 977 + self.salt)
 

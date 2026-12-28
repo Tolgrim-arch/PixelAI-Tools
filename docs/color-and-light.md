@@ -34,6 +34,50 @@ Take the technique, never their pictures or their exact palettes: our art is sol
 | Cover the whole range of brightness. Darks are blue and violet; lower middles green and brown; upper middles sky, sand and skin | [DawnBringer](https://pixeljoint.com/forum/forum_posts.asp?TID=12795), author of DB16 and DB32 | A black that is not gray, a white that is not white |
 | Each place is "a base and a highlight" color, and neighboring places must differ | [Chevy Ray Johnston](https://gamedeveloper.com/design/the-art-visual-language-of-ikenfell) (Ikenfell), [Gwenaël Massé](https://gamedeveloper.com/production/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-i-dead-cells-i-) | One pair of colors for each biome, written down before its tiles |
 | Neighboring hues outdoors, opposite hues indoors | [Gwenaël Massé](https://gamedeveloper.com/production/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-i-dead-cells-i-) | Forest: greens to teal. Dungeon: blue stone and orange torch |
+| The brightest and the darkest tones of all ramps are so alike "that they can be fused to one color each", and neutral tones "act as hubs or cross-roads" | [DawnBringer](https://pixeljoint.com/forum/printer_friendly_posts.asp?TID=16540) | One ink and one cream for everything. Two or three calm tones that stand beside any other |
+| "The bigger the palette is, the harder it is to tweak it and still maintain coherency" | [DawnBringer](https://pixeljoint.com/forum/forum_posts.asp?TID=16247) on DB32 | Start with 16 to 24 colors. Ask for more only when two materials became one |
+| Dark colors for backgrounds "that don't interfere with the foreground characters", cold and warm ones. Little purple and no neon. If you dither a lot, a color is missing | [Arne Niklas Jansson](https://www.androidarts.com/palette/16pal.htm) | Two families of darks, one for what is lit and one for what is not |
+| His lights go to yellow and his darks to purple, and grays bind "disparate colors together" | Clint Bellanger and Redshrike [on DawnBringer's palettes](https://opengameart.org/node/20643) | Every ramp leans the same way, or a set looks like cuttings from several games |
+
+### One palette for a game
+
+A game is recognized by its colors before its shapes. Decide them once, before the first sprite, and give the same file to every drawing:
+
+![The same village and the same mountains with twelve palettes](https://raw.githubusercontent.com/Tolgrim-arch/PixelAI-Tools/master/samples/palettes/sheet.png)
+
+```sh
+pixelai palette design "castillo embrujado" -o pal/                         # a place, in Spanish or English. --list shows the 19 that it knows
+pixelai palette design "granja" --colors 16 --color roof=#3f7fc0 -o blue/   # fewer colors, and blue roofs
+pixelai palette design --color metal=#7d8bab --color cloth=#3f5288 --color gold=#ff9440 -o ship/   # your own: main, second, accent
+pixelai palette critique pal/palette.json -o pal/sheet.png                  # any palette: a name, a .json, .hex, .gpl or .pal file, a PNG
+```
+
+`palette.json` gives names to the colors (`stone_d`, `stone`, `stone_l`), `.hex` is for Lospec and `.gpl` for GIMP, Aseprite and Krita. **Open `review.png`**: the ramps, how light
+they are, and a pack, a map and a landscape painted with them. Reject the palette if two materials of the map became one, if you cannot name the place at a glance, or if two colors fight to rule.
+
+Then every command takes it, and one file serves all hours:
+
+```sh
+pixelai new "espada" --palette pal/palette.json -o sword/                   # also characters, plants, maps, effects
+pixelai new "pueblo de noche" --palette pal/palette.json -o village/        # painted by day, then moved to the night with its lamps lit
+pixelai tileset "hierba y agua" --palette pal/palette.json -o lake/         # and landscape, with the same option
+pixelai palette share items/ --palette pal/palette.json -o pack/            # finished sprites, all with one table
+```
+
+In a spec it is `"repaint": "../pal/palette.json"`. A drawing takes another palette as a painter copies a picture with other paints: what was lighter stays lighter, what stood apart stays
+apart, one material keeps one hue, and when the palette lacks a hue the value decides. A night goes a little outside the palette, because each of its colors moves with the hour. If your
+game allows no other color, finish with `pixelai palette swap village/sprite.png --palette pal/palette.json -o strict.png`.
+
+`critique` compares a palette with those of known artists (PICO-8, DB16, Sweetie 16, Endesga 32, Resurrect 64, SLSO8, Oil 6 and others) and with careless ones, and names the colors to add or change:
+
+| Measure | What it asks | Limit |
+| --- | --- | --- |
+| `value_range` | Is there a real dark and a real light? | At least 0.55 of lightness (0.4 with 6 colors or fewer) |
+| `value_gap` | Can a ramp climb without a jump? | No hole over 0.26 between two neighbors in lightness |
+| `twin_colors` | Is every color needed? | At most 34% have a twin that the eye cannot tell apart |
+| `loud_colors` | Does something stay quiet? | At most 15% are pure and bright at once |
+| `calm_colors` | What can cover a large area? | At least 7% are nearly gray |
+| `lone_tones` | Can each color be shaded? | At most 38% of the partners, one darker and one lighter for each, are missing |
 
 ## Ramps
 
