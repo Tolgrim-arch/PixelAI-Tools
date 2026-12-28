@@ -9,13 +9,14 @@
 | Tiles for a game | `pixelai tileset "hierba y agua" -o lake/` |
 | The same with moving water | `pixelai tileset "arena y mar" -o shore/ --animate` |
 | Any of them in the colors of your game | add `--palette pal/palette.json` ([one palette for a game](color-and-light.md#one-palette-for-a-game)) |
-| A finished scene | `pixelai new "pueblo al atardecer" -o town/` (pueblo, pradera, bosque or campamento, playa, pantano, oasis; nevado, en otoño, de noche, animado) |
+| A finished scene | `pixelai new "pueblo al atardecer" -o town/` (pueblo, pradera, bosque or campamento, playa, pantano, oasis, mazmorra, cueva; nevado, en otoño, de noche, animado) |
 | One seamless ground | `pixelai new "camino de piedra" -o path/` |
 | One prop | `pixelai new "palmera" -o palm/`. For a word that is also an icon, say where it goes: `"casa para mapa"`, `"pozo para mapa"` |
 | A battle background in one color | `pixelai new "fondo de combate remolino azul" -o bg/` |
 | A place seen from the side, in planes for parallax | `pixelai landscape "montañas al atardecer" -o sierra/` ([landscapes](landscapes.md)) |
 
-English works too. Grounds: grass, forest, autumn, snow, sand, dirt, cobble, pebbles, slabs, brick, planks, water, sea, swamp, lava, ice.
+English works too. Grounds: grass, forest, autumn, snow, sand, dirt, cobble, pebbles, slabs, flagstones, brick, planks, water, sea, swamp, lava, ice.
+Walls, rock, doors, torches and everything that lives under a roof: [dungeons](dungeons.md).
 
 ## Draw your own map
 
@@ -35,12 +36,13 @@ Start from a scene and edit its `spec.json`. Each letter is a cell; `pixelai gui
 | tree, pine, palm, willow, bare (dead tree), well, tent, boat | 32x32 |
 | bush, rock, fern, flowers, reeds, lily, mushrooms, stump, pot, barrel, crate, sign, campfire, fence | 16x16 |
 | log 32x16, lamp 16x32 | |
+| door, stairs, chest, brazier, torch, pillar, statue, banner, bones, crystal and more | [dungeons](dungeons.md) |
 | house 48 to 112 wide and 48 to 96 tall, bridge 16 to 160 on each side | built from more tiles and boards, never from bigger ones |
 
 **Stay small.** Pixel art drawn large by a program looks like plastic; placed pixel by pixel on a 16px cell it looks made by hand. A bigger scene
 has more cells and more props, not bigger ones. Paths and rivers need two cells of width, because uneven borders shrink one cell to a thread.
 
-**Compose it.** Decide before you draw, and judge blind at the end: [composition](composition.md). `pixelai/scene_library.py` holds six finished places to copy from. All of them follow this:
+**Compose it.** Decide before you draw, and judge blind at the end: [composition](composition.md). `pixelai/scene_library.py` holds eight finished places to copy from. All of them follow this:
 
 1. One place catches the eye: a square with a well, a bridge, a camp. It has the strongest contrast, the paths lead to it and nothing competes with it.
 2. Trees frame the view in groups of two to four that overlap and leave the picture. One by one in a row they look like a fence.
@@ -75,6 +77,7 @@ Over water use the `bridge` prop: `planks` is a floor for houses and decks.
 | Measure | Fault |
 | --- | --- |
 | `wet_feet` | A prop stands in water, sea, swamp or lava. Only boats, lilies, reeds, rocks and bridges may |
+| `in_the_wall`, `hangs_from_nothing` | A prop stands inside a wall, or something of a wall is not on its front ([dungeons](dungeons.md)) |
 | `paint_order` | Something behind is painted over something in front |
 | `in_a_row`, `same_drawing` | Four of a kind at even steps, or copies with the same `seed` |
 | `mixed_shadows` | Some props cast a shadow on the ground and others do not |
@@ -131,8 +134,10 @@ Measured on professional terrain sheets, after recovering their native pixel gri
 | `pixelai/scenery.py` | The `scenery` op: the table of props (`KINDS`), snow and shadows |
 | `pixelai/scenery_art.py`, `scenery_trees.py`, `scenery_built.py` | Small props as letters, trees, and what people build |
 | `pixelai/scenery_brush.py` | The cell they are painted on, and the woods, stones and leaves that all of them share |
-| `pixelai/scene_library.py` | The six places: rows of letters, and each prop by the middle of its feet. Add one and `pixelai new` finds its words |
-| `pixelai/layout_check.py`, `picture_critique.py`, `scene_review.py` | The faults of a map, the measures of a whole picture and the sheet of `check`. The six places must pass them |
+| `pixelai/walls.py`, `kerbs.py` | What stands higher than the floor, and what lies lower |
+| `pixelai/dungeon_props.py`, `dungeon_art.py` | The props of dungeons and caves, and their letters |
+| `pixelai/scene_library.py` | The eight places: rows of letters, and each prop by the middle of its feet. Add one and `pixelai new` finds its words |
+| `pixelai/layout_check.py`, `picture_critique.py`, `scene_review.py` | The faults of a map, the measures of a whole picture and the sheet of `check`. The eight places must pass them |
 | `pixelai/backdrop.py` | Battle backgrounds in one color. Real places are in [landscapes](landscapes.md) |
 | `pixelai/world_request.py` | Which words lead to which generator |
 | `pixelai/tileset_cli.py` | Sheets, preview, Tiled and Godot files |

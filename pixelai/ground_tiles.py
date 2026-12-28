@@ -15,7 +15,7 @@ SIZES = (16, 24, 32)
 ALTERNATES = 4  # interchangeable versions of each full tile
 TURF = {"grass", "forest", "autumn"}
 LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
-          "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "=": "planks"}
+          "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "k": "flagstones", "o": "pit", "=": "planks"}
 
 
 def corners_of(mask: int) -> Tile:

@@ -6,7 +6,7 @@ drawn again, no gradient appears and the number of colors never grows.
 
 A light has a color and leaves a shade of the opposite temperature. Light tones take the first,
 dark tones the second, and the middle keeps enough of its own hue to say what it is made of.
-Lamps are pools of light with hard steps, warm in the middle and closer to the night at each step.
+Lamps are pools of light with hard steps, warm (fire) or cool (crystals) in the middle and closer to the night at each step.
 """
 
 from __future__ import annotations
@@ -63,7 +63,9 @@ MOODS = {
 WORDS = {word: name for name, mood in MOODS.items() for word in mood.words.split()}
 HOURS = ("dawn", "noon", "sunset", "dusk", "night")
 # What a lamp does to the things it lights. It is a mood of its own, seen only inside the pool.
-LAMP = Mood("#ffcf8e", "#7b4f78", 0.78, (0.20, 0.78), (0.15, 0.84), 1.05, 0.78, 0.022, 0.095, "")
+LAMPS = {"warm": Mood("#ffcf8e", "#7b4f78", 0.78, (0.20, 0.78), (0.15, 0.84), 1.05, 0.78, 0.022, 0.095, "fire"),
+         "cool": Mood("#9ff0ea", "#3a5794", 0.80, (0.22, 0.82), (0.15, 0.80), 1.05, 0.66, 0.030, 0.095, "crystal"),
+         "ember": Mood("#ff9d62", "#6e3353", 0.82, (0.20, 0.80), (0.14, 0.74), 1.10, 0.74, 0.034, 0.110, "lava")}
 RINGS = ((0.45, 3), (0.74, 2), (1.0, 1))  # border of each step of a pool, as a share of its radius, and its level
 WARMTH = (0.0, 0.26, 0.60, 1.0)  # how far each level goes from the hour to the lamp
 # Colors that give light: flames, windows and lanterns are drawn with these and stay as they are at any hour.
@@ -71,6 +73,7 @@ GLOW = ("#fff3c4", "#ffd36b", "#ff9a3d")
 LOOKALIKE = 0.02  # OKLab distance under which two tones of one picture are the same tone
 OPPOSED = 0.35  # share of a color that a light of the opposite hue takes away
 FLAT = 0.78  # a round pool of light seen from above at an angle
+UNLIT = (0.22, 0.36)  # lightness under which a lamp changes nothing, and from which it does all it can: the dark inside of a wall gives no light back
 
 
 def mood_name(name: Any) -> str:
@@ -85,9 +88,9 @@ def mood_name(name: Any) -> str:
 _JOINERS = set("a al de del en con por la el durante bajo at by in on with under during the".split())
 
 
-def split_mood(words: list[str]) -> tuple[list[str], str | None]:
-    """Take the hour out of a request: "pueblo al atardecer" is a village, and sunset."""
-    found = [k for k, word in enumerate(words) if word in WORDS]
+def split_mood(words: list[str], places: Iterable[str] = ()) -> tuple[list[str], str | None]:
+    """Take the hour out of a request: "pueblo al atardecer" is a village, and sunset. A word of ``places`` stays, because a cave is a place first."""
+    found = [k for k, word in enumerate(words) if word in WORDS and word not in places]
     if not found:
         return words, None
     rest = list(words)
@@ -162,11 +165,11 @@ def grade(color: RGBA, name: str, strength: float = 1.0) -> RGBA:
     return done if strength >= 1 else mix(color, done, strength)
 
 
-def lamp_levels(w: int, h: int, lamps: Iterable[dict], flat: float = FLAT) -> list[int]:
-    """How much light reaches each pixel, from 3 beside the lamp to 0 outside its pool."""
-    levels = [0] * (w * h)
+def lamp_levels(w: int, h: int, lamps: Iterable[dict], flat: float = FLAT) -> list[tuple[int, str]]:
+    """How much light reaches each pixel, from 3 beside the lamp to 0 outside its pool, and the color of that light."""
+    levels = [(0, "warm")] * (w * h)
     for number, lamp in enumerate(lamps):
-        cx, cy, reach = lamp["x"] + 0.5, lamp["y"] + 0.5, lamp["r"]
+        cx, cy, reach, tint = lamp["x"] + 0.5, lamp["y"] + 0.5, lamp["r"], lamp.get("tint", "warm")
         for y in range(max(0, math.floor(cy - 1.2 * reach * flat)), min(h, math.ceil(cy + 1.2 * reach * flat))):
             for x in range(max(0, math.floor(cx - 1.2 * reach)), min(w, math.ceil(cx + 1.2 * reach))):
                 dx, dy = x + 0.5 - cx, (y + 0.5 - cy) / flat
@@ -174,8 +177,8 @@ def lamp_levels(w: int, h: int, lamps: Iterable[dict], flat: float = FLAT) -> li
                 # A few soft lobes: a perfect ellipse belongs to a drawing program, not to a flame.
                 far = math.hypot(dx, dy) / reach * (1 + 0.035 * math.sin(5 * turn) + 0.03 * math.sin(9 * turn + 1.7))
                 level = next((step for border, step in RINGS if far < border), 0)
-                if level > levels[y * w + x]:
-                    levels[y * w + x] = level
+                if level > levels[y * w + x][0]:
+                    levels[y * w + x] = (level, tint)
     return levels
 
 
@@ -196,21 +199,28 @@ def read_mood(value: Any) -> dict[str, Any]:
     for lamp in fields.get("lamps", []):
         if not isinstance(lamp, dict) or not all(isinstance(lamp.get(key), (int, float)) and not isinstance(lamp.get(key), bool) for key in "xyr") or lamp["r"] < 4:
             raise ValueError('each lamp of a mood needs x, y and r (4 or more), such as {"x": 120, "y": 80, "r": 40}')
+        if lamp.get("tint", "warm") not in LAMPS:
+            raise ValueError(f"the tint of a lamp must be one of {', '.join(LAMPS)}, not {lamp['tint']!r}")
         lamps.append(lamp)
     return {"hour": mood_name(fields["hour"]), "strength": float(strength), "keep": list(fields.get("keep", [])), "lamps": lamps, "flat": float(flat)}
 
 
-def _pool(color: RGBA, level: int, hour: str, strength: float) -> RGBA:
-    dark = grade(color, hour, strength)
+def _pool(color: RGBA, light: tuple[int, str], hour: str, strength: float) -> RGBA:
+    dark, (level, tint) = grade(color, hour, strength), light
     if not level or not color[3]:
         return dark
-    return mix(dark, _graded(color, LAMP), WARMTH[level] * MOODS[hour].lamps * strength)
+    return mix(dark, _graded(color, LAMPS[tint]), WARMTH[level] * MOODS[hour].lamps * strength * _step(*UNLIT, to_oklab(color)[0]))
 
 
 def kept_colors(value: Any, names=None) -> set[tuple[int, int, int]]:
     """What a mood never changes: the colors that give light, and those that the spec keeps."""
     mood = read_mood(value)
     return {parse_color(code, names)[:3] for code in (*GLOW, *mood["keep"])} if MOODS[mood["hour"]].force else set()
+
+
+def _shining(frames) -> set[tuple[int, int, int]]:
+    """The colors of what gives light in a picture, such as lava. Its op leaves them in ``frame.attachments``."""
+    return {tuple(color[:3]) for frame in frames for item in frame.attachments if item.get("type") == "glow" for color in item["colors"]}
 
 
 def palette_at(colors: Iterable[RGBA], hour: str | None) -> list[RGBA]:
@@ -223,21 +233,21 @@ def palette_at(colors: Iterable[RGBA], hour: str | None) -> list[RGBA]:
 def apply_mood(frames, value: Any, palette=None) -> None:
     """Recolor every frame of a sprite, a tileset or a scene in place.
 
-    Ops that draw a lamp leave its place in ``frame.attachments``, so a village at night is lit without being told where.
+    Ops that draw a lamp or something that shines leave it in ``frame.attachments``, so a village at night is lit without being told where.
     """
     mood = read_mood(value)
     hour, strength = mood["hour"], mood["strength"]
     if not MOODS[hour].force:
         return
-    keep = kept_colors(value, palette)
+    keep = kept_colors(value, palette) | _shining(frames)
     done: list[list[RGBA]] = []
     used: dict[RGBA, int] = {}
     for number, frame in enumerate(frames):
-        placed = ({"x": item["at"][0], "y": item["at"][1], "r": item["radius"]} for item in frame.attachments if item.get("type") == "lamp")
+        placed = ({"x": item["at"][0], "y": item["at"][1], "r": item["radius"], "tint": item.get("tint", "warm")} for item in frame.attachments if item.get("type") == "lamp")
         lamps = [*mood["lamps"], *placed] if MOODS[hour].lamps else []
         if len(frames) > 1:  # a flame breathes, and each one in its own time
             lamps = [{**lamp, "r": lamp["r"] * (1 + 0.035 * math.sin(math.tau * (number / len(frames) + 0.37 * k)))} for k, lamp in enumerate(lamps)]
-        levels = lamp_levels(frame.width, frame.height, lamps, mood["flat"]) if lamps else [0] * len(frame.pixels)
+        levels = lamp_levels(frame.width, frame.height, lamps, mood["flat"]) if lamps else [(0, "warm")] * len(frame.pixels)
         table = {pair: pair[0] if pair[0][:3] in keep else _pool(*pair, hour, strength) for pair in set(zip(frame.pixels, levels))}
         done.append([table[pair] for pair in zip(frame.pixels, levels)])
         for color in done[-1]:

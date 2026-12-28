@@ -44,6 +44,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before any map, landscape or battle ground: three sketches of masses, a heart, a way in, the order to build it and how to judge it blind, with sources.",
         "body": _shared_doc("composition.md"),
     },
+    "dungeons": {
+        "title": "Dungeons, Caves and Crypts",
+        "category": "craft",
+        "tags": ["dungeon", "cave", "crypt", "wall", "rock", "torch", "door", "lava", "pit", "light", "map", "roguelike"],
+        "summary": "Read before a map under a roof: walls, rock, canals and pits, what hangs on a wall, and lights as the composition, with sources.",
+        "body": _shared_doc("dungeons.md"),
+    },
     "effects": {
         "title": "Effects: Fire, Magic, Hits and Smoke",
         "category": "animation",

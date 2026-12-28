@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `pixelai new "mazmorra" -o dungeon/` and `"cueva"` open a finished map under a roof (dungeon, cripta, catacumbas, templo; caverna, gruta, mina). `"mazmorra con lava"` and `"cueva de hielo"` change what fills their canals and lakes.
+- `terrain` maps have walls: `#` for a wall that people built and `%` for rock. They show their front over the floor and are dark inside. New grounds: `k` flagstones, with a kerb where they end at water, and `o` pit.
+- Sixteen props for dungeons and caves: door (closed, open, barred or with steps), stairs, chest, torch, brazier, candles, banner, rug, pillar, statue, bones, urn, rubble, stalagmite, crystal and web. `build` picks the version of any prop.
+- Lamps have a color: fire is warm, crystals are cool and lava is red. Lava keeps its light at any hour and with any palette; it used to go out at night.
+- `check` finds props that stand inside a wall (`in_the_wall`) and torches or doors that hang from nothing (`hangs_from_nothing`).
+- `docs/dungeons.md` (`pixelai knowledge get dungeons`): walls, lights as the composition, and what the masters do, with sources.
+- A map reports the ground that a request names and it cannot draw ("pueblo con lava").
 - Characters turn around: `pixelai act "caballero" -o hero/ --views all` writes every act from the front, from behind and to both sides, at 16 and at 32px. The 15 recipes have their back drawn; the back of a figure of your own is guessed from its front and stays in the spec to be corrected. The left side is lit again instead of mirrored, and the weapon stays in the same hand.
 - `pixelai new` understands where somebody looks: `"caballero en cuatro direcciones"`, `"mago de espaldas"`, `"knight walking up"`, `"top-down slime"`. "In the left hand" or "with the sword up" are not directions.
 - A set in four directions is judged on a board: a row per act and a column per direction at the same moment, with a film of each direction beside it. Films choose their enlargement so that they always fit a screen; the ones of 32px used to be 3000 pixels tall.

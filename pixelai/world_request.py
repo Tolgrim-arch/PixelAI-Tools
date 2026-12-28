@@ -6,11 +6,12 @@ import re
 
 from pixelai.backdrop import KINDS as BACKDROPS
 from pixelai.ground import GROUNDS
+from pixelai.ground_tiles import LEGEND
 from pixelai.item_library import COLOR_WORDS
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.mood import split_mood
-from pixelai.scene_library import GOLD, PLACES as LIBRARY, place_spec
+from pixelai.scene_library import GOLD, LIQUIDS, PLACES as LIBRARY, place_spec
 from pixelai.scenery import KINDS as PROP_KINDS
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
@@ -34,27 +35,41 @@ _PROP_WORDS = {
     "mushrooms": "hongos setas mushrooms toadstools", "rock": "roca rocas rock rocks boulder boulders penasco", "stump": "tocon tocones stump stumps",
     "pot": "maceta macetas flowerpot flowerpots", "fence": "valla vallas cerca fence fences vallado", "bridge": "puente bridge muelle dock pier embarcadero",
     "sign": "cartel letrero sign signpost", "lamp": "farola farolas streetlamp streetlamps lamppost", "tent": "carpa carpas tent tents",
-    "boat": "bote botes barca barcas boat boats rowboat"}
+    "boat": "bote botes barca barcas boat boats rowboat",
+    "door": "puerta puertas porton reja rejas door doors gate gates portcullis", "stairs": "escalera escaleras stairs staircase stairway",
+    "candles": "vela velas candelabro candle candles", "brazier": "brasero braseros brazier braziers", "statue": "estatua estatuas statue statues",
+    "pillar": "columna columnas pilar pilares pillar pillars column columns", "banner": "estandarte estandartes banner banners",
+    "bones": "huesos osamenta bones", "urn": "urna urnas vasija vasijas jarron jarrones anfora anforas urn urns vase vases amphora",
+    "rubble": "escombros rubble debris", "stalagmite": "estalagmita estalagmitas stalagmite stalagmites",
+    "rug": "alfombra alfombras rug rugs carpet carpets", "web": "telarana telaranas cobweb cobwebs spiderweb spiderwebs"}
 PROPS = {word: kind for kind, words in _PROP_WORDS.items() for word in words.split()}
 # An icon owns these words, so a request must say that it wants the prop: "casa para mapa".
 _SHARED_WORDS = {"house": "casa casas house houses cabana cabin cottage", "well": "pozo well", "barrel": "barril barriles barrel barrels",
-                 "crate": "caja cajas crate crates", "log": "tronco troncos log logs", "lamp": "farol faroles lamp", "campfire": "fogata hoguera campfire bonfire"}
+                 "crate": "caja cajas crate crates", "log": "tronco troncos log logs", "lamp": "farol faroles lamp", "campfire": "fogata hoguera campfire bonfire",
+                 "chest": "cofre cofres chest chests", "torch": "antorcha antorchas torch torches", "crystal": "cristal cristales crystal crystals",
+                 "bones": "esqueleto esqueletos calavera calaveras craneo skeleton skeletons skull skulls"}
 SHARED_PROPS = {word: kind for kind, words in _SHARED_WORDS.items() for word in words.split()}
 MAP_TALK = set("mapa map prop props topdown cenital overworld".split())
 # Two words that name one thing. The first ones lose their usual meaning.
 _PHRASES = tuple((re.compile(rf"\b{pattern}\b"), word) for pattern, word in (
     ("tiendas? (?:de )?campana", "carpa"), ("palm trees?", "palm"), ("(?:pine|fir) trees?", "pine"), ("willow trees?", "willow"), ("oak trees?", "tree"),
     ("(?:dead|bare|leafless) trees?", "arbolseco"), ("arbol(?:es)? (?:secos?|muertos?|pelados?)", "arbolseco"), ("(?:street|post) lamps?", "streetlamp"),
-    ("farol(?:es)? (?:de )?calle", "farola"), ("lily pads?", "lilypad"), ("(?:row|rowing|fishing) boats?", "boat"), ("top down", "topdown")))
+    ("farol(?:es)? (?:de )?calle", "farola"), ("lily pads?", "lilypad"), ("(?:row|rowing|fishing) boats?", "boat"), ("spider webs?", "spiderweb"), ("luz (?:de )?(?:las? )?velas?", "candlelight"),
+    ("top down", "topdown")))
 MOVING = {"animado", "animada", "animated"}
 _WALL_WORDS = {"logs": "tronco troncos madera log logs wood wooden", "stone": "piedra piedras stone stones"}
 WALLS = {word: wall for wall, words in _WALL_WORDS.items() for word in words.split()}  # what a house is made of
+_BUILD_WORDS = {"open": "abierto abierta abiertos abiertas open", "closed": "cerrado cerrada closed", "bars": "reja rejas barrotes portcullis bars barred",
+                "up": "sube suben subir up", "broken": "roto rota rotos rotas broken", "young": "joven young sapling", "tall": "alto alta tall", "wide": "ancho ancha wide",
+                "round": "redondo redonda round", "skeleton": "esqueleto esqueletos skeleton skeletons", "skull": "calavera calaveras craneo skull skulls",
+                "crown": "corona crown", "sun": "sol sun", "sword": "espada sword"}
+BUILDS = {word: build for build, words in _BUILD_WORDS.items() for word in words.split()}  # versions of a prop
 _FILLER = SETS | FLOORS | SCENES | BACKS | SIDE | FIGHT | MAP_TALK | set("rpg juego videojuego game animado animated vista view capas layers".split())
 
 THEMES = {word: name for name, place in LIBRARY.items() for word in place.words.split()}
 # A place named alone is a scene: "bosque nevado". A river or a sea alone is a ground.
 PLACES = {word for place in LIBRARY.values() for word in place.alone.split()}
-_ENGLISH_PLACES = set("village town meadow forest woodland camp campsite beach coast swamp marsh oasis".split())
+_ENGLISH_PLACES = set("village town meadow forest woodland camp campsite beach coast swamp marsh oasis dungeon crypt catacombs cave cavern grotto mine".split())
 WINTER = set("nieve snow nevado nevada nevados nevadas snowy invierno winter wintry".split())
 FALL = set("otono otonal otonales autumn autumnal fall".split())
 BIOME_WORDS = {word: name for name, biome in BIOMES.items() for word in biome.words.split()}
@@ -82,7 +97,8 @@ _ENGLISH = set("""sea ocean water river lake pond swamp lava magma ice sand beac
 forest woodland snow cobble cobblestone stone rock pebble pebbles gravel slab slabs tiles flagstone brick bricks planks wood boards tile floor
 ground road scene map landscape level atlas terrain pine fir fence flowerpot boulder fern plant flowers flower stump rocks tree oak palm willow
 bush shrub reeds cattail lilypad sign signpost streetlamp lamppost tent boat rowboat toadstools house cabin cottage well barrel crate log lamp
-campfire bonfire""".split())
+campfire bonfire door gate portcullis stairs staircase stairway candle candles brazier statue pillar column banner bones urn vase amphora rubble debris
+stalagmite rug carpet cobweb spiderweb chest torch crystal""".split())
 
 
 def merged(words: list[str]) -> list[str]:
@@ -98,7 +114,8 @@ def props_in(words: list[str]) -> dict[str, str]:
     return {**PROPS, **SHARED_PROPS} if MAP_TALK & set(words) else PROPS
 
 
-_NOT_A_NAME = {"un", "una", "el", "la", "a", "an", "the"} | MOVING | MAP_TALK - SCENES
+_NOT_A_NAME = {"un", "una", "el", "la", "a", "an", "the", "up", "open", "closed", "broken"} | MOVING | MAP_TALK - SCENES
+_NAMES = {**THEMES, **PROPS}  # a cave is a place before it is a kind of dark, and candles are a thing before they are a light
 
 
 def heads(words: list[str]) -> tuple[str, ...]:
@@ -181,7 +198,7 @@ def _is_scene(words: list[str], names: set[str]) -> bool:
 
 def route_of(words: list[str]) -> str | None:
     """tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
-    words, hour = split_mood(merged(words))
+    words, hour = split_mood(merged(words), _NAMES)
     names = set(heads(words))
     stop = next((k for k, word in enumerate(words) if word in ("con", "with")), len(words))
     if _is_landscape(words[:stop], names, hour):
@@ -213,7 +230,7 @@ def place_names() -> list[str]:
 
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
-    words, hour = split_mood(merged(words))
+    words, hour = split_mood(merged(words), _NAMES)
     words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
     known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"} | _JOIN
@@ -226,9 +243,12 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
         op = {"op": "backdrop", "kind": kind, "color": COLOR_WORDS.get(color, BACKDROPS[kind]), "contrast": 0.6, "seed": 0, "animate": moving}
         spec, known = {"width": 240, "height": 136, **base, "ops": [op]}, known | set(kinds)
     elif route == "scene":
-        spec = {**base, **place_spec(place_in(words), season_in(words), moving)}
-        drawn = {op["kind"] for op in spec["ops"][1:]}
-        known |= set(THEMES) | WINTER | FALL | {word for word, kind in (*PROPS.items(), *SHARED_PROPS.items()) if kind in drawn}
+        name = place_in(words)
+        liquid = next((GROUND_WORDS[word] for word in words if GROUND_WORDS.get(word) in LIQUIDS), None) if "w" in "".join(LIBRARY[name].rows) else None
+        spec = {**place_spec(name, season_in(words), moving, liquid), **base}
+        drawn, grounds = {op["kind"] for op in spec["ops"][1:]}, {LEGEND.get(mark) for mark in "".join(spec["ops"][0]["rows"])}
+        known -= {word for word, ground in GROUND_WORDS.items() if ground not in grounds}
+        known |= set(LIBRARY[name].words.split()) | WINTER | FALL | {word for word, kind in (*PROPS.items(), *SHARED_PROPS.items()) if kind in drawn}
     elif route == "prop":
         names = props_in(words)
         kind = next(names[name] for name in (*heads(words), *words) if name in names)
@@ -240,12 +260,16 @@ def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", lig
             op["color"] = GOLD[0]
         if WINTER & set(words):
             op["snow"] = True
-        if moving and kind == "campfire":
+        if moving and PROP_KINDS[kind].moves:
             op["animate"] = True
         made_of = next((word for word in words if word in WALLS), None) if kind == "house" else None
         if made_of:
             op["wall"] = WALLS[made_of]
             known.add(made_of)
+        version = next((word for word in words if BUILDS.get(word) in PROP_KINDS[kind].builds), None)
+        if version:
+            op["build"] = BUILDS[version]
+            known.add(version)
         ops = [op]
         if kind == "fence":  # a short run says fence; one post alone does not
             ops = [{**op, "x": 16 * k, "links": links} for k, links in enumerate((2, 10, 8))]
