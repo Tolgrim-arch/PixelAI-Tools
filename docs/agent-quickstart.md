@@ -7,7 +7,7 @@ One route for a request such as "make me a red potion sprite".
 For anything you will deliver, run `pixelai plan "red potion" -o potion/` first and fill the plan. Read [criterion](criterion.md): a sprite is rejected until two attempts to beat it fail.
 
 If the sprite belongs to a game or a pack, its palette comes first: `pixelai palette design "mazmorra" -o pal/`, and then `--palette pal/palette.json` in every command
-([color and light](color-and-light.md#one-palette-for-a-game)). Sprites with a palette for each one never look like a set.
+([color and light](color-and-light.md#one-palette-for-a-game)). Sprites with a palette for each one never look like a set. A console named in the request works too: `pixelai new "espada estilo game boy" -o sword/`.
 
 ## 1. Start
 
@@ -51,7 +51,7 @@ native size: can you tell what it is without its name? Then work through
 `critique`: each entry names a weakness, where it is and the usual fix, measured
 against professional icons. `pixelai critique image.png` does the same for any PNG.
 Edit the ops and check again. An empty critique is not visual approval.
-Maps and landscapes get another sheet: values in gray with two actors, the three masses you see with half closed eyes, and every fault boxed with its number ([terrain](terrain.md#check-it)).
+Maps and landscapes have a plan of their own ([composition](composition.md)) and another sheet: values in gray with two actors, the three masses you see with half closed eyes, and every fault boxed with its number ([terrain](terrain.md#check-it)).
 
 ## Which rules apply
 

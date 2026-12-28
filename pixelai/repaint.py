@@ -30,7 +30,7 @@ CROWD = 96  # colors of the drawing that are searched one by one; more of them o
 TILTS = (1.0, 0.6, 1.6, 2.5)  # how much hue counts in each first guess; the search starts from all of them and keeps the best
 ROUNDS = 12
 EDGE = 0.08  # distance from which two neighbors make an edge that the eye follows
-ERASED = 0.35  # share of those edges that may go; above it a mountain melts into the sky
+ERASED = 0.28  # share of those edges that may go; above it a tree melts into the grass and a mountain into the sky
 
 
 def far(one: Lab, other: Lab) -> float:

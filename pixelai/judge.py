@@ -17,17 +17,21 @@ import shutil
 
 from PIL import Image, ImageDraw
 
-from pixelai.criterion import CAUSES, MOTION_CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
+from pixelai.criterion import CAUSES, MOTION_CAUSES, PLACE_CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
 from pixelai.film import TALLEST, WIDEST, clips_of, fits, picture, show, stand_in, zoom_for
 from pixelai.finished import gather, name_of
 from pixelai.motion_review import clip_records, title_of
+from pixelai.place_plan import blank_place_plan, check_place_plan, is_place, plan_rows
 from pixelai.quality import assess_artifact, record_assessment, review_template
+from pixelai.scene_review import is_whole_picture, judged_views
+from pixelai.subject import words_of
+from pixelai.world_request import names_a_place, place_names
 
 DEFECTS = 3  # each round names at least this many
 DEFENSES = 2  # versions that must lose against the best one before it is a candidate
 GROUNDS = ("#6aa84f", "#2b2a3a", "#d9cfb4")  # grass, dungeon, parchment
 _PAPER, _INK = "#8b8f97", "#14141c"
-_CAUSES = {**CAUSES, **MOTION_CAUSES}
+_CAUSES = {**CAUSES, **MOTION_CAUSES, **PLACE_CAUSES}
 _PRAISE = plain_words("good great nice beautiful perfect excellent fine correct lovely none nothing bien bueno buena bonito perfecto excelente correcto nada ninguno")
 
 
@@ -49,6 +53,7 @@ class Version:
         self.size = image.width // count, image.height
         self.frames = [image.crop((k * self.size[0], 0, (k + 1) * self.size[0], self.size[1])) for k in range(count)] if count > 1 else [image]
         self.digest = _digest(image, json.dumps(self.motion["clips"], sort_keys=True) if self.motion["clips"] else "")
+        self.place = count == 1 and is_whole_picture(image)
 
     @classmethod
     def kept(cls, work, name, state):
@@ -57,6 +62,9 @@ class Version:
 
     def clips(self):
         return {clip["name"]: clip for clip in clips_of(self.frames, self.motion["clips"])}
+
+    def causes(self):
+        return PLACE_CAUSES if self.place else {**CAUSES, **MOTION_CAUSES} if self.motion["clips"] else CAUSES
 
     def key(self):
         """The frame that sells it."""
@@ -91,7 +99,12 @@ def _gray(image):
 
 
 def _views(version, zoom, only=None, film_zoom=None):
-    """1x on three grounds, then the shape, the values, the color and its mirror image enlarged. What moves also shows its film."""
+    """1x on three grounds, then the shape, the values, the color and its mirror image enlarged. What moves also shows its film.
+
+    A place has no shape and stands on no ground: it is seen in gray, in three masses, from afar and in a mirror.
+    """
+    if version.place:
+        return judged_views(version.image).convert("RGBA")
     image, clips = version.key(), [clip for name, clip in version.clips().items() if only is None or name in only]
     if clips and fits(*version.size, len(version.frames), version.clips()):
         strips = show(clips, zoom=film_zoom or zoom_for(clips))[0].convert("RGBA")
@@ -157,19 +170,12 @@ def _learned_causes(state):
 
 # --- before drawing ---------------------------------------------------------
 
-def plan_sprite(subject, directory, size=None):
-    directory = Path(directory)
-    path = directory / "plan.json"
-    if not path.exists():
-        if not subject:
-            raise ValueError('No plan here yet. Start one: pixelai plan "old anvil" -o anvil/')
-        _write(path, blank_plan(subject, size or 16))
-        return {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), "ready": False, "stops": [], "doubts": [],
-                "next": f"Fill every field of the plan (`help` explains each one), then run: pixelai plan -o {directory}"}
-    plan = _read(path)
-    if subject and plan.get("subject") != subject:
-        raise ValueError(f"{path} already plans {plan.get('subject')!r}. Use another directory.")
-    found = check_plan(plan)
+def _checked(plan):
+    return check_place_plan(plan) if is_place(plan) else check_plan(plan)
+
+
+def _shapes(plan):
+    """The black thumbnails of a sprite at 1x and enlarged, one row for each."""
     rows = []
     for number, idea in enumerate(plan.get("ideas") or [], 1):
         mask = mask_of(idea.get("rows") or []) if isinstance(idea, dict) else ()
@@ -182,12 +188,37 @@ def plan_sprite(subject, directory, size=None):
             row.alpha_composite(thumb, (0, 0))
             row.alpha_composite(thumb.resize((128, 128), Image.Resampling.NEAREST), (24, 0))
             rows.append((str(number), row))
-    result = {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), **found}
+    return rows
+
+
+def plan_sprite(subject, directory, size=None, place=False):
+    """Start the plan of a sprite or of a place, or check the one that is there."""
+    directory = Path(directory)
+    path = directory / "plan.json"
+    if not path.exists():
+        if not subject:
+            raise ValueError('No plan here yet. Start one: pixelai plan "old anvil" -o anvil/')
+        place = place or names_a_place(words_of(subject))
+        _write(path, blank_place_plan(subject) if place else blank_plan(subject, size or 16))
+        return {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), "kind": "place" if place else "sprite", "ready": False,
+                "stops": [], "doubts": [], "next": f"Fill every field of the plan (`help` explains each one), then run: pixelai plan -o {directory}"}
+    plan = _read(path)
+    if subject and plan.get("subject") != subject:
+        raise ValueError(f"{path} already plans {plan.get('subject')!r}. Use another directory.")
+    found = _checked(plan)
+    rows = plan_rows(plan) if is_place(plan) else _shapes(plan)
+    result = {"ok": True, "schema_version": 1, "command": "plan", "plan": str(path.resolve()), "kind": "place" if is_place(plan) else "sprite", **found}
     if rows:
         _sheet(rows, directory / "plan.png")
         result["sheet"] = str((directory / "plan.png").resolve())
-    result["next"] = (f"Open the sheet and check at 1x that the chosen shape names the subject. Then draw it, starting from that shape, and run: pixelai judge {directory}"
-                      if found["ready"] else f"Fix stops[0] ({found['stops'][0]['field']}) and run plan again. Do not draw yet.")
+    if not found["ready"]:
+        result["next"] = f"Fix stops[0] ({found['stops'][0]['field']}) and run plan again. Do not draw yet."
+    elif is_place(plan):
+        result["next"] = (f"Open the sheet: the small views tell whether the masses read from afar. Then draw it. pixelai new \"{plan['subject']}\" -o {directory} starts from the nearest "
+                          f"finished place: move its ground (ops[0].rows) and its props to the masses of sketch {plan['chosen']}, run pixelai check {directory / 'spec.json'} and then "
+                          f"pixelai judge {directory}")
+    else:
+        result["next"] = f"Open the sheet and check at 1x that the chosen shape names the subject. Then draw it, starting from that shape, and run: pixelai judge {directory}"
     return result
 
 
@@ -202,8 +233,9 @@ def _measured(directory):
     path = directory / "spec.json"
     result = check_sprite(path)
     sprite, issues, films = Path(result["sprite"]), result.get("critique") or [], result.get("films") or {}
-    if result["frame_count"] < 2:
-        return sprite, Version(_load(sprite)), issues, films
+    first = _load(sprite)
+    if result["frame_count"] < 2 or is_whole_picture(first):  # a place is composed in its first moment
+        return sprite, Version(first), issues, films
     canvases, _, effective = run_frames_with_spec(_read_spec(str(path)))
     frames = [picture(canvas) for canvas in canvases]
     strip = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height))
@@ -224,7 +256,7 @@ def _subject(directory):
         home = above
     if (home / "plan.json").exists():
         plan = _read(home / "plan.json")
-        stops = check_plan(plan)["stops"]
+        stops = _checked(plan)["stops"]
         if not stops:
             return plan["subject"]
         what = f"Its plan is not ready ({stops[0]['field']}: {stops[0]['problem']})"
@@ -289,8 +321,8 @@ def judge_sprite(directory):
     _write(work / "state.json", state)
     return {"ok": True, "schema_version": 1, "command": "judge", "verdict": "reject", "reason": "Not judged yet.", "round": state["round"] + 1,
             "sheet": str((work / "sheet.png").resolve()), "answers": str((work / "answers.json").resolve()), "critique": measured,
-            "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in (_CAUSES if moves else CAUSES).items()},
-            "next": ("Open the sheet, left column first (1x). " + (f"Below it, the clips{' that changed' if best else ''}: numbered frames, times (red is the blow), black shapes, and all shapes together. " if moves else "")
+            "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in now.causes().items()},
+            "next": _how_to_judge_a_place(directory, work, best, measured, learned) if now.place else ("Open the sheet, left column first (1x). " + (f"Below it, the clips{' that changed' if best else ''}: numbered frames, times (red is the blow), black shapes, and all shapes together. " if moves else "")
                      + (f"A set in several directions shows a row per act and a column per direction instead: its numbered frames are in {', '.join(Path(one).name for one in films.values())}. " if films else "")
                      + f"Fill answers.json: reads_as (what you see{' it do' if moves else ''}, not what you meant), could_be (another thing it could be), "
                      + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
@@ -301,10 +333,21 @@ def judge_sprite(directory):
                      + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")}
 
 
+def _how_to_judge_a_place(directory, work, best, measured, learned):
+    return ("Open the sheet. First the picture; beside it, in gray, in three masses, in a mirror and from afar. Look at the small ones first: they show the composition without the props. "
+            "Fill answers.json: reads_as (which place it is and what happens in it, as a stranger would say it), could_be (another place it could be), "
+            + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
+            + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the picture'}: cause, where [x0, y0, x1, y1] in pixels of the picture, what you see, what to change. "
+            "remove: the thing that this place can lose without being missed; there is always one. "
+            + ("keep: leave the reasons empty unless a measure is wrong for this place (fog is flat), then say why in a sentence. " if measured else "")
+            + (f"Prior rounds repeatedly found {', '.join(one['cause'] for one in learned[:3])}; check and fix these before polishing anything else. " if learned else "")
+            + f"Then run: pixelai judge {directory} --answers {work / 'answers.json'}")
+
+
 def _defects(entries, version, needed=DEFECTS):
     """Validate the defects: placed, concrete and not compliments."""
     size, clips = version.size, {clip["name"]: len(clip["frames"]) for clip in version.motion["clips"]}
-    known = _CAUSES if clips else CAUSES
+    known = version.causes()
     if not isinstance(entries, list) or len(entries) < needed:
         raise ValueError(f"Name at least {needed} defects. Every sprite has them: compare it with the best pack you know, not with an empty canvas.")
     seen = set()
@@ -335,8 +378,7 @@ def _named(reading, subject) -> bool:
     from pixelai.item_library import recipes
 
     words = plain_words(subject)
-    for recipe in (*recipes().values(), *figures().values()):
-        aliases = plain_words(" ".join(recipe["aliases"]))
+    for aliases in (*(plain_words(" ".join(recipe["aliases"])) for recipe in (*recipes().values(), *figures().values())), *map(plain_words, place_names())):
         if aliases & words:
             words |= aliases
     return bool(words & plain_words(reading))
@@ -499,21 +541,23 @@ def close_set(answers):
 
 
 def register(sub):
-    plan = sub.add_parser("plan", help="Decide a sprite before drawing it: three silhouettes, the feature that names it, separated values.",
-                          description="Run once with a subject to get plan.json, fill it, then run again without the subject to check it.")
-    plan.add_argument("subject", nargs="?", default=None, help='What the sprite is, e.g. "old anvil".')
-    plan.add_argument("-o", "--output", required=True, help="Directory of the sprite; the same one you give to new.")
-    plan.add_argument("--size", type=int, choices=(16, 32), default=None, help="Native size of the sprite (default: 16).")
+    plan = sub.add_parser("plan", help="Decide a sprite or a place before drawing it: three sketches, the feature or the heart, separated values.",
+                          description="Run once with a subject to get plan.json, fill it, then run again without the subject to check it. "
+                          "A map, a landscape or a battle ground gets the plan of a place: three sketches of masses, its heart, the way in, the light and the colors.")
+    plan.add_argument("subject", nargs="?", default=None, help='What it is, e.g. "old anvil" or "fishing village at sunset".')
+    plan.add_argument("-o", "--output", required=True, help="Directory of the drawing; the same one you give to new.")
+    plan.add_argument("--size", type=int, choices=(16, 32), default=None, help="Native size of a sprite (default: 16).")
+    plan.add_argument("--place", action="store_true", help="Plan a whole place even if the subject does not name one that the tool knows.")
     plan.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_plan(args: argparse.Namespace) -> int:
-        print(json.dumps(plan_sprite(args.subject, args.output, args.size), ensure_ascii=False))
+        print(json.dumps(plan_sprite(args.subject, args.output, args.size, args.place), ensure_ascii=False))
         return 0
 
     plan.set_defaults(func=run_plan)
 
-    judge = sub.add_parser("judge", help="Compare distinct sprite versions blind, then require independent commercial review.",
-                           description="Give one sprite directory and review at least three distinct rendered versions blind. The shortlist is not commercially ready until an independent reviewer completes all eleven QA criteria. Or give four or more PNG files to rank as a set.")
+    judge = sub.add_parser("judge", help="Compare distinct versions of a sprite or a place blind, then require independent commercial review.",
+                           description="Give one sprite or map directory and review at least three distinct rendered versions blind. The shortlist is not commercially ready until an independent reviewer completes all eleven QA criteria. Or give four or more PNG files to rank as a set.")
     judge.add_argument("target", nargs="*", help="Directory with spec.json and plan.json; or a set: several PNG files, or the folder that holds them.")
     judge.add_argument("--answers", default=None, help="The filled form: closes the round and returns the verdict.")
     judge.add_argument("--commercial-review", default=None, help="Independent QA review JSON for the blind-judged shortlist.")

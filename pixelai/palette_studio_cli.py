@@ -13,7 +13,7 @@ from pixelai.palette_design import COLORS, FEW, MANY, design, own_colors, read_p
 from pixelai.palette_files import write_palette
 from pixelai.palette_places import PLACES
 from pixelai.palette_sheet import palette_sheet
-from pixelai.palettes import get_palette
+from pixelai.palettes import get_palette, palette_in
 
 REVIEW = "review.png"  # palette.png would be read as a palette
 _LOOK = ("Open the review image. In gray, every ramp must climb in clear steps. In the pictures, materials must be told apart, the place must be "
@@ -46,6 +46,9 @@ def make_palette(request: str, output: str | Path, colors: int = COLORS, materia
     if (out / "palette.json").exists():
         raise ValueError(f"{out / 'palette.json'} already exists; choose a new directory")
     name, hour, unknown = read_place(request)
+    made = palette_in(request)[0]
+    if made and not name and not materials:
+        raise ValueError(f"{made} is a finished palette, so there is nothing to design: add --palette {made} to new, tileset, landscape or effects")
     place = with_colors(PLACES.get(name), materials or {})
     names = design(place, colors)
     own = own_colors(place, names)

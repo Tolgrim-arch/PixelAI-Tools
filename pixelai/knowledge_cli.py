@@ -37,6 +37,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read before choosing colors or lighting anything: values, palette, ramps, hours of the day, depth, quiet ground and dithering, with sources.",
         "body": _shared_doc("color-and-light.md"),
     },
+    "composition": {
+        "title": "Composition: Decide, Build and Judge a Place",
+        "category": "craft",
+        "tags": ["composition", "scene", "map", "landscape", "level", "focal", "thumbnail", "masses", "story", "plan", "judge", "layout"],
+        "summary": "Read before any map, landscape or battle ground: three sketches of masses, a heart, a way in, the order to build it and how to judge it blind, with sources.",
+        "body": _shared_doc("composition.md"),
+    },
     "effects": {
         "title": "Effects: Fire, Magic, Hits and Smoke",
         "category": "animation",

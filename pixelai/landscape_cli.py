@@ -16,7 +16,7 @@ from pixelai.landscape import COLORS, FRAMES, SIZE, camera_at, flatten, layers_o
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.landscape_view import FLOOR, SEASONS, Layer
-from pixelai.palettes import get_palette, palette_for
+from pixelai.palettes import get_palette, palette_for, palette_in
 from pixelai.scene_review import review_picture
 
 ZOOM = 2  # of the previews
@@ -123,7 +123,8 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if not args.output or not (args.description or args.biome):
         raise ValueError('Say what place and where to save it: pixelai landscape "bosque al amanecer" -o wood/')
-    text, size = picture_size(args.description or "")
+    named, description = palette_in(args.description or "")
+    text, size = picture_size(description)
     fields, ignored = landscape_in(words_of(text))
     chosen = {"biome": args.biome, "hour": args.hour, "season": args.season, "floor": args.floor}
     fields = {**fields, **{key: value for key, value in chosen.items() if value is not None}, "seed": args.seed}
@@ -135,7 +136,7 @@ def _run(args: argparse.Namespace) -> int:
         size = picture_size(args.size)[1]
         if not size:
             raise ValueError(f"--size expects WIDTHxHEIGHT, such as 480x270, not {args.size!r}")
-    result = make_landscape(fields, args.output, size, args.palette)
+    result = make_landscape(fields, args.output, size, args.palette or named)
     if ignored:
         result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}."]
     print(json.dumps(result, ensure_ascii=False))

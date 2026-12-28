@@ -1,45 +1,49 @@
 ---
 name: pixelai-vibe-palettes
-description: Translate non-technical visual references, game vibes, and aesthetic inspirations ("estilo Game Boy", "estilo Stardew Valley", "retro 8-bit", "oscuro metroidvania", "pastel cozy", "sin bordes / lineless") into exact pixelai-tools palette, outline style, resolution, and FPS settings. Use whenever a user describes a mood or game reference without knowing pixel art terminology, alongside the matching asset skill. DO NOT use as a replacement for asset creation ops; pair it with the domain skill (creatures, characters, items, buildings, nature, ui).
+description: Use when the user describes a mood, a console or a game they like instead of colors - "estilo Game Boy", "Stardew", "pastel cozy", "oscuro", "cyberpunk", "retro 8 bits" - or wants a whole game or pack to share one palette. Use it together with the skill of what is being drawn. Not for the hour or weather of one picture (docs/color-and-light.md).
 ---
 
-# pixelai-vibe-palettes (Traductor de Estilo para No-Artistas)
+# From a mood to a palette
 
-Use this lookup table to silently translate vague or game-inspired prompts into technical `pixelai-tools` settings — **never ask the user to pick palette keys or render flags**:
+The user does not know palettes, bitmasks or outlines. Never ask about them: choose, show the result and offer another one.
+One palette for everything the game shows: sprites with a palette each never look like a set.
 
-| Si el usuario dice... | `palette` | `style` | Resolución sugerida | FPS |
-| :--- | :--- | :--- | :--- | :--- |
-| "Cozy", "Stardew Valley", "Fields of Mistria", "granja cálida" | `cozy24` | `ext_outline` | `24x24` / `32x32` (buildings `96..128`) | `8` |
-| "Game Boy clásico", "verde retro", "4 colores" | `gameboy` | `ext_outline` | `16x16` | `6` |
-| "Retro PICO-8", "indie vibrante", "arcade colorido" | `pico8` | `ext_outline` | `16x16` / `24x24` | `8` |
-| "RPG 16-bit", "SNES / GBA", "vibrante pero suave" | `sweetie16` | `ext_outline` | `24x24` / `32x32` | `8..10` |
-| "Rico en detalle", "Celeste / Metroidvania", "acción moderna" | `endesga32` | `ext_outline` | `32x32` / `48x48` | `10..12` |
-| "Sin líneas negras", "pintado", "moderno suave", "suelo/mapa" | `cozy24` o `sweetie16` | `lineless` (`--lineless`) | Según asset | `8` |
-| "Retrato anime 90s / Fields of Mistria" | `mistria_portrait` | `ext_outline` | `120x160` | Estático |
+| The user says | Do |
+| --- | --- |
+| A place: castle, autumn forest, volcano, farm, beach, dungeon... | `pixelai palette design "castillo embrujado" -o pal/`. `--list` shows the places |
+| "Cozy", "Stardew", "granja" | `pixelai palette design "granja" -o pal/` |
+| "Neón", "cyberpunk", "arcade" | `pixelai palette design "neón" -o pal/` |
+| "Game Boy", "4 colores", "verde retro" | Say it in the request: `pixelai new "espada estilo game boy" -o sword/`. Maps lose their trees in 4 tones: use it for sprites and menus |
+| "PICO-8" | `pixelai new "caballero estilo pico-8" -o knight/`. It has two greens, so put its maps on sand, snow or stone |
+| "SNES", "16 bits", "colorido" | `--palette sweetie16` or `--palette endesga32` |
+| "Melancólico", "atardecer eterno", "pastel", "indie con pocos colores" | `--palette nyx8`, `--palette slso8`, `--palette oil6`. With 6 or 8 colors a whole map keeps its shapes and nobody forgets it |
+| "Oscuro", "metroidvania" | `pixelai palette design "mazmorra" -o pal/`, and `"mood": "cave"` in the maps |
+| Colors of their own, or of a logo | `pixelai palette design --color metal=#7d8bab --color cloth=#3f5288 --color gold=#ff9440 -o pal/` |
 
-## Reglas para Hablar con Usuarios No-Artistas
-1. **Nunca preguntes tecnicismos** ("¿qué paleta?", "¿qué bitmask?", "¿lineless o ext_outline?", "¿auto_pad?"). Tradúcelos tú usando esta tabla.
-2. **Traduce estilo a preguntas de juego:**
-   - En lugar de *"¿quieres ext_outline o lineless?"*, pregunta: *"¿Lo prefieres con un borde definido tipo dibujo clásico o sin bordes para que se mezcle suave?"*
-   - En lugar de *"¿qué FPS y resolución?"*, pregunta: *"¿Es para un juego retro chiquito o con más detalle?"*
-3. **Siempre aplica `"auto_pad": true`** cuando el sprite sea personalizado para evitar bordes cortados sin molestar al usuario.
+A game that they name is a direction, not a source: take how dark, how warm and how loud it is. Never load a palette taken from its images. The user sells these sprites.
 
-## Comprueba el valor de una rampa antes de aplicarla
-
-Ordénala de sombra a luz, aun si cambia el matiz. El enfoque de ordenar
-las rampas por claridad sin renunciar al cambio de matiz se explica en
-[Color Palettes, de Raymond Schlitter](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes).
+## Use it everywhere
 
 ```sh
-pixelai palette check-ramp ink plum berry carmin rojo coral melocoton crema --palette pixelbot13 -o rampa-revision.png --json
+pixelai palette design "bosque de otoño" -o pal/                         # open review.png: ramps, grays, a pack, a map and a landscape
+pixelai new "espada" --palette pal/palette.json -o sword/
+pixelai new "pueblo de noche" --palette pal/palette.json -o town/        # painted by day, then the night
+pixelai landscape "montañas" --palette pal/palette.json -o sierra/
+pixelai palette share items/ --palette pal/palette.json -o pack/         # sprites that were finished before
 ```
 
-La fila en gris elimina la distracción del matiz. Corrige inversiones o
-escalones con el mismo valor cuando buscas volumen progresivo. Para estudiar
-un contorno ya dibujado, lista **solo** sus tonos en orden de recorrido.
-Puedes usar `--order light-to-dark` y fijar `--max-step` si ya tienes un límite
-para ese material; no hay un umbral universal. `--file` acepta la lista de
-`palette ramp --save-json`. Usa `--strict` solo para hacer cumplir una rampa
-que deba tener pasos progresivos. Una rampa que pasa puede seguir viéndose
-brusca según dónde y cuántos píxeles usen cada tono: inspecciona el resultado
-a 1× en el sprite, no solo la tarjeta.
+The result says it when a palette erases shapes. Then use one with more tones; do not deliver a tree that melts into the grass.
+
+## Your own colors, or a palette that the user brings
+
+```sh
+pixelai palette critique mine.hex -o sheet.png     # values, holes, twins, loud colors, tones that nobody can shade
+pixelai palette check-ramp ink plum berry rojo coral --palette pixelbot13 -o ramp.png
+```
+
+1. Squint at the gray version. Dark, middle and light must be three groups, before any hue.
+2. Shadows turn toward blue or purple and lights toward yellow. Black in the shadows and white in the lights looks like plastic.
+3. The purest color is the smallest: it goes where the player must look.
+4. The ground is duller than anybody who walks on it.
+
+Reasons, sources and measures: [color and light](../../docs/color-and-light.md#one-palette-for-a-game).

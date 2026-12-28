@@ -14,8 +14,9 @@ from pixelai.cli import build_parser
 from pixelai.runner import run_frames
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["agent-quickstart", "characters-and-motion", "characters-in-four-directions", "color-and-light", "faces-and-figures", "landscapes", "terrain"]
+PAGES = ["agent-quickstart", "characters-and-motion", "characters-in-four-directions", "color-and-light", "composition", "faces-and-figures", "landscapes", "terrain", "tile-seams"]
 GUIDES = [ROOT / "SKILL.md", *sorted((ROOT / "skills").glob("*/SKILL.md")), *(ROOT / f"docs/{page}.md" for page in PAGES)]
+PLACES = ["tilesets", "foliage-nature", "buildings-topdown"]
 BODIES = ["characters-enemies", "characters-topdown", "characters-platformer", "characters-iso", "creatures-topdown", "articulated-rig", "portraits"]
 FENCE = re.compile(r"```(\w*)\n(.*?)```", re.DOTALL)
 
@@ -78,6 +79,19 @@ def test_skills_of_characters_keep_the_limit_and_the_steps(name):
         assert step in text, f"the {name} skill skips {step}"
     if name != "portraits":
         assert "film.png" in text and "characters-and-motion" in text
+
+
+@pytest.mark.parametrize("name", PLACES)
+def test_skills_of_places_build_from_cells_and_judge(name):
+    text = (ROOT / f"skills/pixelai-{name}/SKILL.md").read_text(encoding="utf-8")
+    for step in ("pixelai check", "pixelai judge", "What the user has rejected" if name != "buildings-topdown" else "rejects"):
+        assert step in text, f"the {name} skill skips {step}"
+    for kind, block in FENCE.findall(text):
+        if kind == "json" and '"width"' in block:
+            spec = json.loads(block)
+            frames, _ = run_frames(spec)
+            assert not [warning for frame in frames for warning in frame.warnings]
+            assert max(spec["width"], spec["height"]) <= 32 or {op["op"] for op in spec["ops"]} <= {"terrain", "scenery"}, "bigger things are built from cells"
 
 
 @pytest.mark.parametrize("path", GUIDES, ids=_name)

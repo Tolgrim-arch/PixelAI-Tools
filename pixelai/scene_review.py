@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from pixelai.canvas import Canvas
 from pixelai.character_request import figure_spec
+from pixelai.film import pixels_of
 from pixelai.inspect_tool import load_frames_as_canvases
 from pixelai.landscape_view import FLOOR
 from pixelai.layout_check import LIQUID, Stand, layout_issues, stands_in, still_canvas
@@ -138,6 +139,35 @@ def _sheet(top: View, pairs: Sequence[View]) -> Image.Image:
     return sheet
 
 
+def _canvas_of(image: Image.Image) -> Canvas:
+    canvas = Canvas(*image.size)
+    canvas.pixels = pixels_of(image.convert("RGBA"))
+    return canvas
+
+
+def is_whole_picture(image: Image.Image) -> bool:
+    """A map, a landscape or a battle ground: large and opaque everywhere."""
+    return is_picture(_canvas_of(image))
+
+
+def judged_views(image: Image.Image) -> Image.Image:
+    """How two versions of a place are compared: the picture; its values and its three masses; its mirror image and how it looks from afar."""
+    gray, half = values_of(_canvas_of(image)), (WIDTH - GAP) // 2
+    small = _fit(image, half // 2) if image.width > half // 2 else image
+    columns = [[_fit(image, WIDTH - GAP)], [_fit(gray, half), _fit(three_values(gray), half)],
+               [small.transpose(Image.Transpose.FLIP_LEFT_RIGHT), small.reduce(2), _fit(gray, half // 2) if gray.width > half // 2 else gray]]
+    sheet = Image.new("RGB", (sum(max(view.width for view in column) + GAP for column in columns) - GAP,
+                              max(sum(view.height + GAP for view in column) - GAP for column in columns)), _PAPER)
+    x = 0
+    for column in columns:
+        y = 0
+        for view in column:
+            sheet.paste(view.convert("RGB"), (x, y))
+            y += view.height + GAP
+        x += max(view.width for view in column) + GAP
+    return sheet
+
+
 def _on_purpose(spec: dict[str, Any]) -> set[str]:
     """Measures that do not count here. Fog takes values and hues away; bare ground and battle backgrounds leave the values to the actors."""
     mood, ops = spec.get("mood"), {op.get("op") for op in spec["ops"]}
@@ -172,8 +202,7 @@ def with_picture(result: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]
         return result
     issues = result.get("critique", []) + issues
     todo = (f"The numbers on the picture are the entries of critique: fix critique[0] ({issues[0]['measure']}) in the spec and run check again."
-            if issues else "Then change the weakest corner, one thing at a time, and run check again. How a place is composed: pixelai knowledge get "
-            + ("landscapes." if any(op.get("op") == "landscape" for op in spec["ops"]) else "terrain."))
+            if issues else "Then change the weakest corner, one thing at a time, and run check again. How a place is composed and judged blind: pixelai knowledge get composition.")
     return {**result, "critique": issues,
             "next": "Open the review image. In gray, both actors must stand out from the ground. With the eyes half closed you must see one mass first, "
                     f"and it must be the heart of the place. {todo}"}
