@@ -18,7 +18,7 @@ Recipe = dict[str, Any]
 
 ORDER = ("name", "aliases", "color_key", "material_key", "charge", "vessel", "element", "keep", "angle", "colors", "grip", "parts", "small")
 KEPT = {"tone_rows": {"op", "light", "colors", "tones", "rows", "grip"}, "shaded_parts": {"op", "size", "light", "angle", "colors", "parts", "grip"}}
-LOOK = {"width", "height", "fresh", "palette", "style", "outline", "auto_pad", "color_limit", "ops"}  # what every item gets from ``new``
+LOOK = {"subject", "width", "height", "fresh", "palette", "style", "outline", "auto_pad", "color_limit", "ops"}  # what every item gets from ``new``
 _PAINTED = ("color", "cap", "vein")  # fields of a part that hold a color
 
 

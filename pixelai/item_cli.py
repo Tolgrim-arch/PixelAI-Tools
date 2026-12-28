@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import gettempdir
 from typing import Any
 
+from pixelai.item_ideas import ideas, ideas_by_word, take_off
 from pixelai.item_library import MATERIAL_SAMPLES, recipes
 from pixelai.item_parts import words_for
 from pixelai.item_recipe import format_recipe, plain_name, read_drawing, recipe_from, shelf_path
@@ -39,6 +40,7 @@ def save_item(name: str, sources: Sequence[str | Path] = (), words: Iterable[str
               sheet: str | Path | None = None) -> dict[str, Any]:
     """Write a recipe of the library from finished drawings, or say everything that keeps them out."""
     name = plain_name(name)
+    idea = ideas_by_word().get(name)
     if name in recipes() and not replace:
         raise ValueError(f"The library has {name} already. Add --replace to change it, or give this item another name")
     drawings: dict[int, dict[str, Any]] = {}
@@ -47,13 +49,15 @@ def save_item(name: str, sources: Sequence[str | Path] = (), words: Iterable[str
         if size in drawings:
             raise ValueError(f"Two drawings at {size}: give one for each size, {' and '.join(map(str, SPRITE_SIZES))}")
         drawings[size] = op
-    recipe = recipe_from(name, drawings, words, color=color, material=material, charge=charge, vessel=vessel, keep=keep)
+    recipe = recipe_from(name, drawings, [*((idea, *ideas()[idea]["words"]) if idea else ()), *words], color=color, material=material, charge=charge, vessel=vessel, keep=keep)
     found = problems(recipe)
     if found:
         raise ValueError(f"{name} was not saved. To repair:\n" + "\n".join(f"- {one}" for one in found))
     path = shelf_path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(format_recipe(recipe), encoding="utf-8")
+    if idea:
+        take_off(idea)
     picture = proof_sheet(recipe, sheet or (_home(sources[0]) if sources else Path(gettempdir()) / f"pixelai-{name}") / "recipe.png")
     warnings = [one for one in map(_unjudged, sources) if one]
     if not (path.parents[2] / ".git").exists():
@@ -75,7 +79,22 @@ def _reason(text: str) -> tuple[str, str]:
     return measure, why.strip()
 
 
+def _list_ideas(kind: str) -> dict[str, Any]:
+    """What games ask for and nobody has drawn. All the names by kind, or everything about one kind."""
+    groups: dict[str, dict[str, Any]] = {}
+    for name, idea in ideas().items():
+        groups.setdefault(idea.pop("kind"), {})[name] = idea
+    if kind != "all" and kind not in groups:
+        raise ValueError(f"No ideas of kind {kind!r}; choose from {', '.join(groups)}")
+    return {"ok": True, "schema_version": 1, "command": "items", "ideas": {one: " ".join(group) for one, group in groups.items()} if kind == "all" else groups[kind],
+            "next": ("One kind with what names each thing: pixelai items --ideas food. " if kind == "all" else "") +
+                    "Draw one at 16 and at 32: pixelai new \"NAME\" -o DIR. Once both are approved, pixelai items save NAME DIR16/ DIR32/ takes it off this list"}
+
+
 def _list_items(args: argparse.Namespace) -> int:
+    if args.ideas:
+        print(json.dumps(_list_ideas(args.ideas)))
+        return 0
     if args.materials:
         result: dict[str, Any] = {"ok": True, "schema_version": 1, "command": "items", "materials": MATERIAL_SAMPLES}
         draw = materials_sheet
@@ -100,6 +119,8 @@ def register(sub) -> None:
     items.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every recipe.")
     items.add_argument("--materials", action="store_true",
                        help="List the materials instead, with a color that suits each; -o shows them on round, faceted and prism solids.")
+    items.add_argument("--ideas", nargs="?", const="all", metavar="KIND",
+                       help="List what games ask for and the library does not have yet, by kind. With a kind (food, tools, weapons...): what a player has to see in each one.")
     items.add_argument("--size", type=int, choices=SPRITE_SIZES, default=DEFAULT_SIZE)
     add_look(items, "ink")
     items.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")

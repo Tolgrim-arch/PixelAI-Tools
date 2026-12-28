@@ -12,7 +12,8 @@ the object becomes one gray dot.
 ```sh
 pixelai new "red potion" -o potion/        # a recipe, already drawn: edit rows or colors
 pixelai new "espada azul con mango negro" -o sword/   # a color goes to the part that it describes
-pixelai new "anchor" -o anchor/            # no recipe: an empty 14x14 drawing and a brief
+pixelai new "brazier" -o brazier/          # no recipe: an empty 14x14 drawing and a brief
+pixelai items --ideas                      # what games ask for and nobody has drawn yet
 pixelai items --size 16 -o sheet.png       # all recipes, to match their look
 ```
 
@@ -91,6 +92,32 @@ the border.
 | "the brows, cheekbones, and forehead highlighted to give the skull some noticeable form" | [imonk](https://itch.io/t/1835395/pixel-tutorial-skeleton-heads) | Decide the expression with the sockets, then light the bones that stick out |
 | "one must strike a balance between necessary information and implied details" | [Raymond Schlitter](https://www.slynyrd.com/blog/2023/11/26/pixelblog-47-tiny-pixels) | Draw the two or three scales, planks or strings that the light touches. The eye adds the others |
 
+## What names a thing
+
+Say in one sentence what a player has to see, before the first pixel. For more than 300 things without a drawing the library says it already:
+
+```sh
+pixelai items --ideas            # their names, by kind
+pixelai items --ideas food       # one kind, with the sentence for each thing
+pixelai new "tomate" -o tomato/  # starts from the closest recipe, an apple, in the colors of a tomato
+```
+
+`names_it` in the answer is that sentence: "Wider than tall, with a flat green star of five points on top." `check` answers `still_the_start` while the drawing is
+an apple in other colors, and `pixelai items save tomato tomato16/ tomato32/` takes the tomato off the list. For a thing that is not there, write the sentence yourself:
+
+1. **Look for what its nearest neighbor does not have.** The barb names a fish hook, the ring at its end a kunai, the magazine a rifle. That part gets a third of the drawing.
+2. **Cut it or take a slice** when the whole is a ball: watermelon, coconut, avocado, cake, pizza.
+3. **Draw two or three** when one is a scratch: nails, cherries, coins, cartridges.
+4. **Leave air.** The gaps name a cage, a ladder, a fork and a chain. Under two pixels the border fills them, and the cage is a basket.
+5. **Choose the view that shows the name**: the diagonal for what is long, the front for what is equal on both sides, 3/4 from above for bowls, rings and dishes.
+
+| Lesson | Who says it | What you do with it |
+| --- | --- | --- |
+| "you're trying to show only what you need, to convince the viewer that this icon is what it says it is" | [Shadow Heroes](https://www.moddb.com/news/developer-blog-the-anatomy-of-an-icon), on the parts of an icon | One sentence, one feature. A detail that is not in it is a candidate to delete |
+| "The cabbage simply reads better this way" | [Raymond Schlitter](https://www.slynyrd.com/blog/2021/10/24/pixelblog-34-on-the-farm), who tilts every crop of a farm except that one | A rule of the set gives way when the thing loses its name |
+| "excessive colors and no outlines would result in them simply looking like down scaled photos" | [Raymond Schlitter](https://www.slynyrd.com/blog/2020/9/30/pixelblog-30-food), on food | Few colors, far apart, and the border. Do not copy the texture of a photo |
+| "it is always good to simplify the shapes and focus on giving them volume" | [iLKke](https://photonstorm.com/art/tutorials-art/16x16-pixel-art-tutorial), on tiles of 16x16 | First the outline, then the light on it. No detail repairs a bad shape |
+
 ## One drawing, many items
 
 <p align="center"><img src="../samples/items/named-parts.png" width="760" alt="Five items in six colors each: swords, shields, helmets, spell books and potions whose parts were named in the request" /></p>
@@ -164,6 +191,8 @@ Nothing is written while something is wrong. The answer lists every repair at on
 | A color without pixels | A request for it would change nothing | Draw it or delete it |
 | An item that looks like another one at a glance | A player mixes them up in a full bag | Change the silhouette first, then the main color |
 | A drawing that breaks on fire, holy or in shadow | Its light and dark sides are not clear | Repair the plain drawing, not the fire |
+
+A thing from `pixelai items --ideas` brings its names with it and leaves the list, so commit `library/ideas.json` too.
 
 Then open `recipe.png`: the item plain, blue, golden, on fire and frozen, beside the three items that look most like it. `parts` in the answer has the words
 that paint each color. If a usual one is missing, give that color another key.
