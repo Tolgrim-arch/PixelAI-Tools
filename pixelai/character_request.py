@@ -38,6 +38,7 @@ COATS = {"chicken": {"white": "white", "brown": "brown red", "golden": "yellow o
          "pig": {"pink": "pink white", "boar": "brown black", "spotted": "spotted manchado manchada", "golden": "yellow orange"},
          "sheep": {"white": "white", "black": "black gray", "cream": "cream crema brown", "golden": "yellow orange"}}
 INK_WORDS = set("shadow shadowy sombra oscuro oscura dark silhouette silueta sombrio sombria".split())
+TURNING = ("idle", "walk")  # what somebody does when a request only says that it looks in several directions
 FIGURE_SIZES, FACE_SIZES = (16, 32), (32,)  # bigger canvases invite detail that reads as plastic
 
 HAIR_COLORS = {"white": "#dfe0ec", "black": "#3d3752", "red": "#c9403c", "green": "#4a9a62", "blue": "#3f7fc0", "yellow": "#e8c468",
@@ -261,6 +262,8 @@ def animal_spec(species, words, palette="cozy24"):
     acts, views = rig_acts.named(words, rig_acts.ANIMALS, shared)
     if EVERY & set(words):
         acts = [name for name in rig_acts.ANIMALS if name in rig_acts.BASICS]
+    elif not acts and rig_acts.EVERY_VIEW & set(words):
+        acts = list(TURNING)
     elif not acts and ALIVE & set(words):
         acts = ["idle"]
     hues = {word: _color(word, {name: name for name in HAIR_COLORS}) or word for word in words}

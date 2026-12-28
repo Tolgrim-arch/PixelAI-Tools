@@ -5,6 +5,10 @@ Every frame is then enlarged by a whole number and stands on the same ground; th
 under it is as long as the frame lasts and turns red where the blow lands. The black
 shapes below show whether the pose reads without its colors, and the last cell lays
 every shape over the others: what moves is light, what stays is dark.
+
+A character that looks in four directions has too many clips for one picture. Then the
+film is a board, a row per act and a column per direction with the same moment of each,
+and every direction has a film of its own beside it.
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from pixelai.animation_review_sheet import _font
+from pixelai.rig_acts import ISO, MAP, split_view
 
 BACKDROP, PAPER, INK, FAINT = "#7d8590", "#eceae4", "#1b1824", "#c9ccd2"
 GROUNDS = ("#2b2a3a", "#d9cfb4", "#6aa84f")  # dungeon, parchment, grass
@@ -33,8 +38,15 @@ def picture(canvas) -> Image.Image:
     return image
 
 
-def fits(width, height, count):
-    return count > 1 and max(width, height) <= SMALL and count <= MOST
+def directions(names):
+    """Where the clips of a set look, in the order of a map: walk_up and walk_down give down and up. A set drawn from one side gives none."""
+    seen = {split_view(name)[1] for name in names}
+    return [view for view in (*MAP, *ISO.values()) if view in seen]
+
+
+def fits(width, height, count, names=()):
+    """Whether an animation can be looked at as a film. ``names`` of its clips tell a set in four directions, which has four times the frames."""
+    return count > 1 and max(width, height) <= SMALL and count <= MOST * max(1, len(directions(names)))
 
 
 def stand_in(images, hit=None):
@@ -144,6 +156,59 @@ def film(clips, path=None, zoom=None) -> Image.Image:
         path.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(path)
     return sheet
+
+
+def _moments(clips):
+    """{act: {direction: picture}}, the same moment of an act from every side: its blow, else the pose that is the farthest from standing still."""
+    out, still = {}, {split_view(clip["name"])[1]: clip["images"][0] for clip in clips if split_view(clip["name"])[0] == "idle"}
+    for clip in clips:
+        act, view = split_view(clip["name"])
+        images, hit = clip["images"], clip.get("hit")
+        sides = out.setdefault(act, {})
+        if "at" not in sides:  # the first direction chooses for the rest
+            sides["at"] = 0 if act == "idle" else images.index(farthest(images, still.get(view, images[0])))
+        sides[view] = images[hit if hit is not None else min(sides["at"], len(images) - 1)]
+    return {act: {view: image for view, image in sides.items() if view != "at"} for act, sides in out.items()}
+
+
+def board(clips, path=None) -> Image.Image:
+    """A set in several directions at a glance: a row per act, a column per direction. All of them stand on the same ground."""
+    rows, views = _moments(clips), directions(clip["name"] for clip in clips)
+    box = _box([image for sides in rows.values() for image in sides.values()])
+    wide, tall = box[2] - box[0], box[3] - box[1]
+    first = GAP + 2 * (wide + 3) + GAP
+    zoom = max(2, min(6, (WIDEST - first) // (len(views) * wide + GAP), int((TALLEST / len(rows) - LABEL - GAP) / (1.5 * tall))))
+    small, font = max(1, zoom // 2), _font("DejaVuSans.ttf", 11)
+    high = max(LABEL + tall * (zoom + small) + GAP, LABEL + -(-len(views) // 2) * (tall + 3) + GAP)
+    out = Image.new("RGB", (first + len(views) * (wide * zoom + GAP), high * len(rows)), "#2a2833")
+    draw = ImageDraw.Draw(out)
+    for row, (act, sides) in enumerate(rows.items()):
+        top = row * high
+        draw.text((GAP, top + 1), act, fill="#f0eee8", font=font)
+        for column, view in enumerate(views):
+            if view not in sides:
+                continue
+            crop, x = sides[view].crop(box), first + column * (wide * zoom + GAP)
+            out.paste(_large(crop, 1, GROUNDS[row % len(GROUNDS)]), (GAP + column % 2 * (wide + 3), top + LABEL + column // 2 * (tall + 3)))
+            draw.text((x, top + 1), view, fill="#f0eee8", font=font)
+            out.paste(_large(crop, zoom, BACKDROP), (x, top + LABEL))
+            shape = _large(_shape(crop, INK), small, PAPER)
+            out.paste(shape, (x + (wide * zoom - shape.width) // 2, top + LABEL + tall * zoom))
+    if path:
+        out.save(path)
+    return out
+
+
+def show(clips, path=None, zoom=None):
+    """(picture to open first, {direction: its own film}). The film of a small set is that picture; a big one starts with its board."""
+    views, whole = directions(clip["name"] for clip in clips), film(clips, path, zoom)
+    if len(views) < 2 or whole.height <= TALLEST and whole.width <= WIDEST:
+        return whole, {}
+    films = {view: [clip for clip in clips if split_view(clip["name"])[1] == view] for view in views}
+    if path:
+        films = {view: str((Path(path).with_name(f"{Path(path).stem}-{view}.png")).resolve()) for view, own in films.items()
+                 if film(own, Path(path).with_name(f"{Path(path).stem}-{view}.png"))}
+    return board(clips, path), films
 
 
 def clips_of(images, records):

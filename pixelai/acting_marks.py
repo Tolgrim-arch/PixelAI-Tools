@@ -166,6 +166,11 @@ def marks(pose, places, unit):
     return behind, front
 
 
+def over_ground(layer, last, view):
+    """Marks without what is under the ground, whose row is ``last``. On a map the ground goes on in front of the feet, so what comes or leaves passes over it."""
+    return layer if view in FACING else {(x, y): value for (x, y), value in layer.items() if y <= last}
+
+
 def fading(cells, share):
     """Pixels that remain when a figure dissolves from the feet up: a ragged edge and a few loose specks, no blur."""
     if not cells or share <= 0:

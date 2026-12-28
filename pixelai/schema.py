@@ -311,7 +311,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "pixel_figure": {
         "summary": "16x16 character, creature or enemy written as rows of letters; the op adds material ramps, tinted ink outline, silhouette style and idle.",
         "required": ["rows", "map"], "optional": ["x", "y", "dx", "dy", "colors", "style", "accent", "tint", "burn", "line", "outline", "idle", "idle_kind", "waist", "frame",
-                                                  "joints", "act", "acting", "pose"],
+                                                  "joints", "act", "acting", "pose", "views", "back", "below"],
         "example": {"op": "pixel_figure", "colors": {"body": "#d08a4a", "cloth": "#4a69a8", "eye": "#1c2438"},
                     "map": {"l": "body+1", "b": "body", "d": "body-1", "C": "cloth+1", "c": "cloth", "e": "cloth-1", "K": "eye"}, "burn": "K",
                     "rows": ["...lbbbbb...", "..lbbbbbbd..", "..lbbbbbbd..", "..lbKbbKbd..", "..lbKbbKbd..", "..bbbbbbbd..", "...bbbbdd...",
@@ -329,11 +329,14 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "  Without joints `pixelai act` guesses them and paints joints.png for you to correct.",
             "acting: {body: biped | hopper | flyer | floater, attack: slash | smash | claw | thrust | cast | lunge | throw | gaze, stance: a pose added to all of them,",
             "  poses: {act: {frame: changes}}}. pose: one pose, for a still. Every field of a pose: pixelai act --list. Craft: pixelai knowledge get characters-and-motion.",
+            "views: [down, left, right, up] or some of them, for a map seen from above: one clip per act and direction, such as walk_up. `pixelai act spec.json --views all` writes them.",
+            "  back: {rows, joints, map} is the figure from behind, typed as it is seen: what it holds on the right of its front is on the left of its back. `pixelai act` starts it",
+            "  from the front for you to correct. poses.attack_down changes one direction. below: rows of the cell under the ground. A still from behind: pose: {\"view\": \"up\"}.",
         ],
     },
     "cel_parts": {
         "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
-        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis", "act", "acting", "pose"],
+        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis", "act", "acting", "pose", "views", "below"],
         "example": {"op": "cel_parts", "size": 32, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
             {"shape": "limb", "points": [[13.5, 24], [13, 29]], "width": 3, "color": "body", "mirror": True},
             {"id": "body", "shape": "polygon", "points": [[16, 9], [22.5, 13], [23.5, 22], [16, 26.5], [8.5, 22], [9.5, 13]], "smooth": True, "color": "body"},
@@ -351,7 +354,8 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "bone on every part says what it follows: H head and hat, E eyes, M mouth, F other face marks, P loose on the head (plume, ears), T body, L and R arms on the left and",
             "  right of the picture, S and W what each one carries, l and r legs, K hem of a robe, C loose on the body (cape, tail), A and B wings. Arms and legs drawn as one limb",
             "  of three points bend at the middle one. Without bones `pixelai act` guesses them and paints joints.png. lid: the color an eye takes when it closes.",
-            "acting and pose work as in pixel_figure (pixelai guide --op pixel_figure).",
+            "acting, pose, views and below work as in pixel_figure (pixelai guide --op pixel_figure). side: front or back on a part keeps it for that side, such as a beard or the",
+            "  hair on a nape; without it both show it. The face is always in front, and from behind the cape and the hair come forward.",
         ],
     },
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},
@@ -798,6 +802,8 @@ def build_json_schema() -> dict[str, Any]:
                             "at_ms": {"type": "integer", "minimum": 0}, "socket": {"type": "string", "minLength": 1}}}}
                 }}
             }}},
+            "feet": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0},
+                     "description": "Point [x, y] of the canvas where a character stands. pixelai act writes it; the data of a sheet repeats it for the game."},
             "frame_count": {"type": "integer", "minimum": 1},
             "extends": {"type": "string"},
             "imports": {"type": "array", "items": {"type": "string"}},

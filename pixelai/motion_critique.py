@@ -92,7 +92,7 @@ def floats(spec):
 
 
 def measure(clip):
-    """Numbers of one clip: ``name``, ``images``, ``times``, ``loop`` and maybe ``hit`` or ``floats``."""
+    """Numbers of one clip: ``name``, ``images``, ``times``, ``loop`` and maybe ``hit``, ``floats`` or the row of its ``ground`` (else the last one)."""
     frames, times = [_pixels(image) for image in clip["images"]], clip["times"]
     if len(frames) < 2 or not all(frames):
         return None
@@ -102,7 +102,7 @@ def measure(clip):
     blocks = [_block(one, other) for one, other in moved]
     areas = [len(frame) for frame in frames]
     tall = max(_low(frame) - min(y for _, y in frame) + 1 for frame in frames)
-    stands = not clip.get("floats") and max(map(_low, frames)) >= clip["images"][0].height - 2
+    stands = not clip.get("floats") and max(map(_low, frames)) >= clip.get("ground", clip["images"][0].height) - 2
     found = {"act": kind, "frames": count, "ms": sum(times),
              "barely_moves": round(max(_changed(frames[0], frame) for frame in frames[1:]), 3),
              "moves_as_a_block": round(min(share if dx or dy else 0 for share, dx, dy in blocks), 3) if blocks else 0.0,
@@ -174,8 +174,8 @@ def critique_clip(clip):
 
 def critique_motion(clips, spec=None):
     """Every issue of an animation, the most frequent kind first: the same fault in five clips is one habit to change."""
-    air = {"floats": True} if floats(spec) else {}
-    results = [result for result in (critique_clip({**clip, **air}) for clip in clips) if result]
+    place = {**({"floats": True} if floats(spec) else {}), **({"ground": spec["feet"][1]} if spec and spec.get("feet") else {})}
+    results = [result for result in (critique_clip({**clip, **place}) for clip in clips) if result]
     issues = [issue for result in results for issue in result["issues"]]
     often = Counter(issue["measure"] for issue in issues)
     return sorted(issues, key=lambda issue: (-often[issue["measure"]], list(LIMITS).index(issue["measure"])))

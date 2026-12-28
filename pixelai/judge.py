@@ -18,7 +18,7 @@ import shutil
 from PIL import Image, ImageDraw
 
 from pixelai.criterion import CAUSES, MOTION_CAUSES, blank_plan, check_plan, mask_of, plain_words, tally
-from pixelai.film import clips_of, film, fits, picture, stand_in, zoom_for
+from pixelai.film import TALLEST, WIDEST, clips_of, fits, picture, show, stand_in, zoom_for
 from pixelai.finished import gather, name_of
 from pixelai.motion_review import clip_records, title_of
 from pixelai.quality import assess_artifact, record_assessment, review_template
@@ -93,8 +93,8 @@ def _gray(image):
 def _views(version, zoom, only=None, film_zoom=None):
     """1x on three grounds, then the shape, the values, the color and its mirror image enlarged. What moves also shows its film."""
     image, clips = version.key(), [clip for name, clip in version.clips().items() if only is None or name in only]
-    if clips and fits(*version.size, len(version.frames)):
-        strips = film(clips, zoom=film_zoom or zoom_for(clips)).convert("RGBA")
+    if clips and fits(*version.size, len(version.frames), version.clips()):
+        strips = show(clips, zoom=film_zoom or zoom_for(clips))[0].convert("RGBA")
         still = _views(Version(image), max(1, 160 // max(image.size)))
         both = Image.new("RGBA", (max(still.width, strips.width), still.height + 8 + strips.height), "#3a3b42")
         both.alpha_composite(still, (0, 0))
@@ -114,14 +114,15 @@ def _views(version, zoom, only=None, film_zoom=None):
 
 
 def _sheet(rows, path):
-    """``rows`` is a list of (label, image)."""
-    wide, tall = max(image.width for _, image in rows) + 28, sum(image.height + 10 for _, image in rows) + 10
-    sheet = Image.new("RGBA", (wide, tall), "#3a3b42")
-    draw, y = ImageDraw.Draw(sheet), 10
-    for label, image in rows:
-        draw.text((8, y), label, fill="white")
-        sheet.alpha_composite(image, (24, y))
-        y += image.height + 10
+    """``rows`` is a list of (label, image), one under the other, or side by side when that would be too tall to look at."""
+    wide, tall = [image.width + 28 for _, image in rows], [image.height + 10 for _, image in rows]
+    beside = sum(tall) > TALLEST and sum(wide) <= WIDEST
+    sheet = Image.new("RGBA", (sum(wide), max(tall) + 10) if beside else (max(wide), sum(tall) + 10), "#3a3b42")
+    draw, x, y = ImageDraw.Draw(sheet), 0, 10
+    for (label, image), across, down in zip(rows, wide, tall):
+        draw.text((x + 8, y), label, fill="white")
+        sheet.alpha_composite(image, (x + 24, y))
+        x, y = (x + across, y) if beside else (x, y + down)
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.convert("RGB").save(path)
 
@@ -193,22 +194,22 @@ def plan_sprite(subject, directory, size=None):
 # --- one sprite -------------------------------------------------------------
 
 def _measured(directory):
-    """The rendered file, the version it shows and what the critique says of it."""
+    """The rendered file, the version it shows, what the critique says of it and the films of a set that looks in several directions."""
     from pixelai.cli import _read_spec
     from pixelai.runner import run_frames_with_spec
     from pixelai.sprite_cli import check_sprite
 
     path = directory / "spec.json"
     result = check_sprite(path)
-    sprite, issues = Path(result["sprite"]), result.get("critique") or []
+    sprite, issues, films = Path(result["sprite"]), result.get("critique") or [], result.get("films") or {}
     if result["frame_count"] < 2:
-        return sprite, Version(_load(sprite)), issues
+        return sprite, Version(_load(sprite)), issues, films
     canvases, _, effective = run_frames_with_spec(_read_spec(str(path)))
     frames = [picture(canvas) for canvas in canvases]
     strip = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height))
     for index, frame in enumerate(frames):
         strip.paste(frame, (index * frame.width, 0))
-    return sprite, Version(strip, {"count": len(frames), "clips": clip_records(effective, len(frames), title_of(path))}), issues
+    return sprite, Version(strip, {"count": len(frames), "clips": clip_records(effective, len(frames), title_of(path))}), issues, films
 
 
 def _subject(directory):
@@ -249,7 +250,7 @@ def judge_sprite(directory):
     state = _read(work / "state.json") if (work / "state.json").exists() else {"round": 0, "defenses": 0, "history": []}
     if state.get("open"):
         raise ValueError(f"Round {state.get('round', 0) + 1} is still open. Finish it with: pixelai judge {directory} --answers {work / 'answers.json'}")
-    sprite, now, measured = _measured(directory)
+    sprite, now, measured, films = _measured(directory)
     best = Version.kept(work, "best", state)
     if best and best.digest == now.digest:
         raise ValueError("This is the version already judged. Change the drawing first: attack open_defects in judge/state.json.")
@@ -265,8 +266,8 @@ def judge_sprite(directory):
     form = {"reads_as": "", "could_be": ""}
     if best:
         only = _what_changed(best, now) or None
-        films = [clip for version in (best, now) for name, clip in version.clips().items() if only is None or name in only]
-        rows = [(label, _views(version, zoom, only, zoom_for(films) if films else None)) for label, version in zip("AB", _pair(best, now))]
+        moving = [clip for version in (best, now) for name, clip in version.clips().items() if only is None or name in only]
+        rows = [(label, _views(version, zoom, only, zoom_for(moving) if moving else None)) for label, version in zip("AB", _pair(best, now))]
         form["pick"] = ""
     else:
         rows = [("", _views(now, zoom))]
@@ -290,6 +291,7 @@ def judge_sprite(directory):
             "sheet": str((work / "sheet.png").resolve()), "answers": str((work / "answers.json").resolve()), "critique": measured,
             "causes": {name: ("blocks: " if stops else "") + seen for name, (stops, seen, _) in (_CAUSES if moves else CAUSES).items()},
             "next": ("Open the sheet, left column first (1x). " + (f"Below it, the clips{' that changed' if best else ''}: numbered frames, times (red is the blow), black shapes, and all shapes together. " if moves else "")
+                     + (f"A set in several directions shows a row per act and a column per direction instead: its numbered frames are in {', '.join(Path(one).name for one in films.values())}. " if films else "")
                      + f"Fill answers.json: reads_as (what you see{' it do' if moves else ''}, not what you meant), could_be (another thing it could be), "
                      + ("pick (A or B: the one a buyer would take, no ties; do not look up which is newer), " if best else "")
                      + f"and at least {DEFECTS} defects of {'the picked one' if best else 'the sprite'}: cause, {'clip and frame, ' if moves else ''}where [x0, y0, x1, y1] in sprite pixels, what you see, what to change. "

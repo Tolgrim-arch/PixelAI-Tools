@@ -195,3 +195,12 @@ def with_back(op):
     else:
         op["parts"] = guess_sides(op["parts"], float(op.get("axis", 16)))
     return True
+
+
+def seen_from(op, view):
+    """A still of a figure from one direction. Its drawing already looks to the right."""
+    if view == "up":
+        with_back(op)
+    if view != "right":
+        op["pose"] = {"view": view}
+    return op

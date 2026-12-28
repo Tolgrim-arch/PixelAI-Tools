@@ -13,7 +13,7 @@ import json
 import math
 
 from pixelai.acting import advance, pose_at
-from pixelai.acting_marks import fading, marks, role_color
+from pixelai.acting_marks import fading, marks, over_ground, role_color
 from pixelai.cel_actor import GROUND, MIRRORED, SIDES, CelActor, shown
 from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
@@ -154,7 +154,9 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         sole = _sole(json.dumps(shown(op["parts"])), axis, scale)
         loose = {number for number, part in enumerate(parts, 1) if part["bone"] in over_the_edge(pose, actor.planted)}
         x += round((canvas.width - size) / 2)  # its middle is the one of the drawing, whatever the canvas
-        y += canvas.height - 2 - int(op.get("below", 0)) - sole + round(2 * scale * advance(pose)[1])  # and its ground is the last row, as at 16x16
+        last = y + canvas.height - 1 - int(op.get("below", 0))  # and its ground is the last row, as at 16x16
+        y = last - 1 - sole + round(2 * scale * advance(pose)[1])
+        behind, front = (over_ground(layer, last - y, view) for layer in (behind, front))
     else:
         parts = shown(parts)
     pixels, owner, lines = _pixels(parts, op, color, scale, axis, swing)

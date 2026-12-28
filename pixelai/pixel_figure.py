@@ -11,7 +11,7 @@ from functools import lru_cache
 import re
 
 from pixelai.acting import advance, pose_at
-from pixelai.acting_marks import fading, marks, role_color
+from pixelai.acting_marks import fading, marks, over_ground, role_color
 from pixelai.cel_parts import STYLES, ink_tones, luma
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
@@ -157,9 +157,11 @@ def _draw_posed(canvas, paint, op, pose, left, top):
 
     ``below`` keeps rows free under that ground: on a map, a blow toward the viewer passes in front of the feet.
     """
-    left += nearest((canvas.width - 1) / 2 - actor_of(op, pose.get("view") == BEHIND).axis)
-    top += canvas.height - 1 - int(op.get("below", 0)) - len(op["rows"]) + nearest(advance(pose)[1])
-    cells, behind, front = posed(op, pose)
+    view, last = pose.get("view"), top + canvas.height - 1 - int(op.get("below", 0))
+    left += nearest((canvas.width - 1) / 2 - actor_of(op, view == BEHIND).axis)
+    top = last - len(op["rows"]) + nearest(advance(pose)[1])
+    cells, *layers = posed(op, pose)
+    behind, front = (over_ground(layer, last - top, view) for layer in layers)
 
     def spots(layer):
         return {(px + left, py + top): paint.material(role_color(role, paint.colors, op.get("acting")), step) for (px, py), (role, step) in layer.items()}
