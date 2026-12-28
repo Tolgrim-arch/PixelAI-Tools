@@ -1,49 +1,41 @@
 ---
 name: pixelai-buildings-topdown
-description: Generate top-down 3/4 cozy pixel art buildings, cottages, farmhouses, barns, shops, and village architecture in Stardew Valley, Zelda, or Fields of Mistria style using pixelai-tools building op and ortho bevels. Use whenever the user asks for top-down 3/4 buildings or village structures. DO NOT trigger for isometric 2:1 buildings (use pixelai-buildings-iso), autotiles/ground tilesets (use pixelai-tilesets), or characters/animals (use pixelai-characters-topdown / pixelai-creatures-topdown).
+description: Use when the user asks for houses, cottages, cabins, wells, bridges, tents, fences or street lamps that stand on a map seen from above at 3/4, as in farming games and RPGs. Not for buildings on diamond tiles (pixelai-buildings-iso), a whole village (pixelai-tilesets) or the icon of a house (pixelai-items-icons).
 ---
 
-# pixelai-buildings-topdown
+# Houses and what people build
 
-## Aesthetic Standard & CLI (Self-Contained)
-- **Default (`"style": "ext_outline"`):** Lineless Interior + 1px External Outline. Uses pure color planes, shingle/cobble scatter, eave shadows, and recessed windows/doors with ZERO internal dark lines.
-- **Render CLI:** `python -m pixelai render - -o building.png` (or `building.gif --fps 6` when `smoke: true`).
+A building is made of the same 16x16 cells as the map: more tiles on the roof and more stones in the wall, never bigger ones. A door fits a person of 16 pixels.
 
-## Fresh construction and architectural shadows
-- Start a new spec from the current brief; do not reuse discarded buildings or load rejected PNGs as new work. Render at the final native dimensions.
-- Buildings use a visible 3/4 return plane. `depth` controls its projected width; leave room to the right. A front gable must join the main roof through pitched return planes rather than appear as a flat triangle pasted over it. `dormer:false` removes the cross-gable from gable/farmhouse styles.
-- Ground shadows follow a straight architectural footprint, never a circular tree shadow. Default opacity is 0.22; use `shadow_opacity: 0.12..0.25` for a soft low-opacity ground shadow, or `ground_shadow:false` for engine lighting.
-- `shadow_dx`/`shadow_dy` set integer projection offsets; leave canvas space on the projected side. Keep eave shadows attached to the facade and foundation contacts aligned.
-- Prefer PNG when preserving partial shadow alpha. GIF only supports binary transparency; use a PNG spritesheet or omit ground shadows for an animated engine asset.
+| The user wants | Run |
+| --- | --- |
+| A house | `pixelai new "casa para mapa" -o house/`. Also `"cabaña de troncos para mapa"`, `"casa de piedra azul para mapa"`, `"casa nevada para mapa"` |
+| What stands around it | `pixelai new "pozo para mapa" -o well/`, `"puente"`, `"carpa"`, `"valla de madera"`, `"farola"`, `"cartel"`, `"bote"` |
+| A street or a village | `pixelai new "pueblo al atardecer" -o town/`, then [the skill of maps](../pixelai-tilesets/SKILL.md) |
+| All of it in the colors of the game | add `--palette pal/palette.json` |
 
-## Interactive Clarification Checklist
-Confirm concisely with the user:
-1. **Building Type (`roof_style`):** `"gable"` (cottage/farmhouse), `"pitched"` (shop/shed), or `"barn"` (red barn/coop)?
-2. **Canvas & Footprint:** Compact (`64x64`), medium (`96x96`), or large farmhouse (`128x128`)?
-3. **Materials & Colors:** `wall_color` (`cream`, `wood_l`, `stone_l`), `roof_color` (`roof`, `water_d`, `wood`), `trim_color` (`wood`), `foundation_color` (`stone`)?
-4. **Architectural Features:** `timber_frame` (`true|false`), `chimney` (`true|false`), animated `smoke` (`true|false` -> export `.gif`), `door` (`true|false`)?
-5. **Ground Shadow (`ground_shadow`):** Include base shadow (`true`) or omit (`false`) for engine lighting?
+Say "para mapa": a house alone is an icon. The default verdict is **reject**: [criterion](../../docs/criterion.md).
 
-## `building` Op Reference (Top-Down 3/4)
-- `"op": "building"`
-- Position & Size: `x`, `y`, `w`, `h`, optional `roof_h`, `foundation_h`, `depth`
-- Style & Details: `"roof_style": "gable|pitched|barn"`, `"dormer": true`, `"timber_frame": true`, `"chimney": true`, `"smoke": true`, `"door": true`, `"ground_shadow": true`, `"seed": 42`
-- Shadow: `"shadow_opacity": 0.22` (0..1), optional `"shadow_dx"`, `"shadow_dy"`, `"shadow_color"`. Ground shadows are excluded from external outlining.
-- Customizing facades further: Add `rect` (`"bevel": true` / `"recessed": true`), `scatter` (`"pattern": "shingle|brick|cobble|wood"`), or signage props on top after `building`.
-
-## JSON Example (Animated Cozy Farmhouse)
 ```json
-{
-  "width": 128,
-  "height": 128,
-  "palette": "cozy24",
-  "style": "ext_outline",
-  "fps": 6,
-  "frames": [
-    {"ops": [{"op": "building", "x": 12, "y": 18, "w": 104, "h": 96, "roof_style": "gable", "wall_color": "cream", "roof_color": "roof", "timber_frame": true, "chimney": true, "smoke": true}]},
-    {"ops": [{"op": "building", "x": 12, "y": 18, "w": 104, "h": 96, "roof_style": "gable", "wall_color": "cream", "roof_color": "roof", "timber_frame": true, "chimney": true, "smoke": true}]},
-    {"ops": [{"op": "building", "x": 12, "y": 18, "w": 104, "h": 96, "roof_style": "gable", "wall_color": "cream", "roof_color": "roof", "timber_frame": true, "chimney": true, "smoke": true}]},
-    {"ops": [{"op": "building", "x": 12, "y": 18, "w": 104, "h": 96, "roof_style": "gable", "wall_color": "cream", "roof_color": "roof", "timber_frame": true, "chimney": true, "smoke": true}]}
-  ]
-}
+{"width": 80, "height": 80, "style": "lineless", "auto_pad": false, "ops": [
+  {"op": "scenery", "kind": "house", "x": 8, "y": 12, "w": 64, "h": 64, "wall": "stone", "color": "#5b6f9c", "accent": "#ecdcb9", "seed": 3}]}
 ```
+
+- `w` goes from 48 to 112 and `h` from 48 to 96, in steps of 16. `color` is the roof, `accent` the plaster, `wall` is plaster, logs or stone; the seed moves the door and the chimney.
+- **Two houses of one street** differ in width, in roof color and in wall, not only in color. The third one is smaller.
+- **At night** the windows light the ground: `"mood": "night"` at the root of the spec.
+- `"snow": true` for winter, on every prop of the map or on none.
+- The older `building` op draws large smooth walls. The user rejects that look as plastic. Do not sell it.
+
+```sh
+pixelai plan "herrería con techo de pizarra" -o smithy/   # what makes this house different from the next one
+pixelai check smithy/spec.json                            # after every edit; open review.png
+pixelai judge smithy/                                     # A and B without saying which is new, until it wins
+```
+
+## Look before you deliver
+
+1. In gray, roof, wall and base are three values. The roof is the biggest one and the calmest.
+2. The house says who lives there: a shop has a sign and barrels, a farm has a fence and flowers. Put those props beside the wall, overlapping it.
+3. Next to a character of 16 pixels the door is a little taller than they are.
+4. A type of building that no recipe draws yet (castle, church, mill) is a map: ground, walls and props in 16x16 cells. Never one big smooth picture.

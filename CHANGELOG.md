@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `pixelai new "espada estilo Game Boy" -o sword/`: a request can name a built-in palette ("pico-8", "sweetie 16"), also in `tileset` and `landscape`.
+- Skills of tilesets, palettes, plants and houses: shorter, with the plan, the blind judge and what the user has rejected. The long guide of `tilecheck` is now `docs/tile-seams.md`.
+- `pixelai new "cabaña de troncos para mapa" -o cabin/` builds its walls with logs, and `"casa de piedra"` with stones.
+- A palette that hides the trees of a map in its grass says so (from 28% of the edges lost; it was 35%).
 - `pixelai plan "aldea de pescadores al atardecer" -o fishing/` plans a place: three sketches of masses in three values, its heart, the way in, the story, the light and the colors. `pixelai judge` compares whole maps and landscapes blind, with causes of their own. Both only knew sprites.
 - `docs/composition.md` (`pixelai knowledge get composition`): how a place is decided, built and judged, with sources.
 - `"Aldea de pescadores"`, `"bosque encantado"` and `"haunted forest"` open their map. A word that the tool does not know used to end in an empty 16x16 canvas.

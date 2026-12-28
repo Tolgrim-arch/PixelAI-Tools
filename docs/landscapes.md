@@ -34,8 +34,9 @@ Delete the plane you do not need. In a platform game that is usually `ground`, b
 
 ## Judge it
 
+Plan a picture of your own before you ask for it: three sketches of masses, what the eye sees first and why ([composition](composition.md)).
 Open `review.png`: the picture, its values in gray with two actors on the ground, and the three masses that are left when you half close your eyes.
-After an edit, `pixelai check sierra/spec.json` draws it again. Then answer:
+After an edit, `pixelai check sierra/spec.json` draws it again, and `pixelai judge sierra/` compares it blind with the one before. Then answer:
 
 1. **Squint.** From back to front, each plane has more contrast than the one behind it. If a far plane jumps forward, the hour is too clear: try `fog` or `overcast`.
 2. **Put the character on it**, in the middle and at native size. The strongest contrast of the screen must be the character.

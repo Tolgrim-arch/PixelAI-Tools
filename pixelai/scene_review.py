@@ -202,8 +202,7 @@ def with_picture(result: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]
         return result
     issues = result.get("critique", []) + issues
     todo = (f"The numbers on the picture are the entries of critique: fix critique[0] ({issues[0]['measure']}) in the spec and run check again."
-            if issues else "Then change the weakest corner, one thing at a time, and run check again. How a place is composed: pixelai knowledge get "
-            + ("landscapes." if any(op.get("op") == "landscape" for op in spec["ops"]) else "terrain."))
+            if issues else "Then change the weakest corner, one thing at a time, and run check again. How a place is composed and judged blind: pixelai knowledge get composition.")
     return {**result, "critique": issues,
             "next": "Open the review image. In gray, both actors must stand out from the ground. With the eyes half closed you must see one mass first, "
                     f"and it must be the heart of the place. {todo}"}
