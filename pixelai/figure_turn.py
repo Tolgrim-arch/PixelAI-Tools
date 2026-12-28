@@ -7,8 +7,10 @@ guess, written in the spec, where it can be corrected.
 from __future__ import annotations
 
 from pixelai.character_request import figures, front_of
-from pixelai.figure_back import guess_back_parts, guess_back_rows, material_of
-from pixelai.figure_profile import guess_profile_parts, guess_profile_rows
+from pixelai.figure_back import guess_back_parts, guess_back_rows
+from pixelai.figure_profile import guess_profile_rows
+from pixelai.figure_profile_parts import guess_profile_parts
+from pixelai.figure_typed import material_of
 from pixelai.figure_views import DRAWN
 
 
