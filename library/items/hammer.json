@@ -1,6 +1,6 @@
 {
   "name": "hammer",
-  "aliases": ["hammer", "martillo", "mazo", "mace"],
+  "aliases": ["hammer", "martillo", "mazo", "mace", "warhammer", "war_hammer", "martillo_de_guerra"],
   "color_key": "head",
   "material_key": "head",
   "charge": "head",

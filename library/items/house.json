@@ -1,8 +1,8 @@
 {
   "name": "house",
   "aliases": ["house", "cottage", "cabin", "casa", "cabana"],
-  "color_key": "roof",
-  "material_key": "stone",
+  "color_key": "plaster",
+  "material_key": "plaster",
   "angle": 0,
   "colors": {"plaster": "#e8cf9c", "stone": "#8b90a8", "roof": "#c94f3a", "ridge": "#8f3440", "timber": "#7a4630", "door": "#a3683a", "glass": "#ffd860", "leaf": "#4f9a4a", "bloom": "#f0708c"},
   "parts": [

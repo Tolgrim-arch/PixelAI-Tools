@@ -30,10 +30,14 @@ pixelai new "war drum" --size 16 -o drum/      # no recipe: an empty drawing and
 `pixelai items --materials -o m.png` shows every material.
 
 Color and material words in the request are applied (`"espada de oro"`,
-`"ruby ring"`), and so are elements: `"espada de fuego"` burns and `"daga envenenada"`
-drips. Words that were not drawn come back in `warnings`: add them by
-editing the drawing. Pick sensible defaults and deliver a first sprite instead of
-asking the user technical questions.
+`"ruby ring"`), each one to the part that it describes: `"escudo azul con borde dorado"`,
+`"sword with a red grip and a blue gem"`. So are elements: `"espada de fuego"` burns and
+`"daga envenenada"` drips. Pass the words of the user as they are, in their language.
+Words that were not drawn come back in `warnings`: add them by editing the drawing.
+Pick sensible defaults and deliver a first sprite instead of asking the user technical questions.
+
+For a shelf of one item (tiers, elements, factions) ask for it several times and change
+two or three parts each time: [one drawing, many items](../../docs/small-items.md#one-drawing-many-items).
 
 ## 2. Draw at 16x16
 

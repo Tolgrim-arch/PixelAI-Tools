@@ -1,6 +1,6 @@
 {
   "name": "chest",
-  "aliases": ["chest", "cofre", "baul"],
+  "aliases": ["chest", "cofre", "baul", "treasure_chest", "cofre_del_tesoro", "cofre_de_tesoro", "treasure", "tesoro"],
   "color_key": "wood",
   "material_key": "wood",
   "charge": "metal",

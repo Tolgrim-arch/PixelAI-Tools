@@ -1,0 +1,37 @@
+{
+  "name": "feather",
+  "aliases": ["feather", "pluma", "quill"],
+  "color_key": "vane",
+  "material_key": "vane",
+  "charge": "vane",
+  "angle": 0,
+  "colors": {"vane": "#dfe3ee", "shaft": "#c79a5a", "tip": "#4f5f93"},
+  "parts": [
+    {"shape": "polygon", "points": [[8.4, 25], [7.2, 19.8], [9.6, 13.4], [14.4, 7.4], [20.6, 2.8], [27.6, 1], [29.6, 4.8], [28.6, 9.8], [25, 11.4], [26.2, 14.2], [21.6, 18.4], [19.4, 18], [19.4, 21.6], [14.6, 24.8], [10.6, 26]], "color": "vane", "material": "cloth", "form": "ridge", "axis": [[5, 28], [27, 2]], "id": "v"},
+    {"shape": "polygon", "points": [[19, 0], [31, 0], [31, 11], [25, 11.6], [24.6, 7.6], [20.6, 5.6]], "color": "tip", "material": "cloth", "form": "ridge", "axis": [[5, 28], [27, 2]], "on": "v"},
+    {"shape": "stroke", "points": [[13.6, 17.6], [10, 15.6]], "width": 1, "tone": -1, "on": "v"},
+    {"shape": "stroke", "points": [[18, 12], [14.6, 9.6]], "width": 1, "tone": -1, "on": "v"},
+    {"shape": "stroke", "points": [[16, 16.4], [21, 16]], "width": 1, "tone": -1, "on": "v"},
+    {"shape": "stroke", "points": [[12, 21.4], [16.6, 22.4]], "width": 1, "tone": -1, "on": "v"},
+    {"shape": "stroke", "points": [[3, 30], [8, 24.4], [15.4, 14.6], [25.6, 4]], "width": [2, 0.9], "color": "shaft", "form": "flat", "smooth": true}
+  ],
+  "small": {
+    "tones": {"vane": "12345", "shaft": "abcde", "tip": "vwxyz"},
+    "rows": [
+      "..........zyy.",
+      "........5zyyxx",
+      "......555dyyxw",
+      ".....5554d3xw.",
+      "....5554d332..",
+      "....554d4322..",
+      "...5554d33332.",
+      "...454d433322.",
+      "...44d43332...",
+      "...4d43322....",
+      "...d4332......",
+      "..c...........",
+      ".c............",
+      "b............."
+    ]
+  }
+}
