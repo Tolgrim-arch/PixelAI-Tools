@@ -113,6 +113,7 @@ def test_wrong_fields_name_the_right_ones(fields, words):
     ("árbol", "tree", []), ("palm tree", "palm", []), ("tienda de campaña", "tent", []), ("dead tree", "bare", []), ("casa para mapa", "house", []),
     ("house for a map", "house", []), ("pozo para mapa", "well", []), ("farol de calle", "lamp", []), ("fogata para mapa", "campfire", []),
     ("setas rojas", "mushrooms", []), ("pino nevado", "pine", []), ("prop de barril", "barrel", []),
+    ("planta medicinal para mapa", "fern", []), ("pozo de los deseos para mapa", "well", []),
 ])
 def test_props_answer_to_plain_words(text, kind, missed, tmp_path):
     result = new_sprite(text, tmp_path / "prop")

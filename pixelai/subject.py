@@ -60,13 +60,14 @@ def known_form(word: str, known) -> str:
 
 
 def _phrased(words: list[str], known) -> list[str]:
-    """Names of several words become one: "crystal ball" is the crystal_ball of a recipe, and "barra de pan" is not a bar."""
-    phrases = sorted((alias.split("_") for alias in known if "_" in alias), key=len, reverse=True)
+    """Names of several words become one: "crystal ball" is the crystal_ball of a recipe, and "barra de pan" is not a bar. ``words`` has no articles."""
+    phrases = sorted((([part for part in alias.split("_") if part not in ARTICLES], alias) for alias in known if "_" in alias),
+                     key=lambda one: len(one[0]), reverse=True)
     out, k = [], 0
     while k < len(words):
-        phrase = next((one for one in phrases if words[k:k + len(one)] == one), None)
-        out.append("_".join(phrase) if phrase else words[k])
-        k += len(phrase) if phrase else 1
+        parts, name = next((one for one in phrases if words[k:k + len(one[0])] == one[0]), (words[k:k + 1], words[k]))
+        out.append(name)
+        k += len(parts)
     return out
 
 

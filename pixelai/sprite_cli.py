@@ -379,11 +379,11 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     character = None if original else _character(said, subject.name)
     word = subject.name if subject.name in things and not original else None
     acts = acts_in(said) if character and character[0] == "figure" and not effect_library.asked(said) else []
-    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size)
+    items, longer = names_by_word(), len(subject.said) > 1
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size, exact=longer and word in items)
     effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(said)
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE)
-    items = names_by_word()
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": palette, "outline": outline, "light": light, "angle": angle}
@@ -403,7 +403,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     if size not in allowed:
         raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, allowed))}. {RULE}")
     skipped, ignored = None, []
-    named = subject.said if len(subject.said) > 1 else ()  # the "stone" of a precious stone is no material
+    named = subject.said if longer and not world else ()  # the "stone" of a precious stone is no material
     words = [one for one in said if one not in ARTICLES | JOINERS | PRESENTING and one not in named]
     # Animal generators draw at one native size; other sizes clip or shrink them.
     if word in ANIMALS and size != 32:
@@ -443,7 +443,7 @@ def new_sprite(description, output_dir, size=None, palette="cozy24", original=Fa
     result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()),
               "route": route, "palette": colors}
     if route == "item":
-        result["reason"] = f"{word!r} has an editable recipe ({items[word]})."
+        result.update(recipe=items[word], reason=f"{word!r} has an editable recipe ({items[word]}).")
         result["check"] = check_sprite(spec_path)
         kind, field = spec["ops"][0]["op"], "rows" if size <= SMALL else "parts"
         result["next"] = (f"Open check.review. Change ops[0].colors to recolor; edit ops[0].{field} to change the design "
