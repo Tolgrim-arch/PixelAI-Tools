@@ -16,8 +16,8 @@
     {"shape": "stroke", "points": [[12, 14], [13, 16], [12, 18]], "width": 1, "tone": -1, "on": "b", "detail": true}
   ],
   "small": {
-    "tones": {"body": "12345", "fin": "abcde", "belly": "vwxyz"},
     "colors": {"belly": "#e8d8b8"},
+    "tones": {"body": "12345", "fin": "abcde", "belly": "vwxyz"},
     "rows": [
       "......ddcb....",
       "....33333322..",

@@ -1,0 +1,40 @@
+{
+  "name": "map",
+  "aliases": ["map", "mapa", "mapa_del_tesoro", "treasure_map"],
+  "color_key": "paper",
+  "material_key": "paper",
+  "angle": 0,
+  "colors": {"paper": "#dcbf86", "cross": "#c42f3c", "ink": "#7a5638"},
+  "parts": [
+    {"shape": "polygon", "points": [[2, 7.6], [11, 4.4], [11, 24.4], [2, 27.6]], "color": "paper", "form": "flat", "id": "a", "material": "paper"},
+    {"shape": "polygon", "points": [[11, 4.4], [21, 8], [21, 28], [11, 24.4]], "color": "paper", "form": "flat", "id": "m", "cast": false},
+    {"shape": "polygon", "points": [[11, 4.4], [21, 8], [21, 28], [11, 24.4]], "tone": -1, "on": "m"},
+    {"shape": "polygon", "points": [[12, 11.4], [14.8, 7.6], [16.4, 10.6], [18, 9.4], [20.4, 14]], "tone": -1, "on": "m"},
+    {"shape": "polygon", "points": [[13, 21], [17, 21.6], [20.4, 24.4], [20.6, 28], [12, 25]], "tone": 1, "on": "m"},
+    {"shape": "polygon", "points": [[21, 8], [30, 4.8], [30, 24.8], [21, 28]], "color": "paper", "form": "flat", "id": "c", "material": "paper", "cast": false},
+    {"shape": "stroke", "points": [[4.4, 23], [7.2, 20], [9.4, 20.6]], "width": 1, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[12.4, 19.4], [15, 17], [16.4, 18]], "width": 1, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[18.4, 15.6], [20.4, 13.6]], "width": 1, "color": "ink", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[23.4, 10], [27.8, 15.4]], "width": 2, "color": "cross", "form": "flat", "cast": false},
+    {"shape": "stroke", "points": [[27.8, 9], [23.6, 16.4]], "width": 2, "color": "cross", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[4, 10], [6, 7.6], [8.4, 11.2]], "tone": -1, "on": "a"},
+    {"shape": "polygon", "points": [[7, 12], [8.4, 9.8], [10, 12.6]], "tone": -1, "on": "a"}
+  ],
+  "small": {
+    "tones": {"paper": "12345", "cross": "abcde", "ink": "vwxyz"},
+    "rows": [
+      "....3.......43",
+      "..44333...5443",
+      "54443332245443",
+      "5442333224c4c3",
+      "54222332245c43",
+      "5444333224c4c3",
+      "54443332245443",
+      "544433xx2x5443",
+      "5444x332245443",
+      "5xx43332245443",
+      "5444.3322454..",
+      "54.....224...."
+    ]
+  }
+}

@@ -7,8 +7,8 @@
   "angle": 0,
   "colors": {"leather": "#95532f", "cuff": "#d9b27c", "sole": "#4b3038", "strap": "#3a8f96"},
   "parts": [
-    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30.0, 20], [30.0, 23], [13.6, 23]], "color": "leather", "material": "leather", "id": "b1"},
-    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30.0, 20], [30.0, 23], [13.6, 23]], "tone": -1, "on": "b1"},
+    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30, 20], [30, 23], [13.6, 23]], "color": "leather", "material": "leather", "id": "b1"},
+    {"shape": "polygon", "points": [[13.6, 4], [21.6, 4], [21.6, 14], [28.6, 17.4], [30, 20], [30, 23], [13.6, 23]], "tone": -1, "on": "b1"},
     {"shape": "stroke", "points": [[14.2, 24.4], [29.6, 24.4]], "width": 2.4, "color": "sole", "material": "leather", "form": "cylinder"},
     {"shape": "stroke", "points": [[13.6, 3.6], [21.8, 3.6]], "width": 4, "color": "cuff", "material": "cloth", "form": "cylinder"},
     {"shape": "polygon", "points": [[1, 9], [9, 9], [9, 19], [16, 22.4], [17.4, 25], [17.4, 28], [1, 28]], "color": "leather", "material": "leather", "id": "b2"},

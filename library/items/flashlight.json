@@ -16,8 +16,8 @@
     {"shape": "ellipse", "cx": 16, "cy": 30.2, "rx": 6.6, "ry": 2.6, "color": "lens", "material": "glass", "form": "round", "cast": false}
   ],
   "small": {
-    "tones": {"body": "12345", "steel": "abcde", "lens": "vwxyz"},
     "colors": {"lens": "#ffd042"},
+    "tones": {"body": "12345", "steel": "abcde", "lens": "vwxyz"},
     "rows": [
       ".........dddy.",
       "........dccyzy",

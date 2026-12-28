@@ -133,6 +133,14 @@ def test_an_item_that_fills_its_tile_still_moves():
     assert still.pixels == plain.pixels or sum(a != b for a, b in zip(still.pixels, plain.pixels)) < 12, "a still keeps its shading"
 
 
+def test_the_side_of_the_canvas_cuts_no_flame():
+    """A bell that fills its tile has a little air over its lip, and a flame there was a red block against the side."""
+    plain, frames = loop("bell", "fire", 16)
+    for frame in frames:
+        burning = {k % 16 for k, (now, before) in enumerate(zip(frame.pixels, plain.pixels)) if now[3] and not before[3]}
+        assert not burning & {0, 15}
+
+
 def test_there_are_never_two_tongues_because_they_look_like_horns():
     body = Body(40, 40, frozenset((x, y) for x in range(10, 24) for y in range(20, 34)), frozenset((x, y) for x in range(11, 23) for y in range(21, 33)))
     tops = marks_of(body, clings_of("ice"), 0.0)

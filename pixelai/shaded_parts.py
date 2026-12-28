@@ -25,6 +25,7 @@ from pixelai.tone_rows import chosen_tones
 GRID = 32.0
 BOX_FACES = ("front", "top", "bottom", "left", "right")
 PLAIN_FACES = ("front", "top", "side")  # planes of a prism without a material
+SMALL_MARK = 5.5  # pixels: under this, one row more or less is another shape
 SHAPES = {
     "polygon": ("points",), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h"),
     "stroke": ("points",), "inset": ("of", "by"), "prism": ("points", "depth"),
@@ -187,13 +188,18 @@ def _fill(points, size) -> Mask:
 
 
 def _snap(points):
-    """Fit an upright ellipse to whole pixels: a half-pixel edge leaves a one-pixel nub at each end."""
+    """Fit an upright ellipse to whole pixels: a half-pixel edge leaves a one-pixel nub at each end.
+
+    A small one gets a whole size first and its place later, so equal rivets, pips or eyes stay equal wherever they fall."""
     out = []
     for axis in (0, 1):
         low, high = min(p[axis] for p in points), max(p[axis] for p in points)
-        start, end = math.floor(low + 0.5), math.floor(high + 0.5)
-        if high - low < 3 or end <= start:
-            start, end = low, high
+        if high - low < SMALL_MARK:
+            side = max(1, math.floor(high - low + 0.5))
+            start = math.floor((low + high - side) / 2 + 0.5)
+            end = start + side
+        else:
+            start, end = math.floor(low + 0.5), math.floor(high + 0.5)
         out.append([start + (p[axis] - low) * (end - start) / (high - low) for p in points])
     return list(zip(*out))
 
@@ -413,7 +419,7 @@ def draw_shaded_parts(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], 
             mask = set()
             for flip in ((False, True) if part.get("mirror") else (False,)):
                 placed = [frame((GRID - px if flip else px, py)) for px, py in points]
-                if part["shape"] == "ellipse" and float(op.get("angle", 0)) % 90 == 0:
+                if part["shape"] == "ellipse" and (float(op.get("angle", 0)) % 90 == 0 or part["rx"] == part["ry"]):  # a circle has no tilt
                     placed = _snap(placed)
                 mask |= (_stroke(placed, [w * frame.scale for w in _widths(part, len(placed))], size)
                          if part["shape"] == "stroke" else _fill(placed, size))

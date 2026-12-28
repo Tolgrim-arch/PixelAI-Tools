@@ -1,0 +1,33 @@
+{
+  "name": "lock",
+  "aliases": ["lock", "candado", "padlock"],
+  "color_key": "body",
+  "material_key": "body",
+  "charge": "body",
+  "angle": -10,
+  "colors": {"body": "#dfa23a", "metal": "#8f9bb0", "dark": "#3a2430"},
+  "parts": [
+    {"shape": "stroke", "points": [[9.6, 16], [9.6, 9], [11, 4.6], [16, 2.4], [21, 4.6], [22.4, 9], [22.4, 16]], "width": 3.6, "color": "metal", "material": "metal", "form": "cylinder", "smooth": true},
+    {"shape": "prism", "id": "b", "points": [[5, 14.6], [25, 14.6], [25, 30.6], [5, 30.6]], "depth": [2.8, -2.4], "color": "body", "material": "metal"},
+    {"shape": "ellipse", "cx": 15, "cy": 21, "rx": 2.7, "ry": 2.7, "color": "dark", "form": "flat", "cast": false},
+    {"shape": "polygon", "points": [[14, 22], [16, 22], [17.2, 27.4], [12.8, 27.4]], "color": "dark", "form": "flat", "cast": false}
+  ],
+  "small": {
+    "tones": {"body": "abcde", "metal": "12345"},
+    "rows": [
+      "....5443....",
+      "...54..32...",
+      "..54....32..",
+      "..43....32..",
+      "..43....21..",
+      ".ddddddddcc.",
+      "deeedddddccb",
+      "deedd##ddccb",
+      "ddddd##ddccb",
+      "ddddd##dcccb",
+      "dddddd#dcccb",
+      "ddddddddcccb",
+      ".ccccccbbbb."
+    ]
+  }
+}

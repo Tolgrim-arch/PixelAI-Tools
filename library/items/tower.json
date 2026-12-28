@@ -22,8 +22,8 @@
     {"shape": "ellipse", "cx": 5.4, "cy": 29.8, "rx": 2.4, "ry": 1.8, "color": "leaf", "finish": "matte"}
   ],
   "small": {
-    "tones": {"stone": "12345", "roof": "abcde", "flag": "vwxyz", "timber": "ABCDE"},
     "colors": {"timber": "#6e4030"},
+    "tones": {"stone": "12345", "roof": "abcde", "flag": "vwxyz", "timber": "ABCDE"},
     "rows": [
       ".....yyy....",
       ".....y......",

@@ -1,0 +1,41 @@
+{
+  "name": "pumpkin",
+  "aliases": ["pumpkin", "calabaza", "zapallo"],
+  "color_key": "skin",
+  "material_key": "skin",
+  "charge": "skin",
+  "angle": 0,
+  "colors": {"skin": "#e07a28", "stem": "#5f7f34"},
+  "parts": [
+    {"shape": "polygon", "points": [[29.8, 19.8], [29.11, 25.52], [25.94, 29.7], [22.9, 29.92], [19.59, 30.8], [12.41, 30.8], [9.1, 29.92], [6.06, 29.7], [2.89, 25.52], [2.2, 19.8], [2.89, 14.08], [6.89, 9.9], [11.03, 8.8], [16, 10.56], [20.97, 8.8], [25.11, 9.9], [29.11, 14.08]], "color": "skin", "smooth": true, "id": "p", "form": "round", "finish": "satin"},
+    {"shape": "stroke", "points": [[14.2, 10], [11.8, 14], [11, 19.6], [12, 26], [13.4, 30]], "width": 1.4, "tone": -2, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[14.2, 10], [6.4, 14], [5.6, 19.6], [6.6, 26], [8, 30]], "width": 1.4, "tone": -2, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[17.8, 10], [20.2, 14], [21, 19.6], [20, 26], [18.6, 30]], "width": 1.4, "tone": -2, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[17.8, 10], [25.6, 14], [26.4, 19.6], [25.4, 26], [24, 30]], "width": 1.4, "tone": -2, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[9, 11.4], [7.6, 15.7], [7.2, 20]], "width": 1.8, "tone": 1, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[14.4, 11.4], [13, 15.7], [12.6, 20]], "width": 1.8, "tone": 1, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[20.8, 11.4], [22.2, 15.7], [22.6, 20]], "width": 1.8, "tone": 1, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[26.2, 11.4], [27.6, 14.2], [28, 17]], "width": 1.8, "tone": 1, "on": "p", "smooth": true},
+    {"shape": "stroke", "points": [[17.4, 6.8], [21, 4.2], [24.8, 4.8], [25.6, 7.2], [23.6, 7.6]], "width": [1.6, 1.2], "color": "stem", "form": "flat", "smooth": true, "cast": false},
+    {"shape": "stroke", "points": [[16.4, 9.6], [16, 5], [13.4, 1.8]], "width": [4, 4.4], "color": "stem", "material": "leather", "form": "cylinder", "smooth": true}
+  ],
+  "small": {
+    "tones": {"skin": "12345", "stem": "abcde"},
+    "rows": [
+      "......dd......",
+      ".....dcb......",
+      "......cb......",
+      "...444cb333...",
+      ".4554344433332",
+      "45543455433432",
+      "55434554343342",
+      "55434554343332",
+      "45434554333332",
+      "45434544332332",
+      "44334444332322",
+      ".4433443323322",
+      "..33333322232.",
+      "...22.222.2..."
+    ]
+  }
+}

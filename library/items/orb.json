@@ -21,9 +21,9 @@
     {"shape": "stroke", "points": [[10, 19.4], [15, 18], [21, 19]], "width": 1.4, "tone": 1, "on": "o", "smooth": true}
   ],
   "small": {
-    "tones": {"orb": "12345", "stand": "abcde"},
     "colors": {"orb": "#4aa0d8", "stand": "#6b3f86"},
     "material_key": "stand",
+    "tones": {"orb": "12345", "stand": "abcde"},
     "rows": [
       "....4443....",
       "..44444332..",

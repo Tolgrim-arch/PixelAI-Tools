@@ -20,8 +20,8 @@
     {"shape": "stroke", "points": [[3.8, 23], [3.8, 26]], "width": 1.6, "color": "tap", "form": "flat", "cast": false}
   ],
   "small": {
-    "tones": {"wood": "12345", "iron": "abcde"},
     "colors": {"iron": "#8d97b4"},
+    "tones": {"wood": "12345", "iron": "abcde"},
     "rows": [
       "..34444433..",
       ".4322222232.",

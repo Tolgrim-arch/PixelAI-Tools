@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from copy import deepcopy
 import json
 from pathlib import Path
 from typing import Any
@@ -48,6 +47,15 @@ def read_drawing(source: str | Path) -> tuple[int, Op]:
     return size, op
 
 
+def _short(value: Any) -> Any:
+    """Numbers as an author writes them: a hundredth of a pixel is more than any size shows."""
+    if isinstance(value, float):
+        return int(value) if value == int(value) else round(value, 2)
+    if isinstance(value, dict):
+        return {key: _short(one) for key, one in value.items()}
+    return [_short(one) for one in value] if isinstance(value, (list, tuple)) else value
+
+
 def _painted(op: Op) -> dict[str, int]:
     """How often each color of an op is used: pixels at 16 and parts at 32."""
     if op["op"] == "tone_rows":
@@ -68,7 +76,7 @@ def recipe_from(name: str, drawings: Mapping[int, Op], words: Iterable[str] = ()
                 charge: Iterable[str] = (), vessel: str | None = None, keep: Mapping[str, str] | None = None) -> Recipe:
     """The recipe of some drawings. What a recipe of that name has already stays, unless it is given again."""
     old = recipes().get(name, {})
-    ops = {**_of_library(name), **drawings}
+    ops = {size: _short(op) for size, op in {**_of_library(name), **drawings}.items()}
     missing = [size for size in SPRITE_SIZES if size not in ops]
     if missing:
         raise ValueError(f"{name} has no drawing at {missing[0]}. Draw it: pixelai new \"{name.replace('_', ' ')}\" --size {missing[0]} -o DIR, "
@@ -82,7 +90,7 @@ def recipe_from(name: str, drawings: Mapping[int, Op], words: Iterable[str] = ()
     recipe = {
         **old, "name": name, "aliases": list(dict.fromkeys([*old.get("aliases", [name]), *map(plain_name, words)])),
         "color_key": body, "material_key": material or old.get("material_key") or body, "angle": large.get("angle", 0),
-        "colors": colors, "parts": deepcopy(large["parts"]),
+        "colors": colors, "parts": large["parts"],
         "small": {**({"colors": own} if own else {}), **{key: old["small"][key] for key in ("color_key", "material_key") if key in old.get("small", {})},
                   "tones": tones, **({"grip": small["grip"]} if "grip" in small else {}), "rows": list(small["rows"])},
     }

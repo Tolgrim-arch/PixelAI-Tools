@@ -113,6 +113,28 @@ def test_a_mark_with_an_id_can_hold_later_marks():
     assert blue and blue <= dark and blue < across
 
 
+@pytest.mark.parametrize("angle, rx, ry", [(0, 1.1, 1.1), (0, 1.6, 1.9), (0, 2.1, 2.1), (45, 1.1, 1.1), (45, 1.8, 1.8), (30, 2.3, 2.3)])
+def test_equal_marks_come_out_equal_wherever_they_fall(angle, rx, ry):
+    """Rivets, pips and gems of one size used to differ by a pixel, by where each of them fell on the grid."""
+    places = [(7, 7), (16.3, 7.4), (25.7, 7.9), (7.5, 16.6), (15.8, 16.1), (25.1, 16.2), (7.2, 25.5), (16.6, 24.8), (24.2, 25.1)]
+    plate = {"shape": "rect", "x": 0, "y": 0, "w": 32, "h": 32, "color": "#8f9bb0", "form": "flat"}
+    studs = [{"shape": "ellipse", "cx": x, "cy": y, "rx": rx, "ry": ry, "color": "#ff0000", "form": "flat", "cast": False} for x, y in places]
+    canvas = _render({"angle": angle, "parts": [plate, *studs]})
+    left = {(k % 32, k // 32) for k, (red, green, _, seen) in enumerate(canvas.pixels) if seen and red > 180 and green < 90}
+    stamps = []
+    while left:
+        group, edge = set(), {left.pop()}
+        while edge:
+            x, y = edge.pop()
+            group.add((x, y))
+            near = {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} & left
+            left -= near
+            edge |= near
+        corner = min(x for x, _ in group), min(y for _, y in group)
+        stamps.append(frozenset((x - corner[0], y - corner[1]) for x, y in group))
+    assert len(stamps) == len(places) and len(set(stamps)) == 1
+
+
 def test_color_and_material_words_reach_the_recipe():
     spec, ignored = item_spec("ring", ["gold", "ruby", "ring", "cursed"], 32)
     assert spec["ops"][0]["colors"]["stone"] == "#d2374f" and spec["ops"][0]["colors"]["band"] == "#dfa23a"

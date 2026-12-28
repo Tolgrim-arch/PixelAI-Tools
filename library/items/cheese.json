@@ -18,8 +18,8 @@
     {"shape": "ellipse", "cx": 22.4, "cy": 20, "rx": 1.5, "ry": 2.4, "color": "hole", "form": "flat", "on": "c.right", "cast": false}
   ],
   "small": {
-    "tones": {"cheese": "12345", "rind": "abcde"},
     "colors": {"rind": "#d0651e"},
+    "tones": {"cheese": "12345", "rind": "abcde"},
     "rows": [
       ".........44...",
       ".......44444..",

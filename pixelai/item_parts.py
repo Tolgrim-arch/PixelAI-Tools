@@ -25,13 +25,13 @@ _PARTS = {
     # weapons and tools
     "grip hilt empunadura agarre pomo pommel": "grip handle wrap", "handle haft mango asa": "handle grip strap", "puno": "grip cuff handle",
     "shaft pole stick asta palo vara": "shaft handle", "wrap venda vendaje": "wrap grip", "blade filo hoja": "blade head", "head cabeza": "head",
-    "tip point punta": "tip head", "guard crossguard guarda gavilan guardamano": "guard", "string bowstring cuerda": "string rope cord",
+    "tip point punta": "tip head", "guard crossguard guarda gavilan guardamano": "guard", "string bowstring cuerda line sedal hilo": "string rope cord",
     "limb": "limb", "fuse mecha": "rope", "spark chispa": "spark", "claw garra": "claw", "earth dirt tierra": "earth",
     # gems, trim and fittings
     "gem jewel gemstone gema joya stone piedra": "gem+stone orb rock", "orb orbe ball bola sphere esfera crystal cristal": "orb crystal gem glass",
     "trim detail accent ornament decoration detalle adorno ornamento filigrana": "trim rim band guard metal buckle claw emblem limb cuff strap cord rope iron grip",
     "rim border edge frame borde marco ribete": "rim trim frame metal band", "band hoop ring aro anillo banda abrazadera": "band iron metal",
-    "fitting herraje metalwork": "metal iron band trim", "emblem symbol crest insignia emblema simbolo blason": "emblem cross plume", "cross cruz": "cross emblem",
+    "fitting herraje metalwork": "metal iron band trim", "emblem symbol crest insignia emblema simbolo blason": "emblem cross plume", "cross cruz mark marca": "cross emblem mark",
     "chain cadena necklace collar": "chain cord", "buckle clasp hebilla broche cierre": "buckle", "lace cord rope cordon soga": "cord rope tie strap string chain",
     "ribbon cinta lazo": "band tie cord mark strap", "strap belt correa cinturon": "strap leather band",
     # clothes and armor
@@ -44,7 +44,7 @@ _PARTS = {
     "liquid drink content liquido bebida contenido": "liquid drink water soup", "glass bottle flask vial jar vidrio frasco botella tarro": "glass",
     "cork stopper corcho tapon": "cork lid", "lid tapa": "lid cover cork end", "label etiqueta": "label", "foam espuma": "foam", "soup sopa": "soup",
     "leaf foliage hoja follaje": "leaf", "stem stalk tallo rabo": "stem stalk", "berry baya": "berry", "fruit apple orange fruta manzana naranja": "fruit",
-    "cap sombrero": "cap", "spot dot speck mancha punto lunar mota": "spot", "skin peel piel cascara": "skin crust shell", "root raiz": "root",
+    "cap sombrero": "cap", "spot dot speck pip mancha punto lunar mota": "spot", "skin peel piel cascara": "skin crust shell", "root raiz": "root",
     "crust rind corteza": "crust rind bark", "crumb miga": "crumb", "hole agujero": "hole", "fat grasa": "fat", "bone hueso": "bone", "herb hierba": "herb leaf",
     "meat carne": "meat", "wicker mimbre": "wick", "moss musgo": "moss", "shell cascaron": "shell", "cheese queso": "cheese",
     # animals and toys
@@ -54,7 +54,10 @@ _PARTS = {
     "roof techo tejado": "roof", "door puerta": "door", "wall pared muro": "plaster stone", "window ventana": "glass", "flag banner bandera estandarte": "flag",
     "flower flor": "bloom", "beam timber viga": "timber", "water agua": "water", "rock roca": "rock stone", "vein mineral veta": "ore", "ember brasa ascua": "ember",
     "coin moneda": "coin", "panel tabla plank": "panel wood", "tap faucet grifo": "tap", "case caja": "case", "lens lente": "lens", "neck mastil": "neck",
-    "pillow cushion cojin": "pillow stand", "stand base pedestal soporte": "stand pillow", "holder dish saucer plato platillo candelero palmatoria": "stand", "flame fire llama fuego light luz": "flame fire glow glass", "sand arena": "sand", "wax cera": "wax", "trunk tronco": "bark wood",
+    "pillow cushion cojin": "pillow stand", "stand base pedestal soporte": "stand pillow", "holder dish saucer plato platillo candelero palmatoria": "stand",
+    "flame fire llama fuego light luz": "flame fire glow glass", "sand arena": "sand", "wax cera": "wax", "trunk tronco": "bark wood",
+    "clapper badajo": "clapper", "cup bowl copa cuenco": "cup", "dial face cara": "dial", "needle hand aguja manecilla": "needle",
+    "float bobber flotador boya": "float", "grain seed kernel grano semilla": "grain",
     "metal": "metal steel iron tin",
 }
 # "Con oro", "with ruby": the substance names no part, so it goes where that substance is seen first.

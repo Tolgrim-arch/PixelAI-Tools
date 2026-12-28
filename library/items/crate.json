@@ -24,8 +24,8 @@
     {"shape": "stroke", "points": [[4.1, 8.1], [11.1, 9.3]], "width": 1, "tone": 1, "on": "b.top"}
   ],
   "small": {
-    "tones": {"wood": "12345", "panel": "abcde"},
     "colors": {"wood": "#cf9450", "panel": "#8f5a36"},
+    "tones": {"wood": "12345", "panel": "abcde"},
     "rows": [
       "...5555555554.",
       "..544444444433",
