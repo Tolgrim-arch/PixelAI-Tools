@@ -8,7 +8,6 @@ from PIL import Image
 from pixelai import cli, fx
 from pixelai.canvas import Canvas
 from pixelai.color import parse_color
-from pixelai.critique import critique
 from pixelai.elements import body_ramp, clings_of, ramps_of, shelf, themes
 from pixelai.enchant import FRAMES, WAYS, apply_enchant, charged, marks_of, missing_air
 from pixelai.enchant_body import Body, body_of, contour
@@ -267,17 +266,6 @@ def test_a_potion_takes_the_color_of_what_it_holds(tmp_path):
         assert "warnings" not in new_sprite(text, tmp_path / str(index), 16)
         liquids.add(json.loads((tmp_path / str(index) / "spec.json").read_text(encoding="utf-8"))["ops"][0]["colors"]["liquid"])
     assert len(liquids) == 4
-
-
-@pytest.mark.parametrize("name", sorted(name for name, one in recipes().items() if "charge" in one))
-def test_a_charged_item_is_as_well_drawn_as_a_plain_one(name):
-    recipe = recipes()[name]
-    keys = recipe["charge"] if isinstance(recipe["charge"], list) else [recipe["charge"]]
-    assert set(keys) <= recipe["colors"].keys() and set(keys) & recipe.get("small", {}).get("tones", recipe["colors"]).keys()
-    for element in ("fire", "holy", "shadow"):
-        spec = element_spec(name, element)
-        found = critique(run_spec({key: value for key, value in spec.items() if key != "fx"}))
-        assert not {one["measure"] for one in found["issues"]} - {"near_tones", "value_range"}, element
 
 
 def test_a_margin_leaves_air_around_a_design():

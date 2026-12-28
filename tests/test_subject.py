@@ -2,10 +2,9 @@
 
 import pytest
 
-from pixelai import sprite_cli
 from pixelai.character_request import figures_by_word
 from pixelai.greenery_request import WORDS as PLANTS
-from pixelai.item_library import names_by_word, recipes
+from pixelai.item_library import names_by_word
 from pixelai.subject import match_subject, read_subject
 
 THINGS = {**figures_by_word(), **names_by_word(), **{plant: plant for plant in PLANTS}}
@@ -51,11 +50,3 @@ def test_the_reading_says_which_words_it_used():
     assert read_subject("barra de pan dorada", THINGS).said == ("barra", "de", "pan")
     assert read_subject("dos pociones azules", THINGS).said == ("pociones",)
     assert read_subject("piel de oso", THINGS).group == ("piel",)
-
-
-@pytest.mark.parametrize("name", sorted(recipes()))
-def test_every_word_of_a_recipe_asks_for_it(name, tmp_path, monkeypatch):
-    monkeypatch.setattr(sprite_cli, "check_sprite", lambda path: {})  # who draws it matters here, and not the picture
-    for word in recipes()[name]["aliases"]:
-        result = sprite_cli.new_sprite(word.replace("_", " "), tmp_path / word)
-        assert result.get("recipe") == name and "warnings" not in result, word

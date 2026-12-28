@@ -18,9 +18,8 @@ from pixelai import effect_library, picture_critique
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
-from pixelai.item_library import MATERIAL_SAMPLES, SMALL, blank_spec, format_spec, item_spec, material_spec, names_by_word, recipe_at, recipes
-from pixelai.item_elements import MOVING, charge_in, enchant_item
-from pixelai.item_parts import paint_parts, read_parts
+from pixelai.item_library import SMALL, blank_spec, format_spec, names_by_word
+from pixelai.item_request import requested_spec
 from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palette_files import FORMATS
@@ -29,7 +28,7 @@ from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
 from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
-from pixelai.subject import ARTICLES, JOINERS, ONE_OF, PRESENTING, read_subject, words_of
+from pixelai.subject import ARTICLES, JOINERS, PRESENTING, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 
 ANIMALS = FARM  # word -> species of animal_rig, which draws and moves it
@@ -325,22 +324,6 @@ def _new_effect(request, spec_path, size, palette=None):
     return result
 
 
-def _item(name, request, named, size, look):
-    """An item with the parts, the element and the loop that the request names: "espada de fuego animada con mango negro"."""
-    recipe, moving = recipe_at(name, size), bool(MOVING & set(words_of(request)))
-    reading = read_parts(request, recipe, named)
-    charge = charge_in(reading.words, recipe, moving)
-    # the "stone" of a precious stone is no material
-    skip = ARTICLES | JOINERS | PRESENTING | ONE_OF | MOVING | (set(named) if len(named) > 1 else set()) | (charge.said if charge else set())
-    spec, ignored = item_spec(name, [word for word in reading.words if word not in skip], size, **look)
-    paint_parts(spec, reading)
-    if charge:
-        enchant_item(spec, charge, recipe, moving)
-    if moving and "fx" not in spec:
-        spec["fx"] = [{"type": "sheen_sweep"}]
-    return spec, [*ignored, *reading.undrawn]
-
-
 def new_sprite(description, output_dir, size=None, palette=None, original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review.
@@ -422,7 +405,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
         if route == "figure" and acts:
             spec = acting_spec(spec, asked_of(spec["ops"][0], words))
     elif word in items:
-        spec, ignored = _item(items[word], description, subject.said, size, look)
+        spec, ignored = requested_spec(items[word], description, subject.said, size, **look)
         route = "item"
     elif word in GREENERY_WORDS:
         spec, ignored = greenery_spec(word, words, size, palette=NAMES, outline=scenery, light=light)
@@ -533,36 +516,7 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
     return result
 
 
-def items_sheet(path, size=32, outline="ink", light="warm", columns=8):
-    """Render every recipe on one sheet, at native size and enlarged by an integer."""
-    specs = [item_spec(name, [], size, outline=outline, light=light)[0] for name in sorted(recipes())]
-    return _sheet(path, specs, size, columns)
-
-
-def materials_sheet(path, size=32, outline="ink", light="warm"):
-    """Render every material on a round, a faceted and a prism solid."""
-    specs = [material_spec(name, size, form, outline=outline, light=light)
-             for name in MATERIAL_SAMPLES for form in ("round", "facets", "prism")]
-    return _sheet(path, specs, size, 9)
-
-
-def _sheet(path, catalog, size, columns):
-    from pixelai.runner import run_frames
-
-    zoom, cell = max(1, 128 // size), size + 4
-    sheet = Image.new("RGBA", (cell * columns, cell * -(-len(catalog) // columns)), "#6f6a63")
-    for index, spec in enumerate(catalog):
-        frame = run_frames(spec)[0][0]
-        image = Image.new("RGBA", (size, size))
-        image.putdata(frame.pixels)
-        sheet.alpha_composite(image, (index % columns * cell + 2, index // columns * cell + 2))
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    sheet.resize((sheet.width * zoom, sheet.height * zoom), Image.Resampling.NEAREST).save(path)
-    return path
-
-
-def _add_look(parser, outline=None):
+def add_look(parser, outline=None):
     parser.add_argument("--outline", choices=OUTLINE_MODES, default=outline,
                         help="Border: ink is near-black and opens on lit edges; neutral, warm or cool follow local "
                              "color; classic is one fixed dark (default: ink, neutral for plants).")
@@ -581,7 +535,7 @@ def register(sub):
                                                             f"{', '.join(FORMATS)} file. For a subject without a recipe it names the colors to draw with.")
     new.add_argument("--original", action="store_true", help="Hand-placed pixels under the creation contract, with no automatic shading.")
     new.add_argument("--angle", type=float, default=None, help="Rotation in degrees, e.g. 0 upright, 45 inventory diagonal.")
-    _add_look(new)
+    add_look(new)
     new.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run_new(args: argparse.Namespace) -> int:
@@ -630,29 +584,3 @@ def register(sub):
         return 0
 
     review.set_defaults(func=run_critique)
-
-    items = sub.add_parser("items", help="List the editable inventory-item recipes, or render them on one sheet.")
-    items.add_argument("-o", "--output", default=None, help="Optional PNG sheet with every recipe.")
-    items.add_argument("--materials", action="store_true",
-                       help="List the materials instead, with a color that suits each; -o shows them on round, faceted and prism solids.")
-    items.add_argument("--size", type=int, choices=SPRITE_SIZES, default=DEFAULT_SIZE)
-    _add_look(items, "ink")
-    items.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
-
-    def run_items(args: argparse.Namespace) -> int:
-        if args.materials:
-            result = {"ok": True, "schema_version": 1, "command": "items", "materials": MATERIAL_SAMPLES}
-            if args.output:
-                result["sheet"] = str(materials_sheet(args.output, args.size, args.outline, args.light).resolve())
-            print(json.dumps(result))
-            return 0
-        catalog = recipes()
-        result = {"ok": True, "schema_version": 1, "command": "items",
-                  "items": [{"name": name, "words": recipe["aliases"], "colors": recipe["colors"]}
-                            for name, recipe in catalog.items()]}
-        if args.output:
-            result["sheet"] = str(items_sheet(args.output, args.size, args.outline, args.light).resolve())
-        print(json.dumps(result, ensure_ascii=True))
-        return 0
-
-    items.set_defaults(func=run_items)

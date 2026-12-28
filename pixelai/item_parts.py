@@ -105,6 +105,11 @@ class Reading:
     undrawn: list[str] = field(default_factory=list)
 
 
+def part_keys() -> list[str]:
+    """The names of colors that a request can use."""
+    return sorted({key for options in _KEYS.values() for option in options for key in option})
+
+
 def words_for(key: str) -> list[str]:
     """The words that can name a color of a recipe."""
     return [word for word, options in _KEYS.items() if any(key in option for option in options)]

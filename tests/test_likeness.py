@@ -2,8 +2,6 @@
 
 import json
 
-import pytest
-
 from pixelai import cli, item_library
 from pixelai.canvas import Canvas
 from pixelai.exporter import export_png
@@ -16,11 +14,6 @@ def icon(name, size=16, **changes):
     spec = item_library.item_spec(name, [], size, outline="ink")[0]
     spec["ops"][0]["colors"].update(changes)
     return run_spec({**spec, "color_limit": 16})
-
-
-@pytest.mark.parametrize("size", (16, 32))
-def test_no_two_items_of_the_library_look_the_same(size):
-    assert confusable([(name, icon(name, size)) for name in item_library.recipes()]) == []
 
 
 def test_position_in_the_tile_and_tone_do_not_make_an_item_new():

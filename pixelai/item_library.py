@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from copy import deepcopy
 from functools import lru_cache
 import json
@@ -78,6 +79,21 @@ def _library():
 
 def recipes():
     return deepcopy(_library())
+
+
+@contextmanager
+def on_trial(recipe):
+    """The library as it would be with this recipe in it, until the block ends."""
+    shelf, name = _library(), recipe["name"]
+    before = shelf.get(name)
+    shelf[name] = recipe
+    try:
+        yield
+    finally:
+        if before is None:
+            del shelf[name]
+        else:
+            shelf[name] = before
 
 
 def names_by_word():
@@ -158,10 +174,8 @@ def _small(recipe):
     """The 16px drawing of a recipe: its own pixels, not the 32px design made smaller."""
     small = recipe["small"]
     colors = {name: {**recipe["colors"], **small.get("colors", {})}[name] for name in small["tones"]}
-    keys = {key: small.get(key, recipe[key]) for key in ("color_key", "material_key")}  # the two drawings may name their colors apart
-    keys = {key: name if name in colors else next(iter(colors)) for key, name in keys.items()}
     recipe.pop("grip", None)  # given on the 32 grid
-    return {**recipe, **small, **keys, "colors": colors, "parts": []}
+    return {**recipe, **small, "colors": colors, "parts": []}  # small may have its own color_key: a glass mug shows the drink, a wooden one does not
 
 
 def material_spec(name, size, form="round", *, outline="neutral", light="warm"):

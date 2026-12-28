@@ -1170,9 +1170,11 @@ def build_parser() -> argparse.ArgumentParser:
     from pixelai.acting_cli import register as register_acting
     from pixelai.character_cli import register as register_characters
     from pixelai.sprite_cli import register as register_sprite
+    from pixelai.item_cli import register as register_items
     from pixelai.effects_cli import register as register_effects
     from pixelai.tileset_cli import register as register_tileset
     register_sprite(sub)
+    register_items(sub)
     register_effects(sub)
     from pixelai.judge import register as register_judge
     register_judge(sub)

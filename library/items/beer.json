@@ -16,8 +16,10 @@
     {"shape": "polygon", "points": [[2.6, 8], [4, 4], [8, 3.6], [11, 1.4], [16, 1.6], [19, 3.6], [23.4, 4], [24.6, 8], [22, 10.4], [18, 9.4], [14, 11], [11, 13.6], [8.6, 10], [4.6, 10.6]], "color": "foam", "material": "bone", "smooth": true}
   ],
   "small": {
-    "tones": {"drink": "12345", "foam": "abcde", "iron": "vwxyz"},
     "colors": {"drink": "#e8982c"},
+    "color_key": "drink",
+    "material_key": "iron",
+    "tones": {"drink": "12345", "foam": "abcde", "iron": "vwxyz"},
     "rows": [
       "..eeddde.....",
       ".eddddddddc..",

@@ -3,9 +3,7 @@ import json
 import pytest
 
 from pixelai.elements import body_ramp
-from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, item_spec, recipe_at, recipes
-from pixelai.item_parts import UNNAMED, words_for
-from pixelai.runner import run_spec
+from pixelai.item_library import COLOR_WORDS, MATERIAL_WORDS, item_spec
 from pixelai.sprite_cli import new_sprite
 
 TONES = {**MATERIAL_WORDS, **COLOR_WORDS}
@@ -92,17 +90,3 @@ def test_dark_and_light_change_the_color_beside_them(text, key, lighter, tmp_pat
     plain = TONES["blue" if key == "blade" else "green"]
     assert "warnings" not in result and list(colors) == [key]
     assert (sum(bytes.fromhex(colors[key][1:])) > sum(bytes.fromhex(plain[1:]))) == lighter
-
-
-@pytest.mark.parametrize("size", (16, 32))
-@pytest.mark.parametrize("name", sorted(recipes()))
-def test_every_part_of_a_recipe_has_a_name_and_shows(name, size, tmp_path):
-    """A request can only paint what it can name, and a color that no pixel shows is a promise that the spec breaks."""
-    recipe = recipe_at(name, size)
-    plain = run_spec(item_spec(name, [], size)[0]).pixels
-    for key in recipe["colors"]:
-        words = words_for(key)
-        assert words or key in UNNAMED | {recipe["color_key"], recipe["material_key"]}, f"{key}: give it a word in pixelai/item_parts.py"
-        spec = item_spec(name, [], size)[0]
-        spec["ops"][0]["colors"][key] = "#00c8ff"
-        assert run_spec(spec).pixels != plain, f"{key} draws nothing"

@@ -2,8 +2,6 @@
 
 import pytest
 
-from pixelai.critique import critique
-from pixelai.item_library import item_spec, recipes
 from pixelai.runner import run_frames
 from pixelai.solids import Drum
 
@@ -57,9 +55,3 @@ def test_a_belly_swells_the_middle_and_r_may_taper():
 def test_errors_name_the_fix(parts, message):
     with pytest.raises(ValueError, match=message):
         draw(*parts)
-
-
-@pytest.mark.parametrize("name", sorted(recipes()))
-def test_every_32px_recipe_passes_the_critique(name):
-    canvas = run_frames(item_spec(name, [], 32, outline="ink")[0])[0][0]
-    assert [one["measure"] for one in critique(canvas)["issues"]] == [] and not canvas.warnings

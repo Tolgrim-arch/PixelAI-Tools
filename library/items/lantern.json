@@ -3,6 +3,7 @@
   "aliases": ["lantern", "linterna", "farol", "lamp", "lampara"],
   "color_key": "metal",
   "material_key": "metal",
+  "keep": {"pillow": "The flame lights the glass from inside"},
   "angle": 0,
   "colors": {"metal": "#74625c", "glass": "#ffb43c", "flame": "#fff2b4", "core": "#ff8a2a"},
   "parts": [

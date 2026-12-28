@@ -6,7 +6,7 @@ import pytest
 from pixelai.cli import main
 from pixelai.color import luminance
 from pixelai.form_shading import ramp_for
-from pixelai.item_library import item_spec, names_by_word, recipes
+from pixelai.item_library import item_spec, recipes
 from pixelai.runner import run_frames
 from pixelai.tone_ramp import OUTLINE_RAMPS, material_ramp
 
@@ -33,10 +33,6 @@ def test_a_rotated_blade_tip_stays_attached():
     frame = run_frames({**item_spec("sword", [], 32)[0], "style": "lineless"})[0][0]
     filled = {(k % 32, k // 32) for k, pixel in enumerate(frame.pixels) if pixel[3]}
     assert all(any((x + dx, y + dy) in filled for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) for x, y in filled)
-
-
-def test_recipe_words_are_unique():
-    assert len(names_by_word()) == sum(len(recipe["aliases"]) for recipe in recipes().values())
 
 
 @pytest.mark.parametrize("base", ("#a3adba", "#dfa23a", "#cf3b3b", "#5a9c48", "#3767a8", "#33303f"))
