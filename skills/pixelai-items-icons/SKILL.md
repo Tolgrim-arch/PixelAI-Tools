@@ -99,10 +99,10 @@ where a hand holds the item. A passing check is not visual approval.
 An item without a recipe is drawn again from zero every time. Save it once it is approved, at both sizes:
 
 ```sh
-pixelai items save torch torch16/ torch32/ --words antorcha "wall torch" --color flame --material wood --charge flame
+pixelai items save brazier brazier16/ brazier32/ --words brasero "fire bowl" --color flame --material metal --charge flame
 ```
 
-`--color` is what "blue torch" paints, `--material` what "iron torch" paints and `--charge` what an element fills. A refusal writes nothing and lists every repair.
+`--color` is what "blue brazier" paints, `--material` what "iron brazier" paints and `--charge` what an element fills. A refusal writes nothing and lists every repair.
 Open `recipe.png` before you commit: it shows the item in use and beside those that look most like it. See [adding a recipe](../../docs/small-items.md#adding-a-recipe).
 
 ## Sets

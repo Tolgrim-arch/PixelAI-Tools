@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import json
+import re
 
 import pytest
 
@@ -170,3 +171,13 @@ def test_a_reason_to_keep_a_fault_is_a_sentence(shed, capsys):
     with pytest.raises(SystemExit):
         _save(shed, *KEYS, "--keep", "pillow=glows")
     assert "four words or more" in capsys.readouterr().err
+
+
+def test_the_examples_of_the_guides_can_be_run():
+    """A new item takes its name from the examples that called it missing."""
+    root = shelf_path("sword").parents[2]
+    pages = [root / "README.md", *(root / "docs").glob("*.md"), *(root / "skills").glob("*/SKILL.md"), root / "pixelai" / "item_cli.py"]
+    told = [(name, "--replace" in rest) for page in pages for name, rest in re.findall(r"items save ([a-z_]+)([^`\n]*)", page.read_text(encoding="utf-8"))]
+    assert len(told) >= 4 and {name for name, replaced in told if replaced != (name in recipes())} == set()
+    missing = [word for page in pages for word in re.findall(r'pixelai new "([^"]+)"[^\n]*# no recipe', page.read_text(encoding="utf-8"))]
+    assert missing and not {word.replace(" ", "_") for word in missing} & {alias for recipe in recipes().values() for alias in recipe["aliases"]}

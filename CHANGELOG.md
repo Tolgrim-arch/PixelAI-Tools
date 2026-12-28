@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `pixelai items save bell bell16/ bell32/ --words campana` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
+- `pixelai items save anchor anchor16/ anchor32/ --words ancla` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
 - Twenty more items at 16 and 32px, with their names in Spanish: katana, mace, scythe, trident, candle, rope, hourglass, bone, bell, lock, gear, trophy, compass, letter, bucket, map, dice, fishing rod, wheat and pumpkin.
 - Equal little marks are drawn equal. Rivets, pips, gems and eyes of `shaded_parts` differed by a pixel, by where each one fell on the grid. Circles are fitted to whole pixels at any angle.
 - The side of the canvas no longer cuts the flames of a 16px item into a red block.

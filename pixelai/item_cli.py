@@ -110,8 +110,8 @@ def register(sub) -> None:
         description="Keep a finished item as a recipe of the library, so that `pixelai new` draws it from now on. It needs the item drawn at 16 "
                     "and at 32. Nothing is saved while its words lead elsewhere, a color has no name, the critique complains or it looks like another item: "
                     "the error lists every repair.",
-        epilog="example: pixelai items save torch torch16/ torch32/ --words antorcha tea --color flame --material wood --charge flame")
-    save.add_argument("name", help="Its plain English name, such as torch or dragon_egg.")
+        epilog="example: pixelai items save brazier brazier16/ brazier32/ --words brasero --color flame --material metal --charge flame")
+    save.add_argument("name", help="Its plain English name, such as brazier or dragon_egg.")
     save.add_argument("drawing", nargs="*", help="spec.json files of the finished item, or their folders: one at 16 and one at 32. With --replace, only those that change.")
     save.add_argument("--words", nargs="+", default=(), metavar="WORD", help="Other names that ask for it, in Spanish and in English. Quote a name of several words: \"huevo de dragon\".")
     save.add_argument("--color", metavar="KEY", help="The color that \"blue NAME\" changes, by its key in ops[0].colors (default: the one with most pixels at 16).")

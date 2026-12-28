@@ -75,7 +75,7 @@ def test_words_recolor_the_small_drawing():
 
 
 def test_an_unlisted_item_starts_as_typed_rows(tmp_path):
-    result = new_sprite("compass", tmp_path / "c", 16)
+    result = new_sprite("theremin", tmp_path / "c", 16)  # no game asks for one
     op = json.loads((tmp_path / "c" / "spec.json").read_text(encoding="utf-8"))["ops"][0]
     assert result["route"] == "draw" and op["op"] == "tone_rows" and len(op["rows"]) == 14
     example = result["brief"]["example"]

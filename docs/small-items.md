@@ -12,7 +12,7 @@ the object becomes one gray dot.
 ```sh
 pixelai new "red potion" -o potion/        # a recipe, already drawn: edit rows or colors
 pixelai new "espada azul con mango negro" -o sword/   # a color goes to the part that it describes
-pixelai new "compass" -o compass/          # no recipe: an empty 14x14 drawing and a brief
+pixelai new "anchor" -o anchor/            # no recipe: an empty 14x14 drawing and a brief
 pixelai items --size 16 -o sheet.png       # all recipes, to match their look
 ```
 
@@ -150,10 +150,10 @@ A recipe is an approved drawing that everybody gets with `pixelai new NAME`. Wit
 Draw it at 16 and at 32, each on its own grid, and save both:
 
 ```sh
-pixelai items save torch torch16/ torch32/ --words antorcha "wall torch" --color flame --material wood --charge flame
+pixelai items save brazier brazier16/ brazier32/ --words brasero "fire bowl" --color flame --material metal --charge flame
 ```
 
-`--color` is what "blue torch" paints, `--material` what "iron torch" paints and `--charge` what an element fills.
+`--color` is what "blue brazier" paints, `--material` what "iron brazier" paints and `--charge` what an element fills.
 Nothing is written while something is wrong. The answer lists every repair at once:
 
 | It refuses | Because | Do this |
@@ -169,4 +169,4 @@ Then open `recipe.png`: the item plain, blue, golden, on fire and frozen, beside
 that paint each color. If a usual one is missing, give that color another key.
 
 To repair a recipe, take it out with `pixelai new NAME -o DIR`, edit its spec and save it with `--replace`. What you do not give stays:
-`pixelai items save torch --replace --words tea` only adds a name. Commit the file of `library/items/`.
+`pixelai items save lantern --replace --words farolillo` only adds a name. Commit the file of `library/items/`.
