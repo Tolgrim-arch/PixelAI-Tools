@@ -98,7 +98,7 @@ def _names(recipe: Recipe) -> Iterator[str]:
     taken = {word: other for other, one in recipes().items() if other != name for word in one["aliases"]}
     for word in words:
         if word in taken:
-            yield f"{word!r} asks for {taken[word]} already"
+            yield f"{word!r} asks for {taken[word]} already: choose another name, or take it out of the aliases of library/items/{taken[word]}.json if it belongs here"
         elif not _leads(word, name):
             yield f"pixelai new \"{word.replace('_', ' ')}\" draws another thing, or leaves a word out: choose another name for it"
 

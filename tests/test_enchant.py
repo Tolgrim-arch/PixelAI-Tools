@@ -12,8 +12,9 @@ from pixelai.elements import body_ramp, clings_of, ramps_of, shelf, themes
 from pixelai.enchant import FRAMES, WAYS, apply_enchant, charged, marks_of, missing_air
 from pixelai.enchant_body import Body, body_of, contour
 from pixelai.exporter import export_png
-from pixelai.item_elements import Charge, charge_in, enchant_item
+from pixelai.item_elements import Charge, charge_in, elements_in, enchant_item
 from pixelai.item_library import COLOR_WORDS, item_spec, recipes
+from pixelai.item_request import requested_spec
 from pixelai.runner import run_frames, run_spec
 from pixelai.sprite_cli import new_sprite
 from pixelai.subject import words_of
@@ -214,6 +215,19 @@ def test_the_command_leaves_air_for_the_flames(tmp_path, capsys):
 def test_a_request_names_an_element_or_what_a_vessel_holds(text, name, element, color):
     found = charge_in(words_of(text), recipes()[name])
     assert (found.element, bool(found.color)) == (element, bool(color)) if found else element is None and color is None
+
+
+@pytest.mark.parametrize("name", [name for name, one in recipes().items() if "charge" in one and "element" not in one])
+def test_every_item_that_takes_an_element_takes_it_from_a_request(name):
+    """The parts of an item have names too, and "fire" is one of those of a lantern: a potion of fire was red once."""
+    for alias in recipes()[name]["aliases"]:
+        said = alias.replace("_", " ")
+        if elements_in(said.split(), recipes()[name]):
+            continue  # a magic book has its own
+        for request, element in ((f"fire {said}", "fire"), (f"{said} de hielo", "ice"), (f"{said} of water", "water"), (f"poisonous {said}", "poison")):
+            for size in (16, 32):
+                spec, missing = requested_spec(name, request, said.split(), size)
+                assert [one["element"] for one in spec.get("fx", ())] == [element] and not missing, request
 
 
 @pytest.mark.parametrize("text, name", [

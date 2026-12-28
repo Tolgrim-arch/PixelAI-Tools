@@ -81,6 +81,11 @@ def _save(shed, *options, sources=("s16", "s32"), name="shovel"):
     return main(["items", "save", name, *(str(shed / source) for source in sources), *options, "--json"])
 
 
+def recipes_colors(text):
+    recipe = json.loads(text)
+    return {**recipe["colors"], **recipe["small"].get("colors", {})}
+
+
 KEYS = ("--words", "pala", "spade", "--color", "handle", "--material", "blade", "--charge", "blade")
 
 
@@ -90,6 +95,7 @@ def test_two_drawings_become_the_file_of_a_recipe(shed, capsys):
     told = json.loads(capsys.readouterr().out)
     assert (shed / "library" / "items" / "shovel.json").read_text(encoding="utf-8") == text
     assert told["words"] == ["shovel", "pala", "spade"] and told["changes"] == {"color": "handle", "material": "blade", "element": "blade"}
+    assert "mango" in told["parts"]["handle"].split() and set(told["parts"]) == set(recipes_colors(text))
     assert (shed / "s16" / "recipe.png").is_file() and len(told["looks_like"]["16"]) == 3 and "test_item_review" in told["next"]
     assert "pixelai judge" in told["warnings"][0] and "installed copy" in told["warnings"][-1]
 
@@ -110,7 +116,7 @@ def test_what_is_not_said_is_taken_from_the_drawing(shed, capsys):
 def test_a_refusal_lists_the_repairs_and_writes_nothing(shed, capsys):
     assert _save(shed, "--words", "espada", "--charge", "gem") == 1
     told = json.loads(capsys.readouterr().err)["message"]
-    assert "shovel was not saved" in told and "- 'espada' asks for sword already" in told and "- charge is gem" in told
+    assert "shovel was not saved" in told and "- 'espada' asks for sword already: choose another name, or take it out of" in told and "- charge is gem" in told
     assert not (shed / "library").exists()
 
 
@@ -126,6 +132,15 @@ def test_replace_changes_one_drawing_and_keeps_the_rest(shed, capsys):
     assert new["small"].pop("rows") == spec["ops"][0]["rows"]
     del old["small"]["rows"]
     assert new == old
+
+
+def test_replace_without_a_drawing_changes_what_is_said_of_the_item(shed, capsys):
+    old = json.loads((item_library.library_root() / "items" / "shovel.json").read_text(encoding="utf-8"))
+    with on_trial(deepcopy(old)):
+        assert _save(shed, "--replace", "--words", "pala de jardín", "--vessel", "open", "-o", str(shed / "proof.png"), sources=()) == 0
+    new = json.loads((shed / "library" / "items" / "shovel.json").read_text(encoding="utf-8"))
+    assert new["aliases"] == [*old["aliases"], "pala_de_jardin"] and new["vessel"] == "open" and (shed / "proof.png").is_file()
+    assert {key: value for key, value in new.items() if key not in ("aliases", "vessel")} == {key: value for key, value in old.items() if key != "aliases"}
 
 
 @pytest.mark.parametrize("sources, change, told", [

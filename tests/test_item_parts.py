@@ -77,6 +77,10 @@ def test_what_cannot_be_drawn_is_said_and_paints_nothing(text, size, painted, mi
     ("espada con llamas azules", "fire", {"blade": body_ramp("fire", COLOR_WORDS["blue"])}), ("espada con hoja de hielo", "ice", {"blade": body_ramp("ice")}),
     ("báculo con orbe de hielo", "ice", {"orb": body_ramp("ice")}), ("espada con gema de fuego", None, {"gem": body_ramp("fire")}),
     ("shield with a flaming emblem", None, {"emblem": body_ramp("fire")}),
+    # a word that can be an element or a part: the light of a lantern is its glass, and that of a potion is not
+    ("poción con fuego", "fire", {"liquid": body_ramp("fire")}), ("casa con luz azul", None, {"glass": COLOR_WORDS["blue"]}), ("vela con llama", None, {}),
+    ("candle with a blue flame", None, {"flame": body_ramp("fire", COLOR_WORDS["blue"])}), ("fire candle", "fire", {"flame": body_ramp("fire")}),
+    ("hourglass with blue sand", None, {"sand": COLOR_WORDS["blue"]}), ("reloj de arena de fuego", "fire", {"sand": body_ramp("fire")}), ("reloj de arena", None, {}),
 ])
 def test_an_element_fills_the_part_it_describes(text, element, painted, tmp_path):
     result, colors = drawn(text, tmp_path)

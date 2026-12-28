@@ -3,14 +3,16 @@
   "aliases": ["lantern", "linterna", "farol", "lamp", "lampara"],
   "color_key": "metal",
   "material_key": "metal",
+  "charge": "glass",
+  "vessel": "closed",
   "keep": {"pillow": "The flame lights the glass from inside"},
   "angle": 0,
-  "colors": {"metal": "#74625c", "glass": "#ffb43c", "flame": "#fff2b4", "core": "#ff8a2a"},
+  "colors": {"metal": "#74625c", "glass": ["#a2401f", "#ff8a2a", "#ffb43c", "#ffd77a", "#fff2b4"]},
   "parts": [
     {"shape": "stroke", "points": [[8.6, 10.6], [8, 4], [14, -1.6], [22, -1.6], [25.4, 4], [21.6, 11]], "width": 1.8, "color": "metal", "material": "metal", "smooth": true},
     {"shape": "drum", "id": "g", "foot": [15, 25.6], "top": [15, 12.6], "r": 7.6, "open": 0.3, "color": "glass", "form": "flat", "finish": "gloss"},
-    {"shape": "polygon", "points": [[14.6, 12.6], [18.6, 18], [18.6, 22.6], [15, 24.8], [11.4, 22.6], [11.6, 18]], "color": "flame", "form": "flat", "smooth": true, "cast": false},
-    {"shape": "polygon", "points": [[14.6, 18.6], [16.8, 21.4], [15, 23.8], [13, 21.6]], "color": "core", "form": "flat", "smooth": true, "cast": false},
+    {"shape": "polygon", "points": [[14.6, 12.6], [18.6, 18], [18.6, 22.6], [15, 24.8], [11.4, 22.6], [11.6, 18]], "smooth": true, "tone": 2, "on": "g"},
+    {"shape": "polygon", "points": [[14.6, 18.6], [16.8, 21.4], [15, 23.8], [13, 21.6]], "smooth": true, "tone": -3, "on": "g"},
     {"shape": "stroke", "points": [[8, 12], [8, 26]], "width": 2, "color": "metal", "material": "metal", "form": "cylinder"},
     {"shape": "stroke", "points": [[22, 12], [22, 26]], "width": 2, "color": "metal", "material": "metal", "form": "cylinder"},
     {"shape": "drum", "id": "b", "foot": [15, 29.4], "top": [15, 27], "r": [10.4, 9.4], "open": 0.28, "color": "metal", "material": "metal"},
@@ -18,8 +20,8 @@
     {"shape": "drum", "id": "k", "foot": [15, 5.8], "top": [15, 4.6], "r": [3, 2.6], "open": 0.28, "color": "metal", "material": "metal"}
   ],
   "small": {
+    "colors": {"metal": "#8a6b4a"},
     "tones": {"metal": "12345", "glass": "abcde"},
-    "colors": {"metal": "#8a6b4a", "glass": "#f6b24a"},
     "rows": [
       "....4332....",
       "...4....2...",

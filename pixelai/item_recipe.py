@@ -65,7 +65,7 @@ def _of_library(name: str) -> dict[int, Op]:
 
 
 def recipe_from(name: str, drawings: Mapping[int, Op], words: Iterable[str] = (), *, color: str | None = None, material: str | None = None,
-                charge: Iterable[str] = (), keep: Mapping[str, str] | None = None) -> Recipe:
+                charge: Iterable[str] = (), vessel: str | None = None, keep: Mapping[str, str] | None = None) -> Recipe:
     """The recipe of some drawings. What a recipe of that name has already stays, unless it is given again."""
     old = recipes().get(name, {})
     ops = {**_of_library(name), **drawings}
@@ -88,6 +88,7 @@ def recipe_from(name: str, drawings: Mapping[int, Op], words: Iterable[str] = ()
     }
     held = list(charge)
     recipe.update({"charge": held[0] if len(held) == 1 else held} if held else {})
+    recipe.update({"vessel": vessel} if vessel else {})
     recipe.update({"keep": dict(keep)} if keep else {})
     recipe.update({"grip": large["grip"]} if "grip" in large else {})
     return {field: recipe[field] for field in ORDER if field in recipe}

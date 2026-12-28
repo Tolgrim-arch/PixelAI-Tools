@@ -9,6 +9,7 @@ import json
 
 from pixelai.color import COMMON_COLORS, parse_color, rgba_to_hex
 from pixelai.color_economy import SPRITE_COLORS
+from pixelai.elements import body_ramp
 from pixelai.material_shading import ALIASES as MATERIAL_ALIASES, MATERIALS
 from pixelai.resources import library_root
 from pixelai.tone_ramp import _from_oklch, to_oklch
@@ -135,8 +136,9 @@ def _dyes(words, tint, stuff):
 
 
 def paint_key(drawing, key, color, surface=None):
-    """Give a color of a recipe or of an op another value, and its parts another material."""
-    drawing["colors"][key] = color
+    """Give a color of a recipe or of an op another value, and its parts another material. A flame that turns blue still glows."""
+    glows = isinstance(drawing["colors"].get(key), list) and isinstance(color, str)
+    drawing["colors"][key] = body_ramp("fire", color) if glows else color
     for part in drawing.get("parts", ()) if surface else ():
         if part.get("color") == key and "material" in part:
             part["material"] = surface

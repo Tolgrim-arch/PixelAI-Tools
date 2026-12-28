@@ -6,9 +6,11 @@ import argparse
 from collections.abc import Iterable, Mapping, Sequence
 import json
 from pathlib import Path
+from tempfile import gettempdir
 from typing import Any
 
 from pixelai.item_library import MATERIAL_SAMPLES, recipes
+from pixelai.item_parts import words_for
 from pixelai.item_recipe import format_recipe, plain_name, read_drawing, recipe_from, shelf_path
 from pixelai.item_review import nearest, problems
 from pixelai.item_sheets import items_sheet, materials_sheet, proof_sheet
@@ -32,8 +34,9 @@ def _unjudged(source: str | Path) -> str | None:
     return f"{drawn} did not win a blind round. Everybody who asks for this item gets this drawing, so compare it first: pixelai judge {_home(source)}"
 
 
-def save_item(name: str, sources: Sequence[str | Path], words: Iterable[str] = (), *, color: str | None = None, material: str | None = None,
-              charge: Iterable[str] = (), keep: Mapping[str, str] | None = None, replace: bool = False, sheet: str | Path | None = None) -> dict[str, Any]:
+def save_item(name: str, sources: Sequence[str | Path] = (), words: Iterable[str] = (), *, color: str | None = None, material: str | None = None,
+              charge: Iterable[str] = (), vessel: str | None = None, keep: Mapping[str, str] | None = None, replace: bool = False,
+              sheet: str | Path | None = None) -> dict[str, Any]:
     """Write a recipe of the library from finished drawings, or say everything that keeps them out."""
     name = plain_name(name)
     if name in recipes() and not replace:
@@ -44,23 +47,25 @@ def save_item(name: str, sources: Sequence[str | Path], words: Iterable[str] = (
         if size in drawings:
             raise ValueError(f"Two drawings at {size}: give one for each size, {' and '.join(map(str, SPRITE_SIZES))}")
         drawings[size] = op
-    recipe = recipe_from(name, drawings, words, color=color, material=material, charge=charge, keep=keep)
+    recipe = recipe_from(name, drawings, words, color=color, material=material, charge=charge, vessel=vessel, keep=keep)
     found = problems(recipe)
     if found:
         raise ValueError(f"{name} was not saved. To repair:\n" + "\n".join(f"- {one}" for one in found))
     path = shelf_path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(format_recipe(recipe), encoding="utf-8")
-    picture = proof_sheet(recipe, sheet or _home(sources[0]) / "recipe.png")
+    picture = proof_sheet(recipe, sheet or (_home(sources[0]) if sources else Path(gettempdir()) / f"pixelai-{name}") / "recipe.png")
     warnings = [one for one in map(_unjudged, sources) if one]
     if not (path.parents[2] / ".git").exists():
         warnings.append(f"{path} is in an installed copy, and the next update deletes it. Save the item from a clone of the repository")
     return {"ok": True, "schema_version": 1, "command": "items save", "recipe": name, "file": str(path.resolve()), "words": recipe["aliases"],
             "changes": {"color": recipe["color_key"], "material": recipe["material_key"], "element": recipe.get("charge")},
+            "parts": {key: " ".join(words_for(key)) for key in {**recipe["colors"], **recipe["small"].get("colors", {})}},
             "looks_like": {str(size): {other: apart for apart, other in nearest(recipe, size)} for size in SPRITE_SIZES},
             "sheet": str(picture.resolve()), **({"warnings": warnings} if warnings else {}),
-            "next": f"Open the sheet: 16 above, 32 below. If blue or gold paints the wrong part, run this again with --replace and --color, --material or --charge. "
-                    f"If one of the items on the right could be taken for it, change the silhouette. Then run: {TESTS}, add a line to CHANGELOG.md and commit the file."}
+            "next": f"Open the sheet: 16 above, 32 below. If blue or gold paints the wrong part, or fire does not show, run this again with --replace and --color, "
+                    f"--material or --charge. If one of the items on the right could be taken for it, change the silhouette. \"parts\" has the words that paint each color: "
+                    f"if a usual one is missing, give that color another key. Then run: {TESTS}, add a line to CHANGELOG.md and commit the file."}
 
 
 def _reason(text: str) -> tuple[str, str]:
@@ -86,7 +91,7 @@ def _list_items(args: argparse.Namespace) -> int:
 
 def _save_item(args: argparse.Namespace) -> int:
     print(json.dumps(save_item(args.name, args.drawing, args.words, color=args.color, material=args.material, charge=args.charge or (),
-                               keep=dict(args.keep or ()), replace=args.replace, sheet=args.output)))
+                               vessel=args.vessel, keep=dict(args.keep or ()), replace=args.replace, sheet=args.output)))
     return 0
 
 
@@ -107,11 +112,13 @@ def register(sub) -> None:
                     "the error lists every repair.",
         epilog="example: pixelai items save torch torch16/ torch32/ --words antorcha tea --color flame --material wood --charge flame")
     save.add_argument("name", help="Its plain English name, such as torch or dragon_egg.")
-    save.add_argument("drawing", nargs="+", help="spec.json files of the finished item, or their folders: one at 16 and one at 32. With --replace, one is enough.")
+    save.add_argument("drawing", nargs="*", help="spec.json files of the finished item, or their folders: one at 16 and one at 32. With --replace, only those that change.")
     save.add_argument("--words", nargs="+", default=(), metavar="WORD", help="Other names that ask for it, in Spanish and in English. Quote a name of several words: \"huevo de dragon\".")
     save.add_argument("--color", metavar="KEY", help="The color that \"blue NAME\" changes, by its key in ops[0].colors (default: the one with most pixels at 16).")
     save.add_argument("--material", metavar="KEY", help="The color that \"iron NAME\" changes (default: the same one).")
     save.add_argument("--charge", nargs="+", metavar="KEY", help="The part that an element fills, such as the blade of a fire sword. Leave it out if no element makes sense.")
+    save.add_argument("--vessel", choices=("open", "closed"),
+                      help="It holds powers such as health or mana. An element stays inside a closed one (a bottle, a lantern) and comes out of an open one (a gem, an orb).")
     save.add_argument("--keep", type=_reason, action="append", metavar="MEASURE=REASON", help="A critique entry that is right for this item, and why: pillow=\"it glows from the inside\".")
     save.add_argument("--replace", action="store_true", help="Change a recipe that the library has. What you do not give stays as it was.")
     save.add_argument("-o", "--output", default=None, help="PNG that shows the new recipe in use (default: recipe.png beside the first drawing).")
