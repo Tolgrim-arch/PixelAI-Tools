@@ -72,6 +72,19 @@ def test_json_parser_error_is_stderr_only_and_human_output_is_unchanged(capsys):
     assert "usage:" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("words", [
+    ["new", "red potion", "--out", "a"], ["new", "red potion", "--out=a"], ["items", "--out", "a"], ["pixelate", "photo.png", "--out", "a"],
+])
+def test_out_is_the_output_where_other_options_start_like_it(words):
+    assert build_parser().parse_args(words).output == "a"
+
+
+def test_other_short_forms_stay_ambiguous(capsys):
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["new", "red potion", "--outp", "a", "--o", "b"])
+    assert "ambiguous option: --o" in capsys.readouterr().err
+
+
 def test_explicit_literal_json_filename_is_not_an_opt_in(capsys):
     with pytest.raises(SystemExit) as error:
         main(["workflow", "preview", "--", "--json"])

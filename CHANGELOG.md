@@ -23,6 +23,7 @@
 
 ### Packs, commands and guides
 
+- `--out` means `--output` in every command. In the ones with an `--outline` it was an error.
 - This list has a heading for each area. Two pull requests used to write in the same place, and the second one had to be merged and tested again.
 
 ### Earlier in this version

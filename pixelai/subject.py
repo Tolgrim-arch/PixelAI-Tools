@@ -105,7 +105,8 @@ def _spanish(words: list[str], first: str, last: str, known) -> bool:
         return True
     if set(words) & _ENGLISH or not isinstance(known, Mapping):
         return False
-    return last in SPANISH_PAINTS or known[first] != first and (known[last] != last or last in _TRAILING)
+    named = lambda word: (known[word] or word) == word  # a table may list words without saying whose they are
+    return last in SPANISH_PAINTS or not named(first) and (not named(last) or last in _TRAILING)
 
 
 def read_subject(text: str, known) -> Subject:
