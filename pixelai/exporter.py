@@ -138,8 +138,9 @@ def export_spritesheet(
     spec_json: str | None = None,
     durations_ms: list[int] | None = None,
     clips: dict | None = None,
+    feet: list[int] | None = None,
 ) -> Path:
-    """Pack multiple Canvases into a spritesheet PNG and optional JSON metadata."""
+    """Pack multiple Canvases into a spritesheet PNG and optional JSON metadata. ``feet`` is the point of a cell that stands on the map."""
     if not frames:
         raise ValueError("Cannot export spritesheet with zero frames")
     fw, fh = frames[0].width, frames[0].height
@@ -181,6 +182,7 @@ def export_spritesheet(
                     "tile_height": fh,
                     "columns": cols,
                     "rows": rows,
+                    **({"feet": feet} if feet else {}),
                     "frames": meta_frames,
                     **({"clips": named_clips} if named_clips is not None else {}),
                 },

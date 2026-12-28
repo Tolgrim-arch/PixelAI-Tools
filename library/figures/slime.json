@@ -34,7 +34,35 @@
       "TTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTT",
       ".TTTTTTTTTTTT."
-    ]
+    ],
+    "back": {
+      "rows": [
+        "......aa......",
+        "....aabbbb....",
+        "...aWWbbbbc...",
+        "..abWbbbbbbc..",
+        "..abbbbbbbbc..",
+        ".abbbbbbaabbc.",
+        ".abbbbbbaabbc.",
+        "abbbbabbbbbbbc",
+        "abbbbbbbbbbbcc",
+        "abbbbbbbbbcccc",
+        ".cccccccccccc."
+      ],
+      "joints": [
+        "......TT......",
+        "....TTTTTT....",
+        "...TTTTTTTT...",
+        "..TTTTTTTTTT..",
+        "..TTTTTTTTTT..",
+        ".TTTTTTTTTTTT.",
+        ".TTTTTTTTTTTT.",
+        "TTTTTTTTTTTTTT",
+        "TTTTTTTTTTTTTT",
+        "TTTTTTTTTTTTTT",
+        ".TTTTTTTTTTTT."
+      ]
+    }
   },
   "parts": [
     {"shape": "polygon", "bone": "T", "points": [[16.0, 12.0], [21.5, 14.0], [25.0, 20.0], [27.0, 26.0], [25.5, 29.25], [21.0, 30.0], [16.0, 29.7], [11.0, 30.0], [6.5, 29.25], [5.0, 26.0], [7.0, 20.0], [10.5, 14.0]], "color": "goo", "smooth": true, "id": "goo", "shade": 0.2, "lit": 2, "move": [0, -1.2]},

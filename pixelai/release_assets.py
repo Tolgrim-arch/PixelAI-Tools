@@ -128,14 +128,14 @@ def _clean_png(image: Image.Image, path: Path) -> None:
     clean.save(path)
 
 
-def _save_frames(frames, durations, clips, folder: Path) -> None:
+def _save_frames(frames, durations, clips, folder: Path, feet=None) -> None:
     if all(frame.getbbox() is None for frame in frames):
         raise ValueError("the drawing is empty")
     if len({frame.size for frame in frames}) > 1:
         raise ValueError("its frames have different sizes")
     for number, frame in enumerate(frames):
         _clean_png(frame, folder / f"frame-{number:03d}.png")
-    _write_json(folder / "timing.json", {"durations_ms": durations, "clips": clips})
+    _write_json(folder / "timing.json", {"durations_ms": durations, "clips": clips, **({"feet": feet} if feet else {})})
 
 
 def _from_sheet(sheet: Path, meta: dict, folder: Path) -> None:
@@ -144,7 +144,7 @@ def _from_sheet(sheet: Path, meta: dict, folder: Path) -> None:
     frames = [whole.crop((one["x"], one["y"], one["x"] + one["w"], one["y"] + one["h"])) for one in meta["frames"]]
     clips = {name: {key: clip[key] for key in ("frames", "loop", "hit_frame") if key in clip} for name, clip in
              (meta.get("clips") or {"default": {"frames": list(range(len(frames))), "loop": True}}).items()}
-    _save_frames(frames, [one.get("duration_ms", 125) for one in meta["frames"]], clips, folder)
+    _save_frames(frames, [one.get("duration_ms", 125) for one in meta["frames"]], clips, folder, meta.get("feet"))
 
 
 def _sheet_meta(path: Path) -> dict | None:

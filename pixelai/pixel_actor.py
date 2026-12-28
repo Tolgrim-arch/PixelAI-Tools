@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections import Counter
 import math
 
+from pixelai.acting import FACING, advance
+
 SIDES = ((0, 1), (1, 0), (-1, 0), (0, -1))
 AROUND = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
 JOINTS = {
@@ -25,6 +27,12 @@ LYING = 0.75  # height over length of somebody on the ground: a body is thinner 
 
 def nearest(value):
     return math.floor(value + .5)
+
+
+def into_the_cell(columns, width):
+    """How far a still moves sideways to show its whole drawing, line included. The frames of an act stay: their body marks the place of the character."""
+    low, high = min(columns) - 1, max(columns) + 1
+    return max(0, -low) or min(0, width - 1 - high)
 
 
 def line(start, end):
@@ -47,6 +55,40 @@ def check_joints(rows, joints):
 def _darker(value, steps=1):
     letter, step = value
     return value if step == INK else (letter, step - steps)
+
+
+def over_the_edge(pose, planted):
+    """Parts that may go lower than the ground line: a blow toward the viewer lands in front of the feet.
+
+    A pose asks for it by pointing the weapon down or by reaching two pixels lower. A staff that stands stays where it stands.
+    """
+    if pose.get("view") != "down" or pose.get("lie"):
+        return ""
+    turn = nearest(pose.get("aim", 0) / 45) % 8
+    if not 3 <= turn <= 5 and all(pose.get(key, (0, 0))[0] == "over" or pose.get(key, (0, 0))[1] < 2 for key in ("hand", "off")):
+        return ""
+    return "RLS" if planted and not turn else "RLSW"
+
+
+def pounds_with_both(pose, armed, left, right, slack=1):
+    """On a map two fists that come down together raise the dust between them; from the side the near one hides the other."""
+    return pose.get("view") in FACING and not armed and abs(left - right) <= slack
+
+
+def lit_end(points, glowing, hand, aim):
+    """Where a staff shines: the middle of what glows on it, else the end it points with. The butt can be further from the body than the orb."""
+    if glowing:
+        xs, ys = [x for x, _ in glowing], [y for _, y in glowing]
+        return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    angle = math.radians(aim)
+    return max(points, key=lambda q: -(q[0] - hand[0]) * math.sin(angle) - (q[1] - hand[1]) * math.cos(angle), default=hand)
+
+
+def far_leg(leg, pose):
+    """Tones that a leg darkens. From the side it is always the same one; on a map it is the one that is lifted, or both steps look the same."""
+    if pose.get("view") in ("down", "up"):
+        return int(pose.get({"r": "front", "l": "back"}[leg], (0, 0))[1] < 0)
+    return int(pose.get("far", 0)) if leg == "r" else 0
 
 
 def _groups(cells, near=AROUND):
@@ -147,11 +189,14 @@ class Carried:
 
 
 class Actor:
-    """The parts of one typed figure, ready to be posed. Pixels are ``(letter, steps lighter or darker)``."""
+    """The parts of one typed figure, ready to be posed. Pixels are ``(letter, steps lighter or darker)``.
 
-    def __init__(self, rows, joints, steps=None, glowing=(), lid=None):
+    ``behind`` is a figure seen from its back: what it holds is on the far side of its body, and its cape, wings and plume are on this one.
+    """
+
+    def __init__(self, rows, joints, steps=None, glowing=(), lid=None, behind=False):
         check_joints(rows, joints)
-        self.steps, self.lid, self.glowing = steps or {}, lid, set(glowing)
+        self.steps, self.lid, self.glowing, self.behind = steps or {}, lid, set(glowing), behind
         self.parts = {}
         for y, (row, names) in enumerate(zip(rows, joints)):
             for x, (letter, part) in enumerate(zip(row, names)):
@@ -293,6 +338,8 @@ class Actor:
         look, host = int(pose.get("look", 0)), self.skull if self.face_on == "H" else self.torso
         cells = dict(self.face)
         shut = pose.get("eyes") == "shut"
+        if not cells:
+            return []
         if shut and self.lid:  # one big eye closes with a lid of its own
             whole = {**self.part("F"), **self.part("E")}
             ys = [y for _, y in whole]
@@ -359,24 +406,28 @@ class Actor:
                 edge = min((self.right - self.axis) + 1, (self.arms[name][0][0] - self.axis) * side + 3)
                 wanted = nearest(self.axis + side * edge) + skull[0] - body[0] - rest[0] + int(wanted[1]), self.top + 1 + skull[1] - body[1] - rest[1] + int(wanted[2])
             hands[name] = self._reach(name, body, (nearest(wanted[0]), nearest(wanted[1])))
-        carried = {}
+        carried, loose = {}, over_the_edge(pose, self.planted)
         for name, arm, aim in (("S", "L", pose.get("shield", 0)), ("W", "R", pose.get("aim", 0))):
             if pose.get("lie") or not self.part(name):
                 carried[name] = {}
                 continue
             end = hands[arm][1]
             cells = {(x + end[0], y + end[1]): value for (x, y), value in self.items[name].turned(aim).items()}
-            sunk = max(y for _, y in cells) - self.floor  # a staff stands on the ground and nothing goes below it
+            # a staff stands on the ground and nothing goes below it, unless the blow comes toward the viewer
+            sunk = 0 if name in loose else max(y for _, y in cells) - self.floor
             carried[name] = {(x, y - sunk): value for (x, y), value in cells.items()} if sunk > 0 else cells
         middle = sum(y for _, y in self.face) / max(1, len(self.face))
         face = self._features(pose, skull if self.face_on == "H" else (bent(middle), body[1]))
         crown = {(x + skull[0], y + skull[1]): value for (x, y), value in self.skull.items()}
-        layers = [("C", self._trail("C", body, lag, wave, phase)), ("A", self._wing("A", body, pose.get("wings", 0))), ("B", self._wing("B", body, pose.get("wings", 0))),
-                  ("r", self._limb("r", hips, foot("r", "front", 0), int(pose.get("far", 0)))), ("l", self._limb("l", hips, foot("l", "back", 1))),
-                  ("K", self._limb("K", hips, pair("hem"))), ("T", neck), ("T", trunk)]
-        front = [("L", hands["L"][0]), ("S", carried["S"]), ("P", self._trail("P", skull, lag, wave, phase)), ("H", crown)]
-        layers += [*front, *face] if self.face_on == "H" else [*face, *front]
-        layers += [("R", hands["R"][0]), ("W", carried["W"])]
+        back = [("C", self._trail("C", body, lag, wave, phase)), ("A", self._wing("A", body, pose.get("wings", 0))), ("B", self._wing("B", body, pose.get("wings", 0)))]
+        trunk = [("r", self._limb("r", hips, foot("r", "front", 0), far_leg("r", pose))), ("l", self._limb("l", hips, foot("l", "back", 1), far_leg("l", pose))),
+                 ("K", self._limb("K", hips, pair("hem"))), ("T", neck), ("T", trunk)]
+        plume = "P", self._trail("P", skull, lag, wave, phase)
+        if self.behind:
+            layers = [("W", carried["W"]), ("R", hands["R"][0]), ("S", carried["S"]), ("L", hands["L"][0]), *trunk, *back, ("H", crown), plume, *face]
+        else:
+            front = [("L", hands["L"][0]), ("S", carried["S"]), plume, ("H", crown)]
+            layers = [*back, *trunk, *([*front, *face] if self.face_on == "H" else [*face, *front]), ("R", hands["R"][0]), ("W", carried["W"])]
         cells, owner, under = {}, {}, {}
         for name, layer in layers:
             for q, value in layer.items():
@@ -387,31 +438,40 @@ class Actor:
             for q, value in layer.items() if name in "rlK" else ():
                 if q[1] == max(y for _, y in layer) and owner[q] in "TH":
                     cells[q], owner[q] = value, name
-        self._separate(cells, owner)
+        self._separate(cells, owner, self.behind)
         if pose.get("squash"):
             cells, owner = squashed(cells, owner, nearest(pose["squash"]), under)
         if pose.get("lie"):
             cells, owner = self._lying(cells, owner)
-        slide, air = nearest(pose.get("slide", 0)), nearest(pose.get("air", 0))
+        slide, air = nearest(advance(pose)[0]), nearest(pose.get("air", 0))
         # nothing goes through the ground: a body that sinks is cut there, and its line closes on it
-        cells, owner = ({(x + slide, y - air): value for (x, y), value in one.items() if y - air <= self.floor} for one in (cells, owner))
+        kept = {q for q in cells if q[1] - air <= self.floor or owner[q] in loose}
+        cells, owner = ({(x + slide, y - air): one[x, y] for x, y in kept} for one in (cells, owner))
         end, item = hands["R"][1], carried["W"]
         chest = nearest(self.axis) + body[0] + 1, end[1] - 1
         tip = max(item, key=lambda q: math.hypot(q[0] - chest[0], q[1] - chest[1])) if item else end
-        fall = nearest(sum(x for x, _ in item) / len(item)) if item and max(y for _, y in item) >= self.floor - 1 else nearest(self.axis) + body[0]
-        return cells, owner, {"hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air),
-                              "fall": fall + slide, "floor": self.floor, "blade": bool(item) and self.items["W"].long}
+        light = lit_end(item, [q for q, (letter, _) in item.items() if letter in self.glowing], end, pose.get("aim", 0))
+        low = max((y for _, y in item), default=0)
+        if pounds_with_both(pose, self.items["W"].long, hands["L"][1][1], hands["R"][1][1]):
+            fall = nearest((hands["L"][1][0] + hands["R"][1][0]) / 2)
+        else:
+            fall = nearest(sum(x for x, _ in item) / len(item)) if low >= self.floor - 1 else nearest(self.axis) + body[0]
+        return cells, owner, {"hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air), "light": (light[0] + slide, light[1] - air),
+                              "fall": fall + slide, "floor": max(self.floor, low), "blade": bool(item) and self.items["W"].long}
 
     @staticmethod
-    def _separate(cells, owner):
-        """An arm or a weapon that crosses the figure gets a dark line, or it melts into what is behind."""
+    def _separate(cells, owner, behind=False):
+        """An arm or a weapon that crosses the figure gets a dark line, or it melts into what is behind. The line falls on whichever is further."""
         seams = {}
         for name, family in (("S", "SL"), ("W", "WR"), ("L", "LST"), ("R", "RWT")):
             for q in [q for q, who in owner.items() if who == name]:
                 for a, b in SIDES:
                     near = q[0] + a, q[1] + b
                     if near in owner and owner[near] not in family and owner[near] not in "EMF":
-                        seams[near] = cells[q][0], INK
+                        if behind and owner[near] not in "SWLR":
+                            seams[q] = cells[near][0], INK
+                        else:
+                            seams[near] = cells[q][0], INK
         cells.update(seams)
 
     def _lying(self, cells, owner):

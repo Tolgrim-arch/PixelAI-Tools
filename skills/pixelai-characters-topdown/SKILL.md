@@ -1,6 +1,6 @@
 ---
 name: pixelai-characters-topdown
-description: Use when the user asks for people who turn in four directions on a map seen from above - farmers, villagers, merchants, NPCs or the player of an RPG, farming or adventure game - standing, walking, running or using a tool. Not for animals (pixelai-creatures-topdown), heroes and monsters that only face the front or one side (pixelai-characters-enemies), side-scrollers (pixelai-characters-platformer), isometric units (pixelai-characters-iso) or dialogue faces (pixelai-portraits).
+description: Use when the user asks for people or characters who turn in four directions on a map seen from above - farmers, villagers, merchants, NPCs, the player or the enemies of an RPG, farming or adventure game - standing, walking, running, fighting or using a tool. Not for animals (pixelai-creatures-topdown), heroes and monsters seen from one side (pixelai-characters-enemies), side-scrollers (pixelai-characters-platformer), isometric units (pixelai-characters-iso) or dialogue faces (pixelai-portraits).
 ---
 
 # People in four directions
@@ -9,11 +9,25 @@ Choose the engine by what the game shows:
 
 | The game shows | Use |
 | --- | --- |
-| Battles, shops, menus, enemies that always face the player | A figure with a design of its own: [characters and enemies](../pixelai-characters-enemies/SKILL.md) |
-| A person seen from the front, both sides and the back | `char_rig`, here |
+| A hero, an enemy or a monster with a design of its own, to every side | A figure: `pixelai act "caballero" -o hero/ --views all`. Read [characters in four directions](../../docs/characters-in-four-directions.md) |
+| Many plain people with other clothes and hair | `char_rig`, below |
+| Battles, shops, menus, enemies that always face the player | A figure from one side: [characters and enemies](../pixelai-characters-enemies/SKILL.md) |
 
-`char_rig` gives four views that match, with plain people. Its good size is 32x32, the maximum; at 16x16 it only changes hair, hat and clothes colors.
 The default verdict is **reject**, as for any sprite: [criterion](../../docs/criterion.md).
+
+## A hero or an enemy
+
+```sh
+pixelai new "caballero en cuatro direcciones" -o hero/   # idle and walk; a recipe of `pixelai figures`, 16x16 or --size 32
+pixelai act hero/spec.json --acts all                    # the rest of its acts to the same sides
+pixelai judge hero/                                      # the board of film.png: one character from four sides?
+```
+
+For somebody without a recipe draw the front first ([characters and enemies](../pixelai-characters-enemies/SKILL.md)). `act --views all` guesses the back and writes it in the spec: correct it there.
+
+## Plain people
+
+`char_rig` gives four views that match. Its good size is 32x32, the maximum; at 16x16 it only changes hair, hat and clothes colors.
 
 ```sh
 pixelai plan "aldeana con delantal" -o villager/   # what makes this person different from the next one

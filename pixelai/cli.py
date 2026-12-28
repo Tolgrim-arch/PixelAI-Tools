@@ -137,12 +137,14 @@ AGENT_GUIDE = """# pixelai-tools — Agent Reference Guide
 
 
 def _diagnostics(frames, names):
-    messages = []
+    """What went wrong and where, once each: a field misspelled in an animation is one mistake, not one per frame."""
+    where, clipped = {}, {name: frame.clipped_pixels for frame, name in zip(frames, names) if frame.clipped_pixels}
+    if clipped:
+        where[f"{'up to ' if len(clipped) > 1 else ''}{max(clipped.values())} pixel(s) drawn out of canvas bounds."] = list(clipped)
     for frame, name in zip(frames, names):
-        if frame.clipped_pixels:
-            messages.append(f"({name}): {frame.clipped_pixels} pixel(s) drawn out of canvas bounds.")
-        messages.extend(f"({name}): {warning}" for warning in frame.warnings)
-    return list(dict.fromkeys(messages))
+        for warning in dict.fromkeys(frame.warnings):
+            where.setdefault(warning, []).append(name)
+    return [f"({at[0]}{f' and {len(at) - 1} more' if len(at) > 1 else ''}): {warning}" for warning, at in where.items()]
 
 
 def _read_spec(source: str) -> dict:
@@ -383,6 +385,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
             spec_json=json.dumps(spec),
             durations_ms=timings,
             clips=clips,
+            feet=effective.get("feet"),
         )
         report(f"Rendered spritesheet ({len(frames)} frames) -> {out}")
     else:

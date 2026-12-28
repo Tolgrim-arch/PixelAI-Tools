@@ -2,6 +2,7 @@
   "name": "defeat",
   "aliases": ["defeat", "defeated", "death", "dead", "dying", "die", "ko", "derrotado", "derrotada", "muerto", "muerta", "muriendo", "muere", "muerte", "caido", "caida", "cayendo"],
   "loop": false,
+  "views": ["down"],
   "why": "Recoil, knees, fall, one small bounce, rest. The weapon leaves the hand and the last frame is held: it must read as a different shape from every other pose.",
   "scores": {
     "biped": [

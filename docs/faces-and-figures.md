@@ -80,5 +80,5 @@ a `bone` for each part and the optional `follow` (colors that darken with the ma
 
 - `check` reports only noise, light direction and `dark_mass` for figures: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
 - `face` draws human-like heads. Animal heads need a figure.
-- Figures are seen from the front, looking to the right, and a game mirrors them for the left. For people in four directions run `pixelai act` on a `char_rig`.
+- Draw a figure from the front, looking a little to the right. For the other directions of a map give it a back: [characters in four directions](characters-in-four-directions.md).
 - Study references for technique only. Do not copy a character from one or commit the image.
