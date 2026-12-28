@@ -14,7 +14,7 @@ from collections import Counter
 import math
 
 from pixelai.canvas import Canvas
-from pixelai.tone_ramp import to_oklab, to_oklch
+from pixelai.tone_ramp import BLUR, to_oklab, to_oklch
 
 SAME = 0.035  # OKLab distance under which two tones read as one
 _NEAR = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -29,7 +29,7 @@ PILLOW = 0.55  # 118 of the same 120 stay under it
 LONE = 0.30  # single pixels with no neighbor of their tone, diagonals included
 IDLE = 0.08  # those of them that neither soften a step nor stand out
 NEAR_TONES = 0.18  # share of the borders between tones that the eye cannot see
-_FAINT, _ACCENT = 0.07, 0.15  # OKLab distances: two tones that blur together, a pixel that stands out
+_ACCENT = 0.15  # OKLab distance of a pixel that stands out
 
 
 def limits(side):
@@ -125,7 +125,7 @@ def _faint(tones):
     """Share of the borders between two tones that are too alike to be seen, and the pair that does it most."""
     pairs = Counter(tuple(sorted((tone, tones[x + dx, y + dy]))) for (x, y), tone in tones.items() for dx, dy in ((1, 0), (0, 1))
                     if tones.get((x + dx, y + dy), tone) != tone)
-    faint = Counter({pair: count for pair, count in pairs.items() if math.dist(to_oklab(pair[0]), to_oklab(pair[1])) < _FAINT})
+    faint = Counter({pair: count for pair, count in pairs.items() if math.dist(to_oklab(pair[0]), to_oklab(pair[1])) < BLUR})
     return sum(faint.values()) / max(1, sum(pairs.values())), max(faint, key=lambda pair: (faint[pair], pair), default=())
 
 
