@@ -16,7 +16,7 @@ from pixelai.exporter import _canvas_to_image, _flat, _rgba_to_gif_frame as gif_
 from pixelai.ground import GROUNDS, tones_of
 from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES, order, paint_tile
 from pixelai.mood import mood_name, split_mood
-from pixelai.palettes import get_palette
+from pixelai.palettes import get_palette, palette_in
 from pixelai.repaint import recolor
 from pixelai.world_ops import FRAMES
 from pixelai.world_request import pair_in
@@ -246,11 +246,12 @@ def register(sub) -> None:
     def run(args: argparse.Namespace) -> int:
         from pixelai.subject import words_of
 
-        pair = pair_in(words_of(args.description))
+        named, description = palette_in(args.description)
+        pair = pair_in(words_of(description))
         if pair is None:
             raise ValueError(f"No ground named in {args.description!r}. Known grounds: {', '.join(GROUNDS)}")
-        mood = mood_name(args.mood) if args.mood else split_mood(words_of(args.description))[1]
-        print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color), mood=mood, palette=args.palette)))
+        mood = mood_name(args.mood) if args.mood else split_mood(words_of(description))[1]
+        print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color), mood=mood, palette=args.palette or named)))
         return 0
 
     parser.set_defaults(func=run)

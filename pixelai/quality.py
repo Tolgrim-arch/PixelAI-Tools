@@ -4,7 +4,9 @@ import hashlib
 import json
 from pathlib import Path
 
+from pixelai.color_economy import PACK_COLORS
 from pixelai.inspect_tool import analyze_canvas, load_frames_as_canvases
+from pixelai.picture_critique import is_picture
 
 
 CRITERIA = {
@@ -72,7 +74,7 @@ def check_catalog_rejection(frames, catalog) -> list[str]:
                 f"REJECTED REUSE BLOCKED: Exact pixel/content payload matches rejected asset {entry.get('path', '?')!r}."
             )
             break
-        if entry.get("silhouette_sha256") == identity["silhouette_sha256"]:
+        if entry.get("silhouette_sha256") == identity["silhouette_sha256"] and not all(map(is_picture, frames)):  # a map is a rectangle, like any other
             failures.append(
                 f"REJECTED REUSE BLOCKED: Silhouette matches previously rejected asset {entry.get('path', '?')!r} "
                 "(recoloring or minor shading tweaks do not make a rejected sprite new)."
@@ -92,14 +94,15 @@ def artifact_identity(path):
 
 def review_template(path):
     identity, frames = artifact_identity(path)
+    whole = all(map(is_picture, frames))  # a map or a landscape fills its canvas and shares the colors of a pack
     return {
         "schema_version": 1, "artifact": identity,
         "generated_by": "", "reviewed_by": "",
         "comparison_reference": {"name": "", "url": "", "notes": ""},
         "inspection": {"native_resolution": False, "integer_zoom": 0},
         "contract": {"width": frames[0].width, "height": frames[0].height,
-                     "frame_count": len(frames), "minimum_margin": 1,
-                     "max_colors": 32, "max_islands": 1,
+                     "frame_count": len(frames), "minimum_margin": 0 if whole else 1,
+                     "max_colors": PACK_COLORS if whole else 32, "max_islands": 1,
                      "required_views": [], "views": []},
         "criteria": {key: {"decision": "unverified", "evidence": "", "guidance": guidance}
                      for key, guidance in CRITERIA.items()},

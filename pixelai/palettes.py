@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 from typing import Any
 from pixelai.color import RGBA, parse_color
 from pixelai.craft import profile as craft_profile
@@ -169,9 +170,27 @@ def list_palettes() -> dict[str, dict[str, str]]:
     return _RAW_PALETTES
 
 
+def _spoken(name: str) -> str:
+    """The ways to write the name of a palette: "Game Boy", "pico-8", "sweetie 16"."""
+    return r"game[ -]?boy" if name == "gameboy" else re.sub(r"_|(?<=\D)(?=\d+$)", "[ _-]?", name)
+
+
+_BEFORE = r"(?:\b(?:con|with|in|en|de|del|la|las|los|the|a|al|estilo|style|paleta|palette|colores|colors|tipo|como)\s+)*"
+_AFTER = r"(?:\s+(?:style|palette|cl[aá]sic[oa]|classic))*"
+
+
+def palette_in(text: str) -> tuple[str | None, str]:
+    """The built-in palette that a request names, and the request without it: "espada estilo Game Boy" is a sword in gameboy."""
+    for name in _RAW_PALETTES:
+        rest, found = re.subn(rf"{_BEFORE}\b{_spoken(name)}\b{_AFTER}", " ", text, count=1, flags=re.IGNORECASE)
+        if found:
+            return name, " ".join(rest.split()).strip(" ,.")
+    return None, text
+
+
 def search_palettes(query: str = "") -> list[dict[str, Any]]:
     """Search built-in palettes by name or tag."""
-    q = query.strip().lower()
+    q = palette_in(query)[0] or query.strip().lower()
     results = []
     for name in sorted(_RAW_PALETTES):
         colors = _RAW_PALETTES[name]

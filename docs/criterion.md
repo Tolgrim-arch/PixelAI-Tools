@@ -2,7 +2,7 @@
 
 Read this before drawing anything new. The rest of the documentation says how to
 draw; this page says how to know that a drawing is not good enough yet.
-Three subjects have their own page: [color and light](color-and-light.md), [characters and motion](characters-and-motion.md), and [effects](effects.md). The last two are judged in time.
+Four subjects have their own page: [composition](composition.md) for maps and landscapes, [color and light](color-and-light.md), [characters and motion](characters-and-motion.md), and [effects](effects.md). The last two are judged in time.
 
 The default verdict is **reject**. Two honest blind challenges losing only make
 a shortlist, never commercial approval. Review at least three distinct rendered

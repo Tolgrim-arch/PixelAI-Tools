@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `pixelai new "espada estilo Game Boy" -o sword/`: a request can name a built-in palette ("pico-8", "sweetie 16"), also in `tileset` and `landscape`.
+- Skills of tilesets, palettes, plants and houses: shorter, with the plan, the blind judge and what the user has rejected. The long guide of `tilecheck` is now `docs/tile-seams.md`.
+- `pixelai new "cabaña de troncos para mapa" -o cabin/` builds its walls with logs, and `"casa de piedra"` with stones.
+- A palette that hides the trees of a map in its grass says so (from 28% of the edges lost; it was 35%).
+- `pixelai plan "aldea de pescadores al atardecer" -o fishing/` plans a place: three sketches of masses in three values, its heart, the way in, the story, the light and the colors. `pixelai judge` compares whole maps and landscapes blind, with causes of their own. Both only knew sprites.
+- `docs/composition.md` (`pixelai knowledge get composition`): how a place is decided, built and judged, with sources.
+- `"Aldea de pescadores"`, `"bosque encantado"` and `"haunted forest"` open their map. A word that the tool does not know used to end in an empty 16x16 canvas.
+- The commercial review measures a map as a map: no empty margin, 64 colors, and a rejected map no longer blocks every other one of its size.
 - A request paints the part that it names: `"espada con empuñadura roja"`, `"silver crown with blue gems"`, `"escudo azul con borde dorado"`, `"red and gold sword"`, `"dark blue potion with a golden cork"`. The color used to fall on the whole item: a red grip gave a red blade. A part that the drawing does not have is reported and paints nothing.
 - Nine new items at 16 and 32px: crown, skull, egg, dragon egg, feather, medicinal herb, gloves, shovel and crossbow. Forty more names for the old ones, such as wizard hat, longsword, war hammer, treasure chest or "pata de pollo".
 - Plurals ("botas rojas", "guantes azules") and dark or light colors ("azul oscuro", "light green") are read, and 13 more color names (crimson, teal, navy, lilac, "granate", "marfil"...). `"Casa azul"`, `"blue helmet"` and `"golden staff"` color the walls, the steel and the shaft instead of a detail.

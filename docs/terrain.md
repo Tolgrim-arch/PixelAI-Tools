@@ -40,7 +40,7 @@ Start from a scene and edit its `spec.json`. Each letter is a cell; `pixelai gui
 **Stay small.** Pixel art drawn large by a program looks like plastic; placed pixel by pixel on a 16px cell it looks made by hand. A bigger scene
 has more cells and more props, not bigger ones. Paths and rivers need two cells of width, because uneven borders shrink one cell to a thread.
 
-**Compose it.** `pixelai/scene_library.py` holds six finished places to copy from. All of them follow this:
+**Compose it.** Decide before you draw, and judge blind at the end: [composition](composition.md). `pixelai/scene_library.py` holds six finished places to copy from. All of them follow this:
 
 1. One place catches the eye: a square with a well, a bridge, a camp. It has the strongest contrast, the paths lead to it and nothing competes with it.
 2. Trees frame the view in groups of two to four that overlap and leave the picture. One by one in a row they look like a fence.

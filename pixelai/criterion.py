@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from collections import Counter
 from functools import lru_cache
+from itertools import combinations
 import re
+from typing import NamedTuple
 import unicodedata
 
 from pixelai.color import parse_color
@@ -110,10 +112,41 @@ def lookalikes(mask, subject: str) -> list[tuple[str, float]]:
     return sorted((one for one in found if one[1] >= LOOKALIKE), key=lambda one: -one[1])[:3]
 
 
-def _said(value) -> bool:
+def said(value) -> bool:
     """A concrete answer: more than one word, and not only praise."""
     words = plain_words(value)
     return len(words) >= 2 and len(words - _VAGUE) >= 2
+
+
+class Share(NamedTuple):
+    """A planned color, how light it looks and how much of the drawing it covers."""
+
+    name: str
+    light: float
+    chroma: float
+    hue: float
+    share: float
+
+
+def read_shares(plan: dict, field: str, stop) -> list[Share]:
+    """The colors of a plan that can be read. The others stop it."""
+    found = []
+    for one in plan.get(field) or []:
+        try:
+            found.append(Share(str(one["name"]), *to_oklch(parse_color(one["color"])), float(one.get("share", 0))))
+        except (KeyError, TypeError, ValueError):
+            stop(field, f"Unreadable color: {one!r}. Use name, color as #rrggbb and share.")
+    return found
+
+
+def same_values(colors: list[Share]) -> list[tuple[Share, Share]]:
+    """Pairs that melt into one in gray. A spot may share its value with something else."""
+    return [(one, other) for one, other in combinations(colors, 2) if abs(one.light - other.light) < APART and min(one.share, other.share) >= SPOT]
+
+
+def one_hue(colors: list[Share]) -> bool:
+    vivid = [one.hue for one in colors if one.chroma > GRAY]
+    return all(abs((a - b + 180) % 360 - 180) < ONE_HUE for a, b in combinations(vivid, 2))
 
 
 def check_plan(plan: dict) -> dict:
@@ -135,11 +168,11 @@ def check_plan(plan: dict) -> dict:
         stop("names_it", "No feature named.")
     elif not isinstance(names.get("share"), (int, float)) or not MIN_SHARE <= names["share"] <= 1:
         stop("names_it", f"The feature gets {names.get('share')} of the longest side. Give it {MIN_SHARE} to 1: a small feature is lost at 1x.")
-    others = [one for one in plan.get("mistaken_for") or [] if isinstance(one, dict) and plain_words(one.get("thing", "")) and _said(one.get("told_apart_by", ""))]
+    others = [one for one in plan.get("mistaken_for") or [] if isinstance(one, dict) and plain_words(one.get("thing", "")) and said(one.get("told_apart_by", ""))]
     if len(others) < 2:
         stop("mistaken_for", "Name two things it could be mistaken for, each with the shape that rules it out.")
     for field in ("gesture", "why", "focal", "rest"):
-        if not _said(plan.get(field, "")):
+        if not said(plan.get(field, "")):
             stop(field, "Empty or vague. Name a concrete part, place or movement.")
     if len([one for one in plan.get("left_out") or [] if plain_words(one)]) < 2:
         stop("left_out", "Name two details you leave out.")
@@ -168,26 +201,17 @@ def check_plan(plan: dict) -> dict:
             doubts.append({"field": "ideas", "problem": f"The black shape of idea {chosen} is {share:.0%} the {name} of the library. "
                            "Unless the inside tells them apart at 1x, change the shape."})
 
-    materials = []
-    for one in plan.get("materials") or []:
-        try:
-            materials.append((str(one["name"]), to_oklch(parse_color(one["color"]))[0], float(one.get("share", 0))))
-        except (KeyError, TypeError, ValueError):
-            stop("materials", f"Unreadable material: {one!r}. Use name, color as #rrggbb and share.")
+    materials = read_shares(plan, "materials", stop)
     if not 2 <= len(materials) <= 4:
         stop("materials", "Use two or three materials (four with an accent). One reads as plastic, five as noise.")
-    elif not 0.85 <= sum(one[2] for one in materials) <= 1.15:
+    elif not 0.85 <= sum(one.share for one in materials) <= 1.15:
         stop("materials", "The shares must add up to 1.")
-    elif max(one[2] for one in materials) < 1.4 / len(materials):
+    elif max(one.share for one in materials) < 1.4 / len(materials):
         stop("materials", "All materials cover the same area. One must lead, the others support it.")
-    for k, (name, light, share) in enumerate(materials):
-        for other, value, part in materials[k + 1:]:
-            if abs(light - value) < APART and min(share, part) >= SPOT:
-                stop("materials", f"{name} and {other} have the same value ({light:.2f} and {value:.2f}). In gray they are one blob: "
-                     f"move one until they are {APART} apart.")
-    hues = [to_oklch(parse_color(one["color"]))[1:] for one in plan.get("materials") or [] if len(materials) == len(plan["materials"])]
-    vivid = [hue for chroma, hue in hues if chroma > GRAY]
-    if len(materials) >= 2 and all(abs((a - b + 180) % 360 - 180) < ONE_HUE for a in vivid for b in vivid):
+    for one, other in same_values(materials):
+        stop("materials", f"{one.name} and {other.name} have the same value ({one.light:.2f} and {other.light:.2f}). In gray they are one blob: "
+             f"move one until they are {APART} apart.")
+    if len(materials) >= 2 and len(materials) == len(plan["materials"]) and one_hue(materials):
         doubts.append({"field": "materials", "problem": "Everything is one hue family. Consider a small accent (under 0.1) from the other side of the "
                        "wheel near the focal point, such as a teal grip on brown wood. Leave it out if the subject is one material."})
     return {"ready": not stops, "stops": stops, "doubts": doubts}
@@ -226,6 +250,18 @@ MOTION_CAUSES = {
     "flickers": (True, "Tones or pixels of a part that rests change from frame to frame.", "Keep its clusters and move them whole."),
     "timing": (False, "The poses last the same, the blow is gone before it is seen, or the wind-up delays the button.", "Hold the strong poses and rush the rest: 120, 40, 130, 80, 70 ms."),
     "unison": (False, "Everything starts and stops in the same frame.", "Hips lead, head and hands follow, cloth and tail arrive one frame later."),
+}
+
+# The same for a whole place: a map, a landscape or a battle ground. These come first, and the ones it shares with a sprite after them.
+PLACE_CAUSES = {
+    "no_heart": (True, "Nothing calls the eye first, or two things fight for it.", "Give one thing the strongest contrast of the picture and calm its rivals."),
+    "scattered": (True, "Things stand alone at even distances, like stickers on a table.", "Make groups: a big thing, a middle one and a small one that overlap. Leave the ground between groups empty."),
+    "flat_space": (True, "Everything seems to be at one distance or one height.", "Let tall things hide what is behind them, cast shadows, raise the ground, and take contrast away from what is far."),
+    "lost_way": (True, "It is not clear where one walks, or nothing leads to the heart.", "Open a path, a row of lamps or a band of light toward it, and close the rest with trees, water or walls."),
+    **{name: CAUSES[name] for name in ("proportion", "view", "values", "lights", "noise", "mixed", "grid")},
+    "touching": (False, "Two outlines touch without overlapping, or the border cuts a thing by a few pixels.", "Overlap them clearly or move them apart."),
+    "lifeless": (False, "Nobody uses this place: all is new, clean and closed.", "Leave one trace of its story near the heart: an open door, a tool, smoke, footprints."),
+    **{name: CAUSES[name] for name in ("even", "palette", "grounding", "generic")},
 }
 
 

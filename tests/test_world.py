@@ -109,6 +109,7 @@ ROUTES = {
     "tileset de playa": "tileset", "tileset hierba y agua": "tileset", "grass and dirt tileset": "tileset",
     "camino de piedra": "floor", "suelo de madera": "floor", "lava": "floor", "suelo de bosque": "floor",
     "bosque nevado": "scene", "snowy village": "scene", "bosque de pinos": "scene", "escena de playa": "scene",
+    "aldea de pescadores": "scene", "fishing village": "scene", "bosque encantado": "scene", "haunted forest at night": "scene", "a town of thieves": "scene",
     "battle background blue swirl": "backdrop", "fondo de combate": "backdrop",
     "valla de madera": "prop", "puente de madera": "prop", "maceta con flores rosas": "prop", "pine": "prop",
     "ice sword": None, "stone golem": None, "golem de piedra": None, "village elder": None, "forest spirit": None, "beach ball": None,
@@ -125,7 +126,10 @@ def test_requests_keep_season_color_and_pair():
     ops = world_spec("scene", ["bosque", "nevado"], 32)[0]["ops"]
     assert any("n" in row for row in ops[0]["rows"]) and all(op["snow"] for op in ops[1:])
     spec, missed = world_spec("prop", "maceta con flores azules".split(), 32)
-    assert "accent" in spec["ops"][0] and missed == ["con"]
+    assert "accent" in spec["ops"][0] and missed == []
+    for text, wall in (("cabaña de troncos para mapa", "logs"), ("casa de piedra azul para mapa", "stone"), ("casa para mapa", None)):
+        spec, missed = world_spec("prop", text.replace("ñ", "n").split(), 32)
+        assert spec["ops"][0].get("wall") == wall and missed == [], text
     assert pair_in("tileset de playa".split()) == ("sand", "sea")
 
 
