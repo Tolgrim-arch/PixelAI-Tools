@@ -151,7 +151,7 @@ class CelActor:
         trunk = self.by.get("T") or self.by.get("K") or self.by.get("H") or self.parts
         self.trunk, self.skull = _box(trunk), _box(self.by.get("H") or trunk)
         for part in self.parts:  # a visor that turns goes around the helmet: it never sticks out of it
-            box = _box([part]) if part["bone"] in "EMF" else None
+            box = _box([part]) if part["bone"] in "EMF" and seen != "profile" else None
             if box and self.skull[0] <= box[0] and box[2] <= self.skull[2]:
                 part["inside"] = True
         self.has_head = bool(self.by.get("H"))
@@ -297,10 +297,11 @@ class CelActor:
         for name in "AB":
             if self.by.get(name):
                 box = _box(self.by[name])
-                root = (box[2] if name == "A" else box[0]), (self.trunk[1] + self.trunk[3]) / 2 - 1
+                left = box[0] + box[2] < self.trunk[0] + self.trunk[2]  # from the side both wings go back
+                root = box[2] if left else box[0], (self.trunk[1] + self.trunk[3]) / 2 - 1
                 tip = max((p for part in self.by[name] for p in _points(part)), key=lambda p: math.dist(p, root))
                 raised = math.degrees(math.atan2(root[1] - tip[1], abs(tip[0] - root[0])))
-                spin = min(beat * 11, max(0, UPRIGHT - raised)) * (-1 if name == "A" else 1)
+                spin = min(beat * 11, max(0, UPRIGHT - raised)) * (-1 if left else 1)
                 narrow = math.cos(math.radians(beat * 12))
 
                 def flap(p, root=root, spin=spin, narrow=narrow):

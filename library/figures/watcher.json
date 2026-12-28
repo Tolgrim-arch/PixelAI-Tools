@@ -143,5 +143,20 @@
     {"shape": "ellipse", "bone": "T", "side": "back", "cx": 11.4, "cy": 13.4, "rx": 1.2, "ry": 1.2, "color": "skin", "dark": 1, "line": false, "lit": 0, "shade": 0},
     {"shape": "ellipse", "bone": "T", "side": "back", "cx": 20.8, "cy": 17.4, "rx": 1.2, "ry": 1.2, "color": "skin", "dark": 1, "line": false, "lit": 0, "shade": 0},
     {"shape": "ellipse", "bone": "T", "side": "back", "cx": 11.8, "cy": 18.4, "rx": 0.8, "ry": 0.8, "color": "skin", "dark": 1, "line": false, "lit": 0, "shade": 0}
+  ],
+  "profile": [
+    {"shape": "limb", "bone": "C", "points": [[10, 20], [5, 22], [2.5, 26.5], [5.5, 29.3], [8, 27.5]], "width": 3.5, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
+    {"shape": "limb", "bone": "C", "points": [[21, 20.5], [23, 24], [21.8, 27.5], [24, 29.2]], "width": 3.5, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
+    {"shape": "limb", "bone": "P", "points": [[18, 8.5], [17.4, 5], [19, 1.8], [22, 2.2], [22, 4.5]], "width": 3.6, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
+    {"shape": "limb", "bone": "P", "points": [[12, 10.5], [7.5, 8.5], [5.5, 4.5], [8, 2], [10, 4.2]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.25},
+    {"shape": "limb", "bone": "C", "points": [[13, 22], [9.5, 25.5], [10.5, 29.4], [13.4, 29]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.3},
+    {"shape": "limb", "bone": "C", "points": [[18, 22], [16, 25.5], [17.8, 29.3], [20.4, 28.8]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.3},
+    {"shape": "polygon", "bone": "T", "points": [[11.4, 9], [11, 5], [14.4, 7.5]], "color": "sucker", "shade": 0.4},
+    {"shape": "ellipse", "bone": "T", "cx": 15.5, "cy": 15, "rx": 8.5, "ry": 8.25, "color": "skin", "id": "body", "shade": 0.2, "lit": 2},
+    {"shape": "ellipse", "bone": "T", "cx": 20.6, "cy": 15.3, "rx": 4.4, "ry": 4.9, "color": "white", "shade": 0.16, "id": "ball", "lit": 0, "lid": "skin"},
+    {"shape": "ellipse", "bone": "E", "cx": 23, "cy": 15.4, "rx": 2.2, "ry": 3.6, "color": "glow", "glow": true, "shade": 0.3, "lit": 0},
+    {"shape": "polygon", "bone": "E", "points": [[23, 12.4], [23.9, 15.4], [23, 18.4], [22.2, 15.4]], "color": "#1c1020", "line": false, "shade": 0, "lit": 0},
+    {"shape": "stamp", "bone": "E", "at": [21.6, 13.4], "rows": ["W"], "map": {"W": "#ffffff"}, "glow": true},
+    {"shape": "polygon", "bone": "T", "points": [[15.5, 12.5], [17.5, 9.5], [21, 9], [24.5, 10.6], [25, 12.2], [21, 11], [17.6, 12.4], [16.4, 15]], "color": "skin", "shade": 0, "lit": 1}
   ]
 }
