@@ -39,7 +39,7 @@ def test_places_are_whole_and_frugal(name, season):
     assert 24 <= len(set(canvas.pixels)) <= 64
     props = spec["ops"][1:]
     assert all(op["shadow"] == "cast" and {"kind", "x", "y"} <= set(op) <= set(OP_SPECS["scenery"]["optional"]) | {"op", "kind"} for op in props)
-    feet = [op["y"] + op.get("h", KINDS[op["kind"]].size[1]) for op in props if op["kind"] != "bridge"]
+    feet = [op["y"] + op.get("h", KINDS[op["kind"]].size[1]) for op in props if KINDS[op["kind"]].place != "lies"]
     assert feet == sorted(feet)  # from back to front
     for op in props:  # everything can be seen, although trees may leave the picture
         w, h = op.get("w", KINDS[op["kind"]].size[0]), op.get("h", KINDS[op["kind"]].size[1])

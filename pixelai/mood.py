@@ -86,9 +86,9 @@ def mood_name(name: Any) -> str:
 _JOINERS = set("a al de del en con por la el durante bajo at by in on with under during the".split())
 
 
-def split_mood(words: list[str]) -> tuple[list[str], str | None]:
-    """Take the hour out of a request: "pueblo al atardecer" is a village, and sunset."""
-    found = [k for k, word in enumerate(words) if word in WORDS]
+def split_mood(words: list[str], places: Iterable[str] = ()) -> tuple[list[str], str | None]:
+    """Take the hour out of a request: "pueblo al atardecer" is a village, and sunset. A word of ``places`` stays, because a cave is a place first."""
+    found = [k for k, word in enumerate(words) if word in WORDS and word not in places]
     if not found:
         return words, None
     rest = list(words)

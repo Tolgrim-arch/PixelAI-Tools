@@ -27,6 +27,8 @@ class Place:
     words: str  # how people ask for it, without accents
     alone: str = ""  # those of its words that name a scene without saying "scene"
     colors: dict[str, str] = field(default_factory=dict)
+    hour: str | None = None  # the mood it has when nobody names one
+    roof: bool = False  # no snow falls here: in winter only its water changes
 
 
 def _fence(x: int, foot: int, count: int, links: int = 10) -> list[Placed]:
@@ -166,6 +168,48 @@ PLACES: dict[str, Place] = {
          ("palm", 96, 144), ("flowers", 120, 148), ("fern", 140, 146), ("tent", 184, 162), ("campfire", 152, 168), ("crate", 208, 164), ("barrel", 222, 158),
          ("rock", 34, 52), ("rock", 50, 58), ("rock", 286, 42), ("bare", 298, 60), ("rock", 40, 172), ("bare", 20, 166), ("rock", 292, 178), ("rock", 306, 170)),
         "oasis desierto desert", "oasis"),
+    "dungeon": Place(  # one way in: the stairs of the south, the bridge between two guards, the rug, the treasure
+        ("####################",
+         "####################",
+         "########kkkkkkkk####",
+         "#kkkkk##kkkkkkkk####",
+         "#kkkkk##kkkkkkkk####",
+         "#kkkkkkkkkkkkkkkkkk#",
+         "#kkkkkkkkkkkkkkkkkk#",
+         "wwwwwwwwwwwwwwwwwwww",
+         "wwwwwwwwwwwwwwwwwwww",
+         "##kkkkkkkkkkkkkkkk##",
+         "##kkkkkkkkkkkkkkkk##",
+         "##kkk###############"),
+        (("rug", 192, 108, {"w": 32, "h": 68}), ("bridge", 192, 150, {"w": 32, "h": 46}),
+         ("door", 192, 32), ("torch", 160, 32), ("torch", 224, 32), ("banner", 140, 32, {"build": "crown"}), ("banner", 244, 32, {"build": "crown"}),
+         ("chest", 192, 60, {"build": "open"}), ("brazier", 166, 62), ("brazier", 218, 62), ("statue", 142, 70), ("statue", 242, 70),
+         ("pillar", 146, 106), ("pillar", 238, 106), ("statue", 154, 170), ("statue", 230, 170),
+         ("door", 56, 48, {"build": "bars"}), ("web", 24, 40, {"seed": 0}), ("bones", 84, 62, {"build": "skeleton"}), ("bones", 70, 100, {"build": "skull"}),
+         ("urn", 26, 64, {"build": "tall"}), ("urn", 26, 78, {"build": "round"}), ("urn", 40, 84, {"build": "broken"}), ("torch", 92, 48), ("rubble", 100, 104),
+         ("door", 280, 80), ("crate", 296, 100), ("barrel", 282, 104), ("pillar", 262, 106, {"build": "broken"}),
+         ("brazier", 92, 164), ("candles", 44, 160), ("bones", 126, 166, {"build": "loose"}), ("urn", 250, 160, {"build": "tall"}), ("rubble", 266, 168)),
+        "mazmorra dungeon calabozo cripta crypt catacumba catacumbas catacomb catacombs templo temple tumba tomb", "mazmorra dungeon calabozo cripta crypt catacumbas catacombs",
+        {"water": "#3b6f7a"}, "cave", True),
+    "cave": Place(  # one warm camp and, across a black lake, one group of cold crystals
+        ("%%%%%%%%%%%%%%%%%%%%",
+         "%%%%%%%%%%%%%%%%%%%%",
+         "%%%ddddd%%%%%dddd%%%",
+         "%%ddddddd%%ddddddd%%",
+         "%%ddddddddddwwwwddd%",
+         "%dddddddddwwwwwwwdd%",
+         "%ddddddddwwwwwwwwdd%",
+         "%%dddddddwwwwwwwdd%%",
+         "%%%dddddddwwwwwdd%%%",
+         "ddddddddddddddddd%%%",
+         "dddddd%%%%ddddd%%%%%",
+         "%%%%%%%%%%%%%%%%%%%%"),
+        (("campfire", 94, 86), ("log", 92, 104), ("tent", 126, 76), ("torch", 92, 32), ("crate", 62, 78), ("barrel", 48, 84),
+         ("crystal", 246, 56), ("crystal", 264, 62), ("crystal", 280, 70), ("crystal", 272, 54), ("crystal", 290, 110),
+         ("mushrooms", 200, 60), ("mushrooms", 186, 66), ("stalagmite", 40, 66), ("stalagmite", 40, 124), ("stalagmite", 172, 154), ("stalagmite", 190, 160),
+         ("rock", 26, 108), ("rock", 140, 100), ("rubble", 108, 146), ("bones", 60, 156, {"build": "skull"}), ("rock", 224, 154), ("chest", 240, 156)),
+        "cueva caverna cave cavern gruta grotto mina mine", "cueva caverna cave cavern gruta grotto mina mine",
+        {"water": "#2f6f86", "dirt": "#8f8278"}, "cave", True),
 }
 
 
@@ -176,26 +220,30 @@ SEASONS: dict[str, dict[str, Any]] = {
     # The floor stays duller than the crowns: with both in orange, nothing stands out.
     "autumn": {"marks": {"f": "a"}, "colors": {"grass": "#a8a34d", "autumn": "#bb7d42"}, "plants": {}},
 }
+NO_SEASON: dict[str, Any] = {"marks": {}, "colors": {}, "plants": {}}
+UNDER_A_ROOF = {"winter": {"marks": {"w": "i"}, "colors": {"ice": "#6fa3bd"}, "plants": {}}}
 GOLD = ("#d98a3a", "#c9562f", "#e0a83c")  # a wood in autumn is never one orange
 
 
 def place_spec(name: str, season: str | None = None, moving: bool = False) -> dict[str, Any]:
     """The editable spec of a place. ``season`` is winter or autumn, and changes the grounds and the plants."""
-    place, turn = PLACES[name], SEASONS.get(season, {"marks": {}, "colors": {}, "plants": {}})
+    place = PLACES[name]
+    turn = (UNDER_A_ROOF if place.roof else SEASONS).get(season, NO_SEASON)
     rows = ["".join(turn["marks"].get(mark, mark) for mark in row) for row in place.rows]
     loop, colors = {"animate": True} if moving else {}, {**place.colors, **turn["colors"]}
     ops: list[dict[str, Any]] = [{"op": "terrain", "kind": "map", "tile_size": 16, "rows": rows, "seed": 1, **({"colors": colors} if colors else {}), **loop}]
-    for number, (kind, x, foot, *more) in enumerate(sorted(place.props, key=lambda prop: (prop[0] != "bridge", prop[2]))):
+    for number, (kind, x, foot, *more) in enumerate(sorted(place.props, key=lambda prop: (KINDS[prop[0]].place != "lies", prop[2]))):
         kind, fields = turn["plants"].get(kind, kind), dict(*more)
         if kind is None:
             continue
         w, h = (fields.get(side, native) for side, native in zip("wh", KINDS[kind].size))
         op = {"op": "scenery", "kind": kind, "x": x - w // 2, "y": foot - h, "seed": number, **fields, "shadow": "cast"}
-        if season == "winter":
+        if season == "winter" and not place.roof:
             op["snow"] = True
         if season == "autumn" and kind in ("tree", "bush"):
             op["color"] = GOLD[number % len(GOLD)]
-        if kind == "campfire":
+        if KINDS[kind].moves:
             op.update(loop)
         ops.append(op)
-    return {"width": 16 * len(rows[0]), "height": 16 * len(rows), "ops": ops, "style": "lineless", "auto_pad": False, "color_limit": PACK_COLORS}
+    return {"width": 16 * len(rows[0]), "height": 16 * len(rows), "ops": ops, "style": "lineless", "auto_pad": False, "color_limit": PACK_COLORS,
+            **({"mood": place.hour} if place.hour else {})}

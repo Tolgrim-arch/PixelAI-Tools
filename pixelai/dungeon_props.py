@@ -5,6 +5,8 @@ The last row of a thing that hangs is the foot of its wall, so a door, a torch a
 
 from __future__ import annotations
 
+import math
+
 from pixelai import dungeon_art as art
 from pixelai.color import RGBA, parse_color
 from pixelai.scenery_brush import FIRE, IRON, STONE, WOOD, Brush, Lamp, Lamps, Prop, cloth, family, flame, gold, stones, woods
@@ -27,12 +29,20 @@ def _brazier(b, colors, light, op, now) -> Lamps:
 
 
 def _candles(b, colors, light, op, now) -> Lamps:
-    b.stand(art.CANDLES, {**stones(colors[0]), **FIRE})
+    """Three flames of three pixels. Each one ducks or leans in its own time."""
+    b.stand(art.CANDLES, stones(colors[0]))
+    left, top = (b.w - len(art.CANDLES[0])) // 2, b.h - len(art.CANDLES)
+    for k, (x, y) in enumerate(art.WICKS):
+        sway = math.sin(math.tau * (now.phase * (1 + k % 2) + 0.37 * k))
+        for step, tone in ((1, "X"), (2, "X"), (3, "Y")):
+            if step < 3 or sway > -0.6:
+                b.put(left + x + (step == 3 and sway > 0.6), top + y - step, FIRE[tone])
     return [Lamp(8, b.h - 3, 26)]
 
 
-def _chest(b, colors, light, op, now):
+def _chest(b, colors, light, op, now) -> Lamps:
     b.stand(_build(b, op, {"closed": art.CHEST[0], "open": art.CHEST[1]}), {**woods(colors[0]), **IRON, **gold(colors[1])})
+    return [Lamp(8, b.h - 5, 22)] if op["build"] == "open" else []  # gold gives light, as every player knows
 
 
 def _bones(b, colors, light, op, now):
@@ -97,10 +107,8 @@ def _torch(b, colors, light, op, now) -> Lamps:
 
 
 def _door(b, colors, light, op, now):
-    lift = 0
-    leaf = art.LEAVES[op["build"]]
-    b.stand(leaf, {**woods(colors[0]), **stones(colors[1]), **IRON, **gold(), **DARK}, lift)
-    b.stand(art.ARCH, stones(colors[1]), lift)
+    b.stand(art.LEAVES[op["build"]], {**woods(colors[0]), **stones(colors[1]), **IRON, **gold(), **DARK})
+    b.stand(art.ARCH, stones(colors[1]))
 
 
 def _banner(b, colors, light, op, now):
