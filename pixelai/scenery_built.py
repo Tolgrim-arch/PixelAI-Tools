@@ -6,7 +6,7 @@ import math
 
 from pixelai import scenery_art as art
 from pixelai.color import RGBA, parse_color
-from pixelai.scenery_brush import FIRE, WOOD, Brush, greens, stones, woods
+from pixelai.scenery_brush import FIRE, WOOD, Brush, Lamp, greens, stones, woods
 from pixelai.tone_ramp import material_ramp
 
 
@@ -252,11 +252,11 @@ def house(b: Brush, colors, light: str, wall_kind: str, dark: bool, snow: bool) 
     if w >= 64:
         _gable(b, door + 5, wall, eave, roof, plaster, wood, glass, dark, snow)
     _door(b, door, foot, wood, stone, dark)
-    lights, x = [(door + 5, foot + 6, 20)], left + 7
+    lights, x = [Lamp(door + 5, foot + 6, 20)], left + 7
     while x + 9 <= right - 6:
         if x + 13 < door - 3 or x - 4 > door + 13:
             _window(b, x, foot - 17, wood, glass, shutter, petals, green, dark)
-            lights.append((x + 4, foot + 5, 22))
+            lights.append(Lamp(x + 4, foot + 5, 22))
             x += 18
         x += 1
     if not snow:

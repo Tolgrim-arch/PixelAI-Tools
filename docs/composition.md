@@ -50,7 +50,7 @@ Then start from the nearest finished place and move its ground and props to your
 | Different heights make a place feel dense | [Pixpil](https://www.gamedeveloper.com/art/eastward-s-creators-share-insights-on-making-pixel-art-adventures), Eastward | A bush in front of a barrel in front of a wall |
 | Taking things away is what made the scenes harmonious | [Thomas van den Berg](https://80.lv/articles/kingdom-developer-on-creating-pixel-environments/), Kingdom | `remove` in every round |
 
-Color, light and depth have their own page with their sources: [color and light](color-and-light.md).
+Color, light and depth have their own page with their sources: [color and light](color-and-light.md). Under a roof the lights are the composition: [dungeons](dungeons.md).
 
 ## 3. Build it, from big to small
 

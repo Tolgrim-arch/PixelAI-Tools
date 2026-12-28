@@ -8,7 +8,7 @@ from pixelai.color import parse_color
 from pixelai.mood import GLOW
 from pixelai.runner import run_frames
 from pixelai.scene_library import PLACES, place_spec
-from pixelai.scenery import KINDS, _painted, Moment
+from pixelai.scenery import KINDS, OUTDOORS, prop_pixels
 from pixelai.schema import OP_SPECS
 from pixelai.sprite_cli import new_sprite
 from pixelai.tone_ramp import in_shade
@@ -39,7 +39,7 @@ def test_places_are_whole_and_frugal(name, season):
     assert 24 <= len(set(canvas.pixels)) <= 64
     props = spec["ops"][1:]
     assert all(op["shadow"] == "cast" and {"kind", "x", "y"} <= set(op) <= set(OP_SPECS["scenery"]["optional"]) | {"op", "kind"} for op in props)
-    feet = [op["y"] + op.get("h", KINDS[op["kind"]].size[1]) for op in props if op["kind"] != "bridge"]
+    feet = [op["y"] + op.get("h", KINDS[op["kind"]].size[1]) for op in props if KINDS[op["kind"]].place != "lies"]
     assert feet == sorted(feet)  # from back to front
     for op in props:  # everything can be seen, although trees may leave the picture
         w, h = op.get("w", KINDS[op["kind"]].size[0]), op.get("h", KINDS[op["kind"]].size[1])
@@ -62,11 +62,8 @@ def test_winter_has_no_green_crowns_and_snow_on_everything():
 
 @pytest.mark.parametrize("kind", sorted(set(KINDS) - {"house"}))  # its ivy withers
 def test_snow_never_eats_the_outline(kind):
-    w, h = KINDS[kind].size
-    colors = parse_color(KINDS[kind].color), parse_color(KINDS[kind].accent)
-    own = {"fence": (("links", 10),), "bridge": (("along", "south"),)}.get(kind, ())
-    plain, snowy = (_painted(kind, w, h, 1, colors, "warm", Moment(), own + more)[0] for more in ((), (("snow", True),)))
-    assert set(plain) <= set(snowy) and plain != snowy
+    plain, snowy = (prop_pixels({"kind": kind, "seed": 1, **more})[0] for more in ({}, {"snow": True}))
+    assert set(plain) <= set(snowy) and (plain != snowy or kind not in OUTDOORS)
 
 
 def test_two_shadows_on_one_spot_are_one_shadow():

@@ -75,6 +75,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | Fake 3D and rotations | [sprite stacks](skills/pixelai-sprite-stack/SKILL.md), [3D shapes](skills/pixelai-sdf-3d/SKILL.md) |
 | A place seen from the side, parallax, battle ground, title screen: `pixelai landscape "montañas al atardecer" -o x/` | [landscapes](docs/landscapes.md) |
 | Any map, landscape or battle ground of your own: how to plan it, build it and judge it blind | [composition](docs/composition.md) (`pixelai knowledge get composition`) |
+| A dungeon, crypt or cave: walls, doors, torches, lava, and light as the composition | [dungeons](docs/dungeons.md) (`pixelai knowledge get dungeons`) |
 | Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
 | A mood or a console look | [palettes](skills/pixelai-vibe-palettes/SKILL.md) |
 | Export, Godot, final review | [export](skills/pixelai-export-qa/SKILL.md) |

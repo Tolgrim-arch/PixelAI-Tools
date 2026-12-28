@@ -7,16 +7,52 @@ door are the same tree. Add tones here and never inside a prop.
 from __future__ import annotations
 
 import math
+from typing import Callable, NamedTuple
 
 from pixelai.color import RGBA, parse_color
 from pixelai.greenery import foliage_ramp
 from pixelai.mood import GLOW
 from pixelai.organic import _hash2d, leafy_mass
-from pixelai.tone_ramp import shift_family
+from pixelai.tone_ramp import material_ramp, shift_family
 
 Paint = dict[tuple[int, int], RGBA]
 WOOD = ("#38222d", "#583540", "#7c4c48", "#a06d57", "#d3a87c", "#b08058")  # K darkest, D dark, B base, L lit, C cut, R ring
 STONE = ("#4f4658", "#7a7386", "#a59f9f", "#c9c3b4", "#ece9dc")  # 1 darkest to 5 lightest
+WHITE, BLUE = parse_color("#f6fbfd"), parse_color("#b3cae6")  # snow and its shade
+
+
+class Moment(NamedTuple):
+    """When a prop is drawn: windows are lit after sunset, flames move along the loop."""
+
+    dark: bool = False
+    phase: float = 0.0
+
+
+class Lamp(NamedTuple):
+    """What gives light, inside the cell of a prop: its place, how far it reaches and the color of its light."""
+
+    x: int
+    y: int
+    radius: int
+    tint: str = "warm"
+
+
+Lamps = list[Lamp]
+
+
+class Prop(NamedTuple):
+    """One kind of map prop. ``draw`` takes a brush, the two colors, the light, the fields of the op and the moment."""
+
+    size: tuple[int, int]
+    color: str
+    accent: str
+    draw: Callable
+    foot: tuple[float, float] = (0, 0)  # half width and depth of the dark spot where it touches the ground
+    cast: str = "round"  # how its shadow falls: round, star, box, or none for what lies flat
+    builds: tuple[str, ...] = ()  # its versions by name
+    wild: int = 1  # how many of them the seed picks from when no build is given; 1 is always the first
+    place: str = "stands"  # or "lies" flat under everything else, or "hangs" on the front of a wall
+    moves: bool = False  # it has a flame, which ``animate`` moves
 
 
 class Brush:
@@ -81,6 +117,10 @@ class Brush:
             self.paint[x, y] = max(near, key=near.count)
 
 
+def pick(b: Brush, drawings):
+    return drawings[b.seed % len(drawings)]
+
+
 def family(tones: tuple[str, ...], lead: int, color: RGBA) -> list[RGBA]:
     """A hand-picked ramp, moved as a whole when ``color`` replaces its leading tone."""
     ramp = [parse_color(tone) for tone in tones]
@@ -107,5 +147,27 @@ def leaves(color: RGBA, light: str) -> dict[str, RGBA]:
     return dict(zip("ygmsv", greens(color, light)))
 
 
+def gold(color: RGBA = parse_color("#e8b04a")) -> dict[str, RGBA]:
+    return dict(zip("oOe", family(("#a8693a", "#e8b04a", "#fbe58c"), 1, color)))
+
+
+def cloth(color: RGBA, light: str) -> dict[str, RGBA]:
+    """Shade, base and light of cloth, glass or crystal."""
+    return dict(zip("tun", material_ramp(color, light)[1:4]))
+
+
 IRON = {"i": parse_color("#353047"), "j": parse_color("#5f5a78")}
 FIRE = dict(zip("XYZ", map(parse_color, GLOW)))
+
+
+def flame(b: Brush, left: int, base: int, wide: int, tall: float, phase: float) -> None:
+    """Three tongues that swell in turn, so the last frame meets the first."""
+    for x in range(wide):
+        side = (x + 0.5 - wide / 2) / (wide / 2 + 0.2)
+        top = 0.0
+        for k, (mid, width, high) in enumerate(((-0.35, 0.55, 0.684), (0.12, 0.62, 1.0), (0.52, 0.42, 0.579))):
+            beat = 1 + 0.18 * math.sin(math.tau * (phase * (1 + k % 2) + 0.31 * k))
+            top = max(top, tall * high * beat * max(0.0, 1 - abs(side - mid) / width) ** 0.7)
+        for step in range(round(top)):
+            share = (step + 1) / top
+            b.put(left + x, base - step, FIRE["Z"] if share > 0.72 or abs(side) > 0.72 else FIRE["Y"] if share > 0.36 or abs(side) > 0.40 else FIRE["X"])
