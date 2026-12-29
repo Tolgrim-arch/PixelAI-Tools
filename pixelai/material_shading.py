@@ -128,12 +128,13 @@ def surface_ramp(base: RGBA, light: str, material: str, vein: RGBA | None = None
     seam = vein or base
     crack = to_oklch(seam)
     warm = 45.0 if light != "cool" else 250.0
+    thrown, far = (1.0, 24) if 60 <= hue <= 115 else (0.72, 38)  # gold throws back orange: any farther it is pink, the color of skin
     return (
         _tinted(level * own.dark[0], chroma * c[0], hue, dark, 42),
         _tinted(level * own.dark[1], chroma * c[1], hue, dark, 21),
         (*base[:3], 255),
         *lit_tones(tint, lit, zip(own.lit, c[2:], (8, 18, 30))),
-        _tinted(level * 0.80, max(chroma * 0.72, 0.045), hue, dark, 38),
+        _tinted(level * 0.80, max(chroma * thrown, 0.045), hue, dark, far),
         lit_tone(tint, level + room * 0.34, 1.12, lit, 15),
         _tinted(level * 0.88, max(chroma * 0.8, 0.012), hue if chroma > 0.05 else warm, warm if light != "neutral" else None, 24),
         (*seam[:3], 255),

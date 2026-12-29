@@ -11,6 +11,7 @@ from pixelai.item_library import MATERIAL_SAMPLES, item_spec, material_spec
 from pixelai.material_shading import ALIASES, BOUNCE, GLOW, MATERIALS, VEIN, VEIN_CORE, material_named, surface_ramp
 from pixelai.runner import run_frames
 from pixelai.subject import match_subject
+from pixelai.tone_ramp import to_oklch
 
 DISC = {(x, y) for x in range(32) for y in range(32) if (x - 16) ** 2 + (y - 16) ** 2 <= 169}
 BOX = {"id": "b", "shape": "prism", "points": [[3, 13], [19, 17], [19, 30], [3, 25]], "depth": [10, -9], "color": "#a5683a", "material": "wood"}
@@ -58,6 +59,12 @@ def test_shadows_change_hue_and_keep_color():
     assert tones == sorted(tones)
     red, green, blue, _ = ramp[1]
     assert red > 1.5 * green > blue  # gold darkens through orange, not through gray
+
+
+@pytest.mark.parametrize("gold", [(224, 160, 48, 255), (242, 200, 56, 255)])
+def test_gold_throws_back_orange_and_not_the_pink_of_skin(gold):
+    light, chroma, hue = to_oklch(surface_ramp(gold, "warm", "metal")[BOUNCE])
+    assert 45 < hue < 80 and chroma > 0.1
 
 
 def test_a_part_keeps_its_grain_when_it_moves():

@@ -1,0 +1,37 @@
+{
+  "name": "cherries",
+  "aliases": ["cherries", "cherry", "cereza", "guinda"],
+  "color_key": "skin",
+  "material_key": "skin",
+  "charge": "skin",
+  "angle": 0,
+  "colors": {"skin": "#c81f34", "stem": "#8a6a34", "leaf": "#5c9e34"},
+  "parts": [
+    {"shape": "stroke", "points": [[17.4, 2.6], [11, 8], [8, 17]], "width": 1.8, "color": "stem", "form": "flat", "smooth": true},
+    {"shape": "stroke", "points": [[17.4, 2.6], [19.6, 9], [21.4, 19]], "width": 1.8, "color": "stem", "form": "flat", "smooth": true},
+    {"shape": "polygon", "points": [[17.6, 3.6], [21, 0], [27.4, 0], [31, 4], [26.4, 7.4], [21, 7]], "color": "leaf", "material": "cloth", "form": "ridge", "axis": [[17.6, 3.6], [31, 4]]},
+    {"shape": "ellipse", "cx": 8, "cy": 21, "rx": 6.6, "ry": 6.4, "color": "skin", "material": "fruit", "id": "a"},
+    {"shape": "ellipse", "cx": 22, "cy": 24, "rx": 6.8, "ry": 6.6, "color": "skin", "material": "fruit", "id": "b"},
+    {"shape": "ellipse", "cx": 8, "cy": 16.4, "rx": 2, "ry": 0.9, "tone": -2, "on": "a"},
+    {"shape": "ellipse", "cx": 21.6, "cy": 19.2, "rx": 2, "ry": 0.9, "tone": -2, "on": "b"}
+  ],
+  "small": {
+    "tones": {"skin": "12345", "stem": "abcde", "leaf": "vwxyz"},
+    "rows": [
+      ".......d.yy...",
+      "......dcyyxw..",
+      ".....d.cyxxww.",
+      "....d..c.xww..",
+      "....d...c.....",
+      "...d....c.....",
+      "...c....c.....",
+      ".4443...c.....",
+      "455433.4443...",
+      "4544335545433.",
+      "4443324544332.",
+      "4333224443332.",
+      ".3222.4333322.",
+      ".......3322..."
+    ]
+  }
+}

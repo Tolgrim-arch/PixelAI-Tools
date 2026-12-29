@@ -43,7 +43,7 @@ _PARTS = {
     # vessels, food and plants
     "liquid drink content liquido bebida contenido": "liquid drink water soup", "glass bottle flask vial jar vidrio frasco botella tarro": "glass",
     "cork stopper corcho tapon": "cork lid", "lid tapa": "lid cover cork end", "label etiqueta": "label", "foam espuma": "foam", "soup sopa": "soup",
-    "leaf foliage hoja follaje": "leaf", "stem stalk tallo rabo": "stem stalk", "berry baya": "berry", "fruit apple orange fruta manzana naranja": "fruit",
+    "leaf foliage hoja follaje husk chala": "leaf", "stem stalk tallo rabo": "stem stalk", "berry baya": "berry", "fruit apple orange fruta manzana naranja": "fruit",
     "cap sombrero": "cap", "spot dot speck pip mancha punto lunar mota": "spot", "skin peel piel cascara": "skin crust shell", "root raiz": "root",
     "crust rind corteza": "crust rind bark", "crumb miga": "crumb", "hole agujero": "hole", "fat grasa": "fat", "bone hueso": "bone", "herb hierba": "herb leaf",
     "meat carne": "meat", "wicker mimbre": "wick", "moss musgo": "moss", "shell cascaron": "shell", "cheese queso": "cheese",
@@ -57,7 +57,7 @@ _PARTS = {
     "pillow cushion cojin": "pillow stand", "stand base pedestal soporte": "stand pillow", "holder dish saucer plato platillo candelero palmatoria": "stand",
     "flame fire llama fuego light luz": "flame fire glow glass", "sand arena": "sand", "wax cera": "wax", "trunk tronco": "bark wood",
     "clapper badajo": "clapper", "cup bowl copa cuenco": "cup", "dial face cara": "dial", "needle hand aguja manecilla": "needle",
-    "float bobber flotador boya": "float", "grain seed kernel grano semilla": "grain",
+    "float bobber flotador boya": "float", "grain kernel grano": "grain seed", "seed semilla pepita": "seed grain", "flesh pulp pulpa": "flesh meat crumb",
     "metal": "metal steel iron tin",
 }
 # "Con oro", "with ruby": the substance names no part, so it goes where that substance is seen first.
