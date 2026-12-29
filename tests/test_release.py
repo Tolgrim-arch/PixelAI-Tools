@@ -133,9 +133,10 @@ def test_kits_travel_with_their_engine_files(tmp_path, capsys):
     assert main(["tileset", "hierba y agua", "-o", str(tmp_path / "meadow")]) == 0
     assert main(["ui", "menú mágico morado", "-o", str(tmp_path / "menu")]) == 0
     assert main(["landscape", "bosque al amanecer", "-o", str(tmp_path / "wood")]) == 0
+    assert main(["tileset", "mazmorra con foso", "-o", str(tmp_path / "crypt")]) == 0
     capsys.readouterr()
-    units = [str(tmp_path / name) for name in ("meadow", "menu", "wood")]
-    assert [unit.kind for unit in find_all(units)] == ["tileset", "interface", "landscape"]
+    units = [str(tmp_path / name) for name in ("meadow", "menu", "wood", "crypt")]
+    assert [unit.kind for unit in find_all(units)] == ["tileset", "interface", "landscape", "dungeon"]
     for unit in find_all(units):
         approve(unit, "sí")
     result = build(units, tmp_path / "out", "World", license_choice="commercial")
@@ -143,6 +144,8 @@ def test_kits_travel_with_their_engine_files(tmp_path, capsys):
         names = archive.namelist()
     assert {"world/tilesets/meadow/tileset.tres", "world/interfaces/menu/manifest.json", "world/landscapes/wood/landscape.tscn"} <= set(names)
     assert any(name.startswith("world/landscapes/wood/layers/") for name in names)
+    assert {f"world/dungeons/crypt/{name}" for name in ("level.tmx", "level.tscn", "README.txt", "props/door-closed.png")} <= set(names)
+    assert any("dungeon tileset with 38 props" in line for line in result["contents"])
 
 
 def test_finished_images_effect_folders_and_names(tmp_path, capsys):

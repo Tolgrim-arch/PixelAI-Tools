@@ -7,13 +7,15 @@ from functools import lru_cache
 
 from pixelai.color import RGBA
 from pixelai.ground import GROUNDS, WET, Scene, tones_of
-from pixelai.terrain import FAR, PAVED, Domain, Tile, bilinear, cells, region, tidy
+from pixelai.terrain import FAR, PAVED, Domain, Tile, away, bilinear, cells, region, sides_of, tidy
 from pixelai.turf import mingle
 
 CORNERS = ((1, 0, 0), (2, 1, 0), (4, 1, 1), (8, 0, 1))  # bit, x, y of NW, NE, SE, SW
 SIZES = (16, 24, 32)
 ALTERNATES = 4  # interchangeable versions of each full tile
+BLOCK = 4  # tiles on each side of a ground that repeats as a whole, which hides its repetition better than loose tiles
 TURF = {"grass", "forest", "autumn"}
+LOWEST = {name for name, ground in GROUNDS.items() if ground.rank == 0}  # water, lava, a pit: what a kerb can look down on
 LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
           "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "k": "flagstones", "o": "pit", "=": "planks"}
 
@@ -64,6 +66,15 @@ def paint_tile(upper: str, lower: str | None, n: int, mask: int = 15, *, seed=0,
     return out
 
 
+def paint_block(name: str, n: int, wide: int = BLOCK, *, seed=0, phase=0.0, tones=None) -> list[RGBA]:
+    """``wide`` x ``wide`` tiles of one ground, painted in one piece that closes on itself."""
+    side = wide * n
+    dom, far = Domain(side, side, seed, side, 1), [FAR] * (side * side)
+    out = GROUNDS[name].paint(Scene(dom, far, far, phase=phase), (tones or {}).get(name) or tones_of(name))
+    tidy(out, side, side)
+    return out
+
+
 def _outside(rows, name, x, y, n) -> bool:
     """True when no cell of ``name`` is within reach of a pixel."""
     reach = 0.4 * n
@@ -94,7 +105,7 @@ def _plan(rows: tuple[tuple[str, ...], ...], n: int, seed: int):
         shaped = _shape(dom, name, covers[name], 500 + 37 * GROUNDS[name].rank, _soft(names[0]))
         if name != names[-1]:  # but it may not surface away from its own cells
             shaped = [min(v, own(i % w + 0.5, i // w + 0.5) + slack) if v > 0 else v for i, v in enumerate(shaped)]
-        grids[name] = shaped
+        grids[name] = _with_kerb(rows, n, name, shaped) if GROUNDS[name].ledge else shaped
     for i in range(w * h if grids else 0):  # whatever no border claimed belongs to its own cell
         if all(grid[i] <= 0 for grid in grids.values()):
             token = rows[i // w // n][i % w // n]
@@ -112,6 +123,19 @@ def _plan(rows: tuple[tuple[str, ...], ...], n: int, seed: int):
         turf = _turf_under(name, touching, layers) if name in TURF else None
         layers.append((name, Scene(dom, own, outside, neighbor, cover=covers.get(name), seen=seen, turf_below=turf)))
     return layers
+
+
+def _with_kerb(rows, n: int, name: str, shaped: list[float]) -> list[float]:
+    """A floor that people laid fills its cells to the corners, and its kerb lies on the lower ones: the shore of a pool begins where it ends."""
+    ledge, w, out = GROUNDS[name].ledge, len(rows[0]) * n, list(shaped)
+    for b, row in enumerate(rows):
+        for a, other in enumerate(row):
+            lower = other in LOWEST
+            sides = sides_of(rows, a, b, name) if lower else frozenset()
+            for i in ((b * n + v) * w + a * n + u for v in range(n) for u in range(n)) if lower or other == name else ():
+                far = away(i % w % n, i // w % n, n, sides)[0] if sides else n
+                out[i] = max(0.5, shaped[i]) if other == name else ledge + 0.5 - far if far < n else shaped[i] + ledge
+    return out
 
 
 def _turf_under(name: str, touching: list[str], layers) -> list[bool] | None:

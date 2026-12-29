@@ -170,6 +170,22 @@ def cells(rows: list[list[bool]], n: int) -> Callable[[float, float], float]:
     return cover
 
 
+AROUND = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
+Sides = frozenset[tuple[int, int]]  # some of the eight neighbors of a cell
+
+
+def sides_of(rows: list[list[str]], a: int, b: int, wanted: str) -> Sides:
+    """Which neighbors of a cell are ``wanted``."""
+    return frozenset((i, j) for i, j in AROUND if 0 <= b + j < len(rows) and 0 <= a + i < len(rows[0]) and rows[b + j][a + i] == wanted)
+
+
+def away(u: int, v: int, n: int, sides: Sides) -> tuple[int, tuple[int, int]]:
+    """Whole pixels from a pixel of a cell to the nearest of the neighbors in ``sides``, and which one it is."""
+    def reach(place, way):
+        return n - place if way > 0 else place + 1 if way < 0 else 0
+    return min(((max(reach(u, i), reach(v, j)), (i, j)) for i, j in sides), default=(n, (0, 0)))
+
+
 def squared(cover: Callable[[float, float], float], sharp: float = 3.0) -> Callable[[float, float], float]:
     """The same border with straight sides and square corners, for things people build."""
     n, shift = cover.lattice

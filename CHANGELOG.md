@@ -21,6 +21,12 @@
 
 ### Places, light and color
 
+- `pixelai tileset "mazmorra" -o crypt/` writes a dungeon in tiles: every joint of its walls, a floor that repeats every 8 cells, water, lava and a pit with their kerbs, its props in files of their own and a level that opens in Tiled and in Godot 4.3 with collisions, lights and motion. `"pared de ladrillo"`, `"castillo azul"`, `"mazmorra con lava y suelo de madera"` and `"muro sobre hierba"` change what it is made of. "Muro de piedra" used to give a cloud of dust.
+- `--plan plan.txt` lays your own level from letters, and `--plan spec.json` turns a finished map into one with its props. In Godot the level follows its plan in the inspector or while the game runs, and `autotile.json` with its `README.txt` do the same in any other engine.
+- Walls have moss, cracks and stones that fell out, and the kerb of a floor lies on the water and not on the floor, so what is drawn as floor can be walked.
+- Gray stone takes the color it is asked for. The light of red bricks was cyan and the joints of green stones purple, because a gray has no hue to turn (`shift_family`).
+- `"mazmorra con foso"` has a pit in the place of its canal. `pixelai release` packs a dungeon with its level.
+
 ### Packs, commands and guides
 
 - `--out` means `--output` in every command. In the ones with an `--outline` it was an error.

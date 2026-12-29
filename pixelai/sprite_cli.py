@@ -22,13 +22,12 @@ from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
 from pixelai.item_ideas import idea_spec, ideas, ideas_by_word, names_it, still_the_start
 from pixelai.item_library import SMALL, blank_spec, format_spec, names_by_word
 from pixelai.item_request import requested_spec
-from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, HOW_TO_LOOK_AROUND, NOT_APPROVED, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palette_files import FORMATS
 from pixelai.palettes import palette_for, palette_in, resolve_palette
 from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
-from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
+from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
 from pixelai.subject import ARTICLES, JOINERS, PRESENTING, parts_of_names, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
@@ -409,11 +408,10 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
             return result
     said = words_of(description)
     world = None if original else route_of(said)
-    if world == "tileset":
-        from pixelai.tileset_cli import make_tileset
+    if world in ("tileset", "room"):
+        from pixelai.tileset_cli import from_request
 
-        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1], palette=palette)
-        return {**result, "command": "new", "route": "tileset"}
+        return {**from_request(said, directory, size, palette=palette), "command": "new", "route": "tileset"}
     if world == "landscape":
         from pixelai.landscape_cli import make_landscape, picture_size
 

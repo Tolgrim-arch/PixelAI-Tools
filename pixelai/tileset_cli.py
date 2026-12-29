@@ -1,4 +1,4 @@
-"""``pixelai tileset``: two grounds in, a tileset ready for Tiled and Godot out."""
+"""``pixelai tileset``: two grounds or a place with walls in, a tileset ready for Tiled and Godot out."""
 
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ from pixelai.ground_tiles import ALTERNATES, CORNERS, SIZES, order, paint_tile
 from pixelai.mood import mood_name, split_mood
 from pixelai.palettes import get_palette, palette_in
 from pixelai.repaint import recolor
+from pixelai.scene_library import LIQUIDS, place_spec
 from pixelai.world_ops import FRAMES
-from pixelai.world_request import pair_in
+from pixelai.world_request import MOVING, THEMES, pair_in, place_in, room_in
 
 COLUMNS, ROWS = 4, 6  # 16 border tiles, then four versions of each full ground
 WEIGHTS = (6, 3, 3, 1)  # the quiet version leads, and the others come often enough to hide its repetition
@@ -219,6 +220,27 @@ def make_tileset(first: str, second: str, output, n=None, *, seed=0, animate=Fal
                     "borders, or --color GROUND=#RRGGBB. To paint a scene instead of tiles: pixelai guide --op terrain."}
 
 
+def from_request(words: list[str], output, size: int | None = None, *, seed=0, animate=False, colors=None, mood=None, palette=None, plan=None) -> dict:
+    """The set that a request names: a place with walls and its props, or two grounds."""
+    words, hour = split_mood(words, THEMES)
+    look = {"seed": seed, "animate": animate or bool(MOVING & set(words)), "mood": mood or hour, "palette": palette}
+    room = room_in(words)
+    if room or plan:
+        from pixelai.room_files import make_room, read_plan
+
+        fields, ignored = room or room_in(["mazmorra"])
+        first = next(iter(fields["liquids"] or ["pit"]))
+        spec = read_plan(plan) if plan else place_spec("dungeon", moving=look["animate"], liquid=first if first in LIQUIDS else None)
+        result = make_room(output, spec, n=size or 16, **{**look, **fields, "colors": {**fields["colors"], **(colors or {})}})
+        return {**result, "warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else result
+    pair = pair_in(words)
+    if pair is None:
+        cave = place_in(words) == "cave"
+        raise ValueError("A cave has no loose tiles yet: pixelai new paints the whole map, and \"mazmorra\" is the place that comes in tiles" if cave else
+                         f"No ground named in {' '.join(words)!r}. Known grounds: {', '.join(GROUNDS)}. A place with walls: mazmorra, cripta, castillo, muro")
+    return make_tileset(*pair, output, size, colors=colors, **look)
+
+
 def _colors(pairs: list[str]) -> dict[str, str]:
     out = {}
     for pair in pairs:
@@ -230,28 +252,29 @@ def _colors(pairs: list[str]) -> dict[str, str]:
 
 
 def register(sub) -> None:
-    parser = sub.add_parser("tileset", help="Make a seamless tileset of two grounds, ready for Tiled and Godot, from a short request.",
-                            description="Grounds: " + ", ".join(GROUNDS) + ".")
-    parser.add_argument("description", help='Two grounds in English or Spanish, e.g. "hierba y agua", "beach", "stone path on grass".')
+    parser = sub.add_parser("tileset", help="Make the tiles of two grounds, or of a dungeon with its props and a level, ready for Tiled and Godot, from a short request.",
+                            description="Two grounds give the 16 borders between them. A place with walls (mazmorra, dungeon, cripta, castillo, muro) gives walls, floors, "
+                                        "canals and pits, its props with their feet and lights, and a level that opens in Tiled and in Godot. Grounds: " + ", ".join(GROUNDS) + ".")
+    parser.add_argument("description", help='Two grounds, or a place with walls, in English or Spanish, e.g. "hierba y agua", "beach", "stone path on grass", '
+                                            '"mazmorra con lava", "pared de ladrillo", "castle with planks floor".')
     parser.add_argument("-o", "--output", required=True, help="New directory for the sheet, engine files and previews.")
     parser.add_argument("--tile-size", type=int, choices=SIZES, help="Tile side in pixels (default: 16; 32 when cobble or sea take part, so their shapes fit).")
     parser.add_argument("--seed", type=int, default=0, help="Another number gives other borders and marks.")
-    parser.add_argument("--color", action="append", default=[], metavar="GROUND=#RRGGBB", help="Recolor one ground as a family; repeat for the other.")
-    parser.add_argument("--animate", action="store_true", help=f"Loop water, sea, swamp or lava in {FRAMES} frames.")
+    parser.add_argument("--color", action="append", default=[], metavar="GROUND=#RRGGBB", help="Recolor one ground, or the wall, as a family; repeat for the other.")
+    parser.add_argument("--animate", action="store_true", help=f"Loop water, sea, swamp, lava and flames in {FRAMES} frames.")
     parser.add_argument("--mood", metavar="HOUR", help="Hour or weather of the whole set (dawn, sunset, dusk, night, overcast, fog, cave). "
                                                        "Naming it in the request works too: \"hierba y agua de noche\".")
     parser.add_argument("--palette", metavar="NAME|FILE", help="Repaint the whole set with a palette: a name from pixelai palette list or a file.")
+    parser.add_argument("--plan", metavar="FILE", help="For a place with walls: your own level, as a text with a letter for each cell (# wall, . floor, w water, v lava, o pit) "
+                                                       "or the spec.json of a map with its props.")
     parser.add_argument("--json", action="store_true", help="Use JSON for errors; results are always JSON.")
 
     def run(args: argparse.Namespace) -> int:
         from pixelai.subject import words_of
 
         named, description = palette_in(args.description)
-        pair = pair_in(words_of(description))
-        if pair is None:
-            raise ValueError(f"No ground named in {args.description!r}. Known grounds: {', '.join(GROUNDS)}")
-        mood = mood_name(args.mood) if args.mood else split_mood(words_of(description))[1]
-        print(json.dumps(make_tileset(*pair, args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color), mood=mood, palette=args.palette or named)))
+        print(json.dumps(from_request(words_of(description), args.output, args.tile_size, seed=args.seed, animate=args.animate, colors=_colors(args.color),
+                                      mood=mood_name(args.mood) if args.mood else None, palette=args.palette or named, plan=args.plan)))
         return 0
 
     parser.set_defaults(func=run)

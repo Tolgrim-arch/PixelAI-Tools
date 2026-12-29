@@ -25,6 +25,7 @@ _IMAGES = {".png", ".gif"}
 KITS = {
     "landscape": (("landscape.png", "layers.json", "landscape.tscn", "layers/*.png"), "landscape.png"),
     "tileset": (("tileset.png", "atlas.png", "tileset.tsx", "tileset.tres"), "preview.png"),
+    "dungeon": (("tileset.png", "tileset.tsx", "tileset.tres", "autotile.json", "README.txt", "plan.txt", "props/*.png", "props.tsx", "level.tmx", "level.tscn", "*.gd"), "preview.png"),
     "interface": (("atlas.png", "manifest.json", "parts/*.png"), "screen.png"),
 }
 _ACCEPTED = ("the folder of a sprite (spec.json), a spec file, a finished PNG or GIF, the folder of pixelai tileset, landscape, ui or "
@@ -56,7 +57,7 @@ def _kit_kind(folder: Path) -> str | None:
     if (folder / "landscape.png").is_file() and (folder / "layers.json").is_file():
         return "landscape"
     if (folder / "tileset.png").is_file() and (folder / "tileset.tsx").is_file():
-        return "tileset"
+        return "dungeon" if (folder / "autotile.json").is_file() else "tileset"
     if (folder / "manifest.json").is_file() and (folder / "parts").is_dir():
         return "interface"
     return None
