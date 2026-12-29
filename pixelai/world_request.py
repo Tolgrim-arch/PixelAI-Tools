@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import re
+from typing import Any, Iterable
 
 from pixelai.backdrop import KINDS as BACKDROPS
+from pixelai.color import parse_color
 from pixelai.ground import GROUNDS
 from pixelai.ground_tiles import LEGEND
 from pixelai.item_library import COLOR_WORDS
+from pixelai.kerbs import DOWN, FLOOR
 from pixelai.landscape_biomes import BIOMES
 from pixelai.landscape_sky import AIRS
 from pixelai.mood import split_mood
 from pixelai.scene_library import GOLD, LIQUIDS, PLACES as LIBRARY, place_spec
 from pixelai.scenery import KINDS as PROP_KINDS
+from pixelai.tone_ramp import _from_oklch, to_oklch
+from pixelai.walls import RAISED
 
 GROUND_WORDS = {word: name for name, ground in GROUNDS.items() for word in ground.words.split()}
 # The ground each one meets most often in a game.
@@ -60,6 +65,10 @@ _PHRASES = tuple((re.compile(rf"\b{pattern}\b"), word) for pattern, word in (
 MOVING = {"animado", "animada", "animated"}
 _WALL_WORDS = {"logs": "tronco troncos madera log logs wood wooden", "stone": "piedra piedras stone stones"}
 WALLS = {word: wall for wall, words in _WALL_WORDS.items() for word in words.split()}  # what a house is made of
+WALL_NAMES = set(RAISED["wall"].words.split())
+CASTLES = set("castillo castillos castle palacio palace fortaleza fortress".split())  # rooms with the same walls
+BRICKS = "#a35f4c"  # what the wall of "pared de ladrillo" is made of
+STONE_CHROMA = 0.085
 _BUILD_WORDS = {"open": "abierto abierta abiertos abiertas open", "closed": "cerrado cerrada closed", "bars": "reja rejas barrotes portcullis bars barred",
                 "up": "sube suben subir up", "broken": "roto rota rotos rotas broken", "young": "joven young sapling", "tall": "alto alta tall", "wide": "ancho ancha wide",
                 "round": "redondo redonda round", "skeleton": "esqueleto esqueletos skeleton skeletons", "skull": "calavera calaveras craneo skull skulls",
@@ -76,7 +85,8 @@ FALL = set("otono otonal otonales autumn autumnal fall".split())
 BIOME_WORDS = {word: name for name, biome in BIOMES.items() for word in biome.words.split()}
 
 
-_JOIN = set("de del of y and con with the a an el la los las un una en in para for al".split())
+_ON = set("en in on sobre over contra against".split())
+_JOIN = _ON | set("de del of y and con with the a an el la los las un una para for al".split())
 _GROUND_TALK = _FILLER | set(GROUND_WORDS) | _JOIN | {"madera", "wood", "wooden", "seamless"}
 
 
@@ -99,7 +109,7 @@ forest woodland snow cobble cobblestone stone rock pebble pebbles gravel slab sl
 ground road scene map landscape level atlas terrain pine fir fence flowerpot boulder fern plant flowers flower stump rocks tree oak palm willow
 bush shrub reeds cattail lilypad sign signpost streetlamp lamppost tent boat rowboat toadstools house cabin cottage well barrel crate log lamp
 campfire bonfire door gate portcullis stairs staircase stairway candle candles brazier statue pillar column banner bones urn vase amphora rubble debris
-stalagmite rug carpet cobweb spiderweb chest torch crystal""".split())
+stalagmite rug carpet cobweb spiderweb chest torch crystal wall walls""".split())
 
 
 def merged(words: list[str]) -> list[str]:
@@ -167,6 +177,46 @@ def pair_in(words: list[str]) -> tuple[str, str] | None:
     return (found[0], found[1]) if len(found) > 1 else (found[0], PARTNER.get(found[0], "grass"))
 
 
+def _color_words(words: list[str]) -> list[str]:
+    """The same words with the colors in the form that the tool knows: "rosas", "azules"."""
+    return [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]
+
+
+def _stone_color(code: str) -> str:
+    """A named color on stone, which is never as vivid as cloth."""
+    light, chroma, hue = to_oklch(parse_color(code))
+    return "#{:02x}{:02x}{:02x}".format(*_from_oklch(light, min(chroma, STONE_CHROMA), hue)[:3])
+
+
+def _names_a_room(words: Iterable[str]) -> bool:
+    return any(word in WALL_NAMES | CASTLES or THEMES.get(word) == "dungeon" for word in words)
+
+
+def _is_a_wall(words: list[str]) -> bool:
+    """"Pared de ladrillo" is one, "hiedra en la pared" is not."""
+    stop = next((k for k, word in enumerate(words) if word in _ON), len(words))
+    return bool(WALL_NAMES & set(heads(words[:stop])))
+
+
+def room_in(words: list[str]) -> tuple[dict[str, Any], list[str]] | None:
+    """What the tiles of a place with walls are made of, and the words that they cannot show. None when a request names no such place.
+
+    "Mazmorra con lava" has lava in its canals, "muro sobre hierba" stands on grass, and the brick of "pared de ladrillo" is its wall.
+    """
+    words = _color_words(split_mood(merged(words), _NAMES)[0])
+    if not _names_a_room(words):
+        return None
+    talk = _FILLER | _JOIN | MOVING | WALL_NAMES | CASTLES | set(LIBRARY["dungeon"].words.split()) | set("piedra piedras stone stones".split())
+    grounds, floor_said = [name for name in grounds_in([word for word in words if word not in talk - FLOORS]) if name != FLOOR], FLOORS & set(words)
+    floor = next((name for name in grounds if name not in DOWN and (floor_said or name not in ("brick", "planks"))), FLOOR)
+    lower = [name for name in grounds if name in DOWN]
+    color = next((word for word in words if word in COLOR_WORDS), None)
+    wall = _stone_color(COLOR_WORDS[color]) if color else BRICKS if "brick" in grounds and floor != "brick" else None
+    shown = {word for word, name in GROUND_WORDS.items() if name in (floor, *lower) or wall and name == "brick"} | {color}
+    return {"floor": floor, "liquids": [name for name in lower if name != "pit"] if lower else ["water", "lava"], "pit": not lower or "pit" in lower,
+            "colors": {"wall": wall} if wall else {}}, [word for word in words if word not in talk | shown]
+
+
 def landscape_in(words: list[str]) -> tuple[dict, list[str]]:
     """The fields of the landscape op that a request names, and the words it cannot draw."""
     words, hour = split_mood(words)
@@ -198,7 +248,7 @@ def _is_scene(words: list[str], names: set[str]) -> bool:
 
 
 def route_of(words: list[str]) -> str | None:
-    """tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
+    """room, tileset, floor, scene, landscape, backdrop, prop or None when the request is about something else."""
     words, hour = split_mood(merged(words), _NAMES)
     names = set(heads(words))
     stop = next((k for k, word in enumerate(words) if word in ("con", "with")), len(words))
@@ -206,6 +256,8 @@ def route_of(words: list[str]) -> str | None:
         return "landscape"
     if set(words[:stop]) & BACKS:
         return "backdrop"
+    if _is_a_wall(words) or names & SETS and _names_a_room(words):
+        return "room"
     if names & SETS and grounds_in(words):
         return "tileset"
     if names & SCENES and place_in(words) and not names & set(props_in(words)):
@@ -232,7 +284,7 @@ def place_names() -> list[str]:
 def world_spec(route: str, words: list[str], size: int, *, palette="cozy24", light="warm"):
     """Return the spec and the request words it could not honor."""
     words, hour = split_mood(merged(words), _NAMES)
-    words = [next((form for form in (word, word[:-1], word[:-2]) if form in COLOR_WORDS), word) for word in words]  # rosas, azules
+    words = _color_words(words)
     color = next((word for word in words if word in COLOR_WORDS and word not in GROUND_WORDS), None)
     known = _FILLER | set(GROUND_WORDS) | {color, "madera", "wood", "wooden"} | _JOIN
     base = {"fresh": True, "palette": palette, "style": "lineless", "auto_pad": False, **({"mood": hour} if hour else {})}

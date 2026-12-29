@@ -24,6 +24,7 @@ VIVID = 0.075  # chroma of a light that still has to look yellow; the lights of 
 BLUR = 0.07  # OKLab distance under which two tones look like one soft tone at 1x
 STEP = 0.08  # OKLab lightness from a color to its first light
 WHITE = 0.985
+GRAY = 0.045  # chroma under which the main tone of a family has no hue of its own, such as stone and snow
 RARE = 0.005  # share of a drawing under which a color is a detail
 Oklch = tuple[float, float, float]
 
@@ -178,14 +179,30 @@ def in_shade(color: RGBA) -> RGBA:
     return (*_tinted(level * 0.84, chroma * 0.86, hue, COOL_HUE, 10)[:3], color[3])
 
 
+def _dyed(light: float, new: RGBA, drift: tuple[float, float]) -> RGBA:
+    """A tone of a gray thing in a new color. Lights and darks lose some of it, as in ``material_ramp``, and keep ``drift``, what the hand-picked tone had of its own."""
+    level, chroma, hue = to_oklch(new)
+    far = (light - level) / max(0.05, 1 - level) if light > level else (light - level) / max(0.05, level)
+    color = _tinted(light, chroma * (1 - 0.6 * far if far > 0 else max(0.25, 1 + 1.1 * far)), hue, WARM_HUE if far > 0 else COOL_HUE, 40 * abs(far))
+    _, a, b = to_oklab(color)
+    a, b = a + drift[0], b + drift[1]
+    return _from_oklch(light, math.hypot(a, b), math.degrees(math.atan2(b, a)))
+
+
 def shift_family(tones: list[RGBA], old: RGBA, new: RGBA) -> list[RGBA]:
-    """Move hand-picked tones together so that ``old`` becomes ``new`` and the steps between them survive."""
+    """Move hand-picked tones together so that ``old`` becomes ``new`` and the steps between them survive.
+
+    A gray has no hue to turn: turned with it, the warm light of a stone ended cyan on red bricks. So a gray family is dyed instead.
+    """
     level, chroma, hue = to_oklch(old)
     goal, vivid, turn = to_oklch(new)
     gain, moved = min(2.5, vivid / max(0.02, chroma)), []
+    _, gray_a, gray_b = to_oklab(old)
     for tone in tones:
         light, color, angle = to_oklch(tone)
-        moved.append(_from_oklch(light + (goal - level) * (1 - abs(light - level)), color * gain, angle + turn - hue))
+        _, a, b = to_oklab(tone)
+        light += (goal - level) * (1 - abs(light - level))
+        moved.append(_dyed(light, new, ((a - gray_a) / 2, (b - gray_b) / 2)) if chroma < GRAY else _from_oklch(light, color * gain, angle + turn - hue))
     return moved
 
 

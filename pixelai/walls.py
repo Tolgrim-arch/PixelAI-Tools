@@ -14,6 +14,7 @@ from typing import Callable, NamedTuple
 from pixelai.color import RGBA, parse_color
 from pixelai.terrain import Domain, Edge, _hash2d, cells, region
 from pixelai.tone_ramp import shift_family
+from pixelai.wear_art import MOSS, WALL_MARKS
 
 RIM = 5  # pixels of the top that are drawn, from its border inward
 SHADE = (4, 3)  # how far the shade reaches on the floor: under a front, and to the right of a side
@@ -28,10 +29,13 @@ class Look(NamedTuple):
 
     w: int
     h: int
+    n: int  # side of a cell
     kind: tuple[str, ...]  # "" on the floor
     down: tuple[int, ...]  # rows to the floor below, counting this one; ENDLESS when the wall leaves the picture
     front: tuple[int, ...]  # height of the front in this column, 0 on the top
     depth: tuple[float, ...]  # distance to the border of the top
+    tile: bool = False  # its stones close on the sides of a cell; on a map nothing repeats
+    variant: int = 0  # version of the tile
 
     def is_top(self, x: int, y: int) -> bool:
         i = y * self.w + x
@@ -40,6 +44,17 @@ class Look(NamedTuple):
     def shaded(self, x: int, y: int, reach: int) -> bool:
         """Whether a wall comes forward on the left, so its shade falls on this front."""
         return any(self.is_top(x - step, y) for step in range(1, min(reach, x) + 1))
+
+    def stones(self, code: int, short: int = 8, more: int = 6) -> tuple[tuple[int, int, int], ...]:
+        return bond(max(self.w, self.h), code, short, more, self.n if self.tile else 0)
+
+    def row(self, y: int) -> int:
+        """The place of a wall on its map, which gives it stones of its own. A tile does not know its place."""
+        return 0 if self.tile else y
+
+    def luck(self, number: int, code: int, salt: int, shared: bool = False) -> float:
+        """A random number of one stone. Whatever crosses the side of a tile is ``shared`` by all its versions."""
+        return _hash2d(number, code, salt + (0 if shared or not number else 7919 * self.variant))
 
 
 @dataclass(frozen=True)
@@ -98,18 +113,33 @@ def look(rows: tuple[tuple[str, ...], ...], n: int, seed: int) -> Look:
     for i, name in enumerate(kind):
         tall = min(round(RAISED[name].tall * n), down[i] + up[i] - 1 - RIM) if name else 0
         front.append(tall if tall >= LOW and down[i] <= tall else 0)
-    return Look(w, h, tuple(kind), tuple(down), tuple(front), tuple(_depth([on and not tall for on, tall in zip(mask, front)], w, h)))
+    return Look(w, h, n, tuple(kind), tuple(down), tuple(front), tuple(_depth([on and not tall for on, tall in zip(mask, front)], w, h)))
 
 
 # --- what people build -------------------------------------------------------------------------------------------------
 
 COURSE = 6  # a row of stones and its joint
 QUOIN = 6  # width of the big stones that close a front where the wall turns away
+WORN = 0.22  # share of the cells of a front with moss or a crack
+
+
+def _closed(w: int, loop: int, code: int) -> tuple[tuple[int, int, int], ...]:
+    """A course that begins again every ``loop`` pixels. Stone 0 is the one that crosses the side; odd courses start half a stone later."""
+    count = max(2, round(loop / 8))
+    step = loop / count
+    starts = [int(2 + k * step + step / 2 * (code % 2) + 1.9 * _hash2d(k, code, 17)) for k in range(count)]
+    course = {}
+    for k, start in enumerate(starts):
+        long = (starts[k + 1] if k + 1 < count else starts[0] + loop) - start
+        course.update({(start + u) % loop: (u, long, (k + 1) % count) for u in range(long)})
+    return tuple(course[x % loop] for x in range(w))
 
 
 @lru_cache(maxsize=4096)
-def bond(w: int, code: int, short: int = 8, more: int = 6) -> tuple[tuple[int, int, int], ...]:
+def bond(w: int, code: int, short: int = 8, more: int = 6, loop: int = 0) -> tuple[tuple[int, int, int], ...]:
     """The stones of one course as (place in the stone, its length, its number), for every x."""
+    if loop:
+        return _closed(w, loop, code)
     out, x, number = [], -int(9 * _hash2d(code, 3, 17)), 0
     while x < w:
         long = short + int(more * _hash2d(number, code, 29))
@@ -128,10 +158,40 @@ def _corner(seen: Look, x: int, y: int, way: int) -> int:
     return 0
 
 
+def _whole(seen: Look, a: int, y: int) -> bool:
+    """Whether cell ``a`` of a row is all front, and the wall goes on at both sides of it."""
+    start, foot = a * seen.n, y * seen.w
+    return all(seen.down[foot + x] == 1 and seen.front[foot + x] for x in range(start, start + seen.n)) and all(
+        not 0 <= x < seen.w or seen.kind[foot + x] for x in (start - 1, start + seen.n))
+
+
+def _wear(seen: Look, c: Tones, seed: int) -> Callable[[int, int, int, int], RGBA | None]:
+    """The color that moss or a crack puts on a pixel of a front, or None. A few cells of a map have one; a tile has the mark of its version."""
+    tones = {"k": c["joint"], "d": c["dark"], "b": c["base"], "l": c["lit"], "v": c["void"], **{key: parse_color(value) for key, value in MOSS.items()}}
+    marks, margin = (WALL_MARKS[:2], WALL_MARKS[2:]), (seen.n - len(WALL_MARKS[0].rows[0])) // 2
+
+    @lru_cache(maxsize=None)
+    def chosen(a, y):
+        if seen.tile:
+            return [kind[seen.variant - 2] for kind in marks] if 2 <= seen.variant < 4 else []
+        luck = _hash2d(a, y, seed + 61)
+        return [WALL_MARKS[int(luck / WORN * len(WALL_MARKS))]] if luck < WORN and _whole(seen, a, y) else []
+
+    def worn(x, y, foot, t):
+        for mark in chosen(x // seen.n, y + foot):
+            v, u = t if mark.hangs else len(mark.rows) - 1 - foot, x % seen.n - margin
+            if 0 <= v < len(mark.rows) and 0 <= u < len(mark.rows[v]) and mark.rows[v][u] != ".":
+                return tones[mark.rows[v][u]]
+        return None
+    return worn
+
+
 def _brick_front(seen: Look, c: Tones, seed: int) -> Painter:
     """Courses of stones under a crown, darker at the foot, with corner stones that are long and short in turns."""
+    worn = _wear(seen, c, seed)
+
     def crown(x, y, t):
-        u, long, _ = bond(seen.w, 7 * (y - t) + seed, 9, 5)[x]
+        u, long, _ = seen.stones(7 * seen.row(y - t) + seed, 9, 5)[x]
         return c["sun"] if t == 0 else c["joint"] if t == 3 or u == long - 1 else c["top"] if t == 1 else c["lit"]
 
     def corner(left, right, big, foot, v):
@@ -142,16 +202,20 @@ def _brick_front(seen: Look, c: Tones, seed: int) -> Painter:
     def paint(i):
         x, y, foot = i % seen.w, i // seen.w, seen.down[i] - 1  # foot is 0 in the last row
         t = seen.front[i] - 1 - foot  # 0 in the first one
-        if t <= 3:
-            return crown(x, y, t)
+        age = worn(x, y, foot, t)
+        if age or t <= 3:
+            return age or crown(x, y, t)
         course, v = divmod(foot, COURSE)
         left, right, big = _corner(seen, x, y, -1), _corner(seen, x, y, 1), QUOIN - 2 * (course % 2)
         if 0 < left <= big or 0 < right <= big:
             return corner(left if left <= big else 0, right, big, foot, v)
-        u, long, number = bond(seen.w, 1000 + 31 * (y + foot) + 5 * course + seed)[x]
-        luck = _hash2d(number, course + 131 * (y + foot), seed + 41)
+        u, long, number = seen.stones(1000 + 31 * seen.row(y + foot) + 5 * course + seed)[x]
+        cut = seen.tile and course * COURSE // seen.n != (course * COURSE + COURSE - 1) // seen.n  # half of it is in the next tile
+        luck = seen.luck(number, course + 131 * seen.row(y + foot), seed + 41, cut)
         if v == COURSE - 1 or u == long - 1:
             return c["joint"]
+        if course == 1 and number and long > 6 and (seen.variant == 4 if seen.tile else seen.luck(number, y + foot, seed + 67) < 0.03):
+            return c["void"] if v == COURSE - 2 else c["lit"] if v == 0 else c["deep"]  # a stone fell out
         if foot == 0 or t == 4 or seen.shaded(x, y, 3):
             return c["dark"]
         if v == COURSE - 2 and luck > 0.45 and 0 < u < long - 3:
@@ -176,19 +240,20 @@ def _brick_top(seen: Look, c: Tones, seed: int) -> Painter:
     def paint(i):
         x, y, deep = i % seen.w, i // seen.w, seen.depth[i]
         if deep > RIM:
-            row, v = divmod(y, COURSE)
-            u, long, number = bond(seen.w, 5000 + row + seed)[x]
-            shows = v == COURSE - 1 and 1 < u < long - 2 and _hash2d(number, row, seed + 43) > 0.45 + 0.055 * (deep - RIM)
+            row, v = divmod(y % seen.n if seen.tile else y, COURSE)
+            u, long, number = seen.stones(5000 + row + seed)[x]
+            whole = number or not seen.tile  # a mark that crossed the side of a tile would come back in all of them
+            shows = v == COURSE - 1 and 1 < u < long - 2 and whole and seen.luck(number, row, seed + 43) > 0.45 + 0.055 * (deep - RIM)
             return c["deep"] if shows else c["void"]
         if deep > RIM - 1:
             return c["joint"]
         if deep <= 1:
             return c["top"]
         place, way = _along(seen, x, y)
-        u, long, number = bond(max(seen.w, seen.h), 9000 + way + seed, 9, 6)[place]
+        u, long, number = seen.stones(9000 + way + seed, 9, 6)[place]
         if u == long - 1:
             return c["dark"]
-        return c["base"] if deep > RIM - 2 or _hash2d(number, way, seed + 47) < 0.18 else c["lit"]
+        return c["base"] if deep > RIM - 2 or seen.luck(number, way, seed + 47) < 0.18 else c["lit"]
     return paint
 
 
@@ -242,9 +307,12 @@ MARKS = {"#": "wall", "%": "rock"}  # their letters on a map
 
 
 def wall_tones(name: str, color: str | None = None, palette=None) -> Tones:
-    """The colors of a wall, moved as a family when ``color`` replaces its main tone."""
+    """The colors of a wall, moved as a family when ``color`` replaces its main tone. Its inside is as dark in white stone as in black."""
     tones = {key: parse_color(value) for key, value in RAISED[name].tones.items()}
-    return dict(zip(tones, shift_family(list(tones.values()), tones["base"], parse_color(color, palette)))) if color else tones
+    if not color:
+        return tones
+    moved = dict(zip(tones, shift_family(list(tones.values()), tones["base"], parse_color(color, palette))))
+    return {**moved, "void": tones["void"], "deep": tones["deep"]}
 
 
 # --- on the map --------------------------------------------------------------------------------------------------------

@@ -8,9 +8,10 @@ description: Use when the user asks for ground, terrain, tilesets, autotiles or 
 | The user wants | Run |
 | --- | --- |
 | Tiles with borders for a game: PNG, Tiled, Godot | `pixelai tileset "hierba y agua" -o lake/`. `--animate` moves the water |
+| A dungeon, castle or wall in tiles, with props and a level for Tiled and Godot | `pixelai tileset "mazmorra" -o crypt/`, `"pared de ladrillo"`, `"castillo con foso"`. `--plan plan.txt` lays your own level |
 | One ground that repeats without a seam | `pixelai new "camino de piedra" -o floor/` |
 | A finished map: town, meadow, forest, camp, beach, swamp, oasis | `pixelai new "bosque nevado de noche" -o snow/` |
-| A dungeon, a crypt, a cave or a mine | `pixelai new "mazmorra" -o dungeon/`, `"mazmorra con lava"`, `"cueva"`. Then read [dungeons](../../docs/dungeons.md) |
+| A picture of a dungeon, a crypt, a cave or a mine | `pixelai new "mazmorra" -o dungeon/`, `"mazmorra con lava"`, `"cueva"`. Then read [dungeons](../../docs/dungeons.md) |
 | A battle ground in one color | `pixelai new "fondo de combate remolino azul" -o bg/` |
 | A battle ground that is a real place | `pixelai landscape "fondo de combate en el bosque" -o duel/` |
 | All of it in the same colors | `pixelai palette design "bosque de otoño" -o pal/`, then `--palette pal/palette.json` in every command |
@@ -40,7 +41,7 @@ What to look at and why, with its sources: [composition](../../docs/composition.
 
 ## What the user has rejected
 
-1. A ground whose repetition can be found. Open `tiled.png`: if the eye finds the same mark twice in a line, change the seed or take marks away.
+1. A ground whose repetition can be found. Open `tiled.png`, or `preview.png` of a tileset: if the eye finds the same mark twice in a line, change the seed or take marks away.
 2. Water that runs like a river where there is a sea, and grass with dirty spots at its edges.
 3. A bridge that looks like an indoor floor. Over water use the `bridge` prop; `planks` is for decks and houses.
 4. Stumps wider than the trunks around them, and props that a character of 16x16 could not use.

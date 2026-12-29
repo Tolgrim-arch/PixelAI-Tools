@@ -4,7 +4,7 @@ import pytest
 
 from pixelai.canvas import Canvas
 from pixelai.color import parse_color
-from pixelai.kerbs import DOWN
+from pixelai.kerbs import DOWN, WIDE
 from pixelai.layout_check import layout_issues
 from pixelai.mood import LAMPS, apply_mood, split_mood
 from pixelai.runner import run_frames
@@ -81,14 +81,13 @@ def test_the_floor_goes_on_under_the_walls():
 
 @pytest.mark.parametrize("mark,name", [("w", "water"), ("v", "lava"), ("o", "pit")])
 def test_a_floor_shows_its_side_over_what_is_lower(mark, name):
+    """Kerb and side lie on the lower cell, so whoever walks to the last pixel of the floor is still on it."""
     rows = ["kkkkkk", "kkkkkk", mark * 6, mark * 6, "kkkkkk"]
-    bare, _ = picture([row.replace("k", "l") for row in rows])
-    canvas, _ = picture(rows)
-    side = [value(canvas.get_pixel(40, y)) for y in range(32, 32 + min(6, DOWN[name]))]
-    kerb = max(value(canvas.get_pixel(40, y)) for y in range(29, 32))
+    canvas, floor = picture(rows)[0], picture(["kkkkkk"] * 5)[0]
+    side = [value(canvas.get_pixel(40, y)) for y in range(32 + WIDE, 32 + WIDE + min(5, DOWN[name]))]
+    kerb = max(value(canvas.get_pixel(40, y)) for y in range(32, 32 + WIDE))
     assert kerb > max(side) + 0.1  # a lit kerb, and under it a dark side
-    assert canvas.get_pixel(40, 34) != bare.get_pixel(40, 34)
-    assert [canvas.get_pixel(x, 8) for x in range(96)] == [picture(["kkkkkk"] * 5)[0].get_pixel(x, 8) for x in range(96)]  # far from the border nothing changes
+    assert all(canvas.get_pixel(x, y) == floor.get_pixel(x, y) for y in range(32) for x in range(96))
 
 
 # --- props -------------------------------------------------------------------------------------------------------------
@@ -198,13 +197,13 @@ def test_lava_gives_light_in_the_dark_with_any_palette():
     rows = ["kkkkkkkk"] * 3 + ["vvvvvvvv"] + ["kkkkkkkk"] * 8
     day, spec = picture(rows)
     night, _ = picture(rows, mood="cave")
-    own = {day.get_pixel(x, 56) for x in range(128)}
-    assert own == {night.get_pixel(x, 56) for x in range(128)}  # it does not take the color of the night
+    own = {day.get_pixel(x, 60) for x in range(128)}
+    assert own == {night.get_pixel(x, 60) for x in range(128)}  # it does not take the color of the night
     shore, room = ([to_oklab(night.get_pixel(x, y)) for x in range(128)] for y in (68, 180))
     assert sum(red for _, red, _ in shore) / 128 > sum(red for _, red, _ in room) / 128 + 0.02  # a red shore and a blue room
     assert sum(light for light, _, _ in shore) > sum(light for light, _, _ in room)
     painted = run_frames({**spec, "mood": "cave", "repaint": "sweetie16"})[0][0]
-    lava = max(value(painted.get_pixel(x, 56)) for x in range(128))
+    lava = max(value(painted.get_pixel(x, 60)) for x in range(128))
     assert lava > max(value(painted.get_pixel(x, 184)) for x in range(128)) + 0.1
 
 
