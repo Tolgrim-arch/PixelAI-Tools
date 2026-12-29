@@ -21,6 +21,14 @@ def layout(cells, wide, tall):
     return ["".join(cells.get((x, y), ".") for x in range(wide)) for y in range(tall)]
 
 
+def best_step(shape, place, across=8, down=3):
+    """(dx, dy) that puts the most of a shape on another, the shortest one if several do."""
+    if not shape or not place:
+        return 0, 0
+    steps = [(dx, dy) for dx in range(-across, across + 1) for dy in range(-down, down + 1)]
+    return max(steps, key=lambda step: (sum((x + step[0], y + step[1]) in place for x, y in shape), -abs(step[0]) - abs(step[1])))
+
+
 def hair_of(head, skin, brow, eyes):
     """(material, whether it comes down from above) that covers a head from behind. ``head`` is {(x, y): material} without the marks of the face.
 

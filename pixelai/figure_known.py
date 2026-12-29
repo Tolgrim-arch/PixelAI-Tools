@@ -14,7 +14,7 @@ from pixelai.character_request import figures, front_of
 from pixelai.figure_back import guess_back_rows
 from pixelai.figure_profile import guess_profile_rows
 from pixelai.figure_profile_parts import guess_profile_parts
-from pixelai.figure_typed import layout, material_of
+from pixelai.figure_typed import best_step, layout, material_of
 from pixelai.pixel_actor import JOINTS
 
 HELD = "WS"  # what the hands carry may be another thing
@@ -32,9 +32,18 @@ def _names(joints):
     return [JOINTS[joint].split(":")[0] for joint in JOINTS if joint in joints]
 
 
+# 16px: rows of letters. A drawing is read as {(x, y): (letter, joint)}
+
 def _grid(one):
-    """{(x, y): (letter, joint)} of a typed drawing."""
     return {(x, y): (letter, one["joints"][y][x]) for y, row in enumerate(one["rows"]) for x, letter in enumerate(row) if letter != "."}
+
+
+def _written(cells, wide, tall):
+    return {field: layout({q: value[at] for q, value in cells.items()}, wide, tall) for at, field in enumerate(("rows", "joints"))}
+
+
+def _held(cells, joint):
+    return {q: letter for q, (letter, part) in cells.items() if part == joint}
 
 
 def _padded(one, left, top, wide, tall):
@@ -44,71 +53,86 @@ def _padded(one, left, top, wide, tall):
     return {**one, "rows": pad(one["rows"]), "joints": pad(one["joints"])}
 
 
-def _held(cells, joint):
-    return {q: letter for q, (letter, part) in cells.items() if part == joint}
-
-
-def _known_rows(op, drawing):
+def _origin(op):
+    """The recipe that a typed figure starts from: (recipe, columns and rows that the figure adds before it, joints that are not as in the recipe)."""
     wide, tall, mine = len(op["rows"][0]), len(op["rows"]), _grid(op)
     for recipe in figures().values():
         tiny = recipe["tiny"]
         spare, top = wide - len(tiny["rows"][0]), tall - len(tiny["rows"])
         for left in range(spare + 1) if spare <= ROOM and 0 <= top <= ROOM else ():
             front = _grid(_padded(tiny, left, top, wide, tall))
-            body = [q for q in mine.keys() | front.keys() if not {mine.get(q, "..")[1], front.get(q, "..")[1]} & set(HELD)]
-            other = [q for q in body if mine.get(q, "..")[0] != front.get(q, "..")[0]]
+            pairs = [(mine.get(q), front.get(q)) for q in mine.keys() | front.keys()]
+            body = [(now, before) for now, before in pairs if not {(now or before)[1], (before or now)[1]} & set(HELD)]
+            other = [(now or before)[1] for now, before in body if not (now and before and now[0] == before[0])]
             if len(other) <= (1 - OURS) * len(body):
-                side = _padded(tiny[drawing], spare - left if drawing == "back" else left, top, wide, tall)
-                return _side_of(op, mine, front, recipe, side, drawing), _names({(mine.get(q) or front[q])[1] for q in other})
+                return recipe, left, top, set(other)
     return None
 
 
-def _side_of(op, mine, front, recipe, side, drawing):
-    """The drawing of the recipe with what the figure carries now, and the letters and colors that it needs."""
-    cells = _grid(side)
-    meaning = {**recipe["tiny"]["map"], **op.get("map", {}), **side.get("map", {})}
-    changed = [joint for joint in HELD if _held(mine, joint) != _held(front, joint)]
+def _known_rows(op, drawing):
+    found = _origin(op)
+    if not found:
+        return None
+    recipe, left, top, other = found
+    tiny, wide, tall = recipe["tiny"], len(op["rows"][0]), len(op["rows"])
+    fronts = (_grid(op), op["map"]), (_grid(_padded(tiny, left, top, wide, tall)), tiny["map"])
+    if drawing == "back":
+        left = wide - len(tiny["rows"][0]) - left
+    lent = _Lent(_padded(tiny[drawing], left, top, wide, tall), {**tiny["map"], **op["map"]})
+    changed = [joint for joint in HELD if _held(fronts[0][0], joint) != _held(fronts[1][0], joint)]
     if changed:
-        guess = guess_back_rows if drawing == "back" else guess_profile_rows
-        now, before = (guess(layout({q: letter for q, (letter, _) in one.items()}, len(op["rows"][0]), len(op["rows"])), layout({q: joint for q, (_, joint) in one.items()}, len(op["rows"][0]), len(op["rows"])), letters)
-                       for one, letters in ((mine, op["map"]), (front, recipe["tiny"]["map"])))
-        letters = {**op["map"], **now.get("map", {})}
-        now, before = _grid(now), _grid(before)
-
-        def named(letter):
-            """The same tone with a letter that means nothing else in the drawing."""
-            wanted = letters[letter]
-            if meaning.get(letter) != wanted:
-                letter = next((one for one, value in meaning.items() if value == wanted), None) or next(one for one in string.ascii_letters if one not in meaning and one not in letters)
-                meaning[letter] = wanted
-            return letter
-
+        now, before = (_turned(_written(cells, wide, tall), letters, drawing) for cells, letters in fronts)
         for joint in changed:
-            place = _held(cells, joint)
-            dx, dy = _move(_held(before, joint), place)
-            for q in place:
-                del cells[q]
-                if q in now and now[q][1] not in HELD:  # it covered this
-                    cells[q] = named(now[q][0]), now[q][1]
-            for (x, y), letter in _held(now, joint).items():
-                q = x + dx, y + dy
-                if q[1] < len(side["rows"]) and (q not in cells or joint == "S" and drawing == "profile"):
-                    cells[q] = named(letter), joint
-    left, top = min(0, *(x for x, _ in cells)), min(0, *(y for _, y in cells))
-    wide, tall = max(len(side["rows"][0]), *(x + 1 for x, _ in cells)) - left, len(side["rows"]) - top
-    rows, joints = (layout({(x - left, y - top): value[k] for (x, y), value in cells.items()}, wide, tall) for k in (0, 1))
-    letters = {letter: value for letter, value in meaning.items() if letter in set("".join(rows)) and op.get("map", {}).get(letter) != value}
-    colors = {name: value for name, value in recipe["colors"].items() if name in {material_of(value)[0] for value in letters.values()} - set(op.get("colors", {}))}
-    return {drawing: {**({"map": letters} if letters else {}), "rows": rows, "joints": joints}, **({"colors": {**op["colors"], **colors}} if colors else {})}
+            lent.carry(joint, now, before, over=joint == "S" and drawing == "profile")
+    return lent.fields(op, drawing, recipe["colors"]), _names(other)
 
 
-def _move(shape, place):
-    """The step that puts the most of a shape on another."""
-    if not shape or not place:
-        return 0, 0
-    steps = [(dx, dy) for dx in range(-ROOM, ROOM + 1) for dy in range(-3, 4)]
-    return max(steps, key=lambda step: (sum((x + step[0], y + step[1]) in place for x, y in shape), -abs(step[0]) - abs(step[1])))
+def _turned(front, letters, drawing):
+    """The guess of a side from a front: {(x, y): (letter, joint)} and what its letters mean."""
+    guess = (guess_back_rows if drawing == "back" else guess_profile_rows)(front["rows"], front["joints"], letters)
+    return _grid(guess), {**letters, **guess.get("map", {})}
 
+
+class _Lent:
+    """A drawing of a recipe on its way to a figure: ``meaning`` is what each letter says there."""
+
+    def __init__(self, side, meaning):
+        self.cells, self.wide, self.tall = _grid(side), len(side["rows"][0]), len(side["rows"])
+        self.meaning = {**meaning, **side.get("map", {})}
+
+    def letter(self, name, tone):
+        """A letter for a tone: the same one, another that already means it, or a new one."""
+        if self.meaning.get(name) != tone:
+            name = next((one for one, value in self.meaning.items() if value == tone), None) or next(one for one in string.ascii_letters if one not in self.meaning)
+            self.meaning[name] = tone
+        return name
+
+    def carry(self, joint, now, before, over):
+        """Put in a hand what it carries now, where the recipe has what it carried before. ``over`` the body, or only around it."""
+        (now, letters), (before, _) = now, before
+        place = _held(self.cells, joint)
+        dx, dy = best_step(_held(before, joint), place)
+        for q in place:
+            del self.cells[q]
+            if q in now and now[q][1] not in HELD:  # it covered this
+                self.cells[q] = self.letter(now[q][0], letters[now[q][0]]), now[q][1]
+        for (x, y), letter in _held(now, joint).items():
+            q = x + dx, y + dy
+            if q[1] < self.tall and (over or q not in self.cells):
+                self.cells[q] = self.letter(letter, letters[letter]), joint
+
+    def fields(self, op, drawing, colors):
+        """What the op needs: the drawing, the letters that its front does not have and their colors."""
+        left, top = min(0, *(x for x, _ in self.cells)), min(0, *(y for _, y in self.cells))
+        wide = max(self.wide, *(x + 1 for x, _ in self.cells)) - left
+        seen = _written({(x - left, y - top): value for (x, y), value in self.cells.items()}, wide, self.tall - top)
+        letters = {letter: self.meaning[letter] for letter in sorted(set("".join(seen["rows"])) - {"."}) if op["map"].get(letter) != self.meaning[letter]}
+        mine = op.get("colors", {})
+        more = {name: colors[name] for name in sorted({material_of(value)[0] for value in letters.values()} - set(mine)) if name in colors}
+        return {drawing: {**({"map": letters} if letters else {}), **seen}, **({"colors": {**mine, **more}} if more else {})}
+
+
+# 32px: a list of parts
 
 def _known_parts(op, drawing):
     own = front_of(op["parts"])

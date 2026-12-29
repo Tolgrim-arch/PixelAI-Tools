@@ -147,7 +147,7 @@
   "profile": [
     {"shape": "limb", "bone": "C", "points": [[10, 20], [5, 22], [2.5, 26.5], [5.5, 29.3], [8, 27.5]], "width": 3.5, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
     {"shape": "limb", "bone": "C", "points": [[21, 20.5], [23, 24], [21.8, 27.5], [24, 29.2]], "width": 3.5, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
-    {"shape": "limb", "bone": "P", "points": [[18, 8.5], [17.4, 5], [19, 1.8], [22, 2.2], [22, 4.5]], "width": 3.6, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
+    {"shape": "limb", "bone": "P", "points": [[18, 8.5], [17.4, 5.4], [19, 2.6], [22, 2.9], [22, 5.2]], "width": 3.6, "color": "skin", "root": 1, "tip": 0.25, "dark": 1},
     {"shape": "limb", "bone": "P", "points": [[12, 10.5], [7.5, 8.5], [5.5, 4.5], [8, 2], [10, 4.2]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.25},
     {"shape": "limb", "bone": "C", "points": [[13, 22], [9.5, 25.5], [10.5, 29.4], [13.4, 29]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.3},
     {"shape": "limb", "bone": "C", "points": [[18, 22], [16, 25.5], [17.8, 29.3], [20.4, 28.8]], "width": 3.75, "color": "skin", "root": 1, "tip": 0.3},

@@ -9,9 +9,12 @@ from __future__ import annotations
 from collections import Counter
 import re
 
+from pixelai.figure_typed import best_step
+
 _EYE = re.compile(r"eye|glow|pupil|ojo", re.IGNORECASE)
 _DARK = 60
 BESIDE = ((1, 0), (-1, 0), (0, 1), (0, -1))
+SAME, ROOM = .6, 8  # share of the pixels that a figure keeps when somebody corrects it, and how far they may move together
 AROUND = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
 
 
@@ -199,6 +202,19 @@ def _spread(part, axis):
 
     x0, y0, x1, y1 = _box([part])
     return (x0 + x1) / 2 - axis, y0, y1, (x1 - x0) * (y1 - y0)
+
+
+def carried_over(joints, rows, guess):
+    """(joints, how many pixels are new) of a figure whose rows changed: what is still there keeps its letter and the rest takes the one of the guess.
+
+    None when most of it is another drawing.
+    """
+    old, new = ({(x, y): letter for y, row in enumerate(grid) for x, letter in enumerate(row) if letter != "."} for grid in (joints, rows))
+    dx, dy = best_step(old, new, ROOM, ROOM)
+    kept = {(x + dx, y + dy): letter for (x, y), letter in old.items() if (x + dx, y + dy) in new}
+    if len(kept) < SAME * len(new):
+        return None
+    return ["".join(kept.get((x, y), letter) for x, letter in enumerate(row)) for y, row in enumerate(guess)], len(new) - len(kept)
 
 
 def guess_bones(parts, axis=16.0, colors=None, body=None):

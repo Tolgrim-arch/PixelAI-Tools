@@ -1,14 +1,18 @@
 """The side of a figure: drawn for the ones of the library, guessed for everybody else and the same character in both."""
 
 from copy import deepcopy
+import json
 
+from PIL import Image
 import pytest
 
+from pixelai import character_cli
 from pixelai.acting_cli import acting_spec
 from pixelai.canvas import Canvas
 from pixelai.cel_actor import SMALL, CelActor
 from pixelai.cel_parts import _pixels, draw_cel_parts, part_map
 from pixelai.character_request import figure_spec, figures
+from pixelai.cli import main
 from pixelai.figure_known import known
 from pixelai.figure_turn import seen_from, turning
 from pixelai.film import picture
@@ -77,6 +81,16 @@ def test_a_profile_is_as_tall_as_the_front_and_shows_one_eye(name, size):
     assert not turning(op, ["right"]), "ours are drawn, not guessed"
     assert same_height(spec) and together(eyes(op)) == (2 if name == "ghost" else 1), "the far hole of a sheet shows on its edge"
     assert still(spec, "right").tobytes() != still(spec, "down").tobytes()
+
+
+@pytest.mark.parametrize("size", (16, 32))
+@pytest.mark.parametrize("name", FIGURES)
+def test_a_still_from_any_side_fits_its_canvas(name, size):
+    spec = plain(name, size)
+    wide = {**spec, "width": 3 * size, "height": 3 * size}
+    for view in ("left", "right", "up"):
+        shown, whole = (sum(1 for alpha in still(one, view).getchannel("A").tobytes() if alpha) for one in (spec, wide))
+        assert shown == whole, view
 
 
 @pytest.mark.parametrize("name", FIGURES)
@@ -275,3 +289,33 @@ def test_another_head_on_a_figure_of_the_library_is_reported(size):
         op["parts"].append({"shape": "ellipse", "bone": "H", "cx": 16, "cy": 7, "rx": 3, "ry": 2, "color": "trim"})
     doubts = turning(op, ["right", "up"])
     assert set(doubts) == {"profile", "back"} and all(len(other) == 1 and other[0].startswith("head") for other in doubts.values())
+
+
+def test_the_whole_cast_is_shown_from_its_sides(tmp_path):
+    """An agent that draws a profile looks at fifteen of them first."""
+    small, large = (Image.open(character_cli.figures_sheet(tmp_path / f"{size}.png", size, views=["down", "left", "right", "up"])) for size in (16, 32))
+    assert max(small.width, large.width) <= 1500
+    zoom = small.width // (3 * (4 * 20 + 10))
+    one = [small.crop(((5 + 20 * side) * zoom, 0, (25 + 20 * side) * zoom, 20 * zoom)).tobytes() for side in range(4)]
+    assert len(set(one)) == 4, "the bat is the same from two sides"
+
+
+def test_the_cast_turns_around_together(tmp_path, monkeypatch):
+    few = {name: figures()[name] for name in ("knight", "golem")}
+    monkeypatch.setattr(character_cli, "figures", lambda: few)
+    turns, feet = character_cli._performance("knight", 16, "cel", ["down", "left", "right", "up"])
+    slow, _ = character_cli._performance("golem", 16, "cel", ["down", "left", "right", "up"])
+    lengths = [[sum(time for _, time in shots) for shots in one] for one in (turns, slow)]
+    assert len(turns) == 4 and lengths[0][0] < lengths[1][0], "the knight waits for the golem before it turns"
+    board = Image.open(character_cli.figures_board(tmp_path / "turn.gif", views=["down", "left", "right", "up"]))
+    shown = 0
+    for index in range(board.n_frames):
+        board.seek(index)
+        shown += board.info["duration"]
+    assert shown == sum(map(max, *lengths))
+
+
+def test_figures_says_which_sides_exist(capsys):
+    with pytest.raises(SystemExit):
+        main(["figures", "--views", "down,front", "--json"])
+    assert "write all, or some of down, left, right, up" in json.loads(capsys.readouterr().err)["error"]
