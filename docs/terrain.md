@@ -8,6 +8,7 @@
 | --- | --- |
 | Tiles for a game | `pixelai tileset "hierba y agua" -o lake/` |
 | The same with moving water | `pixelai tileset "arena y mar" -o shore/ --animate` |
+| Walls, floors and pits, with props and a level | `pixelai tileset "mazmorra" -o crypt/`. See [dungeons](dungeons.md#in-tiles-for-your-game) |
 | Any of them in the colors of your game | add `--palette pal/palette.json` ([one palette for a game](color-and-light.md#one-palette-for-a-game)) |
 | A finished scene | `pixelai new "pueblo al atardecer" -o town/` (pueblo, pradera, bosque or campamento, playa, pantano, oasis, mazmorra, cueva; nevado, en otoño, de noche, animado) |
 | One seamless ground | `pixelai new "camino de piedra" -o path/` |
@@ -140,7 +141,8 @@ Measured on professional terrain sheets, after recovering their native pixel gri
 | `pixelai/layout_check.py`, `picture_critique.py`, `scene_review.py` | The faults of a map, the measures of a whole picture and the sheet of `check`. The eight places must pass them |
 | `pixelai/backdrop.py` | Battle backgrounds in one color. Real places are in [landscapes](landscapes.md) |
 | `pixelai/world_request.py` | Which words lead to which generator |
-| `pixelai/tileset_cli.py` | Sheets, preview, Tiled and Godot files |
+| `pixelai/tileset_cli.py` | Sheets, preview, Tiled and Godot files of two grounds; what a request asks for |
+| `pixelai/room_tiles.py`, `room_files.py`, `level_files.py` | A place with walls in tiles, its folder, and levels for Tiled and Godot |
 
 Tiles meet because whatever touches a side reads only the two corners of that side (`Domain.lock`, `ring_sites`). The versions of a full tile share
 their outer pixels. `tests/test_world.py` checks both for every ground. If a new mark crosses a side, lock it or keep it inside.

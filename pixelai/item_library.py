@@ -82,6 +82,11 @@ def recipes():
     return deepcopy(_library())
 
 
+def recipe_of(name):
+    """One recipe, free to change."""
+    return deepcopy(_library()[name])
+
+
 @contextmanager
 def on_trial(recipe):
     """The library as it would be with this recipe in it, until the block ends."""
@@ -103,7 +108,7 @@ def names_by_word():
 
 def recipe_at(name, size):
     """A recipe as it is drawn at a size: up to 16 pixels it has its own rows and fewer colors."""
-    recipe = recipes()[name]
+    recipe = recipe_of(name)
     return _small(recipe) if size <= SMALL and "small" in recipe else recipe
 
 

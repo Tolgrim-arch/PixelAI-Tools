@@ -6,6 +6,9 @@
 
 ### Items, weapons and effects
 
+- `pixelai items --ideas`: 332 things that games ask for and nobody has drawn, with 1,230 names in Spanish and English. `pixelai new "tomate"` starts from the closest recipe in the colors of a tomato and `names_it` says what a player has to see. `check` answers `still_the_start` while it is an apple in other colors, `plan` repeats the feature and `items save` takes the drawing off the list. An empty canvas used to answer eight of ten common requests.
+- `"Llave inglesa"` is no door key, `"hot dog"` no dog, `"watering can"` no tin and `"speech bubble"` no bubble effect. "Barco pirata" is a ship, "lime potion" a potion, "star crystal" a crystal, and a color only names a thing when it stands alone: "naranja" is the fruit and "libélula naranja" is not.
+- Requests are read 25 times faster: each one copied the whole library.
 - `pixelai items save anchor anchor16/ anchor32/ --words ancla` keeps an approved icon as a recipe, so that `new` draws it in every session after this one. Nothing is written while a name leads elsewhere, a color has no word, the critique complains, no pixel shows a color or the item looks like another one: the answer lists every repair. Its sheet shows the item in use, beside those that look most like it. A recipe used to be a file written by hand.
 - Twenty more items at 16 and 32px, with their names in Spanish: katana, mace, scythe, trident, candle, rope, hourglass, bone, bell, lock, gear, trophy, compass, letter, bucket, map, dice, fishing rod, wheat and pumpkin.
 - Equal little marks are drawn equal. Rivets, pips, gems and eyes of `shaded_parts` differed by a pixel, by where each one fell on the grid. Circles are fitted to whole pixels at any angle.
@@ -18,8 +21,15 @@
 
 ### Places, light and color
 
+- `pixelai tileset "mazmorra" -o crypt/` writes a dungeon in tiles: every joint of its walls, a floor that repeats every 8 cells, water, lava and a pit with their kerbs, its props in files of their own and a level that opens in Tiled and in Godot 4.3 with collisions, lights and motion. `"pared de ladrillo"`, `"castillo azul"`, `"mazmorra con lava y suelo de madera"` and `"muro sobre hierba"` change what it is made of. "Muro de piedra" used to give a cloud of dust.
+- `--plan plan.txt` lays your own level from letters, and `--plan spec.json` turns a finished map into one with its props. In Godot the level follows its plan in the inspector or while the game runs, and `autotile.json` with its `README.txt` do the same in any other engine.
+- Walls have moss, cracks and stones that fell out, and the kerb of a floor lies on the water and not on the floor, so what is drawn as floor can be walked.
+- Gray stone takes the color it is asked for. The light of red bricks was cyan and the joints of green stones purple, because a gray has no hue to turn (`shift_family`).
+- `"mazmorra con foso"` has a pit in the place of its canal. `pixelai release` packs a dungeon with its level.
+
 ### Packs, commands and guides
 
+- `--out` means `--output` in every command. In the ones with an `--outline` it was an error.
 - This list has a heading for each area. Two pull requests used to write in the same place, and the second one had to be merged and tested again.
 
 ### Earlier in this version

@@ -73,7 +73,7 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 <p align="center"><img src="samples/terrain/sheet.png" width="720" alt="Pixel art maps seen from above: a village at noon and at night, a meadow at sunset, an autumn wood, a beach, a camp, an oasis and a frozen swamp" /></p>
 
-`pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
+`pixelai new "pueblo de noche" -o town/` paints a finished map on 16x16 cells, with editable ground, props and hour of the day. `pixelai tileset "hierba y agua" -o lake/` gives the tiles for your own map in Tiled or Godot, `pixelai tileset "mazmorra" -o crypt/` a whole dungeon in tiles with props, collisions, lights and a level that both open, and `pixelai landscape "bosque al amanecer" -o wood/` a side view in planes for parallax. See [terrain](docs/terrain.md) and [landscapes](docs/landscapes.md).
 
 <p align="center"><img src="samples/terrain/dungeons.png" width="720" alt="A pixel art dungeon with a treasure on a red rug, a cave with a camp and cold crystals, sixteen dungeon props, and the dungeon in brown stone over lava" /></p>
 
@@ -95,7 +95,7 @@ Add `"texture"` to a part for brick, stone, planks, shingles, weave, bark, scale
 
 <p align="center"><img src="samples/items/named-parts.png" width="760" alt="Swords, shields, helmets, spell books and potions in six versions each: every part has the color that the request gave it" /></p>
 
-Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items), and `pixelai items save anchor anchor16/ anchor32/ --words ancla` [keeps it as a recipe](docs/small-items.md#adding-a-recipe) for every session after this one.
+Name a part and its color, in English or in Spanish: `pixelai new "espada de oro con mango negro" -o sword/`, `"dark green shield with a wooden rim"`, `"corona de plata con gemas azules"`. One approved drawing gives a [whole shelf](docs/small-items.md#one-drawing-many-items), and `pixelai items save anchor anchor16/ anchor32/ --words ancla` [keeps it as a recipe](docs/small-items.md#adding-a-recipe) for every session after this one. What nobody has drawn yet does not start from zero either: `pixelai new "tomate" -o tomato/` brings the closest recipe and [the feature that names it](docs/small-items.md#what-names-a-thing), and `pixelai items --ideas` lists more than 300 of them.
 
 <p align="center"><img src="samples/items/shining-set.gif" width="630" alt="Twenty-three pixel art icons in inventory slots: a hard band of light crosses each one in turn" /></p>
 

@@ -17,7 +17,8 @@ verdict is **reject**.
 pixelai plan "war drum" -o drum/               # new design: three silhouettes, one feature, separated values
 pixelai items --size 16 -o sheet.png           # recipes, and a sheet to match their look
 pixelai new "iron sword" --size 16 -o sword/   # editable recipe, already rendered
-pixelai new "war drum" --size 16 -o drum/      # no recipe: an empty drawing and a brief
+pixelai new "war drum" --size 16 -o drum/      # no recipe: names_it says what a player must see, and the closest recipe is the start
+pixelai items --ideas weapons                  # what games ask for and nobody has drawn: the next ones to draw
 ```
 
 | Option | Values | Use |
@@ -46,7 +47,7 @@ color owns five letters from dark to light: `12345`, `abcde`, `vwxyz`, `ABCDE`.
 
 - Fill the outline with base letters first (`3`, `c`, `x`), check, and go on only if the black shape names the object.
 - Light on the upper left, shadow on the lower right, in patches of three pixels or more. Never in rings.
-- Enlarge the feature that names the object and leave out the rest. Two or three materials, one accent.
+- Enlarge the feature that names the object (`names_it` in the answer of `new`) and leave out the rest. Two or three materials, one accent. See [what names a thing](../../docs/small-items.md#what-names-a-thing).
 - Draw at most 14x14. The engine adds the border.
 
 ## 3. Edit parts at 32x32

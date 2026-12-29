@@ -19,17 +19,17 @@ from pixelai.figure_turn import seen_from
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec
+from pixelai.item_ideas import idea_spec, ideas, ideas_by_word, names_it, still_the_start
 from pixelai.item_library import SMALL, blank_spec, format_spec, names_by_word
 from pixelai.item_request import requested_spec
-from pixelai.mood import split_mood
 from pixelai.motion_review import HOW_TO_LOOK, HOW_TO_LOOK_AROUND, NOT_APPROVED, critique_still, moves_a_body, review_motion, still_issues, title_of
 from pixelai.palette_files import FORMATS
 from pixelai.palettes import palette_for, palette_in, resolve_palette
 from pixelai.scene_review import with_picture
 from pixelai.schema import OP_SPECS
-from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, pair_in, route_of, world_spec
+from pixelai.world_request import SHARED_PROPS, is_map_prop, landscape_in, route_of, world_spec
 from pixelai.sizing import DEFAULT_SIZE, MAX_SIZE, RULE, SPRITE_SIZES, oversized, scene_issues, set_issues
-from pixelai.subject import ARTICLES, JOINERS, PRESENTING, read_subject, words_of
+from pixelai.subject import ARTICLES, JOINERS, PRESENTING, parts_of_names, read_subject, words_of
 from pixelai.tone_ramp import LIGHTS, OUTLINE_MODES
 from pixelai.view_request import views_in
 
@@ -175,7 +175,9 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         _run(["workflow", "preview", str(spec_path), "-o", str(review), "--json", *_review_scale(validation, rendered)])
         bare = None if place else _bare(spec, first, animated)
         issues = still_issues(bare, spec) if bare else None
-    warnings = list(rendered["warnings"])
+        painted = still_the_start(spec)
+        issues = [painted, *(issues or [])] if painted else issues
+    warnings, tell = list(rendered["warnings"]), names_it(spec)
     with Image.open(sprite) as image:
         if image.convert("RGBA").getbbox() is None:
             warnings.append("The sprite is empty: add drawing ops to the spec.")
@@ -186,7 +188,8 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
         "sprite": str(sprite.resolve()), "review": str(review.resolve()),
         "width": rendered["width"], "height": rendered["height"],
         "frame_count": rendered["frame_count"], "warnings": warnings,
-        "next": "Open the review image and judge it at native size: name the subject without its title, then find the "
+        **({"names_it": tell} if tell else {}),
+        "next": f"Open the review image and judge it at native size: name the subject without its title{', and look for what names_it says' if tell else ''}, then find the "
                 f"flattest and the emptiest area. {NOT_APPROVED}",
     }
     if moving:
@@ -215,13 +218,19 @@ def check_sprite(spec_path, output_dir=None, compare_outlines=False, allow_large
 
 def _about(description, known):
     """What a request is about, whatever it does and wherever it looks: the knight of "caballero atacando", the hen of "brown hen walking left"."""
-    busy = (rig_acts.WORDS | set(act_words())) - set(known)
-    return read_subject(" ".join(word for word in words_of(description) if word not in busy), known)
+    words = words_of(description)
+    busy = (rig_acts.WORDS | set(act_words())) - set(known) - parts_of_names(words, known)
+    return read_subject(" ".join(word for word in words if word not in busy), known)
 
 
 def _things():
     """word -> what draws it, for everything that is not a figure."""
     return {**ANIMALS, **names_by_word(), **{plant: plant for plant in GREENERY_WORDS}}
+
+
+def _known():
+    """word -> what it names. Somebody without a recipe is still somebody ("pirata corriendo", but not "corona de rey"), and what has a drawing wins over an idea."""
+    return {**ideas_by_word(), **{word: word for word in PEOPLE}, **figures_by_word(), **_things()}
 
 
 def _character(words, subject):
@@ -251,7 +260,7 @@ def _looking(said, known):
 def living_request(description, size=None):
     """(spec, acts it names, words not drawn) when a figure recipe or a farm animal is the subject, else None."""
     description, asked = size_in(description)
-    known = {**figures_by_word(), **_things()}
+    known = _known()
     views, said = _looking(words_of(description), known)
     subject = _about(" ".join(said), known)
     found, animal, words = _character(said, subject.name), subject.name if subject.name in ANIMALS else None, _telling(said)
@@ -342,6 +351,33 @@ def _new_effect(request, spec_path, size, palette=None):
     return result
 
 
+def _new_idea(name, request, subject, spec_path, size, look, paint=None):
+    """Something that nobody has drawn yet: the closest recipe in its colors, and what a player must see in it."""
+    if size not in SPRITE_SIZES:
+        raise ValueError(f"--size {size} does not fit this subject; choose from {', '.join(map(str, SPRITE_SIZES))}. {RULE}")
+    idea, field = ideas()[name], "rows" if size <= SMALL else "parts"
+    spec, ignored = idea_spec(name, request, subject.said, size, **look)
+    spec.update({"palette": paint} if paint else {})
+    spec_path.parent.mkdir(parents=True, exist_ok=True)
+    spec_path.write_text(format_spec(spec), encoding="utf-8")
+    thing, start = name.replace("_", " "), idea.get("start")
+    brief = SMALL_BRIEF if size <= SMALL else BRIEF
+    result = {"ok": True, "schema_version": 1, "command": "new", "spec": str(spec_path.resolve()), "route": "draw", "idea": name, "names_it": idea["tell"],
+              "reason": f"The library has no {thing} yet, so draw it. " + (f"The spec holds the recipe that is closest in shape, {start}, in its colors." if start else
+                                                                          "Nothing in the library is close to it, so the canvas is empty.")}
+    if start:
+        result["check"] = check_sprite(spec_path)
+        result["brief"] = {key: brief[key] for key in ("guide", "letters", "passes") if key in brief}
+    else:
+        result["brief"] = brief
+    result["next"] = (f"{f'This is still a painted {start}. ' if start else ''}names_it says what a player has to see. Redraw ops[0].{field} until it shows at 1x, outline first "
+                      f"(pixelai guide --op {spec['ops'][0]['op']}). Run: pixelai check {spec_path} after each pass; expect three to six rounds. When it is approved at 16 and at 32, "
+                      f"keep it for every later session: pixelai items save {name} DIR16/ DIR32/")
+    if ignored:
+        result["warnings"] = [f"Not drawn from the request: {', '.join(ignored)}. Edit the spec to show it."]
+    return result
+
+
 def new_sprite(description, output_dir, size=None, palette=None, original=False, *,
                outline=None, light="warm", angle=None):
     """Write a starter spec; subjects with a recipe or generator are also rendered for review.
@@ -372,11 +408,10 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
             return result
     said = words_of(description)
     world = None if original else route_of(said)
-    if world == "tileset":
-        from pixelai.tileset_cli import make_tileset
+    if world in ("tileset", "room"):
+        from pixelai.tileset_cli import from_request
 
-        result = make_tileset(*pair_in(said), directory, size, mood=split_mood(said)[1], palette=palette)
-        return {**result, "command": "new", "route": "tileset"}
+        return {**from_request(said, directory, size, palette=palette), "command": "new", "route": "tileset"}
     if world == "landscape":
         from pixelai.landscape_cli import make_landscape, picture_size
 
@@ -385,20 +420,26 @@ def new_sprite(description, output_dir, size=None, palette=None, original=False,
         return {**result, "command": "new", "route": "landscape",
                 **({"warnings": [f"Not drawn from the request: {', '.join(ignored)}."]} if ignored else {})}
     things = _things()
-    known = {**{word: word for word in PEOPLE}, **figures_by_word(), **things}  # somebody without a recipe is still somebody: "pirata corriendo", but not "corona de rey"
+    known = _known()
     views, said = ([], said) if original else _looking(said, known)
     subject = _about(" ".join(said), known)
     character = None if original else _character(said, subject.name)
     word = subject.name if subject.name in things and not original else None
     acts = acts_in(said) if character and character[0] == "figure" and not effect_library.asked(said) else []
     items, longer = names_by_word(), len(subject.said) > 1
-    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size, exact=longer and word in items)
-    effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(said)
+    alive = FIGURE_WORDS & (set(said) - set(subject.said))  # an enemy crab is a creature, and a gingerbread man is a cookie
+    idea = None if original or character or word or alive else ideas_by_word().get(subject.name)
+    on_map = world in ("scene", "backdrop") or world == "prop" and is_map_prop(said, size, exact=longer and bool(idea or word in items))
+    # the bubble of a speech bubble is no effect
+    effect = None if original or acts or on_map or word in ANIMALS and not character else effect_library.read(
+        [one for one in said if one not in subject.said] if idea and longer else said)
     if effect:
         return _new_effect(effect, spec_path, size or MAX_SIZE, palette)
     scenery = outline or "neutral"  # plants blend into a scene; icons and drawn subjects must stand out
     outline = outline or "ink"
     look = {"palette": NAMES, "outline": outline, "light": light, "angle": angle}
+    if idea and not on_map and world in (None, "prop"):
+        return _new_idea(idea, description, subject, spec_path, size or DEFAULT_SIZE, look, paint)
     if character and character[0] == "figure" and word in items and not acts and not FIGURE_WORDS & set(said):
         character = None  # "mushroom" alone is the item
     if on_map:

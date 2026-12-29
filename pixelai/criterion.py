@@ -69,7 +69,11 @@ def plain_words(text) -> set[str]:
 def blank_plan(subject: str, size: int) -> dict:
     from copy import deepcopy
 
-    return {"subject": subject, "size": size, **deepcopy(TEMPLATE), "help": HELP}
+    from pixelai.item_ideas import idea_in
+
+    idea = idea_in(subject)
+    told = {"names_it": f"{HELP['names_it']} What names this one: {idea[1]['tell']}"} if idea else {}
+    return {"subject": subject, "size": size, **deepcopy(TEMPLATE), "help": {**HELP, **told}}
 
 
 def mask_of(rows) -> frozenset:

@@ -19,7 +19,7 @@ from pixelai.motion_critique import kind_of
 from pixelai.release_assets import Unit, slug
 from pixelai.resources import library_root
 
-FOLDERS = {"tileset": "tilesets", "landscape": "landscapes", "interface": "interfaces"}
+FOLDERS = {"tileset": "tilesets", "dungeon": "dungeons", "landscape": "landscapes", "interface": "interfaces"}
 _WIDEST = 2048  # side of a sheet every engine and phone can load
 _SIDES = (16, 24, 32, 48, 64)  # sizes of a character, in the words of a buyer
 _ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # the same pack gives the same ZIP
@@ -195,6 +195,7 @@ def write_papers(folder: Path, title, version, author, terms, contents, drawings
                   "    NAME.tres  Godot 4 SpriteFrames; keep it next to the sheet", "    NAME.gif   preview"]
     files += [f"- {name}/: {what}" for name, what in (
         ("tilesets", "tileset sheets with a Tiled .tsx and a Godot 4 .tres."),
+        ("dungeons", "walls, floors and liquids in tiles, props, and a level for Tiled and Godot 4. Each one has its README.txt."),
         ("landscapes", "one PNG per parallax plane, their speeds in layers.json and a Godot 4 scene."),
         ("interfaces", "interface parts, an atlas, and stretch margins in manifest.json.")) if (folder / name).is_dir()]
     if (folder / "palette.hex").is_file():

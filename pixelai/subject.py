@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
-from pixelai.item_library import COLOR_WORDS, SPANISH_SUBSTANCES, SUBSTANCES
+from pixelai.item_library import COLOR_WORDS, SPANISH_PAINTS, SUBSTANCES
 
 ARTICLES = {"a", "an", "the", "un", "una", "unas", "unos", "el", "la", "los", "las"}
 JOINERS = {"de", "del", "of", "para", "for", "y", "and", "con", "with"}
@@ -20,6 +20,11 @@ LINKS = {"de", "del", "of", "para", "for"}  # what comes after them describes wh
 _ASIDE = {"con", "with", "en", "in", "on", "sobre", "under", "bajo"}  # an accessory or a place, never the subject
 _AND = {"y", "and"}
 _ENGLISH = {"the", "an", "of", "with", "and", "for", "in", "on"}
+# They end a request in Spanish too, because both languages share the word or because it says whose the thing is: "huevo dragon", "casco vikingo".
+_TRAILING = set("""dragon katana cactus coral banana piano violin radio pizza sushi taco ramen totem kunai pirata vikingo vikinga enano enana elfo elfa demonio
+angel zombie vaquero gladiador medico marinero minero cazador rey reina principe princesa bardo monje""".split())
+_LOOSE = SUBSTANCES | COLOR_WORDS.keys()  # they name a thing when nothing else does: "orange" is a fruit, and "orange dragonfly" is not
+_LUMPS = set("crystal cristal rock roca stone piedra coal carbon ore mineral bone hueso".split())  # but these are things where a noun leads: "star crystal", "piedra luna"
 _SPANISH = {*ARTICLES - {"a", "an", "the"}, "de", "del", "con", "y", "para", "en"}
 # They present a drawing and say nothing about the thing: "icon of a sword", "dibuja un cofre para mi juego".
 PRESENTING = set("""sprite sprites icon icons icono iconos item items objeto objetos object objects dibujo dibujos drawing imagen image picture pixel
@@ -71,6 +76,11 @@ def _phrased(words: list[str], known) -> list[str]:
     return out
 
 
+def parts_of_names(words: list[str], known) -> set[str]:
+    """The words of a request that make a name together, such as the "up" of "thumbs up"."""
+    return {part for name in _phrased([word for word in words if word not in ARTICLES], known) if "_" in name for part in name.split("_")}
+
+
 def _main_group(words: list[str], known) -> list[str]:
     """The words between the first noun and what describes it from outside: "gran espada de hierro con gemas" gives gran, espada."""
     main: list[str] = []
@@ -89,11 +99,14 @@ def _main_group(words: list[str], known) -> list[str]:
     return [word for word in group if word not in _MEASURES] or group
 
 
-def _spanish(words: list[str], first: str, known) -> bool:
-    """Whether the first noun leads. Without a small word that tells the language, a recipe is named by its plain English word and "espada" is not it."""
+def _spanish(words: list[str], first: str, last: str, known) -> bool:
+    """Whether the first noun leads. Without a small word that tells the language, a recipe is named by its plain English word: "espada" is not one, and "hook sword" ends in one."""
     if set(words) & _SPANISH:
         return True
-    return not set(words) & _ENGLISH and isinstance(known, Mapping) and known[first] != first
+    if set(words) & _ENGLISH or not isinstance(known, Mapping):
+        return False
+    named = lambda word: (known[word] or word) == word  # a table may list words without saying whose they are
+    return last in SPANISH_PAINTS or not named(first) and (not named(last) or last in _TRAILING)
 
 
 def read_subject(text: str, known) -> Subject:
@@ -106,14 +119,14 @@ def read_subject(text: str, known) -> Subject:
         first = group[:group.index(link)]
         group = first if any(known_form(word, known) in known for word in first) else [word for word in group if word != link]
     names = {word: known_form(word, known) for word in group}
-    things = [word for word in group if names[word] in known and names[word] not in SUBSTANCES]
-    if things:
-        found = things[0] if len(things) > 1 and _spanish(words, names[things[0]], known) else things[-1]
+    nouns = [word for word in group if names[word] in known and (names[word] not in _LOOSE or names[word] in _LUMPS)]
+    if any(names[word] not in _LOOSE for word in nouns):
+        found = nouns[0] if len(nouns) > 1 and _spanish(words, names[nouns[0]], names[nouns[-1]], known) else nouns[-1]
     else:  # "stone golem" is a golem even if nobody can draw one; "mossy rock" and "piedra gris" are rocks
-        rest = [word for word in group if word not in {*COLOR_WORDS, *QUALITIES} or word in SUBSTANCES]
+        rest = [word for word in group if word not in {*COLOR_WORDS, *QUALITIES} or word in SUBSTANCES or names[word] in known]
         made = [word for word in rest if names[word] in known]
-        alone = all(names[word] in SUBSTANCES for word in rest)
-        found = next((word for word in reversed(made) if alone or word == (rest[0] if names[word] in SPANISH_SUBSTANCES else rest[-1])), None)
+        alone = all(names[word] in _LOOSE for word in rest)
+        found = next((word for word in reversed(made) if alone or word == (rest[0] if names[word] in SPANISH_PAINTS else rest[-1])), None)
     if found is None:
         return Subject(group=tuple(group))
     return Subject(names[found], tuple(found.split("_")), tuple(group))

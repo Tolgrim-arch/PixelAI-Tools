@@ -225,7 +225,7 @@ UNDER_A_ROOF = {"winter": {"marks": {"w": "i"}, "colors": {"ice": "#6fa3bd"}, "p
 GOLD = ("#d98a3a", "#c9562f", "#e0a83c")  # a wood in autumn is never one orange
 
 
-LIQUIDS = {"lava": "v", "swamp": "m", "ice": "i"}  # what else can fill the canals and lakes of a place
+LIQUIDS = {"lava": "v", "swamp": "m", "ice": "i", "pit": "o"}  # what else can fill the canals and lakes of a place
 
 
 def place_spec(name: str, season: str | None = None, moving: bool = False, liquid: str | None = None) -> dict[str, Any]:
