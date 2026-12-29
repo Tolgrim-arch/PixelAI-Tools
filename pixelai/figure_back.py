@@ -94,7 +94,7 @@ def guess_back_parts(parts, axis=16.0):
         elif figure.wraps(i):
             out += [{**one, "side": "front"}, {key: value for key, value in behind.items() if key != "id"}]
         else:
-            belly = figure.boxes[trunk] if trunk not in (None, i) and bones[i] in "TK" else None
+            belly = figure.boxes[trunk] if trunk is not None and i > trunk and bones[i] in "TK" else None
             inside = belly and x0 >= belly[0] + 1.5 and x1 <= belly[2] - 1.5 and y0 >= belly[1]
             hidden = inside or figure.is_beard(i) or figure.is_inside_of_ear(i) or bones[i] == "S" and part.get("on") or part.get("on") in turned
             out.append({**one, "side": "front"} if hidden else one)

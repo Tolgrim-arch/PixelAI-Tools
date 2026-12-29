@@ -14,7 +14,7 @@ from pixelai.cel_parts import _pixels, draw_cel_parts, part_map
 from pixelai.character_request import figure_spec, figures
 from pixelai.cli import main
 from pixelai.figure_known import known
-from pixelai.figure_turn import seen_from, turning
+from pixelai.figure_turn import GUESSED, seen_from, turning
 from pixelai.film import picture
 from pixelai.motion_critique import TURN
 from pixelai.motion_review import review_motion
@@ -107,7 +107,7 @@ def test_the_near_arm_is_over_the_body_and_what_the_far_one_holds_is_behind(name
 def test_the_profile_of_a_new_figure_is_guessed_from_its_front(name, size, tmp_path):
     spec = plain(name, size)
     op = as_a_stranger(spec)
-    assert known(op, "profile") is None and turning(op, ["right"]) == {"profile": None}
+    assert known(op, "profile") is None and turning(op, ["right"]) == {"profile": GUESSED}
     assert same_height(spec) and together(eyes(op)) == 1
     written = deepcopy(op)
     assert not turning(op, ["right"]) and op == written, "the guess is written, so a second run keeps what somebody corrected"
@@ -149,7 +149,7 @@ def extent(parts, wanted):
 def test_what_a_new_figure_shows_from_the_side():
     front = goblin()
     op = {"op": "cel_parts", "parts": deepcopy(front)}
-    assert turning(op, ["right"]) == {"profile": None} and op["parts"] == front
+    assert turning(op, ["right"]) == {"profile": GUESSED} and op["parts"] == front
     side = op["profile"]
     head = extent(side, lambda part: part.get("id") == "head" or part["bone"] == "H")
     ear, nose, eye = (extent(side, lambda part, test=test: test(part)) for test in (lambda part: part.get("color") == "inner", lambda part: part.get("color") == "nose", lambda part: part["bone"] == "E"))
@@ -164,7 +164,7 @@ def test_what_a_new_figure_shows_from_the_side():
 
 def test_an_inner_ear_is_not_seen_from_behind():
     op = {"op": "cel_parts", "parts": goblin()}
-    assert turning(op, ["up"]) == {"back": None}
+    assert turning(op, ["up"]) == {"back": GUESSED}
     assert [part.get("side") for part in op["parts"] if part.get("color") == "inner"] == ["front"]
 
 
@@ -173,7 +173,7 @@ def test_hair_a_beard_and_a_cape_from_the_side_when_the_figure_is_typed():
     rows = ["..rrrrrr...", ".rrrrrrrrr.", ".rrssssrrrr", ".rsKssKsrrr", ".rsKssKs.rr", "..bbssbb..r", "..bbbbbb...", "..tbbbbt...", "..tttttt...", "..ttt.tt..."]
     joints = ["..HHHHHH...", ".HHHHHHHPP.", ".HHHHHHHPPP", ".HHEHHEHPPP", ".HHEHHEH.PP", "..HHHHHH..P", "..HHHHHH...", "..THHHHT...", "..TTTTTT...", "..lll.rr..."]
     op = {"op": "pixel_figure", "rows": rows, "joints": joints, "map": {"r": "hair", "s": "skin", "K": INK, "b": "beard", "t": "robe"}, "colors": {"hair": "#a8542c", "skin": "#f2c29a", "beard": "#d8d8e0", "robe": "#3e6aa8"}}
-    assert turning(op, ["right"]) == {"profile": None}
+    assert turning(op, ["right"]) == {"profile": GUESSED}
     side = op["profile"]
     cells = {(x, y): (letter, side["joints"][y][x]) for y, row in enumerate(side["rows"]) for x, letter in enumerate(row) if letter != "."}
     middle = (len(rows[0]) - 1) / 2
@@ -288,7 +288,7 @@ def test_another_head_on_a_figure_of_the_library_is_reported(size):
     else:
         op["parts"].append({"shape": "ellipse", "bone": "H", "cx": 16, "cy": 7, "rx": 3, "ry": 2, "color": "trim"})
     doubts = turning(op, ["right", "up"])
-    assert set(doubts) == {"profile", "back"} and all(len(other) == 1 and other[0].startswith("head") for other in doubts.values())
+    assert set(doubts) == {"profile", "back"} and all(why.startswith("is the one of the recipe and your front has another head") and why.count("another") == 1 for why in doubts.values())
 
 
 def test_the_whole_cast_is_shown_from_its_sides(tmp_path):

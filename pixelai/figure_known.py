@@ -12,6 +12,7 @@ import string
 from pixelai.cel_actor import _box, _place
 from pixelai.character_request import figures, front_of
 from pixelai.figure_back import guess_back_rows
+from pixelai.figure_modelled import tidy
 from pixelai.figure_profile import guess_profile_rows
 from pixelai.figure_profile_parts import guess_profile_parts
 from pixelai.figure_typed import best_step, layout, material_of
@@ -175,5 +176,5 @@ def _with_held(own, front, recipe):
         (a, b, c, d), (x0, y0, x1, y1) = (_box(before), _box(place)) if before and place else ((0, 0, 0, 0),) * 2
         step = (x0 + x1 - a - c) / 2, (y0 + y1 - b - d) / 2
         profile = [part for part in profile if part not in place]
-        profile[at:at] = [_place(part, lambda p: (p[0] + step[0], p[1] + step[1])) for part in now]
+        profile[at:at] = tidy([_place(part, lambda p: (p[0] + step[0], p[1] + step[1])) for part in now])
     return profile

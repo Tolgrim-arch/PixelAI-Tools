@@ -211,7 +211,7 @@ def _spec(op, size, palette, outline):
 
 
 def format_spec(spec):
-    """Pretty JSON with one part, one ramp and one fx per line, so an agent can read and edit it cheaply."""
+    """Pretty JSON with one part, one ramp, one list of acts and one fx per line, so an agent can read and edit it cheaply."""
     shallow, lines = deepcopy(spec), []
 
     def keep(value):
@@ -219,8 +219,12 @@ def format_spec(spec):
         return f"@line{len(lines) - 1}@"
 
     for op in shallow["ops"]:
-        if "parts" in op:
-            op["parts"] = [keep(part) for part in op["parts"]]
+        for field in ("parts", "profile"):
+            if isinstance(op.get(field), list):
+                op[field] = [keep(part) for part in op[field]]
+        for field in ("act", "views", "auto"):
+            if field in op:
+                op[field] = keep(op[field])
         if isinstance(op.get("colors"), dict):
             op["colors"] = {name: keep(color) if isinstance(color, list) else color for name, color in op["colors"].items()}
     if "fx" in shallow:

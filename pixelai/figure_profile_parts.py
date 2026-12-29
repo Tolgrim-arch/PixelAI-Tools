@@ -12,7 +12,7 @@ import math
 
 from pixelai.cel_actor import _box, _is_light, _over, _place, _points, shown, unmirrored
 from pixelai.cel_parts import _mask, _Place
-from pixelai.figure_modelled import Modelled
+from pixelai.figure_modelled import Modelled, tidy
 from pixelai.figure_typed import FACE
 
 SLIM = .88  # width of a body seen from the side
@@ -305,4 +305,4 @@ def guess_profile_parts(parts, axis=16.0):
             seen.add(part.get("id"))
             out.append(part)
     used = {part.get("on") for part in out}
-    return [{key: value for key, value in part.items() if key != "id" or not value.startswith("part-") or value in used} for part in out]
+    return tidy([{key: value for key, value in part.items() if key != "id" or not value.startswith("part-") or value in used} for part in out])

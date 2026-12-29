@@ -7,6 +7,15 @@ from pixelai.cel_parts import part_map
 from pixelai.figure_typed import FACE, hair_of
 
 
+def tidy(value):
+    """Coordinates that somebody can read: 21.964 instead of 21.964000000000002."""
+    if isinstance(value, dict):
+        return {key: tidy(one) for key, one in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [tidy(one) for one in value]
+    return round(value, 3) if isinstance(value, float) else value
+
+
 class Modelled:
     """``trunk`` is the largest part of the body and ``face`` the one that the eyes are on: the head, or a body without a head."""
 

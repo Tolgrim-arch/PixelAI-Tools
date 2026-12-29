@@ -218,7 +218,18 @@ def carried_over(joints, rows, guess):
 
 
 def guess_bones(parts, axis=16.0, colors=None, body=None):
-    """(letters, body): one bone for every shape of a ``cel_parts`` figure."""
+    """(letters, body): one bone for every shape of a ``cel_parts`` figure. What is painted on a part goes with it."""
+    letters, body = _bones_by_place(parts, axis, body)
+    hosts = {}
+    for i, part in enumerate(parts):
+        if part.get("on") in hosts and letters[i] != "E":
+            letters[i] = hosts[part["on"]]
+        if "id" in part:
+            hosts[part["id"]] = letters[i]
+    return letters, body
+
+
+def _bones_by_place(parts, axis, body):
     seen = [_spread(part, axis) for part in parts]
     if body in ("hopper", "floater", "flyer"):
         return ["E" if _is_eye(part, seen[i]) else "T" if body != "flyer" or abs(seen[i][0]) <= 5 else "A" if seen[i][0] < 0 else "B" for i, part in enumerate(parts)], body
@@ -226,11 +237,11 @@ def guess_bones(parts, axis=16.0, colors=None, body=None):
     solids = [i for i, part in enumerate(parts) if part["shape"] in ("polygon", "ellipse") and not part.get("on") and i not in legs and abs(seen[i][0]) < 4]
     big = sorted(solids, key=lambda i: -seen[i][3])[:4]
     if not legs and not any(seen[i][2] >= 27 for i in big):
-        return guess_bones(parts, axis, colors, "floater")
+        return _bones_by_place(parts, axis, "floater")
     lowest = max(big, key=lambda i: seen[i][2], default=None)
     head = min(big, key=lambda i: (seen[i][1] + seen[i][2]) / 2, default=None)
     if head is None or head == lowest:
-        return guess_bones(parts, axis, colors, "hopper")
+        return _bones_by_place(parts, axis, "hopper")
     eyes = [seen[i][2] for i, part in enumerate(parts) if _is_eye(part, seen[i]) and abs(seen[i][0]) < 7 and seen[i][2] < 22]
     chin = max(eyes) + 5 if eyes else seen[head][2]
     tall = [i for i, (middle, top, low, _) in enumerate(seen) if i not in legs and abs(middle) >= 7 and low - top >= 9 and top <= 13]
