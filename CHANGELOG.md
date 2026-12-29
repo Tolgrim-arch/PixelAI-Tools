@@ -19,6 +19,17 @@
 
 ### Characters and motion
 
+- Characters have a side of their own. The 15 recipes are drawn in profile at 16 and at 32px: one eye with skin before the outline, a nose, a snout or a beak that breaks it, the near arm and the shield over the chest, and capes, tails and plumes behind. `left` and `right` used to be the front with its face moved to one side.
+- The side of a figure that you drew is guessed from its front, as its back is, and stays in the spec to be corrected: `ops[0].profile`.
+- Another weapon, or no shield, on a recipe is seen from every side.
+- `pixelai figures --views all -o cast.png` shows every recipe from its four sides, and `-o cast.gif` the whole cast that walks, attacks and turns around together.
+- `pixelai act hero/spec.json --views right` is a strict profile, for a side-scroller.
+- Correcting one pixel of the front of a set ended in an error about `joints`, and its other sides stayed old. New pixels get a joint, what the tool guessed is made again and what you corrected stays. Running `act` on the still no longer erases a set with corrections: it says what would be lost.
+- The spec of a set has one line for each part. That of a goblin of 32px went from 526 lines to 83.
+- `critique` measures a character from every side: `grows_when_it_turns` says when one is taller than another.
+- From the side a raised far arm passes behind the head, and hands, bells and eyes keep their pixels while they move.
+- `docs/characters-in-four-directions.md` explains how to draw a side that reads, with sources.
+
 ### Places, light and color
 
 - `pixelai tileset "mazmorra" -o crypt/` writes a dungeon in tiles: every joint of its walls, a floor that repeats every 8 cells, water, lava and a pit with their kerbs, its props in files of their own and a level that opens in Tiled and in Godot 4.3 with collisions, lights and motion. `"pared de ladrillo"`, `"castillo azul"`, `"mazmorra con lava y suelo de madera"` and `"muro sobre hierba"` change what it is made of. "Muro de piedra" used to give a cloud of dust.

@@ -20,7 +20,8 @@ pixelai judge hero/acts/                      # now, and again after each change
 
 - `new "caballero atacando"` goes straight to that act. A color or an element recolors the main material: "slime rojo", "golem de hielo".
 - `shadow`, `dark`, `oscuro` or `silueta` gives `style: "ink"`: black with glowing eyes. `accent` sets the glow.
-- For a map seen from above read [characters in four directions](../../docs/characters-in-four-directions.md): film.png is then a board to compare the sides.
+- For a map seen from above read [characters in four directions](../../docs/characters-in-four-directions.md): film.png is then a board to compare the front, the side and the back.
+- Another weapon or no shield: change it in the front, and the side and the back of the recipe take it too.
 - A recipe is a start, not a product. Before you sell it, change what makes it this character: its stance, its weapon, one color, one feature of the outline.
 
 ## No recipe: draw it still, then move it
@@ -49,6 +50,8 @@ pixelai act goblin/spec.json                  # it guesses arms, legs and weapon
 4. If two parts compete, darken one with `dark: 1`. No shadows or outlines as parts: the op adds them.
 
 Start from the closest file of `library/figures/`: `tiny` holds the 16x16 rows and `parts` the 32x32 drawing. The [technique](../../docs/faces-and-figures.md) explains the choices.
+
+After `act`, work on `goblin/acts/spec.json`, also to correct the front: what the tool guessed follows it and what you corrected stays.
 
 ## Look at the film, never at the GIF
 

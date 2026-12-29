@@ -6,12 +6,13 @@ description: Use when the user asks for characters, units, monsters or animals t
 # Isometric units
 
 A unit of a tactics game is seen from the front almost all the time, so spend the work there.
+A figure looks a little to the right when you do not name a direction, which is `se`. Do not use `--views right`: that is a strict side.
 
 | Facing | Use |
 | --- | --- |
 | `se` (front, looking right) | A figure of [characters and enemies](../pixelai-characters-enemies/SKILL.md) with its acts |
 | `sw` (front, looking left) | The same frames, mirrored by the game |
-| `ne`, `nw` (back) | The same figure from behind: `pixelai act unit/spec.json --views right,left,up`, with `up` for both |
+| `ne`, `nw` (back) | The same figure from behind, for both: `pixelai act unit/spec.json --views up -o unit/back` |
 | Plain people in the four diagonals | `char_rig` with `"perspective": "iso"`, only if the game turns its units around |
 
 ```sh

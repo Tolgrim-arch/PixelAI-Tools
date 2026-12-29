@@ -28,6 +28,14 @@ pixelai judge hero/acts/                           # now, and again after each c
 
 ## Strict profile
 
-A person in full profile, plain and with changeable clothes, comes from `char_rig` with `"perspective": "platformer"`, `"dir": "right"`, `"shadow": false` and
+A figure looks a little to the right, so that the player sees its face. For a game where everybody is seen exactly from the side:
+
+```sh
+pixelai act hero/spec.json --views right -o hero/side     # every act in profile; the game mirrors it
+```
+
+A recipe has its side drawn. For somebody you drew it is a guess, and you correct it: [characters in four directions](../../docs/characters-in-four-directions.md).
+
+A plain person in profile with changeable clothes comes from `char_rig` with `"perspective": "platformer"`, `"dir": "right"`, `"shadow": false` and
 `"pose"`: idle, walk, run, jump, fall or attack (`pixelai guide --op char_rig`). It has no design of its own: use it for extras, never for the hero.
 For a body with its own proportions made of separate pieces see the [articulated rig](../pixelai-articulated-rig/SKILL.md).
