@@ -48,7 +48,7 @@ class Prop(NamedTuple):
     accent: str
     draw: Callable
     foot: tuple[float, float] = (0, 0)  # half width and depth of the dark spot where it touches the ground
-    cast: str = "round"  # how its shadow falls: round, star, box, or none for what lies flat
+    cast: str = "round"  # how its shadow falls: round, star, tower (only its foot counts), box, or none for what lies flat
     builds: tuple[str, ...] = ()  # its versions by name
     wild: int = 1  # how many of them the seed picks from when no build is given; 1 is always the first
     place: str = "stands"  # or "lies" flat under everything else, or "hangs" on the front of a wall

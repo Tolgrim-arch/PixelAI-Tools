@@ -1,0 +1,47 @@
+{
+  "name": "potato",
+  "words": "papa papas patata patatas potato potatoes",
+  "leaf": "#4f9148",
+  "tones": {"a": "#f3d39a", "b": "#d9a868", "c": "#ad7650", "d": "#754a42", "w": "#fbf6ea", "e": "#f2c84f"},
+  "seeds": "b",
+  "sprout": "leaf",
+  "young": [
+    "...yyg....",
+    ".yyggmmyy.",
+    "yggmmsyggm",
+    ".mmsyygmms",
+    "..ygggmms.",
+    "..mmmsss..",
+    "....vsv..."
+  ],
+  "grown": [
+    ".....yyg......",
+    "..yyggmmyyg...",
+    ".ygwmmsygggmy.",
+    ".gwewmsmmmsygg",
+    "yygwyygswsgmmm",
+    "ggmmggmwewyyg.",
+    ".mmsmmssw.gggm",
+    ".yyg.syygsmmms",
+    "yggmmygggmyyg.",
+    ".mmmssmmmsggmm",
+    "...ssmssss.mm.",
+    "....vvsvv....."
+  ],
+  "ripe": [
+    ".....yyg......",
+    "..yyggmmyyg...",
+    ".yggmmsygggmy.",
+    ".mmmsyymmmsygg",
+    "yyg.yygggsgmmm",
+    "ggmmggmmmsyyg.",
+    ".mmsmmssy.gggm",
+    ".yygssyygsmmms",
+    "yggmmsgggmsyg.",
+    ".mabbcsaabbmm.",
+    ".abbbbcabbbbc.",
+    ".bbabbccbbabc.",
+    "..cbbcd.bccd.."
+  ],
+  "turns": false
+}

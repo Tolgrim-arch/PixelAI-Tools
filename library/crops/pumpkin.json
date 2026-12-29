@@ -1,0 +1,47 @@
+{
+  "name": "pumpkin",
+  "words": "calabaza calabazas zapallo zapallos auyama pumpkin pumpkins squash",
+  "leaf": "#4f9550",
+  "tones": {"a": "#ffc062", "b": "#f28c30", "c": "#c65e2e", "d": "#83423a", "e": "#ffe070"},
+  "seeds": "C",
+  "sprout": "leaf",
+  "young": [
+    "...yyg.....",
+    "..ygggm.yg.",
+    ".yggmggyggm",
+    ".ggmgggmgmm",
+    ".mgggmmsmms",
+    "..mmmsssss.",
+    "....vvvs..."
+  ],
+  "grown": [
+    "....yyygg......",
+    "..yygggmgg.yyg.",
+    ".yggmggmggygggm",
+    ".gggmggmgggmggm",
+    "ygmggmgmgmggmgg",
+    "ggggmmsmmggggmm",
+    ".mmmssyyggmmms.",
+    "..yyesyggmggms.",
+    ".ygeeeggmgggmm.",
+    "yggmesgggmgmms.",
+    "gmggmsmgmgmms..",
+    ".mmmss.mmmss..."
+  ],
+  "ripe": [
+    ".....yg.m......",
+    "..yg.gm.m.yyg..",
+    ".yggy.mmsyggmg.",
+    ".gmgabbmsbbcgg.",
+    "..mabbcbbacbcm.",
+    ".gabbcbbbacbbcs",
+    ".abbbcbbbbcbbcc",
+    ".abbcbbbbbbcbbc",
+    ".abbcbbbbbbcbcc",
+    ".bbbcbbbbbbcbcc",
+    ".cbbbcbbbbcbbcd",
+    "g.cbbcbbbbcbcd.",
+    "ggmcccccccccd.."
+  ],
+  "turns": false
+}

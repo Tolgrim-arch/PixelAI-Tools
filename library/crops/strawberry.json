@@ -1,0 +1,45 @@
+{
+  "name": "strawberry",
+  "words": "frutilla frutillas fresa fresas strawberry strawberries",
+  "leaf": "#4f9a48",
+  "tones": {"a": "#ffa38c", "b": "#ea4a4f", "c": "#b32c4a", "d": "#782044", "w": "#fbf6ea", "e": "#f2c84f"},
+  "seeds": "C",
+  "sprout": "leaf",
+  "young": [
+    "...yyg.....",
+    ".yyggmmyyg.",
+    "yggmmsyggmm",
+    ".mmsyygmms.",
+    "..ygggmms..",
+    "..mmmsss...",
+    "....vsv...."
+  ],
+  "grown": [
+    "....yyg..yy...",
+    ".yygggm.yggm..",
+    "ygggmmsyyggmm.",
+    ".mmmsyygwmms..",
+    ".yysygmwewyygy",
+    "ygggmmssw.gggm",
+    ".mwms.yygsmmms",
+    ".wewsygggmyy..",
+    "..w.smmmssmm..",
+    "....vvsssv...."
+  ],
+  "ripe": [
+    "....yyg..yy...",
+    ".yygggm.yggm..",
+    "ygggmmsyyggmm.",
+    ".mmmsyyggmms..",
+    ".yysygmgmmyygy",
+    "ygggmmssm.gggm",
+    ".mgys.yygsmgym",
+    ".gabmygggmgabm",
+    ".abbbcmgysabbb",
+    ".bebccgabmbebc",
+    "..bc.abbbc.bc.",
+    ".....bebcc....",
+    "......bc......"
+  ],
+  "turns": false
+}

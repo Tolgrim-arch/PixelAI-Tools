@@ -17,7 +17,8 @@ BLOCK = 4  # tiles on each side of a ground that repeats as a whole, which hides
 TURF = {"grass", "forest", "autumn"}
 LOWEST = {name for name, ground in GROUNDS.items() if ground.rank == 0}  # water, lava, a pit: what a kerb can look down on
 LEGEND = {"g": "grass", "f": "forest", "a": "autumn", "n": "snow", "s": "sand", "d": "dirt", "w": "water", "~": "sea", "m": "swamp",
-          "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "k": "flagstones", "o": "pit", "=": "planks"}
+          "i": "ice", "v": "lava", "c": "cobble", "p": "pebbles", "l": "slabs", "b": "brick", "k": "flagstones", "o": "pit", "=": "planks",
+          "t": "tilled", "T": "watered"}
 
 
 def corners_of(mask: int) -> Tile:

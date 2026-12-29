@@ -12,10 +12,10 @@ How each one is built, and how to build another:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 from pixelai.color_economy import PACK_COLORS
-from pixelai.scenery import KINDS
+from pixelai.scenery import KINDS, native_size
 
 Placed = tuple  # kind, x of its middle, y of its feet, and its own fields if it has any
 
@@ -29,10 +29,16 @@ class Place:
     colors: dict[str, str] = field(default_factory=dict)
     hour: str | None = None  # the mood it has when nobody names one
     roof: bool = False  # no snow falls here: in winter only its water changes
+    beds: tuple[str, ...] = ()  # what grows in each bed when nobody names a crop, from the back to the front
 
 
 def _fence(x: int, foot: int, count: int, links: int = 10) -> list[Placed]:
     return [("fence", x + 16 * k + 8, foot, {"links": links}) for k in range(count)]
+
+
+def _plants(bed: int, foot: int, columns: Iterable[int], *stages: str) -> list[Placed]:
+    """A row of one crop. ``stages`` go around, because no two plants of a field are the same age."""
+    return [("crop", 16 * a + 8, foot, {"bed": bed, "stage": stages[k % len(stages)]}) for k, a in enumerate(columns)]
 
 
 PLACES: dict[str, Place] = {
@@ -106,6 +112,29 @@ PLACES: dict[str, Place] = {
          ("tree", 106, 198), ("rock", 134, 176), ("bush", 200, 172), ("pine", 222, 166), ("tree", 244, 160), ("pine", 272, 150), ("pine", 294, 140), ("tree", 316, 132),
          ("fern", 232, 180), ("pine", 204, 198), ("tree", 262, 188), ("pine", 288, 178), ("pine", 312, 172), ("tree", 236, 206), ("pine", 304, 206), ("pine", 164, 206)),
         "bosque forest woodland campamento camp campsite", "bosque forest woodland campamento camp campsite"),
+    "farm": Place(  # the red barn first, then the path to the rows of the garden, which leave the picture
+        ("gggggggggggggggggggg",
+         "gggggggggggggggggggg",
+         "gggggggggggggggggggg",
+         "gggggggggggggggggggg",
+         "gggggggggggttttttttt",
+         "gddddddddggttttttttt",
+         "gdddddddddddTTTTTTTT",
+         "ggddddddddddtttttttt",
+         "ggggdddggggttttttttt",
+         "ggggddddgggttttttttt",
+         "gggggdddgggggggggggg",
+         "ggggddddgggggggggggg"),
+        (("tree", 8, 40), ("pine", 122, 34), ("tree", 146, 40), ("tree", 168, 32), ("bush", 130, 50), ("pine", 310, 34), ("tree", 288, 40), ("bush", 268, 42),
+         ("barn", 66, 90), ("haystack", 16, 98), ("hay", 116, 88), ("hay", 129, 92, {"build": "round"}), ("hay", 121, 80),
+         *_fence(168, 64, 1, 6), *_fence(184, 64, 9), *_fence(168, 80, 1, 5), *_fence(168, 96, 1, 1), *_fence(168, 144, 1, 6), *_fence(168, 160, 1, 3), *_fence(184, 160, 9),
+         *_plants(0, 80, range(11, 20), "ripe", "ripe", "grown"), *_plants(1, 96, range(11, 20), "ripe", "grown", "ripe"),
+         *_plants(2, 112, range(12, 20), "ripe"), *_plants(3, 128, range(12, 20), "young", "grown"),
+         *_plants(4, 144, range(11, 20), "ripe", "ripe", "grown"), *_plants(5, 160, range(11, 20), "ripe"),
+         ("cart", 128, 116, {"build": "pumpkins"}), ("trough", 32, 118), ("barrel", 104, 94), ("well", 40, 156), ("flowers", 18, 160), ("bush", 62, 150),
+         ("tree", 6, 196), ("tree", 34, 206), ("bush", 58, 192), ("sign", 134, 176), ("hive", 172, 188), ("hive", 192, 186, {"color": "#e8c46a"}), ("hive", 212, 189, {"color": "#9fc0c4"}),
+         ("flowers", 232, 184), ("flowers", 250, 188, {"accent": "#f0d24f"}), ("flowers", 266, 182), ("tree", 300, 200), ("bush", 278, 194)),
+        "granja farm rancho ranch finca hacienda", "granja farm rancho ranch finca hacienda", beds=("corn", "tomato", "cabbage", "carrot", "strawberry", "pumpkin")),
     "beach": Place(
         ("gggggggggggggggggggg",
          "gggggggggggggggggggg",
@@ -228,8 +257,17 @@ GOLD = ("#d98a3a", "#c9562f", "#e0a83c")  # a wood in autumn is never one orange
 LIQUIDS = {"lava": "v", "swamp": "m", "ice": "i", "pit": "o"}  # what else can fill the canals and lakes of a place
 
 
-def place_spec(name: str, season: str | None = None, moving: bool = False, liquid: str | None = None) -> dict[str, Any]:
-    """The editable spec of a place. ``season`` is winter or autumn, and changes the grounds and the plants. ``liquid`` takes the place of its water."""
+def _beds(place: Place, named: Iterable[str]) -> tuple[str, ...]:
+    """What grows in each bed. The crops that somebody named share the beds, with the tall ones behind, where they hide nobody."""
+    order = sorted(named, key=lambda crop: -native_size("crop", crop)[1])
+    return tuple(order[k * len(order) // len(place.beds)] for k in range(len(place.beds))) if order else place.beds
+
+
+def place_spec(name: str, season: str | None = None, moving: bool = False, liquid: str | None = None, crops: Iterable[str] = ()) -> dict[str, Any]:
+    """The editable spec of a place. ``season`` is winter or autumn, and changes the grounds and the plants.
+
+    ``liquid`` takes the place of its water, and ``crops`` the place of what grows in its beds.
+    """
     place = PLACES[name]
     turn = (UNDER_A_ROOF if place.roof else SEASONS).get(season, NO_SEASON)
     marks = {**turn["marks"], **({"w": LIQUIDS[liquid]} if liquid else {})}
@@ -237,11 +275,14 @@ def place_spec(name: str, season: str | None = None, moving: bool = False, liqui
     colors = {ground: color for ground, color in {**place.colors, **turn["colors"]}.items() if ground != "water" or "w" in "".join(rows)}
     loop = {"animate": True} if moving else {}
     ops: list[dict[str, Any]] = [{"op": "terrain", "kind": "map", "tile_size": 16, "rows": rows, "seed": 1, **({"colors": colors} if colors else {}), **loop}]
+    grown = _beds(place, crops)
     for number, (kind, x, foot, *more) in enumerate(sorted(place.props, key=lambda prop: (KINDS[prop[0]].place != "lies", prop[2]))):
         kind, fields = turn["plants"].get(kind, kind), dict(*more)
         if kind is None:
             continue
-        w, h = (fields.get(side, native) for side, native in zip("wh", KINDS[kind].size))
+        if "bed" in fields:
+            fields = {"build": grown[fields.pop("bed")], **fields}
+        w, h = (fields.get(side, native) for side, native in zip("wh", native_size(kind, fields.get("build"))))
         op = {"op": "scenery", "kind": kind, "x": x - w // 2, "y": foot - h, "seed": number, **fields, "shadow": "cast"}
         if season == "winter" and not place.roof:
             op["snow"] = True

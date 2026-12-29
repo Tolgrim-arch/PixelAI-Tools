@@ -12,6 +12,7 @@ import math
 from typing import Callable
 
 from pixelai.color import RGBA, parse_color
+from pixelai.soil import paint_tilled, shape_tilled
 from pixelai.terrain import CRUMBLED, DUNE, FAR, LEAFY, PAVED, Domain, Edge, _hash2d, region, splat, squared
 from pixelai.tone_ramp import shift_family
 from pixelai.turf import drift, of, paint_snow, paint_turf, shape_turf, sow
@@ -602,6 +603,10 @@ GROUNDS: dict[str, Ground] = {
                    words="sand beach desert arena playa desierto"),
     "dirt": Ground(3, {"base": "#bd8a60", "lit": "#d8ad7c", "dark": "#9c6b52", "stone": "#cfc6b4", "mid": "#ae7b59", "worn": "#c7966b"}, paint_dirt, CRUMBLED,
                    words="dirt path soil earth tierra camino sendero barro"),
+    "tilled": Ground(4, {"base": "#8b5c49", "lit": "#a37055", "mid": "#7a4f45", "dark": "#694340", "deep": "#573840", "stone": "#b3a394", "straw": "#c99f62"},
+                     paint_tilled, CRUMBLED, words="tilled soil arado arada labrado", shape=shape_tilled),
+    "watered": Ground(5, {"base": "#674347", "lit": "#7b5250", "mid": "#5a3b44", "dark": "#4d3340", "deep": "#412c3b", "stone": "#8a7d80", "straw": "#997350"},
+                      paint_tilled, CRUMBLED, words="watered regado regada", shape=shape_tilled),
     "autumn": Ground(6, {"base": "#cc8140", "lit": "#dc9a4c", "mid": "#b86c3c", "dark": "#965139", "deep": "#6b3c43", "flower": "#c74a3a", "heart": "#f0c86a"},
                      paint_turf, words="autumn otono", shape=shape_turf),
     "grass": Ground(6, {"base": "#6fae4b", "lit": "#8cbe50", "mid": "#5a9f4d", "dark": "#40834f", "deep": "#2c5f55", "flower": "#f7efd2", "heart": "#eeb94d"},

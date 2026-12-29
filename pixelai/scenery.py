@@ -10,7 +10,7 @@ from functools import lru_cache
 import math
 from typing import Any
 
-from pixelai import dungeon_props, scenery_art as art, scenery_built as built, scenery_trees as trees
+from pixelai import crops, dungeon_props, farm_props, scenery_art as art, scenery_built as built, scenery_trees as trees
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, ground_shadow_color, parse_color
 from pixelai.mood import MOODS
@@ -132,7 +132,7 @@ OUTDOORS: dict[str, Prop] = {
     "boat": Prop((32, 32), WOOD[2], "#4d8f9a", lambda b, c, light, op, now: built.boat(b, c, light), cast="none"),
     "house": Prop((64, 64), "#b4553f", "#ecdcb9", _house, cast="box"),
 }
-KINDS: dict[str, Prop] = {**OUTDOORS, **dungeon_props.PROPS}
+KINDS: dict[str, Prop] = {**OUTDOORS, **farm_props.PROPS, **dungeon_props.PROPS}
 MOVES = tuple(kind for kind, prop in KINDS.items() if prop.moves)
 TALLEST = 160
 TILE = 16  # no shadow is longer than a tile, or a map turns into stripes
@@ -202,6 +202,8 @@ def cast(paint: Paint, kind: str, sun: tuple[float, float]) -> set[tuple[int, in
             spots.update((x + dx, y + dy) for x in range(left, right) for y in range(foot - 6, foot + 2))
         return spots
     foot, calm = max(rows), 1.0 if any(sun) else 0.82  # without a sun only the ground right under it is dark
+    if kind == "tower":
+        spans = {y: span for y, span in spans.items() if y > foot - TILE}  # what is up there throws its shade out of reach
     for y, (left, right) in spans.items():
         t, half = min(1.0, (foot - y) / TILE), calm * (right - left) / 2
         _oval(spots, (left + right) / 2 + sun[0] * t, foot - 0.4 + sun[1] * t, 0.94 * half, max(1.0, 0.40 * half))
@@ -222,8 +224,22 @@ def _open(spots: set[tuple[int, int]]) -> set[tuple[int, int]]:
 
 # --- the op ------------------------------------------------------------------------------------------------------------
 
+def _with_build(kind: str, op: dict[str, Any]) -> dict[str, Any]:
+    """The op with the version that it names, or the one that its seed picks."""
+    builds, build = KINDS[kind].builds, op.get("build")
+    if build is not None and build not in builds:
+        those = f"must be one of {', '.join(builds)}, not {build!r}" if builds else f"does not exist: only {', '.join(k for k in KINDS if KINDS[k].builds)} have a build"
+        raise ValueError(f"scenery build of a {kind} {those}")
+    return {**op, "build": builds[int(op.get("seed", 0)) % KINDS[kind].wild]} if builds and build is None else op
+
+
+def native_size(kind: str, build: str | None = None) -> tuple[int, int]:
+    """The cell of a prop. Corn needs a taller one than cabbage."""
+    return crops.crops()[build].size if kind == "crop" and build else KINDS[kind].size
+
+
 def _size(kind: str, op: dict[str, Any]) -> tuple[int, int]:
-    native = KINDS[kind].size
+    native = native_size(kind, op.get("build"))
     w, h = (op.get(side, default) for side, default in zip("wh", native))
     if kind in ("bridge", "rug"):
         if not all(isinstance(side, int) and 16 <= side <= TALLEST for side in (w, h)):
@@ -252,17 +268,19 @@ def _checked(kind: str, op: dict[str, Any], w: int, h: int) -> dict[str, Any]:
         op.setdefault("wall", built.WALLS[0])
         if op["wall"] not in built.WALLS:
             raise ValueError(f"scenery wall must be one of {', '.join(built.WALLS)}, not {op['wall']!r}")
-    builds, build = KINDS[kind].builds, op.get("build")
-    if build is not None and build not in builds:
-        those = f"must be one of {', '.join(builds)}, not {build!r}" if builds else f"does not exist: only {', '.join(k for k in KINDS if KINDS[k].builds)} have a build"
-        raise ValueError(f"scenery build of a {kind} {those}")
-    if builds and build is None:
-        op["build"] = builds[int(op.get("seed", 0)) % KINDS[kind].wild]
+    if kind == "crop":
+        plant = crops.crops()[op["build"]]
+        op = {"stage": "ripe", "color": plant.leaf, "accent": plant.fruit_color, **op}
+        if op["stage"] not in crops.STAGES:
+            raise ValueError(f"scenery stage must be one of {', '.join(crops.STAGES)}, not {op['stage']!r}")
     return op
 
 
-def _shade_of(kind: str, paint: Paint, mode: str, sun: tuple[float, float], w: int, h: int) -> set[tuple[int, int]]:
+def _shade_of(op: dict[str, Any], paint: Paint, mode: str, sun: tuple[float, float], w: int, h: int) -> set[tuple[int, int]]:
+    kind = op.get("kind", "tree")
     prop = KINDS[kind]
+    if op.get("stage") == "seeds":
+        return set()
     if kind == "fence":
         return {(x, 14) for x in range(7, 12)}
     if kind == "bridge":
@@ -274,7 +292,7 @@ def _shade_of(kind: str, paint: Paint, mode: str, sun: tuple[float, float], w: i
     return contact(prop, w, h)
 
 
-OWN_FIELDS = ("build", "wall", "links", "along", "snow")  # what else changes the pixels of a prop
+OWN_FIELDS = ("build", "stage", "wall", "links", "along", "snow", "animate")  # what else changes the pixels of a prop
 
 
 @lru_cache(maxsize=512)
@@ -298,8 +316,9 @@ def prop_pixels(op: dict[str, Any], palette: dict[str, RGBA] | None = None, now:
     light = op.get("light", "warm")
     if light not in LIGHTS:
         raise ValueError(f"scenery light must be one of {', '.join(LIGHTS)}, not {light!r}")
+    op, prop = _with_build(kind, op), KINDS[kind]
     w, h = _size(kind, op)
-    op, prop = _checked(kind, op, w, h), KINDS[kind]
+    op = _checked(kind, op, w, h)
     colors = parse_color(op.get("color", prop.color), palette), parse_color(op.get("accent", prop.accent), palette)
     paint, lamps = _painted(kind, w, h, int(op.get("seed", 0)), colors, light, now if kind in MOVES else Moment(now.dark),
                             tuple((field, op[field]) for field in OWN_FIELDS if op.get(field) is not None))
@@ -313,7 +332,7 @@ def draw_scenery(canvas: Canvas, x: int, y: int, palette: dict[str, RGBA], op: d
     paint, lamps, (w, h) = prop_pixels(op, palette, Moment(hour.lamps >= 0.5, (frame % frames) / frames if op.get("animate") else 0.0))
     if mode:
         tone = ground_shadow_color(parse_color(op.get("shadow_color", "#1c2a3a"), palette))
-        for px, py in _shade_of(op.get("kind", "tree"), paint, mode, hour.sun, w, h):
+        for px, py in _shade_of(op, paint, mode, hour.sun, w, h):
             canvas.cast_shadow(x + px, y + py, tone)
     before = canvas.mark_no_outline
     canvas.mark_no_outline = True

@@ -1,0 +1,46 @@
+{
+  "name": "pepper",
+  "words": "pimiento pimientos aji ajies chile chiles morron pepper peppers chili",
+  "leaf": "#458c4c",
+  "tones": {"a": "#ff9a70", "b": "#e2443a", "c": "#a92c42", "d": "#6e2040", "w": "#f6f0e0"},
+  "seeds": "C",
+  "sprout": "leaf",
+  "young": [
+    "...yyg....",
+    "..ygmmyy..",
+    ".yysyggmm.",
+    "yggmgmmsyg",
+    ".mmsyygmgm",
+    "...ygmmss.",
+    "....mBs...",
+    ".....B....",
+    "....vBv..."
+  ],
+  "grown": [
+    ".....yyg......",
+    "..yg.gmmyyg...",
+    ".yggmsyyggmm..",
+    ".mmmsygggms.yy",
+    "yyg.symwmsyygg",
+    "ggmsyygmssggmm",
+    ".mmyggmmsygms.",
+    ".ygsmmssyggmsy",
+    "ygggsyyg.mmsyg",
+    ".mmmyggmmsyggm",
+    "..ssgmwmsygmm.",
+    "...ssmmss.ms..",
+    "......BLs.....",
+    ".....vBDv....."
+  ],
+  "ripe": {
+    "fruit": [
+      ".m..",
+      "abb.",
+      "abbc",
+      ".bbc",
+      ".bc.",
+      "..c."
+    ],
+    "at": [[1, 5], [6, 7], [10, 6], [6, 1]]
+  }
+}

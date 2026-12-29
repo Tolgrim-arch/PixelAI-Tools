@@ -1,0 +1,49 @@
+{
+  "name": "carrot",
+  "words": "zanahoria zanahorias carrot carrots",
+  "leaf": "#5aa64a",
+  "tones": {"a": "#ffc06a", "b": "#f58f35", "c": "#cf6430", "d": "#8a4238"},
+  "seeds": "L",
+  "sprout": "leaf",
+  "young": [
+    "..y....y..",
+    ".yg.y..gy.",
+    "..gyg.yg..",
+    ".y.ggygg.y",
+    "..gmggmg..",
+    "...gmgm...",
+    "...smgs...",
+    "....vs...."
+  ],
+  "grown": [
+    "....y...y....",
+    "..y.gy.yg.y..",
+    ".yg.yg.gy.gy.",
+    "..gy.gyg.yg..",
+    ".y.ggyggygg.y",
+    ".gy.ggmgyg.yg",
+    "..ggmggmggmg.",
+    "...mgmgmgm...",
+    "....mgmgms...",
+    "....smgms....",
+    ".....sms.....",
+    ".....vsv....."
+  ],
+  "ripe": [
+    "....y...y....",
+    "..y.gy.yg.y..",
+    ".yg.yg.gy.gy.",
+    "..gy.gyg.yg..",
+    ".y.ggyggygg.y",
+    ".gy.ggmgyg.yg",
+    "..ggmggmggmg.",
+    "...mgmgmgm...",
+    "....mgmgms...",
+    "....smgms....",
+    "....abbbc....",
+    "...abbbbcc...",
+    "...bbabbbc...",
+    "....cbbcd...."
+  ],
+  "turns": false
+}

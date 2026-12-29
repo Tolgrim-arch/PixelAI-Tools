@@ -1,0 +1,47 @@
+{
+  "name": "watermelon",
+  "words": "sandia sandias melon melones watermelon watermelons",
+  "leaf": "#5a9f50",
+  "tones": {"a": "#c3e07c", "b": "#6fb052", "c": "#2f7a4a", "d": "#1f4d45", "e": "#ffe070"},
+  "seeds": "K",
+  "sprout": "leaf",
+  "young": [
+    "...yg......",
+    ".yygggm.yg.",
+    ".ggmgmgyggm",
+    "ygmgmsygmgm",
+    "gggmmsgmgmm",
+    ".mmss.mmms.",
+    "...vvvss..."
+  ],
+  "grown": [
+    "..yg.yyg.......",
+    ".yggygggm..yyg.",
+    ".gmggmgmgmyggmm",
+    "yggmgmggmgmgmgm",
+    "ggmmmssmmsgggms",
+    ".mmss.yyg.mmmss",
+    "...yygggmmsees.",
+    ".yyggmgmgmsebeg",
+    "ygmggmgggmmsees",
+    "gggmgmmgmgms.yg",
+    ".mmgmssmmms.gmm",
+    "...ss...ss...s."
+  ],
+  "ripe": [
+    ".yyg...........",
+    "yggmm..m...yyg.",
+    ".mms.mmm..yggmm",
+    "...m.bbaabb.mms",
+    "..cbaabbabbbcm.",
+    ".cccbcccbcccbcd",
+    ".bbaabbbabbbbbc",
+    "ccbcccbcccbcccd",
+    "cbbbabbbbabbbbd",
+    "ccbcccbcccbcccd",
+    ".bbbbbbbbbbbbcd",
+    ".dccbcccbcccdd.",
+    "...ddddddddd..."
+  ],
+  "turns": false
+}

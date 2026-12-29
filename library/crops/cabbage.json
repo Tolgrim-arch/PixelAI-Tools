@@ -1,0 +1,46 @@
+{
+  "name": "cabbage",
+  "words": "repollo repollos col coles cabbage cabbages lechuga lechugas lettuce",
+  "leaf": "#5a9f5a",
+  "tones": {"a": "#e9f5b8", "b": "#bfdc86", "c": "#8dba62", "d": "#5a8f52"},
+  "seeds": "K",
+  "sprout": "leaf",
+  "young": [
+    "...ygg....",
+    ".yggcgyg..",
+    "ygcgcgcgg.",
+    "ggcccccgm.",
+    "mgggcggmm.",
+    ".mmgmgms..",
+    "...sss...."
+  ],
+  "grown": [
+    ".....ygg.....",
+    "..yggggggyg..",
+    ".yggcgcgcggg.",
+    "yggcgbcbgcggm",
+    "ggcgcbbbcgcgm",
+    "gmgccbbccggmm",
+    "ggmgcccccgmgm",
+    ".mggmgcgmggm.",
+    "..mmggmggmm..",
+    "...ssmmmss...",
+    ".....vvv....."
+  ],
+  "ripe": [
+    ".....ggygg.....",
+    "..yggbaaabggg..",
+    ".yggbaaaaabcgg.",
+    ".ggbaacaaaabcgm",
+    "yggaaacaacabcgm",
+    "ggcabacacabbcmg",
+    "gmcbabcacbbccmg",
+    "ggmcbbbcbbccmgg",
+    "mggmccbbbccmmgm",
+    ".mggmmcccmmggm.",
+    "..mmgggmggggms.",
+    "...ssmmmmmmss..",
+    ".....vvsssv...."
+  ],
+  "turns": false
+}

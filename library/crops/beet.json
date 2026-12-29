@@ -1,0 +1,47 @@
+{
+  "name": "beet",
+  "words": "remolacha remolachas betarraga beterraga beet beets beetroot",
+  "leaf": "#4f9a50",
+  "tones": {"r": "#c8385c", "a": "#e0678c", "b": "#b83460", "c": "#83264f", "d": "#54203f"},
+  "seeds": "c",
+  "sprout": "leaf",
+  "young": [
+    "..yg..yg..",
+    "..ggy.gg..",
+    ".ygrg.rgg.",
+    ".ggrmgrgm.",
+    "..mrgrrm..",
+    "...srrs...",
+    "....vr...."
+  ],
+  "grown": [
+    "...yy...yy...",
+    "..yggy.yggg..",
+    "..ggrg.grgm..",
+    ".yggrg.grggy.",
+    "yggmrgygrmggy",
+    "ggrgrmgrmgrgg",
+    "ggrmrggrgmrgm",
+    "mggrgrgrgrgmm",
+    ".mmrmrrgrmms.",
+    "..ssrrrrss...",
+    "....vrrv....."
+  ],
+  "ripe": [
+    "...yy...yy...",
+    "..yggy.yggg..",
+    "..ggrg.grgm..",
+    ".yggrg.grggy.",
+    "yggmrgygrmggy",
+    "ggrgrmgrmgrgg",
+    "ggrmrggrgmrgm",
+    "mggrgrgrgrgmm",
+    ".mmrmrrgrmms.",
+    "..ssrrrrss...",
+    "...abbbbbc...",
+    "..abbabbbcc..",
+    "..bbabbbbcc..",
+    "...cbbbccd..."
+  ],
+  "turns": false
+}

@@ -1,0 +1,50 @@
+{
+  "name": "onion",
+  "words": "cebolla cebollas onion onions",
+  "leaf": "#6aa858",
+  "tones": {"a": "#ffe3a8", "b": "#e9ab58", "c": "#bd743f", "d": "#7d4a3c", "w": "#f5efe2"},
+  "seeds": "K",
+  "sprout": "blade",
+  "young": [
+    "..y..y....",
+    "..g..g.y..",
+    ".yg.yg.g..",
+    ".gm.gmyg..",
+    "..gygmgm..",
+    "..mggmg...",
+    "...mgms...",
+    "...vwv...."
+  ],
+  "grown": [
+    ".....y..y....",
+    "..y..g..g....",
+    "..g.yg..gy.y.",
+    "..gy.gy.gm.g.",
+    "...g.gm.gm.gy",
+    "y..gmygygm.mg",
+    "gy.gm.ggm.yg.",
+    ".gg.gmggm.gm.",
+    "..gygmggmgm..",
+    "...ggmgmgm...",
+    "...smgmgms...",
+    "....swwws....",
+    "....vwwcv...."
+  ],
+  "ripe": [
+    ".y...y..y....",
+    ".gy..g..gy.y.",
+    "..g..gy.gm.g.",
+    "..gy.ygygm.gy",
+    "y..gm.ggm.ymg",
+    "gg..gmggmygg.",
+    ".mggygmgmgm..",
+    "...mggwgms...",
+    "....swwbs....",
+    "...abbabcc...",
+    "..abbabbbcc..",
+    "..babbabbcc..",
+    "..bbabbbccd..",
+    "...ccbccd...."
+  ],
+  "turns": false
+}

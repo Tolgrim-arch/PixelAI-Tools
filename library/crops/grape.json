@@ -1,0 +1,60 @@
+{
+  "name": "grape",
+  "words": "uva uvas parra parron vid vina vinedo grape grapes grapevine vineyard vine",
+  "leaf": "#5f9f45",
+  "tones": {"a": "#c79bea", "b": "#8450b0", "c": "#5a3387", "d": "#3a235c"},
+  "seeds": "K",
+  "sprout": "leaf",
+  "young": [
+    ".......CL.......",
+    ".......LB.......",
+    "LLLLLLLLBLLLLLLL",
+    "DDDDDDDLBDDDDDDD",
+    ".......LB.......",
+    ".....ygLB.......",
+    "....yggLBgy.....",
+    "LLLLLgmLBggyLLLL",
+    "DDDDDDgLBmgDDDDD",
+    "....yggmBg......",
+    "....gmgLgmg.....",
+    ".....ssmBgy.....",
+    ".......LgBg.....",
+    ".......gDm......",
+    ".......LgD......",
+    ".......LBD......",
+    "......vBDKv....."
+  ],
+  "grown": [
+    ".......CL.......",
+    "..yg...LB.yyg...",
+    "yygmgyygByggmgyy",
+    "gggmyggmmgmmsygg",
+    "mmsmggmgsyygsmgm",
+    "syygmmmsygmggsmm",
+    "yggmgsyygggmmsyy",
+    "gmgmmsggmmmssygg",
+    "mmmssymmsyygsgmm",
+    "LsyygssyggmggLLL",
+    "DygmggsgmggmmDDD",
+    ".gggmmsmmmmss...",
+    "..mmss.ygss.....",
+    "......LgmmB.....",
+    ".......gBs......",
+    ".......LgD......",
+    ".......LBg......",
+    ".......LgD......",
+    ".......gBD......",
+    ".......LBD......",
+    "......vBDKv....."
+  ],
+  "ripe": {
+    "fruit": [
+      "abb.",
+      "babc",
+      "bbcc",
+      ".bc.",
+      "..c."
+    ],
+    "at": [[1, 5], [6, 7], [11, 5], [3, 10], [9, 11]]
+  }
+}

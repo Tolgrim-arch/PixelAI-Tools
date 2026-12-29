@@ -1,0 +1,53 @@
+{
+  "name": "tomato",
+  "words": "tomate tomates tomatera jitomate tomato tomatoes",
+  "leaf": "#4a9148",
+  "tones": {"a": "#ff9d78", "b": "#e8483c", "c": "#b52c40", "d": "#74203e", "e": "#f6d65a"},
+  "seeds": "L",
+  "sprout": "leaf",
+  "young": [
+    ".....CL....",
+    ".....LBy...",
+    "..yygLBggy.",
+    ".ygggmBmmm.",
+    ".mmmsygyyg.",
+    "yyg.ygggggm",
+    "gggmmmmsmmm",
+    ".mmss.LBss.",
+    "......LB...",
+    "......LD...",
+    ".....vBDv.."
+  ],
+  "grown": [
+    "......CL......",
+    "...yy.LB.y....",
+    "..yggmLByggy..",
+    "..mmmsgByggmm.",
+    ".yy.yyggmmms..",
+    "yggmgemmsyy...",
+    ".mmsmmssygggm.",
+    "..yyg.yysmmms.",
+    ".ygggmgggmyy..",
+    ".mmmsmmmsyggg.",
+    "yyg.syysygmems",
+    "gggmygggmmss..",
+    ".mmsmmmsyygy..",
+    "..yegssygggmm.",
+    ".ygggmmsmmmss.",
+    ".mmmsyyg.yyg..",
+    "...sygggmggm..",
+    "....mmmBsmm...",
+    "......LB......",
+    "......LD......",
+    ".....vBDv....."
+  ],
+  "ripe": {
+    "fruit": [
+      ".ab.",
+      "abbc",
+      "bbbc",
+      ".cd."
+    ],
+    "at": [[1, 5], [8, 3], [5, 9], [10, 11], [1, 12], [7, 15]]
+  }
+}

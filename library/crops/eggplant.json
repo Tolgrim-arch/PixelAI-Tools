@@ -1,0 +1,46 @@
+{
+  "name": "eggplant",
+  "words": "berenjena berenjenas eggplant eggplants aubergine",
+  "leaf": "#4f8f58",
+  "tones": {"a": "#b48ad8", "b": "#6f4a9e", "c": "#4c3076", "d": "#322050", "e": "#c9a2e8", "w": "#ece4ff"},
+  "seeds": "C",
+  "sprout": "leaf",
+  "young": [
+    "....yyg...",
+    "..yyggmm..",
+    ".ygmmmsyy.",
+    ".mmsyygggm",
+    "..yyggmmms",
+    "..mmmmss..",
+    "....sBs...",
+    ".....B....",
+    "....vBv..."
+  ],
+  "grown": [
+    ".....yyg......",
+    "..yygggmm.yy..",
+    ".yggmmmsyyggm.",
+    ".mmmsyyggmmms.",
+    "yyg.ygegmsyyg.",
+    "gggmmmmssygggm",
+    ".mmsyygsyggmmm",
+    ".syygggmmmmss.",
+    "yyggmmmsyygs..",
+    "ggemssyygggmyg",
+    ".ms.yygmmesggm",
+    "...ygggmss.mm.",
+    "....mmmBs.....",
+    ".....vBDv....."
+  ],
+  "ripe": {
+    "fruit": [
+      ".mg.",
+      "mbbm",
+      "abbc",
+      "abbc",
+      "bbbc",
+      ".cd."
+    ],
+    "at": [[1, 7], [5, 8], [9, 6], [5, 1]]
+  }
+}

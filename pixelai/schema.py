@@ -249,7 +249,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "scenery": {
         "summary": "Map props that match terrain, seen from above: trees, plants, stones, fences, bridges, lamps, camps, wells, boats, houses and dungeons.",
         "required": ["kind"],
-        "optional": ["x", "y", "w", "h", "color", "accent", "light", "seed", "build", "wall", "links", "along", "snow", "shadow", "shadow_color", "animate", "frame"],
+        "optional": ["x", "y", "w", "h", "color", "accent", "light", "seed", "build", "stage", "wall", "links", "along", "snow", "shadow", "shadow_color", "animate", "frame"],
         "example": {"op": "scenery", "kind": "pine", "x": 4, "y": 2, "seed": 1},
         "notes": [
             "32x32: tree pine palm willow bare well tent boat. 32x16: log. 16x32: lamp. House: 64x64. 16x16: bush rock pot fern flowers stump",
