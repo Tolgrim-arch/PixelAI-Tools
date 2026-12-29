@@ -1,0 +1,42 @@
+{
+  "name": "grapes",
+  "aliases": ["grapes", "grape", "uva", "racimo_de_uvas", "bunch_of_grapes"],
+  "color_key": "skin",
+  "material_key": "skin",
+  "charge": "skin",
+  "angle": 0,
+  "colors": {"skin": "#7a3f9c", "stem": "#8a5a34", "leaf": "#5c9e34"},
+  "parts": [
+    {"shape": "stroke", "points": [[16, 9], [15.4, 5], [12.8, 1.4]], "width": [2, 2.4], "color": "stem", "material": "wood", "smooth": true},
+    {"shape": "polygon", "points": [[17, 6.4], [19.6, 1.6], [26, 0.6], [29.6, 4], [26, 7.4], [21, 8.4]], "color": "leaf", "material": "cloth", "form": "ridge", "axis": [[17, 6.4], [29.6, 4]]},
+    {"shape": "ellipse", "cx": 5, "cy": 10.6, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 12.2, "cy": 10, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 19.6, "cy": 10, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 26.8, "cy": 10.6, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 8.6, "cy": 16.6, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 16, "cy": 16.4, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 23.4, "cy": 16.6, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 12.2, "cy": 22.4, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 19.8, "cy": 22.4, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"},
+    {"shape": "ellipse", "cx": 16, "cy": 28, "rx": 3.9, "ry": 3.9, "color": "skin", "material": "fruit"}
+  ],
+  "small": {
+    "tones": {"skin": "12345", "stem": "abcde", "leaf": "vwxyz"},
+    "rows": [
+      ".....cb..yy...",
+      "......cbyyxw..",
+      "......cbyxxw..",
+      ".443.443443...",
+      "4543454345423.",
+      "4432443244322.",
+      "332223322332..",
+      "..443443443...",
+      "..4543454432..",
+      "..3323323322..",
+      "....443443....",
+      "....4543432...",
+      "....332332....",
+      "......43......"
+    ]
+  }
+}

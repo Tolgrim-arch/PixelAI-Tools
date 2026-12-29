@@ -260,3 +260,18 @@ def test_lights_can_be_seen_on_pale_materials_too(color):
     for ramp in (small_ramp(base), material_ramp(base, contrast=0.85), *(surface_ramp(base, "warm", name)[:6] for name in MATERIALS)):
         lights = [to_oklch(tone)[0] for tone in ramp]
         assert all(b >= a - 0.01 for a, b in zip(lights, lights[1:])) and lights[3] - lights[2] >= 0.07
+
+
+@pytest.mark.parametrize("color", ["#f2c838", "#f2d23c", "#ffc93d", "#f0c23a"])
+def test_a_yellow_stays_yellow_in_the_light(color):
+    """Near white only the yellow of the sun has room for a strong color. At the hue of the warm light a banana turned to cream."""
+    from pixelai.color import parse_color
+    from pixelai.material_shading import surface_ramp
+    from pixelai.tone_ramp import material_ramp, texture_ramp, to_oklch
+    from pixelai.tone_rows import small_ramp
+
+    base = parse_color(color)
+    for light in (small_ramp(base)[3], material_ramp(base)[3], surface_ramp(base, "warm", "fruit")[3], texture_ramp(base)[4]):
+        assert to_oklch(light)[1] > 0.8 * to_oklch(base)[1] and 84 <= to_oklch(light)[2] <= 106
+    bread = small_ramp(parse_color("#ecd0a0"))[3]
+    assert to_oklch(bread)[2] < 90, "pale materials keep their own warm light"

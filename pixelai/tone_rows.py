@@ -12,7 +12,7 @@ from typing import Any
 
 from pixelai.canvas import Canvas
 from pixelai.color import RGBA, parse_color
-from pixelai.tone_ramp import COOL_HUE, LIGHTS, WARM_HUE, _tinted, lit_levels, to_oklch
+from pixelai.tone_ramp import COOL_HUE, LIGHTS, WARM_HUE, _tinted, lit_tones, to_oklch
 
 TONES = 5  # deep shadow, shadow, base, light, glint
 KEYS = ("12345", "abcde", "vwxyz", "ABCDE", "VWXYZ")  # one set per color, in order
@@ -25,14 +25,12 @@ def small_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
-    level, chroma, hue = to_oklch(base)
-    first, glint = lit_levels(level, 0.36, 0.76)
+    level, chroma, hue = own = to_oklch(base)
     return (
         _tinted(level * 0.56, chroma * 0.72, hue, dark, 38),
         _tinted(level * 0.77, chroma * 0.92, hue, dark, 20),
         (*base[:3], 255),
-        _tinted(first, chroma * 0.92, hue, lit, 14),
-        _tinted(glint, chroma * 0.5, hue, lit, 24),
+        *lit_tones(own, lit, ((0.36, 0.92, 14), (0.76, 0.5, 24))),
     )
 
 

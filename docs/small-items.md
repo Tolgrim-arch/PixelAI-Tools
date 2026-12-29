@@ -99,11 +99,11 @@ Say in one sentence what a player has to see, before the first pixel. For more t
 ```sh
 pixelai items --ideas            # their names, by kind
 pixelai items --ideas food       # one kind, with the sentence for each thing
-pixelai new "tomate" -o tomato/  # starts from the closest recipe, an apple, in the colors of a tomato
+pixelai new "jabón" -o soap/     # starts from the closest recipe, an ingot, in the colors of soap
 ```
 
-`names_it` in the answer is that sentence: "Wider than tall, with a flat green star of five points on top." `check` answers `still_the_start` while the drawing is
-an apple in other colors, and `pixelai items save tomato tomato16/ tomato32/` takes the tomato off the list. For a thing that is not there, write the sentence yourself:
+`names_it` in the answer is that sentence: "A pale bar with round corners and a pressed mark, with three bubbles of different sizes above it." `check` answers `still_the_start` while the drawing is
+an ingot in other colors, and `pixelai items save soap soap16/ soap32/` takes the soap off the list. For a thing that is not there, write the sentence yourself:
 
 1. **Look for what its nearest neighbor does not have.** The barb names a fish hook, the ring at its end a kunai, the magazine a rifle. That part gets a third of the drawing.
 2. **Cut it or take a slice** when the whole is a ball: watermelon, coconut, avocado, cake, pizza.

@@ -1,0 +1,37 @@
+{
+  "name": "hoe",
+  "aliases": ["hoe", "azada", "azadon"],
+  "color_key": "blade",
+  "material_key": "blade",
+  "charge": "blade",
+  "angle": 0,
+  "colors": {"blade": "#8f9bb0", "handle": "#a5683a", "wrap": "#3f7a5a"},
+  "parts": [
+    {"shape": "stroke", "points": [[4, 30], [26.6, 6.4]], "width": 3, "color": "handle", "material": "wood", "form": "cylinder"},
+    {"shape": "stroke", "points": [[7.4, 26.6], [10.6, 23.2]], "width": 3.8, "color": "wrap", "material": "leather", "form": "cylinder"},
+    {"shape": "stroke", "points": [[25.6, 7.4], [25.4, 3], [20, 1.8], [14, 3.6]], "width": 3, "color": "blade", "material": "metal", "form": "cylinder", "smooth": true},
+    {"shape": "polygon", "points": [[16.4, 2.4], [12.4, 2.2], [2, 8.6], [8.8, 17.4], [16.6, 7.2]], "color": "blade", "material": "metal", "form": "face", "id": "h"},
+    {"shape": "polygon", "points": [[2, 8.6], [3.8, 7.4], [10.2, 15.6], [8.8, 17.4]], "tone": 2, "on": "h"},
+    {"shape": "polygon", "points": [[16.6, 7.2], [10.2, 15.6], [7, 11.7], [13.4, 4.6], [15.6, 4]], "tone": -1, "on": "h"},
+    {"shape": "stroke", "points": [[24.2, 9], [27.4, 5.6]], "width": 4.4, "color": "blade", "material": "metal", "form": "cylinder"}
+  ],
+  "small": {
+    "tones": {"blade": "12345", "handle": "abcde"},
+    "rows": [
+      "...55444433...",
+      "..5544443333dc",
+      ".55444....3dcb",
+      ".54443....dcb.",
+      ".5443....dcb..",
+      ".4443...dcb...",
+      "..555..dcb....",
+      "......dcb.....",
+      ".....dcb......",
+      "....dcb.......",
+      "...dcb........",
+      "..dcb.........",
+      ".dcb..........",
+      ".cb..........."
+    ]
+  }
+}

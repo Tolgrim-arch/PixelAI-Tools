@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from functools import lru_cache
 import math
 
@@ -18,10 +19,14 @@ LIGHTS = ("warm", "cool", "neutral")
 LEVELS = 6  # deep shadow, shadow, base, light, highlight, glint
 TEXTURE_TONES = LEVELS + 1  # joint ink, then the tones of the material
 WARM_HUE, COOL_HUE = 85.0, 285.0
-STEP = 0.08  # OKLab lightness from a color to its first light: under 0.07 the two blur into one soft tone at 1x
+SUN_HUE = 104.0  # the yellow that is lightest of all colors: near white, only there is room for a strong one
+VIVID = 0.075  # chroma of a light that still has to look yellow; the lights of bread, bone and paper have less
+BLUR = 0.07  # OKLab distance under which two tones look like one soft tone at 1x
+STEP = 0.08  # OKLab lightness from a color to its first light
 WHITE = 0.985
 GRAY = 0.045  # chroma under which the main tone of a family has no hue of its own, such as stone and snow
 RARE = 0.005  # share of a drawing under which a color is a detail
+Oklch = tuple[float, float, float]
 
 
 def check_outline_mode(tone: str) -> str:
@@ -70,14 +75,16 @@ def _linear_rgb(light: float, chroma: float, hue: float) -> tuple[float, float, 
             -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
 
 
+def _fits(light: float, chroma: float, hue: float) -> bool:
+    return all(-0.0005 <= v <= 1.0005 for v in _linear_rgb(light, chroma, hue))
+
+
 def _from_oklch(light: float, chroma: float, hue: float) -> RGBA:
     light = max(0.0, min(1.0, light))
-    rgb = _linear_rgb(light, chroma, hue)
-    while chroma > 0.002 and not all(-0.0005 <= v <= 1.0005 for v in rgb):
+    while chroma > 0.002 and not _fits(light, chroma, hue):
         chroma *= 0.94  # leave the gamut by losing color, never by changing hue
-        rgb = _linear_rgb(light, chroma, hue)
     out = []
-    for v in rgb:
+    for v in _linear_rgb(light, chroma, hue):
         v = max(0.0, min(1.0, v))
         out.append(round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))
     return (*out, 255)
@@ -112,22 +119,39 @@ def _tinted(light: float, chroma: float, hue: float, target: float | None, degre
     return _from_oklch(light, math.hypot(a, b), math.degrees(math.atan2(b, a)))
 
 
-def lit_levels(level: float, *shares: float) -> tuple[float, ...]:
-    """Lightness of the tones above a base, each a share of the room up to white.
+def lit_tone(base: Oklch, light: float, kept: float, target: float | None, degrees: float) -> RGBA:
+    """A tone above its base, with the share of the color that it keeps and its turn to the light.
 
-    Bread, horn, paper and other pale materials have little room, so their lights
-    used to be too close to be seen. The first step is never smaller than ``STEP``,
-    and a later one that would blur into it repeats it: fewer tones, not a white glare.
+    A strong yellow or gold has no room up there at its own hue. It turns to the sun before it fades: a banana in the light stays yellow, not cream.
     """
-    out, last = [], level
-    for k, share in enumerate(shares):
-        goal = level + (1 - level) * share
-        if k == 0:
-            last = max(level, min(WHITE, max(goal, level + STEP)))
-        elif goal - last >= STEP / 2:
-            last = goal
-        out.append(last)
-    return tuple(out)
+    chroma, hue = base[1] * kept, base[2]
+    turned = hue if target is None else _turn(hue, target, degrees)
+    if chroma < VIVID or not 60 <= hue <= 125 or _fits(light, 0.85 * chroma, turned):  # a small loss does not show, and a turn does
+        return _tinted(light, chroma, hue, target, degrees)
+    while turned < SUN_HUE and not _fits(light, chroma, turned):
+        turned += 2
+    return _from_oklch(light, chroma, turned)
+
+
+def lit_tones(base: Oklch, target: float | None, steps: Iterable[tuple[float, float, float]]) -> tuple[RGBA, ...]:
+    """The lights above a base. A step is its share of the way to white, the share of the color that it keeps and its turn to the light.
+
+    Bread, horn, paper and other pale materials have little room, so their lights used to be too close to be seen. The first step is never smaller
+    than ``STEP``, and a later one that would blur into it repeats it: fewer tones, not a white glare.
+    """
+    level = last = base[0]
+    tones: list[RGBA] = []
+    for share, kept, turn in steps:
+        light = level + (1 - level) * share
+        if not tones:
+            light = max(level, min(WHITE, max(light, level + STEP)))
+        tone = lit_tone(base, light, kept, target, turn)
+        if tones and light - last < STEP / 2 and (light <= last or math.dist(to_oklab(tone), to_oklab(tones[-1])) < BLUR):
+            tone = tones[-1]
+        else:
+            last = light
+        tones.append(tone)
+    return tuple(tones)
 
 
 @lru_cache(maxsize=512)
@@ -136,16 +160,15 @@ def material_ramp(base: RGBA, light: str = "warm", contrast: float = 1.0) -> tup
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
-    level, chroma, hue = to_oklch(base)
-    first, second = lit_levels(level, 0.24 * contrast, min(0.85, 0.52 * contrast))
+    level, chroma, hue = own = to_oklch(base)
+    lights = lit_tones(own, lit, ((0.24 * contrast, 0.92, 10), (min(0.85, 0.52 * contrast), 0.72, 20)))
     # Shadows lose color as they lose light; saturated darks look like ink stains.
     return (
         _tinted(level * (1 - 0.40 * contrast), chroma * 0.56, hue, dark, 24),
         _tinted(level * (1 - 0.20 * contrast), chroma * 0.78, hue, dark, 12),
         (*base[:3], 255),
-        _tinted(first, chroma * 0.92, hue, lit, 10),
-        _tinted(second, chroma * 0.72, hue, lit, 20),
-        _tinted(max(0.95, second), min(chroma, 0.03), hue, lit, 30),
+        *lights,
+        _tinted(max(0.95, to_oklch(lights[-1])[0]), min(chroma, 0.03), hue, lit, 30),
     )
 
 
@@ -193,12 +216,12 @@ def texture_ramp(base: RGBA, light: str = "warm") -> tuple[RGBA, ...]:
     if light not in LIGHTS:
         raise ValueError(f"Unknown light {light!r}. Choose from {LIGHTS}")
     lit, dark = {"warm": (WARM_HUE, COOL_HUE), "cool": (COOL_HUE - 60, 30.0), "neutral": (None, None)}[light]
-    level, chroma, hue = to_oklch(base)
+    level, chroma, hue = own = to_oklch(base)
     room = 1 - level
     return (
         *(_tinted(level * k, chroma * c, hue, dark, turn) for k, c, turn in ((0.47, 0.66, 36), (0.62, 0.8, 27), (0.80, 0.93, 14))),
         (*base[:3], 255),
-        *(_tinted(level + room * k, chroma * c, hue, lit, turn) for k, c, turn in ((0.25, 1.0, 12), (0.50, 0.85, 20), (0.78, 0.5, 26))),
+        *(lit_tone(own, level + room * k, c, lit, turn) for k, c, turn in ((0.25, 1.0, 12), (0.50, 0.85, 20), (0.78, 0.5, 26))),
     )
 
 

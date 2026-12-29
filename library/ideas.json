@@ -1,16 +1,6 @@
 {
   "crops": {
-    "corn": {"words": ["maiz", "choclo", "elote", "mazorca"], "start": "carrot", "colors": {"root": "#f0c23a"}, "tell": "A fat yellow cob on the diagonal with its kernels in rows, and two long green leaves that open from its lower half like a coat."},
-    "tomato": {"words": ["tomate", "jitomate"], "start": "apple", "colors": {"skin": "#dc4028"}, "tell": "Wider than tall, with a flat green star of five points on top. A stem and one leaf make it an apple."},
-    "potato": {"words": ["papa", "patata"], "start": "rock", "colors": {"stone": "#c48e4e"}, "tell": "A lumpy oval lying down, the color of light wood, with three or four dark eyes at uneven distances. In gray it is a stone."},
-    "onion": {"words": ["cebolla"], "start": "apple", "colors": {"skin": "#b8567e"}, "tell": "A round bulb whose neck closes in a point, with curved lines from the neck to the root and a tuft of thin roots below."},
-    "strawberry": {"words": ["fresa", "frutilla", "strawberries"], "start": "heart", "colors": {"heart": "#e0343c"}, "tell": "A rounded heart that ends in a point, under a cap of jagged green leaves. Its seeds are pale, apart from each other and never in straight lines."},
-    "grapes": {"words": ["grape", "uva", "racimo_de_uvas", "bunch_of_grapes"], "start": "apple", "colors": {"skin": "#7a3f9c"}, "tell": "A triangle of round grapes that points down, each one with its own glint, under a crooked stem with one leaf."},
-    "watermelon": {"words": ["sandia"], "start": "cheese", "colors": {"cheese": "#e2404a", "rind": "#3f8f3f", "hole": "#2a2430"}, "tell": "One slice and not the whole fruit: red flesh, a thin pale line and a dark green rind along the curve, with three to five black seeds."},
-    "banana": {"words": ["platano", "banano"], "start": "horn", "colors": {"horn": "#f2c838"}, "tell": "A curve with flat sides: a light face above, a darker face below and both ends brown. Two of them joined at the stem are read sooner than one."},
-    "lemon": {"words": ["limon", "lima", "lime"], "start": "egg", "colors": {"shell": "#f2d23c", "spot": "#d9a52c"}, "tell": "An oval on the diagonal with a nipple at each end, yellow, with two or three darker pores. Cut in half it shows pale wedges like a wheel."},
     "orange": {"words": ["naranja", "orange_fruit", "mandarina", "tangerine"], "start": "apple", "colors": {"skin": "#ee8a2c"}, "tell": "A perfect ball with a few darker pores, a small green button on top and one leaf. A notch above makes it an apple. Half of one, with its wedges, is read sooner."},
-    "cherries": {"words": ["cherry", "cereza", "guinda"], "start": "apple", "colors": {"skin": "#c81f34"}, "tell": "Two small balls that hang from long stems, and the stems meet in one point with a leaf. The stems take half of the height."},
     "pear": {"words": ["pera"], "start": "apple", "colors": {"skin": "#b6c840"}, "tell": "A narrow top and a wide bottom with a waist between them, leaning to one side, and a stem that follows the lean."},
     "pineapple": {"words": ["pina", "anana"], "start": "dragon_egg", "colors": {"shell": "#e0a02e"}, "tell": "A barrel with a net of crossed lines under a crown of stiff pointed leaves. The crown takes a third of the height."},
     "peach": {"words": ["durazno", "melocoton"], "start": "apple", "colors": {"skin": "#f4a56c"}, "tell": "A ball with one deep curved groove off its center and a red blush on one side, with a long narrow leaf."},
@@ -82,9 +72,6 @@
     "candy_cane": {"words": ["baston_de_caramelo", "baston_de_navidad"], "tell": "A hook three pixels wide with slanted red and white bands of the same width, tilted a little."}
   },
   "tools": {
-    "watering_can": {"words": ["regadera"], "start": "bucket", "colors": {"wood": "#7f9cb4"}, "tell": "A small body with a long spout that rises to one side and ends in a wide rose, and a handle that arcs over it. Spout and handle take more room than the body."},
-    "hoe": {"words": ["azada", "azadon"], "start": "pickaxe", "tell": "A long shaft with a flat blade at a right angle, on one side only and pointing down. A blade on both sides makes it a pickaxe."},
-    "sickle": {"words": ["hoz"], "start": "scythe", "tell": "A short handle and a blade that curves through more than half a circle. The curve is as large as the rest: with a long handle it is a scythe."},
     "rake": {"words": ["rastrillo"], "start": "shovel", "tell": "A crossbar at the end of a long shaft with four teeth, each one pixel wide with a gap beside it."},
     "pitchfork": {"words": ["horca", "horqueta", "bieldo"], "start": "trident", "colors": {"prong": "#8f9bb0", "shaft": "#a5683a"}, "tell": "Three or four long curved tines close together on a wooden shaft. Barbs make it a trident."},
     "saw": {"words": ["sierra", "serrucho", "handsaw", "hand_saw"], "tell": "A blade like a long triangle with teeth along its lower edge, one pixel out and one in, and a closed wooden handle with a hole."},
