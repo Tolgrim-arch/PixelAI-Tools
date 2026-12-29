@@ -320,7 +320,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
     "pixel_figure": {
         "summary": "16x16 character, creature or enemy written as rows of letters; the op adds material ramps, tinted ink outline, silhouette style and idle.",
         "required": ["rows", "map"], "optional": ["x", "y", "dx", "dy", "colors", "style", "accent", "tint", "burn", "line", "outline", "idle", "idle_kind", "waist", "frame",
-                                                  "joints", "act", "acting", "pose", "views", "profile", "back", "below"],
+                                                  "joints", "act", "acting", "pose", "views", "profile", "back", "below", "auto"],
         "example": {"op": "pixel_figure", "colors": {"body": "#d08a4a", "cloth": "#4a69a8", "eye": "#1c2438"},
                     "map": {"l": "body+1", "b": "body", "d": "body-1", "C": "cloth+1", "c": "cloth", "e": "cloth-1", "K": "eye"}, "burn": "K",
                     "rows": ["...lbbbbb...", "..lbbbbbbd..", "..lbbbbbbd..", "..lbKbbKbd..", "..lbKbbKbd..", "..bbbbbbbd..", "...bbbbdd...",
@@ -342,12 +342,13 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "  profile: {rows, joints, map} is the figure from the side, looking to the right: one eye with skin before the outline, the nose or the beak on the outline, the hair",
             "  behind, L (the near arm) over the body, l (the near leg) in front of r. Looking left it is turned over. back: the same from behind, typed as it is seen: what it holds",
             "  on the right of its front is on the left of its back. `pixelai act` starts both from the front for you to correct. poses.attack_down changes one direction.",
+            "auto: prints of what `pixelai act` guessed. A guess follows rows when you change them; a drawing that you correct is yours and stays. Leave this field as it is.",
             "  below: rows of the cell under the ground. A still from another side: pose: {\"view\": \"right\"}.",
         ],
     },
     "cel_parts": {
         "summary": "Character, creature or enemy from flat shapes: one base tone, one shadow plane and dark tinted ink per part; style ink makes a black silhouette with glowing eyes.",
-        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis", "act", "acting", "pose", "views", "profile", "below"],
+        "required": ["parts"], "optional": ["x", "y", "size", "style", "colors", "accent", "tint", "line", "shadow", "outline", "idle", "frame", "axis", "act", "acting", "pose", "views", "profile", "below", "auto"],
         "example": {"op": "cel_parts", "size": 32, "style": "cel", "colors": {"body": "#5a8f6a", "eye": "#20182c"}, "parts": [
             {"shape": "limb", "points": [[13.5, 24], [13, 29]], "width": 3, "color": "body", "mirror": True},
             {"id": "body", "shape": "polygon", "points": [[16, 9], [22.5, 13], [23.5, 22], [16, 26.5], [8.5, 22], [9.5, 13]], "smooth": True, "color": "body"},
@@ -368,6 +369,7 @@ OP_SPECS: dict[str, dict[str, Any]] = {
             "acting, pose, views and below work as in pixel_figure (pixelai guide --op pixel_figure). side: front or back on a part keeps it for that side, such as a beard or the",
             "  hair on a nape; without it both show it. The face is always in front, and from behind the cape and the hair come forward.",
             "profile: a list of parts like parts, back to front, for the figure that looks to the right (and, turned over, to the left). L and S, the near arm, go last.",
+            "auto: prints of what `pixelai act` guessed, as in pixel_figure. Leave this field as it is.",
         ],
     },
     "building": {"summary": "Top-down 3/4 cozy building generator.", "required": [], "optional": ["x", "y", "w", "h", "roof_style", "wall_color", "roof_color", "timber_frame", "chimney", "smoke", "shadow_opacity"], "flexible": True, "example": {"op": "building", "x": 8, "y": 10, "w": 64, "h": 64}},
