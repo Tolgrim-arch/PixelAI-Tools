@@ -72,6 +72,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read when a character turns around on a map seen from above: front, back and sides, the light of the mirrored side, how to draw a back and where the feet are.",
         "body": _shared_doc("characters-in-four-directions.md"),
     },
+    "sprite-motion": {
+        "title": "Layer motion, wind and gameplay anchors",
+        "category": "animation",
+        "tags": ["sprite", "motion", "wind", "layer", "phases", "sockets", "leaves", "sway", "offsets"],
+        "summary": "Animate intact parts, register contacts and check loops at their actual holds.",
+        "body": _shared_doc("sprite-motion.md"),
+    },
     "sprite-files": {
         "title": "Existing sprites and animation packs",
         "category": "animation",

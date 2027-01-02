@@ -230,7 +230,8 @@ def register(sub):
     export.add_argument("--no-godot", action="store_true", help="Omit the Godot .tres file.")
     _output(export, "New game output directory. Editable layers stay separate.")
     export.set_defaults(func=_export)
-    from pixelai import sprite_layers_cli
+    from pixelai import sprite_layers_cli, sprite_motion_cli
+    sprite_motion_cli.register(commands, _print, _output)
     sprite_layers_cli.register(commands, _print, _output)
     _editing(commands)
     combine = commands.add_parser("assemble", help="Align clips from different cell sizes on one pivot without resampling.")
