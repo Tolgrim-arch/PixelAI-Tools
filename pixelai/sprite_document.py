@@ -202,13 +202,21 @@ class Sprite:
             elapsed = end
 
     def summary(self):
+        names = sorted({k for f in self.frames for k in f.get("sockets", {})})
+        coverage = {}
+        for name, clip in self.clips.items():
+            counts = dict.fromkeys(names, 0)
+            for i in clip["frames"]:
+                for key in self.frames[i].get("sockets", {}):
+                    counts[key] += 1
+            coverage[name] = {"slots": len(clip["frames"]), "present": counts}
         return {"name": self.data["name"], "size": list(self.size), "frames": len(self.frames),
                 "durations_ms": [frame["duration_ms"] for frame in self.frames],
                 "pivots": [frame["pivot"] for frame in self.frames], "clips": self.clips,
                 "layers": sorted({layer["name"] for f in self.frames for layer in f["layers"]}),
                 "unique_images": len(self.images),
                 "layer_uses": sum(len(f["layers"]) for f in self.frames),
-                "sockets": sorted({k for f in self.frames for k in f.get("sockets", {})}),
+                "sockets": names, "socket_coverage": coverage,
                 "events": sorted({k for f in self.frames for k in f.get("events", [])})}
 
     def save(self, destination):

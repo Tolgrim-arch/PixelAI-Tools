@@ -20,7 +20,9 @@ Use `python -m pixelai` if the executable is unavailable.
    image path shares pixels. Use `sprite trace`, then `sprite retouch propose`.
    Inspect each affected frame before applying to a separate folder. Use
    `sprite retouch list` to catch edits invalidated by a redraw.
-4. Run `pixelai sprite proof work -o film.png`. Open it. Check the contact,
+4. Join separate actions with `sprite assemble walk attack -o work` when
+   needed. Verify the common pivot and socket coverage per clip.
+   Run `pixelai sprite proof work -o film.png`. Open it. Check the contact,
    anticipation, extreme and recovery at 1×, the silhouette and edge rhythm
    at integer zoom, then `pixelai sprite proof work --clip walk -o walk.apng`.
    Check the seam at playback speed. For an animated figure, inspect
