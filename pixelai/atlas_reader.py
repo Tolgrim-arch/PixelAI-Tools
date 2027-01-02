@@ -156,7 +156,7 @@ def read_atlas(image: Image.Image, data: dict, *, ms=None) -> Atlas:
         cell.paste(image.crop((x, y, x + w, y + h)), (dx, dy))
         duration = ms if ms is not None else row.get("duration_ms", row.get("duration"))
         duration = _integer(duration, f"frame {label} duration in milliseconds", 1)
-        runtime = next((a for a in row.get("attachments", []) if a.get("type") == "runtime"), {})
+        runtime = next((a for a in row.get("attachments", []) if a.get("type") == "runtime"), row.get("pixelai", {}))
         record = {key: value for key, value in runtime.items() if key != "type"}
         pivot = record.get("pivot") or _pivot(row, data, meta, size)
         if pivot is not None:
@@ -170,4 +170,4 @@ def read_atlas(image: Image.Image, data: dict, *, ms=None) -> Atlas:
     clips = _clips(data, meta, len(images))
     if sum(len(c["frames"]) for c in clips.values()) > 65536:
         raise ValueError("Too many frame references in clips")
-    return Atlas(images, records, clips)
+    return Atlas(images, records, clips, meta.get("transitions", []))

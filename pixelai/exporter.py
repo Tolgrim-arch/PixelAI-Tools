@@ -79,11 +79,11 @@ def export_gif(
     path: str | Path,
     fps: int = 8,
     durations_ms: list[int] | None = None,
-    loop: int = 0,
+    loop: int | None = 0,
     *,
     scale: int = 1,
 ) -> Path:
-    """Export a transparent looping GIF, optionally enlarged for gallery display."""
+    """Export a transparent GIF. A loop of None plays once, zero repeats forever."""
     if not frames:
         raise ValueError("Cannot export GIF with zero frames")
     if type(scale) is not int or not 1 <= scale <= 8:
@@ -93,6 +93,7 @@ def export_gif(
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     duration_ms = [max(20, round(t / 10) * 10) for t in validate_durations(len(frames), fps, durations_ms)]
+    repeats = {} if loop is None else {"loop": max(0, int(loop))}
     p_frames = [_rgba_to_gif_frame(_canvas_to_image(f)) for f in frames]
     if scale > 1:
         # Replicate palette indices after native quantization. Scaling first can
@@ -104,7 +105,7 @@ def export_gif(
     # Write full frames with local palettes when a deliberate empty beat exists.
     if len(p_frames) > 1 and any(f.getbbox() is None for f in p_frames):
         header, _ = GifImagePlugin.getheader(
-            p_frames[0], info={"loop": max(0, int(loop)), "background": 0}
+            p_frames[0], info={**repeats, "background": 0}
         )
         with out_path.open("wb") as stream:
             stream.writelines(header)
@@ -121,7 +122,7 @@ def export_gif(
         save_all=True,
         append_images=p_frames[1:],
         duration=duration_ms,
-        loop=max(0, int(loop)),
+        **repeats,
         transparency=0,
         disposal=2,
         optimize=False,  # Pillow would drop an unused index 0 and move the rest, so a color that is seen would become transparent
@@ -203,6 +204,8 @@ def export_godot_tres(
     fps: int = 8,
     durations_ms: list[int] | None = None,
     clips: dict | None = None,
+    *,
+    portable: bool = False,
 ) -> Path:
     """Export a Godot 4 SpriteFrames .tres resource referencing the spritesheet PNG."""
     if not frames:
@@ -224,7 +227,9 @@ def export_godot_tres(
     else:
         sheet_resource = sheet.name
 
-    resource_path = json.dumps("res://" + sheet_resource, ensure_ascii=False)
+    if portable and sheet.parent != out.resolve().parent:
+        raise ValueError("Keep a portable SpriteFrames resource beside its sheet")
+    resource_path = json.dumps(sheet.name if portable else "res://" + sheet_resource, ensure_ascii=False)
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={len(frames) + 2} format=3]',
         "",

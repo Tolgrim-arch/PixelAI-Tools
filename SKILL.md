@@ -78,7 +78,7 @@ To see finished parts, run `pixelai new "grimoire" -o x/`; also `anvil`, `frog`,
 | A dungeon, crypt or cave: walls, doors, torches, lava, and light as the composition | [dungeons](docs/dungeons.md) (`pixelai knowledge get dungeons`) |
 | Colors, light, hours of the day, depth: read it before any scene | [color and light](docs/color-and-light.md) (`pixelai knowledge get color-and-light`) |
 | A mood or a console look | [palettes](skills/pixelai-vibe-palettes/SKILL.md) |
-| Existing packs, ZIP, Aseprite or a sheet with timing | [sprite files](docs/sprite-files.md) (`pixelai sprite catalog PACK --json`, then `pixelai sprite info PACK --member ID`) |
+| Existing packs, ZIP, Aseprite or a sheet with timing | [editable sprites](skills/pixelai-sprite-files/SKILL.md) (`pixelai knowledge get sprite-files`) |
 | Export, Godot, final review | [export](skills/pixelai-export-qa/SKILL.md) |
 | Sell a pack on itch.io | [release](docs/release.md) (`pixelai knowledge get release`) |
 | Everything else: managed projects, references, rigs, layers | [capabilities](docs/capabilities.md) |

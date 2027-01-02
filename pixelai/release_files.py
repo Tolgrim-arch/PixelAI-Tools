@@ -86,7 +86,8 @@ def _text(path: Path, text: str) -> None:
     path.write_text(text.rstrip("\n") + "\n", encoding="utf-8", newline="\n")
 
 
-def _sheet(path: Path, images, names, columns, durations=None, clips=None, feet=None) -> None:
+def write_sheet(path: Path, images, names, columns, durations=None, clips=None, feet=None, *,
+                anchors=None, transitions=None) -> None:
     """The pictures on one sheet, and where each one is in the JSON layout of Aseprite and TexturePacker, which Phaser, Unity importers and most engines read.
 
     ``feet`` becomes the pivot of every frame, from 0 to 1 as TexturePacker writes it: Phaser takes it as the origin of the sprite.
@@ -102,6 +103,13 @@ def _sheet(path: Path, images, names, columns, durations=None, clips=None, feet=
                **({"pivot": {"x": round(feet[0] / w, 4), "y": round(feet[1] / h, 4)}} if feet else {}),
                **({"duration": durations[k]} if durations else {})} for k, (name, (x, y)) in enumerate(zip(names, places))]
     meta = {"app": "pixelai-tools", "image": path.name, "format": "RGBA8888", "size": {"w": sheet.width, "h": sheet.height}, "scale": "1"}
+    if anchors:
+        for row, values in zip(frames, anchors, strict=True):
+            px, py = values["pivot"]
+            row["pivot"] = {"x": px / w, "y": py / h}
+            row["pixelai"] = values
+    if transitions:
+        meta["transitions"] = transitions
     if feet:
         meta["feet"] = {"x": feet[0], "y": feet[1]}
     if clips:
@@ -115,12 +123,10 @@ def _sheet(path: Path, images, names, columns, durations=None, clips=None, feet=
 def _save_animation(drawing: Drawing, folder: Path) -> None:
     folder.mkdir(parents=True)
     path = folder / f"{drawing.name}.png"
-    _sheet(path, drawing.frames, drawing.names(), drawing.columns, drawing.durations, drawing.clips, drawing.feet)
+    write_sheet(path, drawing.frames, drawing.names(), drawing.columns, drawing.durations, drawing.clips, drawing.feet)
     canvases = [canvas_of(frame) for frame in drawing.frames]
-    resource = export_godot_tres(path, folder / f"{drawing.name}.tres", canvases, columns=drawing.columns, fps=_FPS,
-                                 durations_ms=drawing.durations, clips=drawing.clips)
-    # Godot looks for a plain name next to the resource, so the folder works wherever the buyer puts it.
-    _text(resource, resource.read_text(encoding="utf-8").replace(f'path="res://{path.name}"', f'path="{path.name}"'))
+    export_godot_tres(path, folder / f"{drawing.name}.tres", canvases, columns=drawing.columns, fps=_FPS,
+                      durations_ms=drawing.durations, clips=drawing.clips, portable=True)
     for name, clip in drawing.clips.items():
         suffix = f"-{slug(name) or name}" if len(drawing.clips) > 1 else ""
         export_gif([canvases[k] for k in clip["frames"]], folder / f"{drawing.name}{suffix}.gif",
@@ -140,7 +146,7 @@ def write_art(units, drawings, folder: Path) -> Counter:
     for size, group in still.items():
         if len(group) < 2:
             continue
-        _sheet(folder / f"all-sprites-{size[0]}x{size[1]}.png", [drawing.frames[0] for drawing in group], [drawing.name for drawing in group],
+        write_sheet(folder / f"all-sprites-{size[0]}x{size[1]}.png", [drawing.frames[0] for drawing in group], [drawing.name for drawing in group],
                max(1, min(8, len(group), _WIDEST // size[0])))
     for unit in units:
         if unit.kind in FOLDERS:

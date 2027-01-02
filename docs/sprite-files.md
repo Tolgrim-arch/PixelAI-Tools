@@ -59,3 +59,55 @@ same ground even when the feet leave it.
 
 Run [animation-check](animation-check.md) on the exported JSON and inspect
 the review. Timing and registration checks cannot approve a sprite.
+
+## Keep the drawing editable
+
+```sh
+pixelai act "caballero" --acts idle,walk -o hero/
+pixelai sprite import hero/sheet.png -o hero-art/
+pixelai sprite info hero-art/ --json
+pixelai sprite proof hero-art/ -o film.png
+pixelai sprite proof hero-art/ --clip walk --at-ms 130 -o pose.png
+pixelai sprite proof hero-art/ --clip walk -o walk.apng
+pixelai sprite export hero-art/ -o game/
+pixelai animation-check game/sheet.json --strict --sheet review.png
+pixelai simulate game/runtime.json
+```
+
+Use fresh outputs. Import takes the same options as `sprite info`. To stack
+aligned artwork, add `--base-layer body --layer coat=coat.png --layer hat=hat.png`.
+A layer must have the same cell dimensions and either a single pose or the
+same number of frames and holds as the base.
+
+The editable folder contains `sprite.json` and cropped `ink/*.png` files.
+Frames are in storage order. Each named clip lists the zero-based frames it
+plays, including repeats. A frame stores `duration_ms`, `pivot`, `ground_anchor`
+and `sort_origin` in the original cell. Draw layers back to front. Their
+`at` coordinates give the top left of each crop. Linked image paths share
+one drawing even if the layer has moved. A layer cannot run off its cell.
+
+Optional fields of a frame can describe points, supported feet, cues and
+convex game regions. Only declare support during the actual plant.
+
+```json
+{
+  "sockets": {"grip": [11, 8], "heel": [6, 14]},
+  "contacts": ["heel"],
+  "events": ["step"],
+  "regions": [{"id": "body", "role": "hurt", "polygon": [[5,4],[10,4],[10,12],[5,12]]}]
+}
+```
+
+`proof` writes a PNG film with native samples and silhouettes. Choose
+`--frame 2` for an exact storage cell, or `--clip walk --at-ms 130` for a
+sample on the playback clock. Movies use one clip. Use .apng or lossless
+.webp for exact review. GIF rounds holds and has limited color and alpha.
+
+`export` reopens the sheet and compares visible pixels, timings and
+registration. The folder holds `sheet.png`, Aseprite-style `sheet.json`
+with exact clip indices under `meta.clips` and per-frame `pixelai`
+registration, a portable Godot 4 `sheet.tres` and a checked `runtime.json`
+manifest. A blank exposure stays on the atlas but precludes a universal
+manifest. A Godot SpriteFrames resource stores timing and rectangles. Read
+the JSON as well for per-frame pivots, events, contacts and sockets. Use
+`--no-godot` for PNG and JSON alone. Private layer paths stay in the source.

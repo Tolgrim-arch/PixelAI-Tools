@@ -111,6 +111,10 @@ A set is finished as a set. `pixelai critique items/ --set icons` names two icon
 
 `pixelai palette design "bosque de otoño" -o pal/` mixes a palette for a place, and `--palette pal/palette.json` gives it to every sprite, map, tileset, landscape or effect, by day and by night. `pixelai palette critique` says what is wrong with any other. See [color and light](docs/color-and-light.md#one-palette-for-a-game).
 
+## Work with existing sprites
+
+`pixelai sprite catalog pack.zip` finds images and possible timing files. Use `pixelai sprite import hero/sheet.png -o work/` to keep a drawing editable, `pixelai sprite proof work/ -o film.png` to check every hold and `pixelai sprite export work/ -o game/` for a registered PNG atlas, JSON and Godot SpriteFrames. See [sprite files](docs/sprite-files.md).
+
 ## Sell a pack
 
 `pixelai release build sprites/ --title "Iron Tools" -o release/` writes a ZIP for itch.io with its license, cover, screenshots and page text. It only packs what the user approved. See [release](docs/release.md).
