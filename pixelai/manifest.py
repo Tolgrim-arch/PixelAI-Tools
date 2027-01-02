@@ -5,6 +5,7 @@ rectangles use texture coordinates; pivots and sockets use canvas coordinates.
 """
 
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -68,10 +69,7 @@ def _point(value, name):
     return value
 
 
-def load_manifest(source):
-    """Read and validate actual exported pixels, regions, timing and state links."""
-    path = Path(source).resolve()
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+def _manifest_header(data):
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         raise ValueError("Manifest requires schema_version 1")
     if not isinstance(data.get("asset_id"), str) or not data["asset_id"].strip():
@@ -79,14 +77,28 @@ def load_manifest(source):
     texture = data.get("texture")
     if not isinstance(texture, str) or Path(texture).is_absolute():
         raise ValueError("texture must be a relative file path")
+    return texture
+
+
+def load_manifest(source):
+    """Read and validate actual exported pixels, regions, timing and state links."""
+    path = Path(source).resolve()
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    texture = _manifest_header(data)
     image_path = (path.parent / texture).resolve()
     if not image_path.is_relative_to(path.parent):
         raise ValueError("texture must be inside the manifest directory")
-    digest = hashlib.sha256(image_path.read_bytes()).hexdigest()
-    if data.get("texture_sha256") != digest:
+    return manifest_from_bytes(data, image_path.read_bytes())
+
+
+def manifest_from_bytes(data, raw, *, image=None):
+    """Validate the actual bytes even for an in-memory member of a sprite pack."""
+    _manifest_header(data)
+    if data.get("texture_sha256") != hashlib.sha256(raw).hexdigest():
         raise ValueError("Texture hash is missing or stale")
-    with Image.open(image_path) as source_image:
-        image = source_image.convert("RGBA")
+    if image is None:
+        with Image.open(io.BytesIO(raw)) as source_image:
+            image = source_image.convert("RGBA")
     frames = data.get("frames")
     if not isinstance(frames, list) or not frames:
         raise ValueError("frames must be a nonempty array")

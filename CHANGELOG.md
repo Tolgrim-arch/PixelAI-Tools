@@ -33,6 +33,8 @@
 
 ### Packs, commands and guides
 
+- `pixelai sprite catalog` lists local images, duplicate files and possible terms in folders and ZIPs. `sprite info` reads the original timing, pivots and clips from a matching sheet JSON, .ase or .aseprite file. Ambiguous matches ask for an exact ID.
+
 - Install the skill in one game with `pixelai install antigravity --project .`. All supported agents can preview upgrades, keep local edits and verify their installed guides with `doctor --agent NAME --project .`.
 
 - `--out` means `--output` in every command. In the ones with an `--outline` it was an error.
