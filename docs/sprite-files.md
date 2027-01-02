@@ -111,3 +111,39 @@ manifest. A blank exposure stays on the atlas but precludes a universal
 manifest. A Godot SpriteFrames resource stores timing and rectangles. Read
 the JSON as well for per-frame pivots, events, contacts and sockets. Use
 `--no-godot` for PNG and JSON alone. Private layer paths stay in the source.
+
+## Trace a mistake before repainting
+
+```sh
+pixelai sprite trace hero-art/ 11 25 --frame 0 --json
+pixelai sprite retouch propose hero-art/ --frame 0 --set 11 25 '#fee395' --scope frame -o change/
+pixelai sprite retouch apply hero-art/ change/ -o revised/
+pixelai sprite retouch list revised/ --json
+pixelai sprite retouch undo revised/ 1 -o restored/
+```
+
+Inspect **every** `affected*.png` before applying. Each row puts the original
+and revised frame next to the changed pixels, with native samples on two
+backgrounds. Pink marks erasures, gold marks added or recolored pixels.
+Check both the number of affected frames and the number visibly changed.
+The source and preview must still match the proposal at application time.
+Use exact hex colors, `transparent` to erase and repeated `--set X Y COLOR`
+to change neighbors together. To bring a larger patch, save a pose with
+`sprite proof --frame 0`, edit a copy at native size with `pixelai grid` and
+pass `--edited pose.png` instead.
+
+| Scope | Reach |
+| --- | --- |
+| `frame` | One storage cell. Repeats of that cell share the change. |
+| `ink` | A pixel on the front painted layer follows the same source across poses. Erasing it can uncover the lower layer. |
+| `layout` | All cells with identical layer identities, order and placement. |
+| `overlap --against NAME` | Only the matching relative overlap of the front layer and a covered layer. Read their names in the trace. |
+
+Frame, layout and overlap patches affect the composed image. Erasing a
+composed pixel clears it. Shared paint edits are applied first. Each batch
+keeps the guards for the original pixel and its neighbors. After a redraw,
+use `pixelai sprite retouch reapply revised/ clean-revision/ -o checked/`.
+The revision needs the same grid and clip order. A change near the patch
+stops export with its location. Inspect a suggested move before making a
+new proposal. Undo newer dependent edits first. Keep the original and the
+revision until both playback and the affected frames have been reviewed.

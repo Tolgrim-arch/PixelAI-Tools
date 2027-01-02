@@ -143,6 +143,14 @@ class Sprite:
                 raise ValueError("hit_frame must be a slot in the clip")
         validate_transitions(self.data.get("transitions", []), self.clips)
         validate_scores(self.clips, dict(enumerate(self.frames)))
+        indices = set(map(str, range(len(self.frames))))
+        for number, edit in enumerate(self.data.get("retouches", []), start=1):
+            if (edit.get("id") != number or type(edit.get("active")) is not bool
+                    or edit.get("scope") not in ("frame", "ink", "layout", "overlap")
+                    or not isinstance(edit.get("targets"), dict) or not edit["targets"]):
+                raise ValueError(f"Invalid retouch entry {number}")
+            if edit["active"] and set(edit["targets"]) - indices:
+                raise ValueError(f"Missing target frame for edit {number}")
         for i, frame in enumerate(self.frames):
             _registration(frame, self.size)
             layers = frame.get("layers")
@@ -167,6 +175,9 @@ class Sprite:
         _integer(index, "frame")
         if index >= len(self.frames):
             raise ValueError(f"Choose a frame from 0 to {len(self.frames) - 1}")
+        if self.data.get("retouches"):
+            from pixelai.sprite_retouch import render
+            return render(self, index)[0]
         cell = Image.new("RGBA", self.size)
         for layer in self.frames[index]["layers"]:
             if layer.get("visible", True):

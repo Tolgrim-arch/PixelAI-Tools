@@ -17,7 +17,9 @@ Use `python -m pixelai` if the executable is unavailable.
    `--timing ID`. Preserve the supplied holds unless asked to change them.
 3. Repeat those input options with `pixelai sprite import PACK --member ID -o work`.
    Edit the PNG pieces and `work/sprite.json` on the native grid. A repeated
-   image path shares pixels. Keep clean versions in separate folders.
+   image path shares pixels. Use `sprite trace`, then `sprite retouch propose`.
+   Inspect each affected frame before applying to a separate folder. Use
+   `sprite retouch list` to catch edits invalidated by a redraw.
 4. Run `pixelai sprite proof work -o film.png`. Open it. Check the contact,
    anticipation, extreme and recovery at 1×, the silhouette and edge rhythm
    at integer zoom, then `pixelai sprite proof work --clip walk -o walk.apng`.
