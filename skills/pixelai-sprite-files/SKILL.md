@@ -19,6 +19,8 @@ Use `python -m pixelai` if the executable is unavailable.
    For a new layered still, use `sprite draw` with grids and a legend.
    To lift existing paint, use `sprite layer split` then inspect the piece
    with `sprite layer set --solo`. Check which areas need underpainting.
+   Read `pixelai knowledge get sprite-motion` to animate whole parts.
+   Start with `sprite motion work --template -o tracks.json`.
    Edit the PNG pieces and `work/sprite.json` on the native grid. A repeated
    image path shares pixels. Use `sprite trace`, then `sprite retouch propose`.
    Inspect each affected frame before applying to a separate folder. Use
