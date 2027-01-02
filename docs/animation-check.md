@@ -8,6 +8,17 @@ busca fallos de exportación y de continuidad.
 
 ## Cómo usarlo
 
+Pasa directamente el `sheet.json` de `act` o `render --meta`, o el JSON de
+Aseprite junto al PNG. Se recuperan los tiempos de cada pose, los pivotes,
+los cuadros recortados en su posición original y los clips, incluidos los
+que se reproducen al revés o en ida y vuelta. Exporta sin rotación. También
+se pueden revisar archivos animados APNG y WebP con sus tiempos.
+
+```sh
+pixelai act "caballero" --acts idle,walk -o hero/
+pixelai animation-check hero/sheet.json --strict --sheet hero/review.png
+```
+
 ```sh
 # Auditar el atlas del goblin y sus 8 anclajes / empalmes de referencia.
 pixelai animation-check samples/goblin/animaciones/goblin-acciones-manifest.json \

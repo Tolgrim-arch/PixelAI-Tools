@@ -178,6 +178,7 @@ def export_spritesheet(
         mp.write_text(
             json.dumps(
                 {
+                    **({"image": out_path.name} if out_path.resolve().parent == mp.resolve().parent else {}),
                     "tile_width": fw,
                     "tile_height": fh,
                     "columns": cols,
