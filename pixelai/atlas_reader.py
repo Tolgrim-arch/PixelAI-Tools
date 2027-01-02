@@ -156,7 +156,10 @@ def read_atlas(image: Image.Image, data: dict, *, ms=None) -> Atlas:
         cell.paste(image.crop((x, y, x + w, y + h)), (dx, dy))
         duration = ms if ms is not None else row.get("duration_ms", row.get("duration"))
         duration = _integer(duration, f"frame {label} duration in milliseconds", 1)
-        runtime = next((a for a in row.get("attachments", []) if a.get("type") == "runtime"), row.get("pixelai", {}))
+        attachments = row.get("attachments", [])
+        poses = [a for a in attachments if a.get("type") == "pose"]
+        implicit = poses[0] if len(poses) == 1 else {}
+        runtime = next((a for a in attachments if a.get("type") == "runtime"), row.get("pixelai", implicit))
         record = {key: value for key, value in runtime.items() if key != "type"}
         pivot = record.get("pivot") or _pivot(row, data, meta, size)
         if pivot is not None:

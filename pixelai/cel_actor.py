@@ -415,5 +415,5 @@ class CelActor:
             fall = (whole.move(hands["L"])[0] + hand[0]) / 2
         else:
             fall = (min(p[0] for p in points) + max(p[0] for p in points)) / 2 if low >= GROUND - 2 * STEP else (box[0] + box[2]) / 2
-        return {"hand": hand, "tip": tip, "center": chest, "eye": (eye[2], (eye[1] + eye[3]) / 2), "box": box, "fall": fall, "floor": max(GROUND, low) - 1,
+        return {"offhand": whole.move(hands["L"]), "hand": hand, "tip": tip, "center": chest, "eye": (eye[2], (eye[1] + eye[3]) / 2), "box": box, "fall": fall, "floor": max(GROUND, low) - 1,
                 "light": light, "blade": bool(points) and held["long"]}

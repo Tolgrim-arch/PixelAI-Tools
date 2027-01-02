@@ -208,7 +208,8 @@ class Sprite:
                 "layers": sorted({layer["name"] for f in self.frames for layer in f["layers"]}),
                 "unique_images": len(self.images),
                 "layer_uses": sum(len(f["layers"]) for f in self.frames),
-                "sockets": sorted({k for f in self.frames for k in f.get("sockets", {})})}
+                "sockets": sorted({k for f in self.frames for k in f.get("sockets", {})}),
+                "events": sorted({k for f in self.frames for k in f.get("events", [])})}
 
     def save(self, destination):
         self.validate()

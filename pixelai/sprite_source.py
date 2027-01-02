@@ -222,5 +222,7 @@ def load_source(source, *, member=None, timing=None, cell=None, count=None, ms=N
         record["pivot"] = point
     summary = {"member": name, "timing": timing, "size": list(size), "frames": len(atlas.images),
                "durations_ms": [row["duration_ms"] for row in atlas.records], "clips": atlas.clips,
-               "pivots": [row["pivot"] for row in atlas.records], "warnings": warnings}
+               "pivots": [row["pivot"] for row in atlas.records], "warnings": warnings,
+               "sockets": sorted({key for row in atlas.records for key in row.get("sockets", {})}),
+               "events": sorted({key for row in atlas.records for key in row.get("events", [])})}
     return atlas, summary

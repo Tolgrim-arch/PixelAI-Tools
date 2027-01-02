@@ -21,6 +21,7 @@
 
 ### Characters and motion
 
+- `act` registers animated hands, weapon tips, foot contacts and hits on 16 and 32 pixel figures. `sprite paths` checks these against the painted frame and measures sliding at a supplied or fitted speed, including the loop seam.
 - `sprite trace` locates a visible pixel and its shared uses. `sprite retouch` previews reversible corrections across a frame, matching arrangements, shared paint or a specific overlap. Local guards flag stale edits after a redraw.
 
 - `pixelai sprite import` keeps layer positions separate from shared paint. `sprite proof` shows the film, a timed pose or transparent playback. `sprite export` verifies pixels and registration in a portable game sheet and writes Godot resources.

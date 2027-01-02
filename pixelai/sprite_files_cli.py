@@ -155,6 +155,16 @@ def _editing(commands):
     redo.add_argument("revision", help="New unedited sprite directory.")
 
 
+def _paths(args):
+    from pixelai.sprite_paths import measure, write_paths
+
+    sprite = Sprite.load(args.source)
+    report = measure(sprite, args.clip, velocity=args.velocity, sockets=args.socket, tolerance=args.max_slip)
+    if args.output:
+        report["review"] = write_paths(sprite, report, args.output)
+    return _print(args, {**report, "ok": not args.strict or report["passed"]})
+
+
 def register(sub):
     group = sub.add_parser("sprite", help="Find, import, review and export editable game sprites with their animation timing.")
     commands = group.add_subparsers(dest="task", required=True)
@@ -193,3 +203,14 @@ def register(sub):
     _output(export, "New game output directory. Editable layers stay separate.")
     export.set_defaults(func=_export)
     _editing(commands)
+    paths = commands.add_parser("paths", help="Measure socket motion, contacts and foot slip at game speed.")
+    paths.add_argument("source", help="Editable sprite directory.")
+    paths.add_argument("--clip", help="Action to inspect. Required if the sprite has several.")
+    paths.add_argument("--socket", action="append", help="Require a specific socket on every pose. Repeat to compare.")
+    paths.add_argument("--velocity", nargs=2, type=float, metavar=("VX", "VY"),
+                       help="Root velocity in pixels per second, default fitted from consecutive foot contacts.")
+    paths.add_argument("--max-slip", type=float, default=1, help="Allowed drift per plant interval in pixels (default 1).")
+    paths.add_argument("--strict", action="store_true", help="Fail on missing sockets, off-paint points or foot slip.")
+    paths.add_argument("-o", "--output", help="New PNG with native poses and magnified contact markers.")
+    paths.add_argument("--json", action="store_true", help="Print a compact timing trace and findings.")
+    paths.set_defaults(func=_paths)

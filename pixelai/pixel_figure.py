@@ -16,6 +16,7 @@ from pixelai.cel_parts import STYLES, ink_tones, luma
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
 from pixelai.figure_views import BEHIND, TURNED, relit, turned_over
+from pixelai.pose_registration import attach_pose
 from pixelai.pixel_actor import INK, SIDES, Actor, into_the_cell, nearest
 
 LIMIT = 32
@@ -98,7 +99,7 @@ def actor_of(op, behind=False):
     return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"), behind)
 
 
-def posed(op, pose):
+def posed(op, pose, details=None):
     """Pixels of one pose around the figure's own grid: the drawing, and the marks behind and in front of it."""
     view = pose.get("view")
     actor = actor_of(op, view == BEHIND)
@@ -111,7 +112,11 @@ def posed(op, pose):
         layers, owner = [turned_over(layer, actor.axis) for layer in layers], turned_over(owner, actor.axis)
     if view == "left":
         layers[0] = relit(layers[0], owner, lambda letter: _TONE.match(op["map"][letter]).group(1))
-    return fading(layers[0], float(pose.get("fade", 0))), *layers[1:]
+    cells = fading(layers[0], float(pose.get("fade", 0)))
+    if details is not None:
+        details.update(owners={p: owner[p] for p in cells}, places=places, bones=actor.parts,
+                       sole=actor.floor, mirror_sum=round(2 * actor.axis))
+    return cells, *layers[1:]
 
 
 def draw_pixel_figure(canvas, x, y, palette, op, frame=0, total=1):
@@ -160,7 +165,10 @@ def _draw_posed(canvas, paint, op, pose, left, top):
     view, last = pose.get("view"), top + canvas.height - 1 - int(op.get("below", 0))
     left += nearest((canvas.width - 1) / 2 - actor_of(op, view == BEHIND).axis)
     top = last - len(op["rows"]) + nearest(advance(pose)[1])
-    cells, *layers = posed(op, pose)
+    details = {} if op.get("act") else None
+    cells, *layers = posed(op, pose, details)
+    if details:
+        attach_pose(canvas, pose=pose, origin=(left, top), **details)
     behind, front = (over_ground(layer, last - top, view) for layer in layers)
     if not op.get("act"):
         left += into_the_cell([px + left for px, _ in cells], canvas.width)
