@@ -21,6 +21,8 @@
 
 ### Characters and motion
 
+- `pixelai sprite import` keeps layer positions separate from shared paint. `sprite proof` shows the film, a timed pose or transparent playback. `sprite export` verifies pixels and registration in a portable game sheet and writes Godot resources.
+
 - `pixelai animation-check hero/sheet.json` reads the clips, pivots and holds written by `act` and `render`. Aseprite sheets recover trimmed cells and tag order. Animated WebP and APNG keep their timing.
 
 ### Places, light and color
