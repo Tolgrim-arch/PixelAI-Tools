@@ -32,7 +32,7 @@ def _load(args):
 
 def _print(args, report):
     command = f"sprite {args.task}"
-    if args.task == "retouch":
+    if args.task in ("retouch", "layer"):
         command += " " + args.operation
     data = {"ok": True, "schema_version": 1, "command": command, **report}
     text = json.dumps(data, indent=2, ensure_ascii=True, allow_nan=False)
@@ -230,6 +230,8 @@ def register(sub):
     export.add_argument("--no-godot", action="store_true", help="Omit the Godot .tres file.")
     _output(export, "New game output directory. Editable layers stay separate.")
     export.set_defaults(func=_export)
+    from pixelai import sprite_layers_cli
+    sprite_layers_cli.register(commands, _print, _output)
     _editing(commands)
     combine = commands.add_parser("assemble", help="Align clips from different cell sizes on one pivot without resampling.")
     combine.add_argument("sources", nargs="*", help="Editable sprite folders. Keep all their actions and transitions.")

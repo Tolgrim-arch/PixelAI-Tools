@@ -158,6 +158,8 @@ class Sprite:
                 raise ValueError(f"Frame {i} needs 1 to 128 layers")
             seen = set()
             for layer in layers:
+                if type(layer.get("visible", True)) is not bool:
+                    raise ValueError(f"Layer visibility must be a boolean in frame {i}")
                 name = _name(layer.get("name"), "layer name")
                 if name in seen:
                     raise ValueError(f"Duplicate layer {name!r} in frame {i}")

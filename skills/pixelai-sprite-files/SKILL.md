@@ -16,6 +16,9 @@ Use `python -m pixelai` if the executable is unavailable.
    pivots, named clips and exact durations. Resolve competing matches using
    `--timing ID`. Preserve the supplied holds unless asked to change them.
 3. Repeat those input options with `pixelai sprite import PACK --member ID -o work`.
+   For a new layered still, use `sprite draw` with grids and a legend.
+   To lift existing paint, use `sprite layer split` then inspect the piece
+   with `sprite layer set --solo`. Check which areas need underpainting.
    Edit the PNG pieces and `work/sprite.json` on the native grid. A repeated
    image path shares pixels. Use `sprite trace`, then `sprite retouch propose`.
    Inspect each affected frame before applying to a separate folder. Use
