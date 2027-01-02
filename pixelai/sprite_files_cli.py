@@ -31,7 +31,10 @@ def _load(args):
 
 
 def _print(args, report):
-    data = {"ok": True, "schema_version": 1, "command": f"sprite {args.task}", **report}
+    command = f"sprite {args.task}"
+    if args.task == "retouch":
+        command += " " + args.operation
+    data = {"ok": True, "schema_version": 1, "command": command, **report}
     text = json.dumps(data, indent=2, ensure_ascii=True, allow_nan=False)
     if args.task in ("catalog", "info") and args.output:
         path = Path(args.output)
@@ -40,7 +43,7 @@ def _print(args, report):
             stream.write(text + "\n")
         data["output"] = str(path)
     print(json.dumps(data, ensure_ascii=True, allow_nan=False) if args.json else text)
-    return 0
+    return int(not data["ok"])
 
 
 def _catalog(args):
@@ -93,6 +96,65 @@ def _output(parser, help_text):
     parser.add_argument("--json", action="store_true", help="Emit compact JSON with file paths and warnings.")
 
 
+def _trace(args):
+    from pixelai.sprite_retouch import trace
+    return _print(args, trace(Sprite.load(args.source), args.frame, [args.x, args.y]))
+
+
+def _retouch(args):
+    from pixelai import sprite_retouch as edit
+
+    sprite = Sprite.load(args.source)
+    if args.operation == "propose":
+        report = edit.propose(sprite, args.output, index=args.frame, points=args.points, edited=args.edited,
+                              scope=args.scope, against=args.against, note=args.note)
+    elif args.operation == "apply":
+        report = edit.apply(sprite, args.proposal, args.output)
+    elif args.operation == "list":
+        report = edit.history(sprite)
+        report["ok"] = not report["conflicts"]
+    elif args.operation == "undo":
+        report = edit.undo(sprite, args.id, args.output)
+    else:
+        report = edit.reapply(sprite, args.revision, args.output)
+    return _print(args, report)
+
+
+def _editing(commands):
+    trace = commands.add_parser("trace", help="Trace one pixel through its visible layers and shared uses.")
+    trace.add_argument("source", help="Editable sprite folder.")
+    trace.add_argument("x", type=int, help="Native x coordinate.")
+    trace.add_argument("y", type=int, help="Native y coordinate.")
+    trace.add_argument("--frame", type=int, default=0, help="Storage index, starting at zero.")
+    trace.add_argument("--json", action="store_true", help="Print compact JSON.")
+    trace.set_defaults(func=_trace)
+    edit = commands.add_parser("retouch", help="Preview, apply, review, undo or replay registered pixel corrections.")
+    actions = edit.add_subparsers(dest="operation", required=True)
+    propose = actions.add_parser("propose", help="Preview a pixel change across the affected frames.")
+    apply = actions.add_parser("apply", help="Apply a reviewed proposal to the exact source it was made from.")
+    history = actions.add_parser("list", help="Check the source and list active and reverted corrections.")
+    undo = actions.add_parser("undo", help="Deactivate an edit by ID while keeping its history.")
+    redo = actions.add_parser("reapply", help="Carry guarded corrections to a clean revision with the same layout.")
+    for parser in (propose, apply, undo, redo, history):
+        parser.add_argument("source", help="Editable sprite folder.")
+        parser.set_defaults(func=_retouch)
+        if parser is not history:
+            _output(parser, "New folder for the review or revised sprite.")
+    history.add_argument("--json", action="store_true", help="Print compact JSON.")
+    propose.add_argument("--frame", type=int, default=0, help="Source storage index, starting at zero.")
+    change = propose.add_mutually_exclusive_group(required=True)
+    change.add_argument("--set", dest="points", action="append", nargs=3, metavar=("X", "Y", "COLOR"),
+                        help="Place a pixel in native cell coordinates. Use transparent to erase. Repeat for a patch.")
+    change.add_argument("--edited", help="A modified native PNG from sprite proof --frame N.")
+    propose.add_argument("--scope", choices=("frame", "ink", "layout", "overlap"), default="frame",
+                         help="One frame, shared layer paint, identical layer placement or a relative overlap.")
+    propose.add_argument("--against", help="Covered layer for overlap scope. Find it with sprite trace.")
+    propose.add_argument("--note", default="", help="Reason to keep in the local edit history.")
+    apply.add_argument("proposal", help="Folder containing the reviewed proposal.json.")
+    undo.add_argument("id", type=int, help="Edit number from retouch list.")
+    redo.add_argument("revision", help="New unedited sprite directory.")
+
+
 def register(sub):
     group = sub.add_parser("sprite", help="Find, import, review and export editable game sprites with their animation timing.")
     commands = group.add_subparsers(dest="task", required=True)
@@ -130,3 +192,4 @@ def register(sub):
     export.add_argument("--no-godot", action="store_true", help="Omit the Godot .tres file.")
     _output(export, "New game output directory. Editable layers stay separate.")
     export.set_defaults(func=_export)
+    _editing(commands)
