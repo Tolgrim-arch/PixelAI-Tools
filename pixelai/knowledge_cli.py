@@ -72,6 +72,13 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
         "summary": "Read when a character turns around on a map seen from above: front, back and sides, the light of the mirrored side, how to draw a back and where the feet are.",
         "body": _shared_doc("characters-in-four-directions.md"),
     },
+    "sprite-files": {
+        "title": "Existing sprites and animation packs",
+        "category": "animation",
+        "tags": ["aseprite", "sheet", "atlas", "zip", "timing", "import", "pivot", "catalog", "holds"],
+        "summary": "Find the right image and its terms, preserve authored timing and restore trimmed frames.",
+        "body": _shared_doc("sprite-files.md"),
+    },
     "release": {
         "title": "Releasing a Pack on itch.io",
         "category": "qa",

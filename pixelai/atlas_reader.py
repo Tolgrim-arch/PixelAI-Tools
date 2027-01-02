@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image, ImageSequence
@@ -21,6 +21,7 @@ class Atlas:
     images: list[Image.Image]
     records: list[dict]
     clips: dict
+    transitions: list[dict] = field(default_factory=list)
 
 
 def is_sheet(data):
