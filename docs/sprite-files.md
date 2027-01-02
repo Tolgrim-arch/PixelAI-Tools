@@ -174,3 +174,25 @@ with positive Y down. Inspect it before using it as a game speed. A clip
 without consecutive contacts reports an unmeasured result. Specify the true
 velocity and use `--strict` in CI. Require particular points with repeated
 `--socket`. An intentionally floating muzzle may be off visible paint.
+
+## Combine actions from different drawings
+
+```sh
+pixelai sprite assemble walking attacking --take resting default idle -o cast --json
+pixelai sprite proof cast -o cast.png
+pixelai sprite export cast -o game
+```
+
+Inputs are editable folders. Each positional input contributes all its
+actions. Repeat `--take DIR CLIP NEW_NAME` for individual actions. Keep names
+distinct. Shared indices, hit slots, holds, events and selected transitions
+survive. Coordinates of sockets, contact points, polygons, sort origins and
+ground anchors move with the paint. The smallest common cell fitting all
+source cells is padded around a shared pivot. Use `--border 2` for extra air.
+Fractional pivots must share the same fractional part on each axis.
+
+Compare `socket_coverage` across clips before mounting a weapon. A point
+present on one action may be missing on another. Exact matches of name and
+cropped pixels reuse paint. The new folder contains the resolved edits on
+separate layers. Keep the original folders for their undo history. A stale
+correction stops the operation.

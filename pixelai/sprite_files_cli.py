@@ -155,6 +155,34 @@ def _editing(commands):
     redo.add_argument("revision", help="New unedited sprite directory.")
 
 
+def _assemble(args):
+    from pixelai.sprite_build import assemble
+
+    history = set()
+    cache = {}
+
+    def documents():
+        for path, key, alias in [*((p, None, None) for p in args.sources), *args.take]:
+            root = Path(path).resolve()
+            if root not in cache:
+                cache[root] = Sprite.load(root)
+            sprite = cache[root]
+            if sprite.data.get("retouches"):
+                history.add(sprite.data["name"])
+            yield sprite, key, alias
+
+    result = assemble(documents(), name=args.name or Path(args.output).name, border=args.border)
+    output = result.save(args.output)
+    warnings = ["Applied edits are in the new paint. Undo history remains in the inputs."] if history else []
+    report = result.summary()
+    for action, coverage in report["socket_coverage"].items():
+        absent = [key for key, count in coverage["present"].items() if count == 0]
+        if absent:
+            warnings.append(f"Clip {action!r} lacks these sockets on every pose: {', '.join(absent)}.")
+    return _print(args, {**report, "document": str(output), "warnings": warnings,
+                         "next": "Inspect sprite proof across actions and run sprite paths on each walk."})
+
+
 def _paths(args):
     from pixelai.sprite_paths import measure, write_paths
 
@@ -203,6 +231,14 @@ def register(sub):
     _output(export, "New game output directory. Editable layers stay separate.")
     export.set_defaults(func=_export)
     _editing(commands)
+    combine = commands.add_parser("assemble", help="Align clips from different cell sizes on one pivot without resampling.")
+    combine.add_argument("sources", nargs="*", help="Editable sprite folders. Keep all their actions and transitions.")
+    combine.add_argument("--take", nargs=3, action="append", default=[], metavar=("DIR", "CLIP", "NEW_NAME"),
+                         help="Include one clip under a chosen name. Repeat for other actions.")
+    combine.add_argument("--border", type=int, default=0, help="Additional transparent pixels on all sides.")
+    combine.add_argument("--name", help="Logical name of the assembled sprite.")
+    _output(combine, "New editable sprite directory.")
+    combine.set_defaults(func=_assemble)
     paths = commands.add_parser("paths", help="Measure socket motion, contacts and foot slip at game speed.")
     paths.add_argument("source", help="Editable sprite directory.")
     paths.add_argument("--clip", help="Action to inspect. Required if the sprite has several.")
