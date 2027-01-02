@@ -32,12 +32,23 @@ Comprueba primero el entorno y previsualiza qué instalar:
 
 ```sh
 pixelai doctor --json
-pixelai install codex --dry-run --json
-pixelai install codex --json
+pixelai install codex --project . --dry-run --json
+pixelai install codex --project . --json
+pixelai doctor --agent codex --project . --json
 ```
 
-Sustituye `codex` por `claude`, `gemini` o `cursor` según corresponda. La
-instalación incluye `SKILL.md`, las guías enlazadas, los playbooks
+Usa `codex` (.agents/skills), `claude` (.claude/skills), `antigravity` (.agent/skills),
+`gemini` (.gemini/skills) o `cursor` (.cursor/rules). Omite `--project` para
+instalar en tu perfil o elige la carpeta de la skill con `--target`. El rig se
+instala como carpeta hermana salvo en Cursor.
+
+La vista previa enumera archivos que faltan, actualizaciones y conflictos.
+Un registro local permite actualizar las copias sin cambios. Si alguien
+modificó una guía o la instalación es anterior al registro, compara las
+diferencias antes de usar `--force`. Los archivos ajenos quedan intactos.
+Repite `doctor` después de instalar y recarga el agente para que vea la skill.
+
+La instalación incluye `SKILL.md`, las guías enlazadas, los playbooks
 especializados, los roles y el hook de inspección. Los wheels incluyen esos
 recursos, así que el comando también funciona fuera del checkout del proyecto.
 

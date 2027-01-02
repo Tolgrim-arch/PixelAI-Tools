@@ -31,6 +31,8 @@
 
 ### Packs, commands and guides
 
+- Install the skill in one game with `pixelai install antigravity --project .`. All supported agents can preview upgrades, keep local edits and verify their installed guides with `doctor --agent NAME --project .`.
+
 - `--out` means `--output` in every command. In the ones with an `--outline` it was an error.
 - This list has a heading for each area. Two pull requests used to write in the same place, and the second one had to be merged and tested again.
 
