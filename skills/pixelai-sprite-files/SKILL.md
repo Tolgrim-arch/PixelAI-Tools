@@ -23,7 +23,10 @@ Use `python -m pixelai` if the executable is unavailable.
 4. Run `pixelai sprite proof work -o film.png`. Open it. Check the contact,
    anticipation, extreme and recovery at 1×, the silhouette and edge rhythm
    at integer zoom, then `pixelai sprite proof work --clip walk -o walk.apng`.
-   Check the seam at playback speed. A zero-warning report cannot judge art.
+   Check the seam at playback speed. For an animated figure, inspect
+   `sprite paths work --clip walk --socket foot_r --socket foot_l -o feet.png`
+   and repeat with the real `--velocity VX VY --strict`. Check hand and tip on
+   the hit pose. A zero-warning report cannot judge art.
 5. Run `pixelai sprite export work -o game`, then
    `pixelai animation-check game/sheet.json --strict --sheet check.png`.
    Inspect the output. Use the VFX profile only for intentional effect frames.

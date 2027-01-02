@@ -260,6 +260,12 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
                       f"To change a pose write it in ops[0].acting.poses (pixelai act --list shows every field) and run: pixelai act {path}")
     if not directions(clip["name"] for clip in records):
         result["next"] += f". On a map seen from above it also looks up and down: pixelai act {path} --views all"
+    poses = [a for frame in frames for a in frame.attachments if a["type"] == "pose"]
+    if poses:
+        result["sockets"] = sorted({name for pose in poses for name in pose["sockets"]})
+        result["events"] = sorted({name for pose in poses for name in pose["events"]})
+        result["next"] += (f". Track registered motion with pixelai sprite import \"{sheet}\" -o work"
+                           f" then pixelai sprite paths work --clip {records[0]['name']} --json")
     if behind:
         where = "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back" if small else "the side of each part: front, back, or none for both"
         result["warnings"].append(f"The back was guessed from the front: look at the column up of the film and correct {where}.")

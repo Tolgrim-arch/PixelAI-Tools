@@ -19,6 +19,7 @@ from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
 from pixelai.figure_views import BEHIND, TURNED
+from pixelai.pose_registration import attach_pose
 from pixelai.pixel_actor import into_the_cell, over_the_edge
 
 GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet near y=29
@@ -167,6 +168,10 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
         if not op.get("act"):
             x += into_the_cell([px + x for px, _ in pixels], canvas.width)
     pixels = fading(pixels, fade)
+    if op.get("act") and pixels:
+        bones = _part_bones(parts)
+        attach_pose(canvas, {p: bones[owner[p] - 1] for p in pixels}, placed, pose, (x, y), sole,
+                    round(2 * axis * scale) - 1, actor.by)
 
     ground = op.get("shadow", False)
     if ground is not False and pixels:
@@ -210,10 +215,15 @@ def part_map(parts, axis=GRID / 2, without=""):
     return {q: index[number - 1] for q, number in owner.items()}
 
 
+def _part_bones(parts):
+    return [letter for part in parts for letter in ([part["bone"], MIRRORED.get(part["bone"], part["bone"])]
+                                                     if part.get("mirror") else [part["bone"]])]
+
+
 def bone_map(op):
     """The bone that owns each pixel of a figure at rest."""
     parts = shown(op["parts"])
-    bones = [letter for part in parts for letter in ([part["bone"], MIRRORED.get(part["bone"], part["bone"])] if part.get("mirror") else [part["bone"]])]
+    bones = _part_bones(parts)
     owner = _pixels(parts, {"style": "cel"}, lambda _: (128, 128, 128, 255), 1, float(op.get("axis", GRID / 2)), 0)[1]
     return {q: bones[number - 1] for q, number in owner.items()}
 

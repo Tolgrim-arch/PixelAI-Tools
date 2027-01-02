@@ -147,3 +147,30 @@ The revision needs the same grid and clip order. A change near the patch
 stops export with its location. Inspect a suggested move before making a
 new proposal. Undo newer dependent edits first. Keep the original and the
 revision until both playback and the affected frames have been reviewed.
+
+## Track a moving socket
+
+```sh
+pixelai act "caballero" --acts walk,attack -o poses --json
+pixelai sprite import poses/sheet.png -o hero --json
+pixelai sprite paths hero --clip walk --socket foot_l --socket foot_r -o feet.png --json
+pixelai sprite paths hero --clip walk --velocity 20 0 --max-slip 1 --strict --json
+pixelai sprite paths hero --clip attack --socket hand --socket tip -o strike.png --json
+```
+
+A new 16 or 32 pixel figure sheet carries the solved pose for a single actor.
+The available points depend on the drawing. The primary hand, offhand and weapon
+follow the facing. Visible feet have points on the soles. Only planted feet
+appear in `contacts`. Inspect `events` for the instant a hit lands. Multiple
+figures in one frame need explicit runtime registration to avoid ambiguity.
+For an older or imported sheet, add named `sockets` in cell pixels and list
+the names touching the ground in each frame's `contacts`.
+
+Read the native poses above the magnified marks. Rings indicate contact.
+At each adjacent pair of holds with the same contact, the test adds root
+travel to the change in socket position relative to the pivot. A loop includes
+the last hold. The suggested velocity is a least-squares fit in pixels/second,
+with positive Y down. Inspect it before using it as a game speed. A clip
+without consecutive contacts reports an unmeasured result. Specify the true
+velocity and use `--strict` in CI. Require particular points with repeated
+`--socket`. An intentionally floating muzzle may be off visible paint.

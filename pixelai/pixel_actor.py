@@ -456,7 +456,8 @@ class Actor:
             fall = nearest((hands["L"][1][0] + hands["R"][1][0]) / 2)
         else:
             fall = nearest(sum(x for x, _ in item) / len(item)) if low >= self.floor - 1 else nearest(self.axis) + body[0]
-        return cells, owner, {"hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air), "light": (light[0] + slide, light[1] - air),
+        return cells, owner, {"offhand": (hands["L"][1][0] + slide, hands["L"][1][1] - air),
+                              "hand": (end[0] + slide, end[1] - air), "tip": (tip[0] + slide, tip[1] - air), "center": (chest[0] + slide, chest[1] - air), "light": (light[0] + slide, light[1] - air),
                               "fall": fall + slide, "floor": max(self.floor, low), "blade": bool(item) and self.items["W"].long}
 
     @staticmethod
