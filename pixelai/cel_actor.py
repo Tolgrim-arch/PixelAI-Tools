@@ -19,6 +19,7 @@ SIDES = ("front", "back")
 FROM_BEHIND = ("W", "R", "S", "L", "lrKT", "CAB", "HP")  # what a figure holds is on the far side of its body; its cape, wings and hair are on this one
 GROUND = 29.8  # feet of every recipe on the 32x32 grid
 STEP = 2  # a pose is written in pixels of the 16x16 figure
+SMALL = 2.5  # radius of a hand, a bell or a gem: a change of one pixel is a change of shape
 UPRIGHT = 68  # degrees over the horizon of the tip of a raised wing: past it, two wings close over the head as a crown
 
 
@@ -92,6 +93,13 @@ def _place(part, move):
     return part
 
 
+def _keep_shape(part, rest, lies):
+    """A small round thing moves by whole pixels, with the same pixels in every frame. Between two pixels a hand of four becomes one of seven and back."""
+    for x in ("cx", "cy"):
+        part[x] = rest[x] + round(part[x] - rest[x])
+    part["rx"], part["ry"] = (rest["ry"], rest["rx"]) if lies else (rest["rx"], rest["ry"])
+
+
 def _is_light(part):
     names = part["map"].values() if "map" in part else [part.get("color")]
     return LIGHTS.issuperset(names)
@@ -105,6 +113,14 @@ def _over(part, axis):
     if "angle" in part:
         part["angle"] = -part["angle"]
     return part
+
+
+def _turned(part, axis):
+    """A part of a figure that looks to the other side. An eye keeps its distance to the edge of the face, to the pixel."""
+    if "rows" in part:
+        wide = max(map(len, part["rows"]))
+        part["at"] = [math.floor(part["at"][0] - wide / 2 + .5) + wide / 2, part["at"][1]]
+    return _over(part, axis)
 
 
 def shown(parts, behind=False):
@@ -135,24 +151,30 @@ def unmirrored(parts, axis):
 
 
 class CelActor:
-    """``behind`` is the figure seen from its back. It is posed as if the viewer looked through it and turned over at the end."""
+    """``seen`` is "back" for the parts of a figure that its back shows. It is posed as if the viewer looked through it and turned over at the end.
 
-    def __init__(self, parts, axis=16.0, tail=None, behind=False):
+    In "profile" the face already is where it looks, and the left arm is the near one.
+    """
+
+    def __init__(self, parts, axis=16.0, tail=None, seen=None):
         missing = [index for index, part in enumerate(parts) if part.get("bone") not in JOINTS]
         if missing:
             raise ValueError(f"cel_parts part {missing[0]} needs a 'bone' to act. Letters: " + ", ".join(f"{k} {v}" for k, v in JOINTS.items()))
-        self.parts, self.axis, self.tail, self.behind = unmirrored(shown(parts, behind), axis), axis, tail, behind
+        self.parts, self.axis, self.tail, self.seen = unmirrored(shown(parts, seen == "back"), axis), axis, tail, seen
         self.by = {}
         for part in self.parts:
             self.by.setdefault(part["bone"], []).append(part)
         trunk = self.by.get("T") or self.by.get("K") or self.by.get("H") or self.parts
         self.trunk, self.skull = _box(trunk), _box(self.by.get("H") or trunk)
+        self.nose = max([self.skull[2], *(_box([part])[2] for part in self.parts if part["bone"] in "EMF")])
         for part in self.parts:  # a visor that turns goes around the helmet: it never sticks out of it
-            box = _box([part]) if part["bone"] in "EMF" else None
+            box = _box([part]) if part["bone"] in "EMF" and seen != "profile" else None
             if box and self.skull[0] <= box[0] and box[2] <= self.skull[2]:
                 part["inside"] = True
         self.has_head = bool(self.by.get("H"))
         self.chains = {name: self._chain(name) for name in "LRlr"}
+        both = seen == "profile" and self.chains["l"] and self.chains["r"]
+        self.stands = (self.chains["l"][2][0] + self.chains["r"][2][0]) / 2 if both else axis  # steps go around the place where the legs were drawn
         self.held = {}
         for arm, item in (("L", "S"), ("R", "W")):
             chain, parts_held = self.chains[arm], self.by.get(item, [])
@@ -209,7 +231,7 @@ class CelActor:
 
         shoulders = hips[0] + lean[0], hips[1] + lean[1]
         lifted = shoulders[0] + head[0], shoulders[1] + head[1]
-        look, lag = float(pose.get("look", 0)) * 1.5, pair("loose")
+        look, lag = 0.0 if self.seen == "profile" else float(pose.get("look", 0)) * 1.5, pair("loose")
         wave, phase = float(pose.get("wave", 0)) * 1.5, float(pose.get("phase", 0)) * math.tau
 
         def late(p, box, shift):
@@ -251,6 +273,8 @@ class CelActor:
             if wanted and wanted[0] == "over":
                 side = 1 if name == "R" else -1
                 edge = min((self.skull[2] - self.skull[0]) / 2 + 2, (start[0] - self.axis) * side + 6)
+                if side == 1 and self.seen == "profile":  # past the nose: the head hides whatever is behind it
+                    edge = min(self.nose - self.axis + 1.5, start[0] - self.axis + 8)
                 height = self.skull[1] + (self.skull[3] - self.skull[1]) * .3
                 end = self.axis + side * edge + lifted[0] + float(wanted[1]) * STEP, height + lifted[1] + float(wanted[2]) * STEP
             else:
@@ -278,7 +302,7 @@ class CelActor:
         for name, key, side in (("l", "back", 1), ("r", "front", 0)):
             chain, foot = self.chains[name], pair(key)
             if chain and "stride" in pose:
-                stands = chain[2][0] - self.axis
+                stands = chain[2][0] - self.stands
                 foot = foot[0] + pose["stride"][side] * min(2.2 * STEP, max(1.5 * STEP, abs(stands))) - stands, foot[1]
             if chain:
                 hip = body(chain[0])
@@ -292,10 +316,11 @@ class CelActor:
         for name in "AB":
             if self.by.get(name):
                 box = _box(self.by[name])
-                root = (box[2] if name == "A" else box[0]), (self.trunk[1] + self.trunk[3]) / 2 - 1
+                left = box[0] + box[2] < self.trunk[0] + self.trunk[2]  # from the side both wings go back
+                root = box[2] if left else box[0], (self.trunk[1] + self.trunk[3]) / 2 - 1
                 tip = max((p for part in self.by[name] for p in _points(part)), key=lambda p: math.dist(p, root))
                 raised = math.degrees(math.atan2(root[1] - tip[1], abs(tip[0] - root[0])))
-                spin = min(beat * 11, max(0, UPRIGHT - raised)) * (-1 if name == "A" else 1)
+                spin = min(beat * 11, max(0, UPRIGHT - raised)) * (-1 if left else 1)
                 narrow = math.cos(math.radians(beat * 12))
 
                 def flap(p, root=root, spin=spin, narrow=narrow):
@@ -304,7 +329,7 @@ class CelActor:
 
                 moves[name] = flap
         shut, open_mouth, bare = pose.get("eyes") == "shut", pose.get("mouth") == "open", bool(pose.get("lie"))
-        chosen, lids = [], []
+        chosen, lids, resting = [], [], {}
         for part in self.parts:
             bone = part["bone"]
             if bare and bone in "SW" and self.held["L" if bone == "S" else "R"]["long"] or bare and bone == "S" and not self.chains["L"]:
@@ -319,6 +344,8 @@ class CelActor:
                     lids.append({"shape": "lid", "at": [(x0 + x1) / 2, (y0 + y1) / 2 + .5], "width": max(2, round(x1 - x0)), "bone": "E"})
                     chosen.append(lids[-1])
                 continue
+            if part["shape"] == "ellipse" and max(part["rx"], part.get("ry", part["rx"])) < SMALL and bone not in "EM":
+                resting[id(one)] = {**part, "ry": part.get("ry", part["rx"])}
             if open_mouth and bone == "M":
                 self._gape(one)
             if bone in "lr" and far_leg(bone, pose):
@@ -333,14 +360,17 @@ class CelActor:
                 a, b = part["points"]
                 part["points"] = [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]
             _place(part, flat.get(part["bone"], moves[part["bone"]]) if part["shape"] != "limb" else moves[part["bone"]])
-        if raised and not self.behind:  # a raised weapon passes in front of the head
+        if raised and not self.seen:  # a raised weapon passes in front of the head. From the side its arm is the far one
             chosen = [part for part in chosen if part["bone"] not in "RW"] + [part for part in chosen if part["bone"] in "RW"]
         whole = self._whole(pose, chosen)
         for part in chosen:
             whole(part)
+            rest = resting.get(id(part))
+            if rest:
+                _keep_shape(part, rest, bare)
         places = self._places(pose, chosen, hands, whole)
         if pose.get("view") in TURNED:
-            chosen = [part if _is_light(part) else _over(part, self.axis) for part in chosen]
+            chosen = [part if _is_light(part) else _turned(part, self.axis) for part in chosen]
         return chosen, places
 
     @staticmethod

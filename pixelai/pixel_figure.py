@@ -15,7 +15,7 @@ from pixelai.acting_marks import fading, marks, over_ground, role_color
 from pixelai.cel_parts import STYLES, ink_tones, luma
 from pixelai.color import parse_color
 from pixelai.face import hair_ramp
-from pixelai.figure_views import BEHIND, TURNED, relit, turned_over
+from pixelai.figure_views import BEHIND, DRAWN, TURNED, relit, turned_over
 from pixelai.pixel_actor import INK, SIDES, Actor, into_the_cell, nearest
 
 LIMIT = 32
@@ -74,34 +74,38 @@ class Paint:
 
 
 @lru_cache(maxsize=64)
-def _actor(rows, joints, letters, lid, behind):
+def _actor(rows, joints, letters, lid, seen):
     steps = {letter: int(_TONE.match(value).group(2) or 0) for letter, value in letters}
-    rows, joints = ([row[::-1] for row in grid] if behind else list(grid) for grid in (rows, joints))
-    return Actor(rows, joints, steps, {letter for letter, value in letters if value.startswith("glow")}, lid, behind)
+    rows, joints = ([row[::-1] for row in grid] if seen == "back" else list(grid) for grid in (rows, joints))
+    return Actor(rows, joints, steps, {letter for letter, value in letters if value.startswith("glow")}, lid, seen)
 
 
 def drawing_of(op, view=None):
-    """The op with the rows, joints and letters that a view shows. From behind a figure has a drawing of its own."""
-    if view != BEHIND:
-        return op
-    if "back" not in op:
+    """The op with the rows, joints and letters that a view shows, and in ``seen`` which drawing that is."""
+    seen = DRAWN.get(view)
+    if seen == "back" and "back" not in op:
         raise ValueError("pixel_figure needs 'back' to be seen from behind: {\"rows\": [...], \"joints\": [...]} with the letters of 'map'")
-    return {**op, **op["back"], "map": {**op.get("map", {}), **op["back"].get("map", {})}}
+    if seen not in op:
+        return op
+    return {**op, **op[seen], "map": {**op.get("map", {}), **op[seen].get("map", {})}, "seen": seen}
 
 
-def actor_of(op, behind=False):
+def actor_of(op):
     """The posable figure of an op. ``joints`` says which part each pixel belongs to."""
     if "joints" not in op:
         raise ValueError("pixel_figure needs 'joints' to act: a grid like 'rows' that names the part of every pixel. "
                          "`pixelai guide --op pixel_figure` lists the letters and `pixelai figures` the recipes that already have it")
-    check_rows(op.get("rows"), op.get("map", {}))
-    return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"), behind)
+    try:
+        check_rows(op.get("rows"), op.get("map", {}))
+        return _actor(tuple(op["rows"]), tuple(op["joints"]), tuple(sorted(op["map"].items())), op.get("acting", {}).get("lid"), op.get("seen"))
+    except ValueError as error:
+        raise ValueError(f"{error}. Look in its {op['seen']!r}" if "seen" in op else str(error)) from None
 
 
 def posed(op, pose):
     """Pixels of one pose around the figure's own grid: the drawing, and the marks behind and in front of it."""
     view = pose.get("view")
-    actor = actor_of(op, view == BEHIND)
+    actor = actor_of(op)
     cells, owner, places = actor.pose(pose)
     eyes = [q for q, who in owner.items() if who in "FE"] or list(cells)
     xs, ys = [x for x, _ in cells], [y for _, y in cells]
@@ -158,7 +162,7 @@ def _draw_posed(canvas, paint, op, pose, left, top):
     ``below`` keeps rows free under that ground: on a map, a blow toward the viewer passes in front of the feet.
     """
     view, last = pose.get("view"), top + canvas.height - 1 - int(op.get("below", 0))
-    left += nearest((canvas.width - 1) / 2 - actor_of(op, view == BEHIND).axis)
+    left += nearest((canvas.width - 1) / 2 - actor_of(op).axis)
     top = last - len(op["rows"]) + nearest(advance(pose)[1])
     cells, *layers = posed(op, pose)
     behind, front = (over_ground(layer, last - top, view) for layer in layers)

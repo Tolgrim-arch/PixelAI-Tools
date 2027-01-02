@@ -15,7 +15,7 @@ from pixelai.acting import act_words, acts_in, expand
 from pixelai.acting_cli import acting_spec, asked_of
 from pixelai.character_request import FACE_SIZES, FARM, FIGURE_WORDS, PEOPLE, PORTRAIT_WORDS, SPECIES, TURNING, animal_spec, face_spec, figure_spec, figures_by_word
 from pixelai import effect_library, picture_critique
-from pixelai.figure_back import seen_from
+from pixelai.figure_turn import seen_from
 from pixelai.film import fits
 from pixelai.greenery import ALIASES, SEAMLESS
 from pixelai.greenery_request import WORDS as GREENERY_WORDS, greenery_spec

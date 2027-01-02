@@ -23,7 +23,14 @@ pixelai act hero/spec.json --acts all                    # the rest of its acts 
 pixelai judge hero/                                      # the board of film.png: one character from four sides?
 ```
 
-For somebody without a recipe draw the front first ([characters and enemies](../pixelai-characters-enemies/SKILL.md)). `act --views all` guesses the back and writes it in the spec: correct it there.
+For somebody without a recipe:
+
+1. Look at how ours turn: `pixelai figures -o cast.png --views all`.
+2. Draw the front until it wins ([characters and enemies](../pixelai-characters-enemies/SKILL.md)).
+3. `pixelai act goblin/spec.json --views all` guesses the side and the back and writes them in `goblin/acts/spec.json`. Correct them there: a guess is a start.
+   The side has **one eye with skin before the outline, something that breaks the outline in front, the near arm over the chest and what hangs behind**.
+   The back has **one mark in the middle that says who it is**.
+4. Compare the columns of film.png: as tall in all of them, and you can say where each one looks in black.
 
 ## Plain people
 

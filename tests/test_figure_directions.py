@@ -13,7 +13,8 @@ from pixelai.cel_actor import shown
 from pixelai.character_request import figure_spec, figures
 from pixelai.cli import main
 from pixelai.critique import critique
-from pixelai.figure_back import known_back, seen_from, with_back
+from pixelai.figure_known import known
+from pixelai.figure_turn import seen_from, turning
 from pixelai.film import TALLEST, WIDEST, clips_of, directions, picture
 from pixelai.motion_review import clip_records, review_motion
 from pixelai.release_assets import approve, find_all
@@ -94,7 +95,7 @@ def test_the_left_is_the_right_turned_over_but_the_light_stays(name):
 @pytest.mark.parametrize("name", FIGURES)
 def test_a_back_has_no_face_and_the_weapon_stays_in_its_hand(name):
     small, large = (plain(name, size)["ops"][0] for size in (16, 32))
-    assert with_back(small) is False and with_back(large) is False, "ours are drawn, not guessed"
+    assert not turning(small, ["up"]) and not turning(large, ["up"]), "ours are drawn, not guessed"
     back = small["back"]
     assert not {"E", "M", "F"} & set("".join(back["joints"])) and [len(row) for row in back["rows"]] == [len(row) for row in back["joints"]]
     middle = (len(small["rows"][0]) - 1) / 2
@@ -117,14 +118,14 @@ def test_the_back_of_a_new_figure_is_guessed_from_its_front(name, size):
         op["joints"] = [*op["joints"], op["joints"][-1]]
     else:
         del op["rows"]
-    assert known_back(op) is None
-    guessed = with_back(op)
+    assert known(op, "back") is None
+    guessed = turning(op, ["up"])
     assert guessed or name in ("ghost", "mushroom", "skeleton") and size == 32, "what they are made of goes around them: they only lose the face"
     image = picture(still(spec, "up"))
     front = picture(still(spec, "down"))
     assert image.getbbox()[3] == front.getbbox()[3] and abs((image.getbbox()[3] - image.getbbox()[1]) - (front.getbbox()[3] - front.getbbox()[1])) <= 1, "as tall from behind"
     drawn = deepcopy(op)
-    assert not with_back(op) and op == drawn, "the guess is written, so a second run keeps what somebody corrected"
+    assert not turning(op, ["up"]) and op == drawn, "the guess is written, so a second run keeps what somebody corrected"
 
 
 def test_a_blow_from_the_side_ends_at_the_ground_and_one_toward_the_viewer_passes_over_it():

@@ -57,7 +57,9 @@ pixelai stack map samples/blue-gt-stack --follow --scale 3 --tire-smoke -o chase
 
 `pixelai act "caballero" -o knight/` gives a character its idle, walk, run, jump, attack, hurt and defeat: a sheet with one row per act, uneven times, the frame where the blow lands, Godot frames, a GIF of each act and a film to judge every pose. It also moves a figure that you drew, and farm animals or people. See [characters and motion](docs/characters-and-motion.md).
 
-For a map seen from above, `--views all` turns them around: front, back and both sides with the light in its place, the weapon in the same hand and the point where the feet stand. `pixelai new "mago de espaldas"` draws one still. See [characters in four directions](docs/characters-in-four-directions.md).
+<p align="center"><img src="samples/acting/turn.gif" width="600" alt="The same fifteen characters walk and attack toward the viewer, to both sides and away" /></p>
+
+For a map seen from above, `--views all` turns them around. Each one has a drawing of its front, its side and its back, with the light in its place, the weapon in the same hand and the point where the feet stand. For a character of your own the tool guesses the side and the back, and you correct them. `pixelai new "mago de espaldas"` draws one still. See [characters in four directions](docs/characters-in-four-directions.md).
 
 ## Shading for any subject
 

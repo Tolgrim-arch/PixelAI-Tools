@@ -13,9 +13,10 @@ from PIL import Image
 from pixelai import rig_acts
 from pixelai.acting import ACTORS, BODIES, acts_in, can, library, read_key
 from pixelai.exporter import export_gif
-from pixelai.figure_back import with_back
+from pixelai.figure_guesses import begin, changes, is_a_set
+from pixelai.figure_turn import turning
 from pixelai.film import directions, picture
-from pixelai.joint_guess import guess_bones, guess_joints
+from pixelai.joint_guess import carried_over, guess_bones, guess_joints
 from pixelai.motion_review import HOW_TO_LOOK_AROUND, review_motion
 from pixelai.pixel_actor import JOINTS
 
@@ -24,6 +25,11 @@ ROOM = 160  # nothing a 32x32 figure does reaches further
 UNDER = 24  # rows under the ground while a set is measured: on a map a blow toward the viewer passes in front of the feet
 STEP = 8  # and those rows come in half tiles, so a cast shares few different cells
 REST = 500  # a preview of an act that happens once rests before it repeats
+# (drawing, whether it is typed) -> the column of the film that shows it and where it is corrected
+GUESSES = {("back", True): ("up", "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back"),
+           ("back", False): ("up", "the side of each part: front, back, or none for both"),
+           ("profile", True): ("right", "ops[0].profile.rows: one eye with skin on both sides, a nose or a snout that breaks the outline, and what hangs behind"),
+           ("profile", False): ("right", "ops[0].profile, the parts seen from the side: one eye, a nose or a snout that breaks the outline, and what hangs behind")}
 
 
 def figure_in(spec):
@@ -62,14 +68,14 @@ def knows_its_body(op):
 
 
 def with_joints(op, body=None):
-    """The op with a guess of what is an arm, a leg or a weapon, when it does not say so itself. Returns whether it guessed."""
+    """The op with a guess of what is an arm, a leg or a weapon, when it does not say so itself. Returns what was guessed, or None."""
     if body:
         op["acting"] = {**op.get("acting", {}), "body": body}
-    if knows_its_body(op):
-        return False
     said = op.get("acting", {}).get("body")
+    if knows_its_body(op):
+        return _joints_of_new_pixels(op, said) if op["op"] == "pixel_figure" else None
     if op["op"] == "pixel_figure":
-        op["joints"], found = guess_joints(op["rows"], op.get("map", {}), op.get("burn", ""), op.get("colors"), said)
+        op["joints"], found = _guessed_joints(op, said)
         letters = set("".join(op["joints"]))
     else:
         bones, found = guess_bones(op["parts"], float(op.get("axis", 16)), op.get("colors"), said)
@@ -81,7 +87,26 @@ def with_joints(op, body=None):
         acting.setdefault("attack", "slash" if "W" in letters else "claw")
     acting.setdefault("stance", {"look": 1})
     op["acting"] = acting
-    return True
+    return "The parts of the body were guessed"
+
+
+def _filled(rows):
+    return ["".join("." if letter == "." else "#" for letter in row) for row in rows]
+
+
+def _guessed_joints(op, body):
+    return guess_joints(op["rows"], op.get("map", {}), op.get("burn", ""), op.get("colors"), body)
+
+
+def _joints_of_new_pixels(op, body):
+    """Somebody who changes ``rows`` does not have to type ``joints`` again."""
+    if not all(isinstance(row, str) for row in op["joints"]) or _filled(op["rows"]) == _filled(op["joints"]):
+        return None
+    found = carried_over(op["joints"], op["rows"], _guessed_joints(op, body)[0])
+    if not found:
+        return None
+    op["joints"], new = found
+    return f"The part of {new} new pixel{'s' if new > 1 else ''} of ops[0].rows was guessed" if new else None
 
 
 TINTS = {"H": "#f2b84b", "E": "#1b1824", "M": "#b0405a", "F": "#f7dca0", "P": "#d9803a", "T": "#5a78c8", "L": "#3fae9a", "R": "#57c257", "S": "#8a5ad0", "W": "#e0564a",
@@ -172,8 +197,8 @@ def acting_spec(spec, acts=None, cell=None, views=None):
     if op["op"] in rig_acts.RIGS:
         op.setdefault("shadow", False)  # the map draws it; a painted one is translucent and floats over other sprites
         op.pop("dir", None)
-    elif "up" in op.get("views", ()):
-        with_back(op)
+    else:
+        turning(op, op.get("views"))
     for key in ("idle", "frame", "pose", "below"):
         op.pop(key, None)
     for key in ("frames", "frame_count", "clips", "durations_ms", "columns"):
@@ -196,6 +221,17 @@ def _preview(frames, times, loop, path):
     return export_gif(frames, path, durations_ms=times, scale=zoom)
 
 
+def _keep_what_was_corrected(path, fresh, source):
+    """Somebody may have corrected the set since it was written: its still does not know."""
+    from pixelai.cli import _read_spec
+
+    old = _read_spec(str(path))
+    lost = changes(old["ops"][figure_in(old)], fresh)
+    if lost:
+        raise ValueError(f"{path} has corrections of its own that this would erase ({', '.join(lost)}). Go on there: its front is in ops[0] too, "
+                         f"and what you did not correct follows it. Run this again on that file. To start again from {source}, delete it first")
+
+
 def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None, views=None):
     """Every act of a figure: one sheet with a row per act, its data, Godot frames, a preview per act and the film to judge."""
     from pixelai.cli import _read_spec
@@ -208,7 +244,7 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
         if size:
             raise ValueError("--size is for a new figure: a spec already has its size")
         source, spec = Path(source).resolve(), _read_spec(str(source))
-        is_set = isinstance(spec["ops"][figure_in(spec)].get("act"), list)
+        is_set = is_a_set(spec["ops"][figure_in(spec)])
         directory = Path(output_dir) if output_dir else source.parent if is_set else source.parent / "acts"
         path = directory / "spec.json"
         if path.resolve() == source and not is_set:
@@ -224,11 +260,15 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
     spec = deepcopy(spec)
     figure = spec["ops"][figure_in(spec)]
     guessed = with_joints(figure, body)
-    behind = figure["op"] in ACTORS and "up" in (_directions(figure, views) or ()) and with_back(figure)
+    doubts = turning(figure, _directions(figure, views)) if figure["op"] in ACTORS else {}
     if len(spec["ops"]) > 1:
         warnings.append("Only the figure moves: the other ops of the spec stay where they are. Draw what it wears or holds as part of it.")
     spec = acting_spec(spec, acts, cell, views)
     figure = spec["ops"][figure_in(spec)]
+    if path.resolve() != source:
+        if path.exists():
+            _keep_what_was_corrected(path, figure, source)
+        begin(figure)
     directory.mkdir(parents=True, exist_ok=True)
     path.write_text(format_spec(spec), encoding="utf-8")
     sheet, data, godot = directory / "sheet.png", directory / "sheet.json", directory / "sheet.tres"
@@ -260,13 +300,13 @@ def act_set(source, output_dir=None, acts=None, size=None, cell=None, body=None,
                       f"To change a pose write it in ops[0].acting.poses (pixelai act --list shows every field) and run: pixelai act {path}")
     if not directions(clip["name"] for clip in records):
         result["next"] += f". On a map seen from above it also looks up and down: pixelai act {path} --views all"
-    if behind:
-        where = "ops[0].back.rows, typed as they are seen: what it holds on the right of its front is on the left of its back" if small else "the side of each part: front, back, or none for both"
-        result["warnings"].append(f"The back was guessed from the front: look at the column up of the film and correct {where}.")
+    for drawing, why in doubts.items():
+        column, where = GUESSES[drawing, small]
+        result["warnings"].append(f"The {drawing} {why}: look at the column {column} of the film and correct {where}.")
     if guessed:
         where = "ops[0].joints" if small else "the bone of each part"
         result["joints"] = str(joints_picture(figure, directory / "joints.png").resolve())
-        result["warnings"].append(f"The parts of the body were guessed: open the joints image and correct {where} where the color is wrong. "
+        result["warnings"].append(f"{guessed}: open the joints image and correct {where} where the color is wrong. "
                                   f"Body {figure['acting']['body']!r}: change it with --body ({', '.join(BODIES)}).")
     return result
 

@@ -63,7 +63,7 @@ stamp in the same file. Never redraw the head for an emotion.
 - **No ground shadow in the sprite.** The game engine adds it; `"shadow": true` in `cel_parts` draws one if asked.
 
 ```sh
-pixelai figures -o cast.png                  # every recipe at 16x16; --size 32, --style ink for silhouettes, cast.gif to see them move
+pixelai figures -o cast.png                  # every recipe at 16x16; --size 32, --style ink for silhouettes, --views all from every side, cast.gif to see them move
 pixelai new "enemigo lobo oscuro" -o lobo/   # shadow, dark, silueta: black figure with glowing eyes
 pixelai new "red slime" -o slime/ --size 32
 pixelai new "golem de hielo" -o golem/       # fuego, hielo, veneno, lava... color a figure
@@ -80,5 +80,6 @@ a `bone` for each part and the optional `follow` (colors that darken with the ma
 
 - `check` reports only noise, light direction and `dark_mass` for figures: the other `critique` limits were measured on item icons, and these figures are flat on purpose.
 - `face` draws human-like heads. Animal heads need a figure.
-- Draw a figure from the front, looking a little to the right. For the other directions of a map give it a back: [characters in four directions](characters-in-four-directions.md).
+- Draw a figure from the front, looking a little to the right. For the other directions of a map it also needs a side and a back, which `pixelai act --views all` starts for you:
+  [characters in four directions](characters-in-four-directions.md).
 - Study references for technique only. Do not copy a character from one or commit the image.

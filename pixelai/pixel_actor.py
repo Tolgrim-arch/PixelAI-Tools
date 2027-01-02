@@ -131,7 +131,7 @@ class Carried:
         self.axis = max(count, key=lambda dx: (count[dx], -abs(dx))) if count else 0
         widths = [max(row) - min(row) + 1 for row in levels.values()]
         # fists and shields keep their drawing; only long things turn
-        self.long = len(levels) >= 4 and len(levels) >= 1.3 * max(widths)
+        self.long = len(levels) >= 4 and len(levels) >= 1.5 * max(widths)
         glow = {q for q, value in self.cells.items() if value[0] in glowing}
         top = {}
         for level in sorted(levels, reverse=True):
@@ -191,12 +191,13 @@ class Carried:
 class Actor:
     """The parts of one typed figure, ready to be posed. Pixels are ``(letter, steps lighter or darker)``.
 
-    ``behind`` is a figure seen from its back: what it holds is on the far side of its body, and its cape, wings and plume are on this one.
+    ``seen`` is "back" when that is what the rows show: what the figure holds is on the far side of its body, and its cape, wings and
+    plume are on this one. In "profile" the face already is where it looks, and the left arm is the near one, over everything else.
     """
 
-    def __init__(self, rows, joints, steps=None, glowing=(), lid=None, behind=False):
+    def __init__(self, rows, joints, steps=None, glowing=(), lid=None, seen=None):
         check_joints(rows, joints)
-        self.steps, self.lid, self.glowing, self.behind = steps or {}, lid, set(glowing), behind
+        self.steps, self.lid, self.glowing, self.seen = steps or {}, lid, set(glowing), seen
         self.parts = {}
         for y, (row, names) in enumerate(zip(rows, joints)):
             for x, (letter, part) in enumerate(zip(row, names)):
@@ -207,7 +208,8 @@ class Actor:
         self.face = {**part("F"), **part("M"), **part("E")}
         touching = Counter(name for x, y in self.face for a, b in SIDES for name in "HT" if (x + a, y + b) in part(name))
         self.face_on = max("HT", key=lambda name: touching[name]) if touching else "H" if part("H") else "T"
-        trunk = part("T") or part("H") or {q: v for one in self.parts.values() for q, v in one.items()}
+        body = "TKLS" if seen == "profile" else "T"  # from the side the near arm and its shield hide part of the body, and its middle is still the middle
+        trunk = {q for name in body for q in part(name)} or part("H") or {q for one in self.parts.values() for q in one}
         xs = [x for x, _ in trunk]
         self.axis = (min(xs) + max(xs)) / 2
         solid = [q for name in "HTE" for q in part(name)] or list(trunk)
@@ -218,6 +220,7 @@ class Actor:
         self.arms = {name: self._arm(name, other) for name, other in (("L", "S"), ("R", "W"))}
         feet = {name: [x for x, y in part(name) if y == max(b for _, b in part(name))] for name in "lr" if part(name)}
         self.feet = {name: (min(xs) + max(xs)) / 2 - self.axis for name, xs in feet.items()}
+        self.stands = sum(self.feet.values()) / 2 if seen == "profile" and len(self.feet) == 2 else 0  # steps go around the place where the legs were drawn
         self.items = {name: Carried(part(name), self.arms[arm][1], glowing) for name, arm in (("S", "L"), ("W", "R"))}
         self.planted = bool(part("W")) and max(y for _, y in part("W")) == self.floor
 
@@ -284,7 +287,7 @@ class Actor:
         path = line(start, end)
         sleeve, out = cells[shoulder], {}
         if len(cells) == 1:  # only the hand shows: the sleeve is made of what the body wears
-            wear = {q: value for part in "TKH" for q, value in self.part(part).items()}
+            wear = {q: value for part in "TKH" for q, value in self.part(part).items() if value[0] not in self.glowing}
             sleeve = wear[min(wear, key=lambda q: (abs(q[0] - shoulder[0]) + abs(q[1] - shoulder[1]), q))] if wear else sleeve
         if len(cells) >= 4 and len(path) > 1:  # a thick arm keeps its thickness, away from the face
             steep = abs(end[1] - start[1]) > abs(end[0] - start[0])
@@ -335,7 +338,7 @@ class Actor:
 
     def _features(self, pose, shift):
         """Eyes, mouth and marks slide over the head: two pixels turn a front view into a character that looks somewhere."""
-        look, host = int(pose.get("look", 0)), self.skull if self.face_on == "H" else self.torso
+        look, host = 0 if self.seen == "profile" else int(pose.get("look", 0)), self.skull if self.face_on == "H" else self.torso
         cells = dict(self.face)
         shut = pose.get("eyes") == "shut"
         if not cells:
@@ -380,7 +383,8 @@ class Actor:
             """A stride says where a foot is; without one the foot moves from where it stands."""
             dx, dy = pair(key)
             if "stride" in pose and name in self.feet:
-                dx += nearest(pose["stride"][side] * min(2.2, max(1.5, abs(self.feet[name]))) - self.feet[name])
+                place = self.feet[name] - self.stands
+                dx += nearest(pose["stride"][side] * min(2.2, max(1.5, abs(place))) - place)
             return dx, dy
 
         hips, lean, head = pair("hips"), pair("lean"), pair("head")
@@ -423,11 +427,12 @@ class Actor:
         trunk = [("r", self._limb("r", hips, foot("r", "front", 0), far_leg("r", pose))), ("l", self._limb("l", hips, foot("l", "back", 1), far_leg("l", pose))),
                  ("K", self._limb("K", hips, pair("hem"))), ("T", neck), ("T", trunk)]
         plume = "P", self._trail("P", skull, lag, wave, phase)
-        if self.behind:
-            layers = [("W", carried["W"]), ("R", hands["R"][0]), ("S", carried["S"]), ("L", hands["L"][0]), *trunk, *back, ("H", crown), plume, *face]
+        left, right, top = [("L", hands["L"][0]), ("S", carried["S"])], [("R", hands["R"][0]), ("W", carried["W"])], [plume, ("H", crown)]
+        if self.seen == "back":
+            layers = [*reversed(right), *reversed(left), *trunk, *back, *reversed(top), *face]
         else:
-            front = [("L", hands["L"][0]), ("S", carried["S"]), plume, ("H", crown)]
-            layers = [*back, *trunk, *([*front, *face] if self.face_on == "H" else [*face, *front]), ("R", hands["R"][0]), ("W", carried["W"])]
+            on_head, aside = self.face_on == "H", self.seen == "profile"
+            layers = [*back, *trunk, *(() if on_head else face), *(() if aside else left), *top, *(face if on_head else ()), *right, *(left if aside else ())]
         cells, owner, under = {}, {}, {}
         for name, layer in layers:
             for q, value in layer.items():
@@ -438,7 +443,7 @@ class Actor:
             for q, value in layer.items() if name in "rlK" else ():
                 if q[1] == max(y for _, y in layer) and owner[q] in "TH":
                     cells[q], owner[q] = value, name
-        self._separate(cells, owner, self.behind)
+        self._separate(cells, owner, self.seen == "back")
         if pose.get("squash"):
             cells, owner = squashed(cells, owner, nearest(pose["squash"]), under)
         if pose.get("lie"):
@@ -490,6 +495,14 @@ class Actor:
         return squashed(down, who, max(0, max(ys) - min(ys) + 1 - nearest(LYING * (max(xs) - min(xs) + 1))), wider=False)
 
 
+def _edge(cells, face, looks):
+    """Column where a body ends, beside a face that is all on one side of it. A face in the middle has no side."""
+    if looks not in ({1}, {-1}):
+        return 0
+    rows = {y for (_, y), value in face.items() if value[1] == "E"}
+    return max(looks) * max((x * max(looks) for x, y in cells if y in rows), default=0)
+
+
 def squashed(cells, owner, amount, under=None, wider=True):
     """Volume stays the same: rows that leave the height come back as width. The face keeps its shape.
 
@@ -532,6 +545,8 @@ def squashed(cells, owner, amount, under=None, wider=True):
         grid = edit(1, row, amount < 0)
     face = {q: value for q, value in grid.items() if value[1] in "EMF" and value[2]}
     grid.update({q: value[2] for q, value in face.items()})
+    looks = {(x > middle) - (x < middle) for (x, _), value in face.items() if value[1] == "E"}
+    edge = _edge(grid, face, looks)
     busy = Counter(x for x, _ in face)  # better the cheeks or the wings than the columns of the eyes
     spread = [round(half * (i + 1) / (abs(amount) + 1)) + (0 if (2 * middle) % 2 == 0 else .5) for i in range(abs(amount) if wider else 0)]
     for wanted in spread:
@@ -539,6 +554,8 @@ def squashed(cells, owner, amount, under=None, wider=True):
         best = min(options, key=lambda d: (busy[int(middle + d)] + busy[int(middle - d)], abs(d - wanted)))
         for side in (1, -1):
             grid = edit(0, int(middle + side * best), amount > 0)
+    turned = _edge(grid, face, looks) - edge  # a face that looks to one side goes with that side of the body
+    face = {(x + turned, y): value for (x, y), value in face.items()}
     eyes = {q: face.pop(q) for q in list(face) if face[q][1] == "E"}
     grid.update({q: value for q, value in face.items() if q in grid})
     for eye in _groups(eyes):

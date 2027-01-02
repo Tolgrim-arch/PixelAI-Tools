@@ -9,9 +9,12 @@ from __future__ import annotations
 from collections import Counter
 import re
 
+from pixelai.figure_typed import best_step
+
 _EYE = re.compile(r"eye|glow|pupil|ojo", re.IGNORECASE)
 _DARK = 60
 BESIDE = ((1, 0), (-1, 0), (0, 1), (0, -1))
+SAME, ROOM = .6, 8  # share of the pixels that a figure keeps when somebody corrects it, and how far they may move together
 AROUND = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
 
 
@@ -201,8 +204,32 @@ def _spread(part, axis):
     return (x0 + x1) / 2 - axis, y0, y1, (x1 - x0) * (y1 - y0)
 
 
+def carried_over(joints, rows, guess):
+    """(joints, how many pixels are new) of a figure whose rows changed: what is still there keeps its letter and the rest takes the one of the guess.
+
+    None when most of it is another drawing.
+    """
+    old, new = ({(x, y): letter for y, row in enumerate(grid) for x, letter in enumerate(row) if letter != "."} for grid in (joints, rows))
+    dx, dy = best_step(old, new, ROOM, ROOM)
+    kept = {(x + dx, y + dy): letter for (x, y), letter in old.items() if (x + dx, y + dy) in new}
+    if len(kept) < SAME * len(new):
+        return None
+    return ["".join(kept.get((x, y), letter) for x, letter in enumerate(row)) for y, row in enumerate(guess)], len(new) - len(kept)
+
+
 def guess_bones(parts, axis=16.0, colors=None, body=None):
-    """(letters, body): one bone for every shape of a ``cel_parts`` figure."""
+    """(letters, body): one bone for every shape of a ``cel_parts`` figure. What is painted on a part goes with it."""
+    letters, body = _bones_by_place(parts, axis, body)
+    hosts = {}
+    for i, part in enumerate(parts):
+        if part.get("on") in hosts and letters[i] != "E":
+            letters[i] = hosts[part["on"]]
+        if "id" in part:
+            hosts[part["id"]] = letters[i]
+    return letters, body
+
+
+def _bones_by_place(parts, axis, body):
     seen = [_spread(part, axis) for part in parts]
     if body in ("hopper", "floater", "flyer"):
         return ["E" if _is_eye(part, seen[i]) else "T" if body != "flyer" or abs(seen[i][0]) <= 5 else "A" if seen[i][0] < 0 else "B" for i, part in enumerate(parts)], body
@@ -210,11 +237,11 @@ def guess_bones(parts, axis=16.0, colors=None, body=None):
     solids = [i for i, part in enumerate(parts) if part["shape"] in ("polygon", "ellipse") and not part.get("on") and i not in legs and abs(seen[i][0]) < 4]
     big = sorted(solids, key=lambda i: -seen[i][3])[:4]
     if not legs and not any(seen[i][2] >= 27 for i in big):
-        return guess_bones(parts, axis, colors, "floater")
+        return _bones_by_place(parts, axis, "floater")
     lowest = max(big, key=lambda i: seen[i][2], default=None)
     head = min(big, key=lambda i: (seen[i][1] + seen[i][2]) / 2, default=None)
     if head is None or head == lowest:
-        return guess_bones(parts, axis, colors, "hopper")
+        return _bones_by_place(parts, axis, "hopper")
     eyes = [seen[i][2] for i, part in enumerate(parts) if _is_eye(part, seen[i]) and abs(seen[i][0]) < 7 and seen[i][2] < 22]
     chin = max(eyes) + 5 if eyes else seen[head][2]
     tall = [i for i, (middle, top, low, _) in enumerate(seen) if i not in legs and abs(middle) >= 7 and low - top >= 9 and top <= 13]

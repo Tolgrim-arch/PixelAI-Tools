@@ -39,6 +39,40 @@
       "...C..CC..C...",
       "......C......."
     ],
+    "profile": {
+      "rows": [
+        ".....aaaaa....",
+        "...aabbbbbb...",
+        "..abbbbbbbbc..",
+        "..abbbbKKbKc..",
+        "..abbbbKGbKc..",
+        "..abbbbKKbKc..",
+        "..abbbbbbbbc..",
+        "..abbbbbKKbcaa",
+        ".aabbaabKKbcc.",
+        ".abbbbaabbcc..",
+        ".abbbbbbbcc...",
+        "abcbbbbcc.....",
+        "ab..bbc.......",
+        ".b............"
+      ],
+      "joints": [
+        ".....TTTTT....",
+        "...TTTTTTTT...",
+        "..TTTTTTTTTT..",
+        "..TTTTTEETET..",
+        "..TTTTTEETET..",
+        "..TTTTTEETET..",
+        "..TTTTTTTTTT..",
+        "..TTTTTTMMTTRR",
+        ".TTTTLLTMMTRR.",
+        ".TTTTTLLTTTT..",
+        ".CCCCCCCCCC...",
+        "CCCCCCCCC.....",
+        "CC..CCC.......",
+        ".C............"
+      ]
+    },
     "back": {
       "rows": [
         "....aaaaaa....",
@@ -83,5 +117,15 @@
     {"shape": "stamp", "bone": "E", "at": [13, 13.4], "rows": ["G", "G"], "map": {"G": "glow"}, "mirror": true, "glow": true, "move": [0, -1]},
     {"shape": "limb", "bone": "T", "side": "back", "points": [[13.6, 17], [12.8, 25]], "width": 1.2, "color": "sheet", "line": false, "on": "sheet", "dark": 1, "lit": 0, "root": 1, "tip": 0.6},
     {"shape": "limb", "bone": "T", "side": "back", "points": [[18.4, 15], [19, 24]], "width": 1.2, "color": "sheet", "line": false, "on": "sheet", "dark": 1, "lit": 0, "root": 1, "tip": 0.6}
+  ],
+  "profile": [
+    {"shape": "limb", "bone": "R", "points": [[20.5, 17], [24.5, 17.6], [27.6, 16]], "width": 3.5, "color": "sheet", "root": 0.9, "tip": 0.6},
+    {"shape": "polygon", "bone": "T", "points": [[16, 4], [21.5, 5.8], [23.8, 11], [24, 18], [22.5, 23], [20, 26.5], [17.5, 25.2], [14.5, 29], [12.5, 26.4], [8.5, 29.2], [8, 26], [4, 27], [7.2, 21], [8.4, 12], [10.6, 6.2]], "color": "sheet", "id": "sheet", "smooth": true, "shade": 0.22, "lit": 2},
+    {"shape": "limb", "bone": "L", "points": [[13.6, 17], [13.4, 20], [18, 20.6]], "width": 3.6, "color": "sheet", "root": 0.7, "tip": 0.8, "line": false, "shade": 0},
+    {"shape": "limb", "bone": "L", "points": [[11.8, 20.4], [14.2, 22.6], [19.4, 22]], "width": 1, "color": "sheet", "root": 1, "tip": 0.7, "line": false, "dark": 1, "lit": 0},
+    {"shape": "ellipse", "bone": "E", "cx": 18, "cy": 12.5, "rx": 1.8, "ry": 2.6, "color": "inside", "line": false, "shade": 0, "lit": 0},
+    {"shape": "ellipse", "bone": "E", "cx": 22.7, "cy": 12.5, "rx": 1, "ry": 2.4, "color": "inside", "line": false, "shade": 0, "lit": 0},
+    {"shape": "ellipse", "bone": "M", "cx": 20.7, "cy": 17.75, "rx": 1.8, "ry": 2.4, "color": "inside", "line": false, "shade": 0, "lit": 0},
+    {"shape": "stamp", "bone": "E", "at": [18.7, 13.4], "rows": ["G", "G"], "map": {"G": "glow"}, "glow": true}
   ]
 }

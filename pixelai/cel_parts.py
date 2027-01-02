@@ -18,7 +18,7 @@ from pixelai.cel_actor import GROUND, MIRRORED, SIDES, CelActor, shown
 from pixelai.color import RGBA, parse_color
 from pixelai.face import _mix, hair_ramp, polygon_mask
 from pixelai.face_hair import Lock, trace
-from pixelai.figure_views import BEHIND, TURNED
+from pixelai.figure_views import DRAWN, TURNED
 from pixelai.pixel_actor import into_the_cell, over_the_edge
 
 GRID = 32  # recipes are authored on the 32x32 canvas they are drawn on, feet near y=29
@@ -90,12 +90,12 @@ def _ramp(color, part, style, tones):
     return ramp[0], ramp[max(1, 2 - dark)], ramp[3 - dark], ramp[4 - dark]
 
 
-def _check(parts):
+def _check(parts, field="parts"):
     if not isinstance(parts, list) or not parts:
-        raise ValueError("cel_parts requires a non-empty 'parts' list")
+        raise ValueError(f"cel_parts requires a non-empty {field!r} list")
     seen = set()
     for index, part in enumerate(parts):
-        label = f"cel_parts part {index} ({part.get('id', part.get('shape'))})"
+        label = f"cel_parts {'part' if field == 'parts' else field + ' part'} {index} ({part.get('id', part.get('shape'))})"
         if part.get("shape") not in SHAPES:
             raise ValueError(f"{label}: shape must be one of {', '.join(SHAPES)}")
         unknown = set(part) - FIELDS
@@ -114,8 +114,8 @@ def _check(parts):
 
 
 @lru_cache(maxsize=32)
-def _actor(parts, axis, tail, behind):
-    return CelActor(json.loads(parts), axis, tail, behind)
+def _actor(parts, axis, tail, seen):
+    return CelActor(json.loads(parts), axis, tail, seen)
 
 
 @lru_cache(maxsize=32)
@@ -127,6 +127,8 @@ def _sole(parts, axis, scale):
 def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     parts = op.get("parts")
     _check(parts)
+    if "profile" in op:
+        _check(op["profile"], "profile")
     style = op.get("style", "cel")
     if style not in STYLES:
         raise ValueError(f"cel_parts: unknown style {style!r}. Choose from {', '.join(STYLES)}")
@@ -144,7 +146,8 @@ def draw_cel_parts(canvas, x, y, palette, op, frame=0, total=1):
     if op.get("act") or "pose" in op:
         pose = pose_at(op, frame) if op.get("act") else op["pose"]
         view = pose.get("view")
-        actor = _actor(json.dumps(parts), axis, op.get("acting", {}).get("tail"), view == BEHIND)
+        seen = DRAWN.get(view)
+        actor = _actor(json.dumps(op.get(seen, parts)), axis, op.get("acting", {}).get("tail"), seen if seen in ("back", *op) else None)
         parts, places = actor.pose(pose)
         placed = {key: tuple(v * scale for v in value) if isinstance(value, tuple) else value if isinstance(value, bool) else value * scale for key, value in places.items()}
         behind, front = marks(pose, placed, 2 * scale)

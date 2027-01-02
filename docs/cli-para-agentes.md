@@ -25,6 +25,8 @@ pixelai judge heroe/acts/                   # antes y después de cambiar una po
 `film.png` es la imagen que se abre para juzgar: cada cuadro con sus milisegundos y su silueta. Las reglas y sus fuentes están en
 [characters-and-motion.md](characters-and-motion.md), y las de los personajes que giran en
 [characters-in-four-directions.md](characters-in-four-directions.md). También sirven los pedidos con palabras: `"mago de espaldas"`, `"caballero en cuatro direcciones"`.
+Los personajes de la biblioteca tienen dibujados el perfil y la espalda (`pixelai figures -o elenco.png --views all`). Para uno propio la herramienta los deduce del frente y los
+escribe en `acts/spec.json`: corrígelos ahí. Si después cambias el frente, lo deducido se rehace solo y lo corregido no se toca.
 
 ## Instalar las instrucciones del agente
 

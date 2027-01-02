@@ -12,7 +12,7 @@ pixelai act hero/spec.json                         # hero/acts/: idle, walk, run
 pixelai new "caballero atacando" -o blow/          # only that act
 pixelai act --list                                 # what each act teaches, and every field of a pose
 pixelai judge hero/acts/                           # once before and once after an edit: both versions, blind, only the acts that changed
-pixelai figures -o cast.gif                        # the whole cast moving together
+pixelai figures -o cast.gif                        # the whole cast moving together; with --views all they turn around
 ```
 
 `act` writes one row for each act in `sheet.png`, the rects, times and frame of the blow in `sheet.json` and `sheet.tres`, a GIF for each act and

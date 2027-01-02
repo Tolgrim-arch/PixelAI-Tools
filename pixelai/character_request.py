@@ -248,7 +248,7 @@ def figure_spec(name, words, size=16, *, style=None):
     if size == 16:
         used = {re.sub("[+-][12]$", "", value) for value in recipe["tiny"]["map"].values()}
         look["colors"] = {name: value for name, value in recipe["colors"].items() if name in used}
-        op = {"op": "pixel_figure", **look, **{key: value for key, value in recipe["tiny"].items() if key != "back"}}
+        op = {"op": "pixel_figure", **look, **{key: value for key, value in recipe["tiny"].items() if key not in ("profile", "back")}}
     else:
         op = {"op": "cel_parts", "size": size, **look, "parts": front_of(recipe["parts"])}
     op["acting"] = recipe["acting"]  # how this body moves, for: pixelai act
