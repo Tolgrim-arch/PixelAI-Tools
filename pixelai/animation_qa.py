@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 from statistics import median
 
-from PIL import Image, ImageSequence
+from PIL import Image
 
+from pixelai.atlas_reader import Atlas, is_sheet, read_atlas, read_playback, sheet_path
 from pixelai.manifest import load_manifest
 
 
@@ -57,17 +58,24 @@ def read_source(source, *, cell=None, count=None, fps=None, loop=None):
     if suffix == ".json":
         if any(v is not None for v in (cell, count, fps, loop)):
             raise ValueError("Grid, fps and loop overrides are not accepted for a manifest")
+        metadata = json.loads(source.read_text(encoding="utf-8-sig"))
+        if is_sheet(metadata) and "texture" not in metadata:
+            texture = sheet_path(source, metadata)
+            with Image.open(texture) as png:
+                sheet = read_atlas(png, metadata)
+            return clips_from_atlas(sheet), {source, texture}
         data, atlas = load_manifest(source)
         return clips_from_manifest(data, atlas), {source, (source.parent / data["texture"]).resolve()}
-    if suffix == ".gif":
+    if suffix in (".gif", ".apng", ".webp") or (suffix == ".png" and cell is None and count is None and fps is None):
         if any(v is not None for v in (cell, count, fps)):
             raise ValueError("Cell, frame count and fps overrides are for PNG grids only")
         with Image.open(source) as image:
-            # Any Netscape loop extension repeats playback. No extension = one shot.
-            repeat = ("loop" in image.info) if loop is None else loop
-            frames = [Frame(str(i), f.info.get("duration", 0), f.convert("RGBA"))
-                      for i, f in enumerate(ImageSequence.Iterator(image))]
-        return [Clip("gif", frames, repeat)], {source}
+            if suffix == ".png" and not getattr(image, "is_animated", False):
+                raise ValueError("For a sheet, pass its JSON or use --cell W H --frames N --fps FPS")
+            sheet = read_playback(image, suffix[1:])
+        if loop is not None:
+            sheet.clips[suffix[1:]]["loop"] = loop
+        return clips_from_atlas(sheet), {source}
     if suffix != ".png" or cell is None or count is None or fps is None:
         raise ValueError("Use a manifest JSON, GIF, or PNG with --cell W H --frames N --fps FPS")
     w, h = cell
@@ -85,6 +93,13 @@ def read_source(source, *, cell=None, count=None, fps=None, loop=None):
         x, y = i % cols * w, i // cols * h
         frames.append(Frame(str(i), round(1000/fps), atlas.crop((x, y, x+w, y+h))))
     return [Clip("png", frames, bool(loop))], {source}
+
+
+def clips_from_atlas(sheet: Atlas):
+    frames = [Frame(record["id"], record["duration_ms"], image, tuple(record.get("pivot", (0, 0))))
+              for record, image in zip(sheet.records, sheet.images, strict=True)]
+    return [Clip(name, [frames[i] for i in clip["frames"]], clip["loop"])
+            for name, clip in sheet.clips.items()]
 
 
 def clips_from_manifest(data, atlas):
@@ -307,7 +322,7 @@ def analyze(source, *, profile="sprite", ignore=(), rules=None, strict=False, **
 
 def register(sub):
     parser = sub.add_parser("animation-check", help="Detect animation defects and render a visual report.")
-    parser.add_argument("source", help="Exported manifest, GIF, or explicitly sized PNG grid.")
+    parser.add_argument("source", help="Sheet JSON (PixelAI or Aseprite), manifest, GIF, APNG, WebP, or explicit PNG grid.")
     parser.add_argument("--cell", nargs=2, type=int, metavar=("W", "H"), help="PNG cell dimensions in pixels.")
     parser.add_argument("--frames", type=int, help="Used PNG cells, counted left to right, top to bottom.")
     parser.add_argument("--fps", type=float, help="PNG playback speed.")

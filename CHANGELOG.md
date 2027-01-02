@@ -21,6 +21,8 @@
 
 ### Characters and motion
 
+- `pixelai animation-check hero/sheet.json` reads the clips, pivots and holds written by `act` and `render`. Aseprite sheets recover trimmed cells and tag order. Animated WebP and APNG keep their timing.
+
 ### Places, light and color
 
 - `pixelai tileset "mazmorra" -o crypt/` writes a dungeon in tiles: every joint of its walls, a floor that repeats every 8 cells, water, lava and a pit with their kerbs, its props in files of their own and a level that opens in Tiled and in Godot 4.3 with collisions, lights and motion. `"pared de ladrillo"`, `"castillo azul"`, `"mazmorra con lava y suelo de madera"` and `"muro sobre hierba"` change what it is made of. "Muro de piedra" used to give a cloud of dust.
