@@ -21,6 +21,7 @@
 
 ### Characters and motion
 
+- `sprite gaps` highlights small enclosed holes that open away from existing gaps, groups identical arrangements and ranks nearby layer coordinates. A budget failure still produces the review.
 - `sprite motion` builds loops, one-shots and both directions of wind from integer layer offsets with independent timing, registered sockets, moving regions and shared ink.
 - `sprite draw` builds layered poses from grids or PNG parts. `sprite layer` separates connected colors around moving sockets with a pixel-exact check and adjusts order, visibility and offsets.
 - `sprite assemble` aligns actions by pivot, shifts gameplay geometry with the paint and reports socket coverage per clip. Applied retouches survive in the derivative and the source retains its undo history.

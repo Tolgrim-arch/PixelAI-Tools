@@ -75,7 +75,7 @@ KNOWLEDGE_TOPICS: Dict[str, dict] = {
     "sprite-motion": {
         "title": "Layer motion, wind and gameplay anchors",
         "category": "animation",
-        "tags": ["sprite", "motion", "wind", "layer", "phases", "sockets", "leaves", "sway", "offsets"],
+        "tags": ["sprite", "motion", "wind", "layer", "phases", "sockets", "leaves", "sway", "offsets", "gaps", "holes"],
         "summary": "Animate intact parts, register contacts and check loops at their actual holds.",
         "body": _shared_doc("sprite-motion.md"),
     },
