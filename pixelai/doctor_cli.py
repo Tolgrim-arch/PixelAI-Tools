@@ -7,15 +7,23 @@ import json
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import List
 
 from PIL import __version__ as PIL_VERSION
 
 from pixelai import __version__
 from pixelai.knowledge_cli import KNOWLEDGE_TOPICS
+from pixelai.managed_files import sync_files
 from pixelai.palettes import list_palettes
 
-SUPPORTED_AGENTS = ("claude", "codex", "gemini", "cursor")
+_PROJECT_SKILLS = {
+    "claude": ".claude/skills",
+    "codex": ".agents/skills",
+    "gemini": ".gemini/skills",
+    "antigravity": ".agent/skills",
+    "cursor": ".cursor/rules",
+}
+SUPPORTED_AGENTS = tuple(_PROJECT_SKILLS)
 
 
 def _repo_root() -> Path:
@@ -32,7 +40,7 @@ def _agent_assets_root() -> Path:
     return source_root
 
 
-def run_doctor() -> dict:
+def run_doctor(agent=None, project=None, target_override=None) -> dict:
     """Verify Python, Pillow, CLI entry point, knowledge base, palettes, and agent assets."""
     root = _agent_assets_root()
     checks: List[dict] = []
@@ -47,7 +55,7 @@ def run_doctor() -> dict:
 
     checks.append({
         "name": "pillow",
-        "ok": True,
+        "ok": int(PIL_VERSION.split(".")[0]) >= 10,
         "detail": PIL_VERSION,
     })
 
@@ -110,6 +118,15 @@ def run_doctor() -> dict:
         "detail": cli_bin or "not on PATH (invoke via `python -m pixelai.cli`)",
     })
 
+    if agent:
+        audit = install_agent_config(agent, target_override, dry_run=True, project=project)
+        checks.append({
+            "name": "installed_skill", "ok": audit["current"], "detail": audit["target"],
+            **{key: audit[key] for key in ("missing", "outdated", "conflicts")},
+            "fix": "Review install --dry-run for this agent and destination, then install again.",
+        })
+    elif project or target_override:
+        raise ValueError("Use doctor --agent NAME with --project or --target.")
     all_ok = all(c["ok"] for c in checks)
     return {
         "ok": all_ok,
@@ -118,92 +135,56 @@ def run_doctor() -> dict:
     }
 
 
-def _agent_target_dir(agent: str, target_override: str | None) -> Path:
-    if target_override:
-        return Path(target_override).expanduser().resolve()
-    home = Path.home()
-    mapping: Dict[str, Path] = {
-        "claude": home / ".claude" / "skills" / "pixelai-tools",
-        "codex": home / ".codex" / "skills" / "pixelai-tools",
-        "gemini": home / ".gemini" / "skills" / "pixelai-tools",
-        "cursor": home / ".cursor" / "rules" / "pixelai-tools",
-    }
-    return mapping[agent]
-
-
-def install_agent_config(agent: str, target_override: str | None = None, dry_run: bool = False) -> dict:
-    """Install SKILL.md and agent role playbooks for a supported coding agent."""
+def _destination(agent, target, project):
     if agent not in SUPPORTED_AGENTS:
         raise ValueError(f"Unsupported agent {agent!r}. Choose from: {', '.join(SUPPORTED_AGENTS)}")
+    if project is not None:
+        if target is not None:
+            raise ValueError("Choose --project or --target")
+        root = Path(project).expanduser().resolve()
+        if not root.is_dir():
+            raise ValueError(f"Expected an existing project directory: {root}")
+        return root, root / _PROJECT_SKILLS[agent] / "pixelai-tools"
+    if target:
+        dest = Path(target).expanduser().absolute()
+        if not dest.name or ".." in dest.parts:
+            raise ValueError("Choose a specific skill directory as --target")
+        return dest.parent.resolve(), dest.parent.resolve() / dest.name
+    root = Path.home().resolve()
+    folder = {"codex": ".codex/skills", "antigravity": ".gemini/antigravity/skills"}
+    return root, root / folder.get(agent, _PROJECT_SKILLS[agent]) / "pixelai-tools"
 
-    root = _agent_assets_root()
-    dest = _agent_target_dir(agent, target_override)
-    planned: List[str] = []
 
-    src_skill = root / "SKILL.md"
-    docs_dir = root / "docs"
-    skills_dir = root / "skills"
-    roles_dir = root / ".agents" / "roles"
-    hook_src = root / ".agents" / "hooks" / "inspect_nudge.py"
-    missing = [
-        path for path in (src_skill, docs_dir, skills_dir, roles_dir, hook_src)
-        if not path.exists()
-    ]
-    if missing:
-        raise FileNotFoundError(
-            "Required agent integration assets are missing: "
-            + ", ".join(str(path) for path in missing)
-        )
-
-    if src_skill.is_file():
-        planned.append(str(dest / "SKILL.md"))
-    for source, target in ((docs_dir, dest / "docs"), (skills_dir, dest / "skills")):
-        if source.is_dir():
-            planned.extend(
-                str(target / path.relative_to(source))
-                for path in sorted(source.rglob("*"))
-                if path.is_file()
-            )
-    if roles_dir.is_dir():
-        planned.extend(str(dest / "roles" / role.name) for role in sorted(roles_dir.glob("*.md")))
-    if hook_src.is_file():
-        planned.append(str(dest / "hooks" / hook_src.name))
-
-    rig_skill = skills_dir / "pixelai-articulated-rig" / "SKILL.md"
-    standalone_rig = agent in ("claude", "codex", "gemini") and rig_skill.is_file()
-    if standalone_rig:
-        planned.append(str(dest.parent / "pixelai-articulated-rig" / "SKILL.md"))
-
-    if not dry_run:
-        dest.mkdir(parents=True, exist_ok=True)
-        if src_skill.is_file():
-            shutil.copy2(src_skill, dest / "SKILL.md")
-        for source, target in ((docs_dir, dest / "docs"), (skills_dir, dest / "skills")):
-            if source.is_dir():
-                shutil.copytree(source, target, dirs_exist_ok=True)
-        if roles_dir.exists():
-            (dest / "roles").mkdir(parents=True, exist_ok=True)
-            for rf in sorted(roles_dir.glob("*.md")):
-                shutil.copy2(rf, dest / "roles" / rf.name)
-        if hook_src.exists():
-            (dest / "hooks").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(hook_src, dest / "hooks" / "inspect_nudge.py")
-        if standalone_rig:
-            standalone_dest = dest.parent / "pixelai-articulated-rig"
-            standalone_dest.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(rig_skill, standalone_dest / "SKILL.md")
-
-    return {
-        "ok": True,
-        "agent": agent,
-        "target": str(dest),
-        "dry_run": dry_run,
-        "files": planned,
+def _skill_files(root: Path, dest: Path, agent: str) -> dict[str, bytes]:
+    source = _agent_assets_root()
+    paths = {
+        dest / "SKILL.md": source / "SKILL.md",
+        dest / "hooks/inspect_nudge.py": source / ".agents/hooks/inspect_nudge.py",
     }
+    for folder in ("docs", "skills", ".agents/roles"):
+        base = source / folder
+        if not base.is_dir():
+            raise FileNotFoundError(f"Required agent integration assets are missing: {base}")
+        for path in sorted(base.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                paths[dest / base.name / path.relative_to(base)] = path
+    if agent != "cursor":
+        rig = Path("pixelai-articulated-rig/SKILL.md")
+        paths[dest.parent / rig] = source / "skills" / rig
+    return {path.relative_to(root).as_posix(): src.read_bytes() for path, src in paths.items()}
+
+
+def install_agent_config(agent: str, target_override: str | None = None, dry_run: bool = False,
+                         *, project=None, force=False) -> dict:
+    """Install or verify only the files shipped with the selected skill."""
+    root, dest = _destination(agent, target_override, project)
+    receipt = (dest / ".pixelai-install.json").relative_to(root).as_posix()
+    status = sync_files(root, _skill_files(root, dest, agent), receipt, dry_run=dry_run, force=force)
+    return {"ok": True, "agent": agent, "target": str(dest), "dry_run": dry_run, **status}
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
-    report = run_doctor()
+    report = run_doctor(args.agent, args.project, args.target)
     if args.json:
         print(json.dumps(report, indent=2))
     else:
@@ -211,17 +192,30 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         for c in report["checks"]:
             mark = "OK" if c["ok"] else "FAIL"
             print(f"  [{mark}] {c['name']}: {c['detail']}")
+            if not c["ok"] and "fix" in c:
+                print("  " + c["fix"])
     return 0 if report["ok"] else 1
 
 
 def _cmd_install(args: argparse.Namespace) -> int:
-    res = install_agent_config(args.agent, target_override=args.target, dry_run=args.dry_run)
+    res = install_agent_config(args.agent, args.target, args.dry_run, project=args.project, force=args.force)
     if args.json:
         print(json.dumps(res, indent=2))
     else:
         prefix = "[DRY-RUN] Would install" if res["dry_run"] else "Installed"
         print(f"{prefix} pixelai-tools for {res['agent']} -> {res['target']} ({len(res['files'])} files)")
+        if args.dry_run:
+            for kind in ("missing", "outdated", "conflicts"):
+                print(f"  {kind}: {len(res[kind])}")
+            for path in res["conflicts"]:
+                print(f"    {path}")
     return 0
+
+
+def _location(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--target", help="Custom skill directory. The rig skill is installed alongside it.")
+    group.add_argument("--project", help="Existing project root for project-local skills. Defaults to user scope.")
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:
@@ -231,6 +225,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Check Python, Pillow, palettes, craft knowledge, and agent integration health.",
     )
     doc_p.add_argument("--json", action="store_true", help="Output diagnostic report as JSON.")
+    doc_p.add_argument("--agent", choices=SUPPORTED_AGENTS, help="Compare installed instructions with the bundled files.")
+    _location(doc_p)
     doc_p.set_defaults(func=_cmd_doctor)
 
     inst_p = subparsers.add_parser(
@@ -238,7 +234,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Install PixelAI-Tools skill, role playbooks, and inspection hook for an AI coding agent.",
     )
     inst_p.add_argument("agent", choices=SUPPORTED_AGENTS, help="Target AI coding agent.")
-    inst_p.add_argument("--target", default=None, help="Optional custom target directory.")
+    _location(inst_p)
+    inst_p.add_argument("--force", action="store_true", help="Replace local edits at listed skill files after review.")
     inst_p.add_argument("--dry-run", action="store_true", help="Show files that would be installed without writing.")
     inst_p.add_argument("--json", action="store_true", help="Output result as JSON.")
     inst_p.set_defaults(func=_cmd_install)

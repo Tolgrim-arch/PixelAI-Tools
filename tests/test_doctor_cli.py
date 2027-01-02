@@ -54,5 +54,68 @@ class TestDoctorAndInstallCLI(unittest.TestCase):
             self.assertTrue((target / "hooks" / "inspect_nudge.py").exists())
 
 
+def test_project_skill_audit_and_repair(tmp_path, capsys):
+    import json
+
+    project = ["--project", str(tmp_path), "--json"]
+    doctor = ["doctor", "--agent", "antigravity", *project]
+    install = ["install", "antigravity", *project]
+    assert main(doctor) == 1
+    assert json.loads(capsys.readouterr().out)["checks"][-1]["missing"]
+    assert main(install + ["--dry-run"]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert not list(tmp_path.iterdir())
+    assert Path(preview["target"]) == tmp_path / ".agent/skills/pixelai-tools"
+    assert main(install) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["files"] == preview["files"]
+    assert main(doctor) == 0
+    assert json.loads(capsys.readouterr().out)["checks"][-1]["ok"]
+    skill = Path(report["target"]) / "SKILL.md"
+    skill.write_text("a local change")
+    guide = skill.parent / "docs/criterion.md"
+    guide.unlink()
+    assert main(doctor) == 1
+    audit = json.loads(capsys.readouterr().out)["checks"][-1]
+    assert audit["conflicts"] == [str(skill)]
+    assert audit["missing"] == [str(guide)]
+    assert main(install) == 1
+    assert "--force" in json.loads(capsys.readouterr().err)["message"]
+    assert not guide.exists() and skill.read_text() == "a local change"
+    assert main(install + ["--force"]) == 0
+    assert main(doctor) == 0
+    assert guide.exists()
+
+
+def test_project_layouts_and_safe_upgrades(tmp_path):
+    from pixelai.managed_files import sync_files
+
+    for agent, folder in {"codex": ".agents/skills", "claude": ".claude/skills",
+                          "gemini": ".gemini/skills", "cursor": ".cursor/rules"}.items():
+        report = install_agent_config(agent, project=tmp_path, dry_run=True)
+        assert Path(report["target"]) == tmp_path / folder / "pixelai-tools"
+    assert not list(tmp_path.iterdir())
+    sync_files(tmp_path, {"a": b"1"}, "receipt.json")
+    change = sync_files(tmp_path, {"a": b"2"}, "receipt.json", dry_run=True)
+    assert change["outdated"] == [str(tmp_path / "a")]
+    assert (tmp_path / "a").read_bytes() == b"1"
+    sync_files(tmp_path, {"a": b"2"}, "receipt.json")
+    assert (tmp_path / "a").read_bytes() == b"2"
+
+
+def test_do_not_install_through_a_project_symlink(tmp_path):
+    import pytest
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (tmp_path / ".agents").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("Directory symlinks unavailable")
+    with pytest.raises(ValueError, match="installation link"):
+        install_agent_config("codex", project=tmp_path, force=True)
+    assert not list(outside.iterdir())
+
+
 if __name__ == "__main__":
     unittest.main()
