@@ -196,3 +196,50 @@ present on one action may be missing on another. Exact matches of name and
 cropped pixels reuse paint. The new folder contains the resolved edits on
 separate layers. Keep the original folders for their undo history. A stale
 correction stops the operation.
+
+## Draw and isolate parts without an editor
+
+For a layered still use `pixelai sprite draw drawing.json -o work`. Define
+`size` in native pixels and list layers from back to front. Use 16×16 by
+default, 32×32 for a separately designed larger drawing. Each layer accepts
+a relative still `png` or text `rows` like those from `pixelai grid read`.
+A dot or a space means transparent. A layer legend overrides the shared
+one. Specify `at` for the top left of the untrimmed rows. The pivot defaults
+to the bottom center. A simple grid for checking registration follows.
+
+```json
+{
+  "size": [16, 16], "pivot": [8, 14], "sockets": {"tip": [10, 5]},
+  "legend": {"i": "#221A32", "g": "#F9BD4C", "r": "#A33250"},
+  "layers": [
+    {"name": "post", "at": [7, 5], "rows": ["ig","ig","ig","ig","ig","ig","ig","ig","ii"]},
+    {"name": "cloth", "at": [8, 5], "rows": ["iiii","irri","iri.","ii.."]}
+  ]
+}
+```
+
+For existing paint inspect the stack, isolate a piece, then view it alone.
+
+```sh
+pixelai sprite layer list hero --frame 0 --json
+pixelai sprite layer split hero shield --relative-to offhand --island 0 0 --color '#2e0410' --color '#b83a48' --color '#e0b04a' -o parts
+pixelai sprite layer set parts shield --solo -o isolated
+pixelai sprite proof isolated -o inspect.png
+pixelai sprite layer set parts shield --offset -1 0 --socket offhand --above paint -o moved
+```
+
+The example colors belong to a small knight. Sample your own with
+`sprite trace` or `grid read`. The selector uses the union of repeated
+`--rect X Y W H` areas, the listed RGBA colors and nonzero alpha in a
+cell-sized `--mask` PNG. A pixel must match each filter provided.
+`--island X Y` keeps the four-connected component of a seed after filtering.
+Use `--relative-to` to move rectangles and seeds with a socket across poses.
+`--frame N` restricts an edit to one storage index. Inspect
+`pixels_by_frame` for empty selections and check for underpaint when moving
+a part taken from a flat drawing. Splitting preserves the original composite
+exactly. Hidden detail behind the extracted piece may need drawing.
+
+Use `layer set` with `--below`, `--above`, `--show`, `--hide`, `--rename`
+or `--offset DX DY`. Repeat `--socket` for each point that should move with
+the layer. All frames get the same transparent padding if needed. Use
+`--fixed` to reject motion outside the original cell.

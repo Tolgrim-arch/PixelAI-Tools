@@ -21,6 +21,7 @@
 
 ### Characters and motion
 
+- `sprite draw` builds layered poses from grids or PNG parts. `sprite layer` separates connected colors around moving sockets with a pixel-exact check and adjusts order, visibility and offsets.
 - `sprite assemble` aligns actions by pivot, shifts gameplay geometry with the paint and reports socket coverage per clip. Applied retouches survive in the derivative and the source retains its undo history.
 - `act` registers animated hands, weapon tips, foot contacts and hits on 16 and 32 pixel figures. `sprite paths` checks these against the painted frame and measures sliding at a supplied or fitted speed, including the loop seam.
 - `sprite trace` locates a visible pixel and its shared uses. `sprite retouch` previews reversible corrections across a frame, matching arrangements, shared paint or a specific overlap. Local guards flag stale edits after a redraw.
