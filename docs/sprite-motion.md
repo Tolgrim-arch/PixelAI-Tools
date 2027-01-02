@@ -74,3 +74,28 @@ original pixels even when a layer travels. Small offsets may produce the
 same shape at adjacent strengths. Prefer fewer levels when the difference
 does not read at 1×. Retouch a shared layer only after checking its other
 appearances with `sprite trace`.
+
+## Check holes between parts
+
+```sh
+pixelai sprite gaps breeze -o gaps.png --report gaps.json --budget 0 --json
+```
+
+Compare the reference with the enlarged orange and pink marks, then look
+at the unmarked native poses. The first calm pose is the usual reference.
+Use `--rest N` to choose a storage index or `--clip NAME` to narrow the
+inspection. Cells are aligned by pivot. The default looks for one or two
+transparent pixels enclosed by four-connected edges. Transparent space
+connected to the boundary is exterior. A hole overlapping or sharing an
+edge with any resting hole is excluded. Set `--size` to inspect larger
+regions or `--alpha` to change the coverage threshold.
+
+Check both `with_net_increase` and `with_candidates`. A hole can close in
+one spot and open in another without changing the count. The budget covers
+new regions once per distinct arrangement. A failed budget still writes
+the proofs and report. Proposals rank local coordinates by the number of
+affected poses. The first 128 suggestions are returned. Coordinates are
+relative to the named PNG. A point outside the crop needs an expanded
+layer and a corresponding offset adjustment. Review neighboring pixels
+with `sprite trace`. A gap under an arm or between straps can be intentional.
+The audit does not touch the input.
